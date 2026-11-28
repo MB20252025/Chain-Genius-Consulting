@@ -1,0 +1,18 @@
+
+gap between two extremes (P-009 case): DIFFERENT
+  approved: {"out":0,"shift":2,"dq":"Limited","conf":"Low","finding":"Consistent under-forecast (data limited)","why":"The history is under 24 months, so seasonality cannot be tested. The data has gaps or irregularities (only 11 periods of history; 1 missing period(s) in demand history; only 11 forecast/actual pairs). Two or more consecutive months are extreme (2 periods: a possible level shift). 
+  proposed: {"out":2,"shift":0,"dq":"Limited","conf":"Low","finding":"Consistent under-forecast (data limited)","why":"The history is under 24 months, so seasonality cannot be tested. The data has gaps or irregularities (only 11 periods of history; 1 missing period(s) in demand history; 2 statistical outlier(s); only 11 forecast/actual pairs)."}
+
+two adjacent extremes, no gap (control: a real run): identical
+  approved: {"out":0,"shift":2,"dq":"Adequate","conf":"Low","finding":"Consistent under-forecast","why":"The history is under 24 months, so seasonality cannot be tested. Two or more consecutive months are extreme (2 periods: a possible level shift). They are not counted as outliers, so the outlier test cannot tell a lasting change in demand from a one-off run; this lowers confidence by one level."
+  proposed: {"out":0,"shift":2,"dq":"Adequate","conf":"Low","finding":"Consistent under-forecast","why":"The history is under 24 months, so seasonality cannot be tested. Two or more consecutive months are extreme (2 periods: a possible level shift). They are not counted as outliers, so the outlier test cannot tell a lasting change in demand from a one-off run; this lowers confidence by one level."
+
+one extreme, no gap (control): identical
+  approved: {"out":1,"shift":0,"dq":"Limited","conf":"Low","finding":"Biased overall, but not consistent period to period (data limited)","why":"The history is under 24 months, so seasonality cannot be tested. The data has gaps or irregularities (1 statistical outlier(s))."}
+  proposed: {"out":1,"shift":0,"dq":"Limited","conf":"Low","finding":"Biased overall, but not consistent period to period (data limited)","why":"The history is under 24 months, so seasonality cannot be tested. The data has gaps or irregularities (1 statistical outlier(s))."}
+
+unchanged Northstar (control): identical
+  approved: {"out":0,"shift":0,"dq":"Adequate","conf":"Medium","finding":"Balanced","why":"The history is under 24 months, so seasonality cannot be tested."}
+  proposed: {"out":0,"shift":0,"dq":"Adequate","conf":"Medium","finding":"Balanced","why":"The history is under 24 months, so seasonality cannot be tested."}
+
+1 of 4 cases differ (expected: only the P-009 case)

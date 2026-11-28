@@ -493,7 +493,7 @@ file b4cb6621a6e84696a14368178aa9af2c8e0f79cfc8535710be440ab3d1ec1405 tests/test
 file 359c90f9e176aca61ecc67c1ff603a62cff4c51becc919f613804130e04111d3 tests/historical-subset.js
 file 2c87c19cb92eed1ff04b0e67e94bd86ca403518e3488473ee9432638d1a5a0ac tests/test-h1-fglt-note-current.js
 file b5efb7eae5711d7a8389f461c60fa9de067396cd77fa52435eb4b558aa562577 tests/test-h2-forecast-conf-current.js
-file ad8affac018b0cf83306516f8f047b6117e9d3c257953b8bf1a79477a4e4ee43 tests/test-h2-level-shift-spec.js
+file 1f29226285495f74ff4135471311c0817bb4dbac761b15c75a9e92def2870dc0 tests/test-h2-level-shift-spec.js
 file 1e6a2b9f8c8458f4be58aaa6b3ec59ef82254d85ad1eefbf350951787d694b04 tests/test-h3-supplier-eligibility-current.js
 # Stage 3B Phase 0 (22 Nov 2026; owner Stage 3B authorisation): new tests/test-view-contract.js (view-model contract tests). Addition: PENDING until the Tag-7 cycle (owner decision D-2 covers the readiness additions; this one is listed for the same acceptance).
 # Stage 3B Phase 1 UI (23 Nov 2026): tests/test-view-contract.js re-hashed in place (154 -> 202 checks; see accepted-results.json). Previous hash b4f22bf077f36451.
@@ -520,3 +520,18 @@ file bd7ff86f8b45fa652dbad215cc9fb0a03a4e96b526be2c79f715702535339120 stage3-des
 # browser-phase3-chrome.js re-hashed in place (40 -> 44 checks; see accepted-results.json). Previous hash 85ba3973b0b1779e.
 file 99e1d02b566655c53f2a07fb164a2a4f88053b226b5e03ef5b186bd1a9322c05 tests/browser-phase3-chrome.js
 # Stage 3B Phase 3 follow-up (27 Nov 2026; owner approval "Phase 3 – Outstanding Decisions and Completion", item 1; AD-19; V07-TEST-RECORD "Phase 3 follow-up"). Re-hashed approved line: tests/test-x1-wp5.js (previous e704b317bcf24d1fe6819ab9783a110d272441d54fbf40a8157db2cd2b0c54fc). Two assertions (FG001 forecast with a gap: last 7 consecutive months; refusal with 3 consecutive months) superseded one-for-one by owner rules D-F; count unchanged (56). This approved-line change needs the next approved baseline tag; until then the Tag-6 guard reports it as CHANGED.
+# Stage 3C Phase 1 (28 Nov 2026; owner authorisation "Stage 3C - Final Design Approval, Document Freeze and Phase 1 Implementation", Tag-8 rule: accepted at the Phase 1 exit). New: demand library, replay simulator, profile, replay and browser tests, and the 480 x 36 library workbook (synthetic). PENDING until the owner accepts the Phase 1 exit.
+file a860e7f02b2daf525a920f4f18d51a416a9b81a350a8be715a4cce65388deae7 tests/test-stage3c-profile.js
+file bec7421d9297e89391a6aacaa8f53156bb0bba76bf6e71f3c475bbd76e9ffe32 tests/test-stage3c-replay.js
+file eaaa895466a9e78b1770d29712406506c0a4b33802dc61843ab5b81ced9272d1 tests/browser-stage3c-chrome.js
+file fb45010ceb8097057721eb6336a2a68df701838f8f9d8cf359b45e32d002bd9f tests/stage3c/demand-library.js
+file bf70e39baa064b1c884d3eb9e28ba776212a3ea9a70beef4cfb4b2c5c986f255 tests/stage3c/make-library-workbook.js
+file c99f11f8bebe675e1ef2f94f3831e26bae6bf8d606d39f98c5270e6a4c6ee9ab tests/stage3c/replay.js
+file 5aafe569285bbcb4fe31d17ebc19855b153a141ad02fb7520adb663b26d17e2b tests/stage3c/perf-phase1.js
+file d8ecb74716861756d910930f07ecb41e579de81a1f5eff092af96d8fffdd4aec tests/fixtures/stage3c/stage3c-library-480x36.xlsx
+# Stage 3C Phase 2 work in progress (28 Nov 2026; owner instruction "Stage 3C - Phase 1 Verification and Completion"; PENDING, accepted at a phase exit). New: shadow-inventory and forecast-history tests, the replay inventory evaluation tool.
+file 6dda8b0314d9156eb383382fa4baca59fb5ffb37a06471993b07a260f33a6b6a tests/test-stage3c-shadow.js
+file b8dd7a4e89f34de03ccc330be6e3a729273777d769c7024d9d5bd1069a1b8fa4 tests/test-stage3c-history.js
+file 4d5a0a7f3c4061b594ff4c612a040b87d19ee015941ab000714c052d0c44179c tests/stage3c/inventory-eval.js
+# P-009 (28 Nov 2026; owner approval "Apply P-009 and add the three additional protected gap checks"): tests/test-h2-level-shift-spec.js re-hashed in place (9 -> 12 checks; previous hash ad8affac018b0cf8). SUPERSESSION: the guard reports this changed line until the owner moves the approved tag.
+file 9d546ddf2c9f82a03a9e9db4066675b9b1c9bb6bd4b89bd53a4e920aed3235cc tests/stage3c/method-eval.js

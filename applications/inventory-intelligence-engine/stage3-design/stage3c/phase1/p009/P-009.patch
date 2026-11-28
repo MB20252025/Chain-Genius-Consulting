@@ -1,0 +1,11 @@
+--- a/js/forecasting.js
++++ b/js/forecasting.js
+@@ -86,7 +86,7 @@
+ 
+ const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+ function fcCred(x,exp){const h=x.h,n=h.length,seen=new Set((x.hd||[]).filter(v=>exp.includes(v))),missing=Math.max(0,exp.length-seen.size),zeros=h.filter(v=>v<=0).length,
+- md=med(h),mad=h.length?med(h.map(v=>Math.abs(v-md))):0,fl=h.length>=CFG.fcMinN&&mad>0?h.map(v=>Math.abs(v-md)/(1.4826*mad)>CFG.outZ):h.map(()=>false),out=fl.filter((b,i)=>b&&!fl[i-1]&&!fl[i+1]).length,shift=fl.filter(Boolean).length-out,madZero=h.length>=CFG.fcMinN&&mad===0&&h.some(v=>v!==md),nV=x.nV||0,fcMiss=n-nV,ins=n<CFG.fcMinN||nV<CFG.fcMinN,iss=[];
++ md=med(h),mad=h.length?med(h.map(v=>Math.abs(v-md))):0,fl=h.length>=CFG.fcMinN&&mad>0?h.map(v=>Math.abs(v-md)/(1.4826*mad)>CFG.outZ):h.map(()=>false),cp=(q=>q.length===n?q:null)(Array.isArray(x.hc)?x.hc.map((v,i)=>v===null||v===undefined?-1:i).filter(i=>i>=0):[]),adj=(i,j)=>!cp||cp[j]-cp[i]===1/* P-009 (proposed): neighbours on the CALENDAR; two extreme months either side of a blank month are not a run */,out=fl.filter((b,i)=>b&&!(fl[i-1]&&adj(i-1,i))&&!(fl[i+1]&&adj(i,i+1))).length,shift=fl.filter(Boolean).length-out,madZero=h.length>=CFG.fcMinN&&mad===0&&h.some(v=>v!==md),nV=x.nV||0,fcMiss=n-nV,ins=n<CFG.fcMinN||nV<CFG.fcMinN,iss=[];
+  if(n<CFG.fcAdeqN)iss.push('only '+n+' periods of history');if(missing)iss.push(missing+' missing period(s) in demand history');if(zeros)iss.push(zeros+' zero-demand period(s)');if(out)iss.push(out+' statistical outlier(s)');if(fcMiss>0)iss.push(fcMiss+' period(s) without a usable forecast');if(nV>=CFG.fcMinN&&nV<CFG.fcAdeqN)iss.push('only '+nV+' forecast/actual pairs');
+  const dq=ins?'Insufficient':iss.length?'Limited':'Adequate',acc=x.wape==null?null:Math.max(0,(1-x.wape)*100),bias=x.bias==null?null:x.bias*100,band=CFG.fcBias,dir=bias==null?null:bias>band?'Over-forecast':bias<-band?'Under-forecast':'Balanced',
+  sh=nV?(dir==='Over-forecast'?x.sgn:dir==='Under-forecast'?x.sgl:0)/nV*100:0,consistent=(dir==='Over-forecast'||dir==='Under-forecast')&&sh>=CFG.fcBiasShare,hiAcc=acc!=null&&acc>=CFG.fcHighAcc;

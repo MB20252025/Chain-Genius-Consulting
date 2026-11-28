@@ -247,6 +247,29 @@
       <p><button type="button" class="scie-btn scie-ghost" data-dup-export${n ? '' : ' disabled'}>Download my decisions (${esc(F.show(n))})</button>
       <label class="scie-btn scie-ghost scie-file">Load a decisions file<input type="file" accept=".json,application/json" data-dup-import hidden></label></p></div>`;
   }
+  /* blank months (Stage 3C Phase 1 D, ROADMAP.md frozen 28 Nov 2026): ask the customer what a blank month means; per-product
+     overrides. Saved by CGEngine.blanks (shell click handler). Preview only: the answer changes the new demand profiles (shadow),
+     never a figure on these screens. Nothing here calculates: counts and answers come from the engine. */
+  const BL_SHOW = 30, BL_TXT = { zero: 'no sales (zero)', unknown: 'not known' };
+  function blankPanel(f) {
+    const B = typeof CGEngine !== 'undefined' && CGEngine.blanks ? CGEngine.blanks : null; if (!B) return '';
+    let st0; try { st0 = B.status(); } catch (e) { return ''; }
+    if (!st0.products && !st0.answer && !st0.overrides.length) return '';
+    const ov = {}; st0.overrides.forEach(o => { ov[o.id] = o.c; });
+    const btn = (attr, val, label, on) => `<button type="button" class="scie-btn${on ? '' : ' scie-ghost'}" ${attr}="${esc(val)}">${esc(label)}</button>`;
+    const shown = f.blAll === '1' ? st0.list : st0.list.slice(0, BL_SHOW);
+    const row = x => `<tr><td>${esc(String(x.id))}</td><td>${esc(F.show(x.interior))}</td><td>${esc(F.show(x.trailing))}</td><td>${esc(ov[x.id] ? `${BL_TXT[ov[x.id]]} (this product only)` : st0.answer ? `${BL_TXT[st0.answer]} (your general answer)` : 'not answered: unknown')}</td>
+      <td><button type="button" class="scie-btn scie-ghost" data-blank-override="${esc(String(x.id))}" data-choice="zero">Zero</button> <button type="button" class="scie-btn scie-ghost" data-blank-override="${esc(String(x.id))}" data-choice="unknown">Not known</button>${ov[x.id] ? ` <button type="button" class="scie-link" data-blank-override="${esc(String(x.id))}" data-choice="follow">Use general answer</button>` : ''}</td></tr>`;
+    return `<div class="scie-dup-saved" data-blank-panel><h4>What does a blank month mean? <span class="scie-note">(preview)</span></h4>
+      ${f.blMsg ? `<p class="scie-dup-msg" role="status">${esc(f.blMsg)}</p>` : ''}
+      ${(() => { let rel = []; try { rel = B.related(); } catch (e) { rel = []; } return rel.map(x => `<p>Earlier answers${x.label ? ` for <b>${esc(x.label)}</b>` : ''}${x.at ? ` (${esc(x.at)})` : ''}: ${x.answer ? `blank means ${esc(BL_TXT[x.answer])}` : 'no general answer'}${x.matching ? `; ${esc(F.show(x.matching))} product answer(s) match this workbook` : ''}. That workbook's product list differs from this one, so they are not used until you choose. <button type="button" class="scie-btn scie-ghost" data-blank-adopt="${esc(x.dataset)}">Use these answers</button></p>`).join(''); })()}
+      <p>${esc(F.show(st0.products))} product(s) have ${esc(F.show(st0.blankMonths))} blank month(s) after their first recorded month. Does a blank month in your workbook mean the product sold nothing that month, or that the figure is not known?</p>
+      <p>Your answer is used only by the new demand profiles being tested (a preview). Every figure on these screens still treats a blank month as unknown, and nothing is filled in. You can give a different answer for single products below.</p>
+      <p>${btn('data-blank-answer', 'zero', 'Blank means no sales (zero)', st0.answer === 'zero')} ${btn('data-blank-answer', 'unknown', 'Blank means not known', st0.answer === 'unknown')}${st0.answer ? ` ${btn('data-blank-answer', 'clear', 'Clear my answer', false)}` : ''}</p>
+      <p class="scie-note">${st0.answer ? `Your answer (${esc(st0.answeredAt)}): blank means ${esc(BL_TXT[st0.answer])}.` : 'Not answered yet: blank months are treated as unknown.'} ${st0.storageOK ? 'Saved in this browser.' : 'This browser cannot save answers: they last until the page is closed.'}</p>
+      ${st0.list.length ? `<div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Blank months inside</th><th>Blank months at the end</th><th>Answer used</th><th>This product only</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>` : ''}
+      ${shown.length < st0.list.length ? `<p>Showing ${esc(F.show(shown.length))} of ${esc(F.show(st0.list.length))}. <button type="button" class="scie-link" data-set="blAll=1">Show all</button></p>` : ''}</div>`;
+  }
   function duplicates(ctx) {
     const S = ctx.S, vms = V.forSub(S, 'data', 'duplicates'), v = id => pick(vms, id), f = ctx.filters, gt = v('dg-groups'), gp = v('dg-gap-rows');
     const which = f.dg || 'open', all = gt.rows.map(r => r.ref), list = which === 'all' ? all : all.filter(g => (which === 'open') === (g.status === 'unreviewed' || g.status === 'invalidated'));
@@ -260,7 +283,8 @@
           ${shown.map(dupCard).join('')}
           ${shown.length < list.length ? `<p>Showing ${F.show(shown.length)} of ${F.show(list.length)}. <button type="button" class="scie-link" data-set="dgAll=1">Show all</button></p>` : ''}
           ${savedPanel(f, store)}` }))}
-      ${grid(U.panel({ id: 'dg-gap-rows', title: gp.title, q: 'A missing month is unknown, never zero, and is never filled in. Charts show it as a gap. Every forecast starts the month after the last month in the workbook; a product whose latest months are missing is still forecast, with a warning that it is less reliable.', icon: 'table', body: U.table(gp, { fmt: { 'gap.interior': 'n0', 'gap.trailing': 'n0', 'gap.observed': 'n0', 'gap.excluded': 'n0' }, items: true, empty: 'No product has a missing month.' }) }))}`;
+      ${grid(U.panel({ id: 'dg-gap-rows', title: gp.title, q: 'A missing month is unknown, never zero, and is never filled in. Charts show it as a gap. Every forecast starts the month after the last month in the workbook; a product whose latest months are missing is still forecast, with a warning that it is less reliable.', icon: 'table', body: U.table(gp, { fmt: { 'gap.interior': 'n0', 'gap.trailing': 'n0', 'gap.observed': 'n0', 'gap.excluded': 'n0' }, items: true, empty: 'No product has a missing month.' }) }))}
+      ${blankPanel(f)}`;
   }
 
   const BESPOKE = { 'data/duplicates': duplicates, 'planning/forecast': forecast, 'planning/accuracy': accuracy, 'planning/policy': policy, 'procurement/buy': buy, 'procurement/suppliers': suppliers, 'procurement/reconciliation': reconciliation, 'overview/dashboard': overview, 'inventory/stock': stock, 'inventory/health': health, 'inventory/excess': excess, 'reports/report': reportScreen, 'reports/workbook': workbookScreen, 'data/load': loadScreen };

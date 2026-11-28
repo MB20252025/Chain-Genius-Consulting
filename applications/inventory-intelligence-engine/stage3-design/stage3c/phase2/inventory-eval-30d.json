@@ -1,0 +1,480 @@
+{
+ "leadDays": 30,
+ "products": 463,
+ "segments": {
+  "Fast & steady": {
+   "productLevel": {
+    "bracketedBoth": "20/315",
+    "medianStockRatio": 1.0007,
+    "shareShadowLessStock": 0.4,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 81,
+     "shadowServedMore": 65
+    }
+   },
+   "products": 315,
+   "availabilityAt95": {
+    "approved": 0.9563,
+    "shadow": 0.9526
+   },
+   "stockAt95Target": {
+    "approved": 4821416,
+    "shadow": 4477503
+   },
+   "ratioFrozenTargetsOnly": 0.9627,
+   "curve": {
+    "approved": [
+     [
+      0.9463,
+      4417124
+     ],
+     [
+      0.9563,
+      4821416
+     ],
+     [
+      0.965,
+      5279664
+     ],
+     [
+      0.9699,
+      5590793
+     ],
+     [
+      0.9742,
+      5886210
+     ]
+    ],
+    "shadow": [
+     [
+      0.9417,
+      4138887
+     ],
+     [
+      0.9526,
+      4477503
+     ],
+     [
+      0.9616,
+      4870260
+     ],
+     [
+      0.9663,
+      5134548
+     ],
+     [
+      0.9699,
+      5378859
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": 0.9627,
+   "ci95": {
+    "lo": 0.9188,
+    "hi": 0.9993
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "stockoutsPerProductYear": {
+    "approved": 1.648,
+    "shadow": 1.781
+   },
+   "perProductBracketed95": "44/315"
+  },
+  "Variable": {
+   "productLevel": {
+    "bracketedBoth": "4/45",
+    "medianStockRatio": 1.0387,
+    "shareShadowLessStock": 0.5,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 7,
+     "shadowServedMore": 12
+    }
+   },
+   "products": 45,
+   "availabilityAt95": {
+    "approved": 0.8765,
+    "shadow": 0.8884
+   },
+   "stockAt95Target": {
+    "approved": 1363834,
+    "shadow": 1545359
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.8512,
+      1156507
+     ],
+     [
+      0.8765,
+      1363834
+     ],
+     [
+      0.9006,
+      1584461
+     ],
+     [
+      0.9209,
+      1735878
+     ],
+     [
+      0.9317,
+      1878343
+     ]
+    ],
+    "shadow": [
+     [
+      0.8449,
+      1186799
+     ],
+     [
+      0.8884,
+      1545359
+     ],
+     [
+      0.9459,
+      2077028
+     ],
+     [
+      0.9583,
+      2310162
+     ],
+     [
+      0.9635,
+      2459057
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": {
+    "lo": 0.9378,
+    "hi": 1.1662
+   },
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 0.8,
+    "shadow": 0.733
+   },
+   "perProductBracketed95": "12/45"
+  },
+  "Occasional": {
+   "productLevel": {
+    "bracketedBoth": "11/76",
+    "medianStockRatio": 1.0243,
+    "shareShadowLessStock": 0.273,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 16,
+     "shadowServedMore": 20
+    }
+   },
+   "products": 76,
+   "availabilityAt95": {
+    "approved": 0.8294,
+    "shadow": 0.8332
+   },
+   "stockAt95Target": {
+    "approved": 236090,
+    "shadow": 222987
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.7982,
+      201817
+     ],
+     [
+      0.8294,
+      236090
+     ],
+     [
+      0.8506,
+      276157
+     ],
+     [
+      0.8621,
+      304315
+     ],
+     [
+      0.8714,
+      328635
+     ]
+    ],
+    "shadow": [
+     [
+      0.7558,
+      164756
+     ],
+     [
+      0.8332,
+      222987
+     ],
+     [
+      0.8724,
+      314106
+     ],
+     [
+      0.8808,
+      347204
+     ],
+     [
+      0.8846,
+      363089
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": {
+    "lo": 0.8813,
+    "hi": 1.1526
+   },
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 1.118,
+    "shadow": 1.316
+   },
+   "perProductBracketed95": "18/76"
+  },
+  "Fading": {
+   "productLevel": {
+    "bracketedBoth": "0/3",
+    "medianStockRatio": null,
+    "shareShadowLessStock": null,
+    "at95Target": {
+     "medianServedApproved": 0.8934,
+     "medianServedShadow": 0.4228,
+     "shadowServedLess": 3,
+     "shadowServedMore": 0
+    }
+   },
+   "products": 3,
+   "availabilityAt95": {
+    "approved": 0.8918,
+    "shadow": 0.4285
+   },
+   "stockAt95Target": {
+    "approved": 4577,
+    "shadow": 1724
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.7837,
+      3786
+     ],
+     [
+      0.8918,
+      4577
+     ],
+     [
+      0.9729,
+      5504
+     ],
+     [
+      0.988,
+      6190
+     ],
+     [
+      0.9945,
+      6856
+     ]
+    ],
+    "shadow": [
+     [
+      0.4285,
+      1724
+     ],
+     [
+      0.4285,
+      1724
+     ],
+     [
+      0.4285,
+      1724
+     ],
+     [
+      0.4285,
+      1724
+     ],
+     [
+      0.4285,
+      1724
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": null,
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 4.333,
+    "shadow": 20.667
+   },
+   "perProductBracketed95": "0/3"
+  },
+  "Too little history": {
+   "productLevel": {
+    "bracketedBoth": "1/24",
+    "medianStockRatio": 1,
+    "shareShadowLessStock": 1,
+    "at95Target": {
+     "medianServedApproved": 0,
+     "medianServedShadow": 0,
+     "shadowServedLess": 0,
+     "shadowServedMore": 0
+    }
+   },
+   "products": 24,
+   "availabilityAt95": {
+    "approved": 0.0103,
+    "shadow": 0.0103
+   },
+   "stockAt95Target": {
+    "approved": 1960,
+    "shadow": 1960
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.0088,
+      1714
+     ],
+     [
+      0.0103,
+      1960
+     ],
+     [
+      0.011,
+      2279
+     ],
+     [
+      0.0113,
+      2497
+     ],
+     [
+      0.0115,
+      2705
+     ]
+    ],
+    "shadow": [
+     [
+      0.0088,
+      1714
+     ],
+     [
+      0.0103,
+      1960
+     ],
+     [
+      0.011,
+      2279
+     ],
+     [
+      0.0113,
+      2497
+     ],
+     [
+      0.0115,
+      2705
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": null,
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 12.292,
+    "shadow": 12.292
+   },
+   "perProductBracketed95": "1/24"
+  },
+  "All products": {
+   "productLevel": {
+    "bracketedBoth": "36/463",
+    "medianStockRatio": 1.0022,
+    "shareShadowLessStock": 0.389,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 107,
+     "shadowServedMore": 97
+    }
+   },
+   "products": 463,
+   "availabilityAt95": {
+    "approved": 0.9225,
+    "shadow": 0.9205
+   },
+   "stockAt95Target": {
+    "approved": 6427878,
+    "shadow": 6249533
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.9107,
+      5780947
+     ],
+     [
+      0.9225,
+      6427878
+     ],
+     [
+      0.9328,
+      7148065
+     ],
+     [
+      0.9393,
+      7639674
+     ],
+     [
+      0.9443,
+      8102750
+     ]
+    ],
+    "shadow": [
+     [
+      0.9055,
+      5493879
+     ],
+     [
+      0.9205,
+      6249533
+     ],
+     [
+      0.9349,
+      7265396
+     ],
+     [
+      0.9403,
+      7796135
+     ],
+     [
+      0.944,
+      8205434
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": {
+    "lo": 0.9576,
+    "hi": 1.061
+   },
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 2.048,
+    "shadow": 2.27
+   },
+   "perProductBracketed95": "75/463"
+  }
+ }
+}

@@ -1,0 +1,13 @@
+pattern        lead-time(3m) relative error   1-month WAPE   boundaries scored
+smooth                10.7%                  15.1%            400
+trendUp               10.5%                  13.8%            400
+trendDown             12.4%                  14.6%            400
+seasonal              23.4%                  21.5%            400
+erratic               64.7%                  90.4%            400
+intermittent          72.5%                 119.4%            400
+lumpy                113.6%                 138.1%            400
+shiftUp               11.7%                  15.2%            400
+shiftDown             17.3%                  21.3%            400
+outliers              30.9%                  34.7%            400
+new                   84.0%                  73.1%            276
+fading               206.4%                 142.2%            400

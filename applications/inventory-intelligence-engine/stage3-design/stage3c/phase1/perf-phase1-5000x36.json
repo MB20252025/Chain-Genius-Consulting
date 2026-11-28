@@ -1,0 +1,91 @@
+{
+ "device": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 2,
+  "memoryGB": 7.8,
+  "platform": "linux 6.18.44-fc-v880",
+  "node": "v22.23.4"
+ },
+ "workbook": {
+  "file": "/tmp/scie-stage3c-5000x36.xlsx",
+  "products": 5000,
+  "months": 36,
+  "demandRows": 164980,
+  "sizeMB": 10.61,
+  "sha256": "83439c0ea0b1d408",
+  "buildMs": 4190
+ },
+ "node": {
+  "readParseMs": [
+   2872,
+   3105,
+   2974
+  ],
+  "analyseMs": [
+   4832,
+   4433,
+   4331
+  ],
+  "profilesMs": [
+   321,
+   224,
+   162,
+   162,
+   174,
+   162,
+   164
+  ],
+  "profilesMedianMs": 164,
+  "importMedianMs": 7407
+ },
+ "chrome": {
+  "version": "153.0.8010.12",
+  "runs": [
+   {
+    "importToReadyMs": 14820,
+    "profilesMs": [
+     152,
+     139,
+     106,
+     104,
+     106,
+     108,
+     80
+    ],
+    "status": "Analysed.",
+    "errors": []
+   },
+   {
+    "importToReadyMs": 15095,
+    "profilesMs": [
+     142,
+     127,
+     110,
+     108,
+     105,
+     97,
+     93
+    ],
+    "status": "Analysed.",
+    "errors": []
+   },
+   {
+    "importToReadyMs": 15218,
+    "profilesMs": [
+     490,
+     122,
+     112,
+     119,
+     97,
+     77,
+     72
+    ],
+    "status": "Analysed.",
+    "errors": []
+   }
+  ],
+  "importMedianMs": 15095,
+  "profilesMedianMs": 108
+ },
+ "limitations": "Measured in a cloud sandbox (shared virtual CPUs), not on the owner's Windows laptop or Android phone. Node and desktop (headless) Chrome only. Timings vary between runs; medians are reported."
+}
