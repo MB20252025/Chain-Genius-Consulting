@@ -1742,3 +1742,31 @@ passed against the new tag. Route A was used.
 - **This record:** it changes only `tests/V07-TEST-RECORD.md`, which the workflow's `paths-ignore` excludes, so pushing it
   does not start a CI run.
 
+
+## Tag-8 — Part A: switching commit (28 Nov 2026; owner instruction of 28 Nov 2026)
+
+- **Route A** (as for Tags 4, 5 and 7). **Parent:** `edf4ed7` (Stage 3C Phase 1, pushed 28 Nov 2026).
+- **Owner decision, 28 Nov 2026:** Tag-8 goes on this switching commit rather than on `edf4ed7` itself, because `edf4ed7`
+  still names `v0.7-tests-approved-7` and a tag there would never be used (section "Creating a baseline tag", step 1).
+- **This commit changes exactly the three references** from `v0.7-tests-approved-7` to `v0.7-tests-approved-8`:
+  - `.github/workflows/v07-tests.yml` (`TAG:`);
+  - `tests/accepted-results.json` (`check-control` `"tag"`);
+  - `tests/check-control.js` (default `--tag`).
+- **It also adds** the Tag-8 row in `tests/README.md` §1 (Tag-7 marked "superseded by Tag-8 once Tag-8 exists") and this
+  Part A. No guard rule, test, count or protected file changes in this commit.
+- **Accepted block** (phase-end acceptance, first use of the per-phase rule): the Tag-7 guard run on `edf4ed7` reported
+  22 PENDING items and 1 FAIL. The owner's approval of Tag-8 for Phase 1 accepts them:
+  - Raised counts: check-protection 467→479; check-globals 132→134; test-a1-sync-path 91→93; test-h2-level-shift-spec 9→12.
+  - New tests: stage3c-profile 54; stage3c-replay 17; browser-stage3c-chrome 42; stage3c-shadow 24; stage3c-history 39.
+  - New protected lines (13): `tests/test-h2-level-shift-spec.js`, `tests/test-stage3c-profile.js`,
+    `tests/test-stage3c-replay.js`, `tests/browser-stage3c-chrome.js`, `tests/stage3c/demand-library.js`,
+    `tests/stage3c/make-library-workbook.js`, `tests/stage3c/replay.js`, `tests/stage3c/perf-phase1.js`,
+    `tests/fixtures/stage3c/stage3c-library-480x36.xlsx`, `tests/test-stage3c-shadow.js`, `tests/test-stage3c-history.js`,
+    `tests/stage3c/inventory-eval.js`, `tests/stage3c/method-eval.js`.
+  - The one FAIL: the approved line change for `tests/test-h2-level-shift-spec.js` (P-009, approved by the owner).
+- **Pre-tag evidence on `edf4ed7`:** full tier 66 passed (+ pre-flight) of 73; only FAIL check-control (the P-009 line);
+  4 BLOCKED and 2 REDUCED unchanged; Tag-7 engine vs `edf4ed7`: 24/24 workbooks identical. CI run 46173657767: guard FAIL
+  on the P-009 line only.
+- **Expected before the tag exists:** the new guard cannot find `refs/tags/v0.7-tests-approved-8`; the runner's
+  `check-control` row is ERROR and CI's guard step fails with "couldn't find remote ref". Record it; never "fix" it.
+- **Phase 2** is committed separately, after this commit, and is not part of the Tag-8 baseline.
