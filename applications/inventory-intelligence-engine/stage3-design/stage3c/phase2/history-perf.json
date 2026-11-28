@@ -1,0 +1,151 @@
+{
+ "device": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 2,
+  "node": "v22.23.4"
+ },
+ "runs": [
+  {
+   "where": "node",
+   "products": 50,
+   "snapshots": 1,
+   "rawMB": 0.02,
+   "gzipMB": 0.01,
+   "importMs": 4,
+   "exportMs": 0,
+   "gzipMs": 1,
+   "unverified": 0,
+   "heapMB": 56
+  },
+  {
+   "where": "node",
+   "products": 50,
+   "snapshots": 12,
+   "rawMB": 1.78,
+   "gzipMB": 0.13,
+   "importMs": 32,
+   "exportMs": 6,
+   "gzipMs": 18,
+   "unverified": 0,
+   "heapMB": 58,
+   "buildMs": 3131
+  },
+  {
+   "where": "node",
+   "products": 200,
+   "snapshots": 1,
+   "rawMB": 0.09,
+   "gzipMB": 0.02,
+   "importMs": 10,
+   "exportMs": 1,
+   "gzipMs": 3,
+   "unverified": 0,
+   "heapMB": 99
+  },
+  {
+   "where": "node",
+   "products": 200,
+   "snapshots": 12,
+   "rawMB": 7.11,
+   "gzipMB": 0.6,
+   "importMs": 133,
+   "exportMs": 25,
+   "gzipMs": 84,
+   "unverified": 0,
+   "heapMB": 131,
+   "buildMs": 7450
+  },
+  {
+   "where": "node",
+   "products": 5000,
+   "snapshots": 1,
+   "rawMB": 2.02,
+   "gzipMB": 0.38,
+   "importMs": 223,
+   "exportMs": 16,
+   "gzipMs": 50,
+   "unverified": 0,
+   "heapMB": 887
+  },
+  {
+   "where": "node",
+   "products": 5000,
+   "snapshots": 12,
+   "rawMB": 168.73,
+   "gzipMB": 12.7,
+   "importMs": 3291,
+   "exportMs": 812,
+   "gzipMs": 2645,
+   "unverified": 0,
+   "heapMB": 1029,
+   "buildMs": 207752
+  },
+  {
+   "where": "chrome x1",
+   "products": 50,
+   "snapshots": 12,
+   "decompressMs": 10,
+   "importMs": 46,
+   "exportGzipMs": 52,
+   "unverified": 0,
+   "gzKB": 135,
+   "heapMB": 15
+  },
+  {
+   "where": "chrome x1",
+   "products": 200,
+   "snapshots": 12,
+   "decompressMs": 30,
+   "importMs": 122,
+   "exportGzipMs": 151,
+   "unverified": 0,
+   "gzKB": 615,
+   "heapMB": 65
+  },
+  {
+   "where": "chrome x1",
+   "products": 5000,
+   "snapshots": 12,
+   "decompressMs": 796,
+   "importMs": 2443,
+   "exportGzipMs": 3397,
+   "unverified": 0,
+   "gzKB": 13009,
+   "heapMB": 1020
+  },
+  {
+   "where": "chrome x4",
+   "products": 50,
+   "snapshots": 12,
+   "decompressMs": 37,
+   "importMs": 132,
+   "exportGzipMs": 142,
+   "unverified": 0,
+   "gzKB": 135,
+   "heapMB": 17
+  },
+  {
+   "where": "chrome x4",
+   "products": 200,
+   "snapshots": 12,
+   "decompressMs": 150,
+   "importMs": 456,
+   "exportGzipMs": 664,
+   "unverified": 0,
+   "gzKB": 615,
+   "heapMB": 58
+  },
+  {
+   "where": "chrome x4",
+   "products": 5000,
+   "snapshots": 12,
+   "decompressMs": 3323,
+   "importMs": 10099,
+   "exportGzipMs": 15401,
+   "unverified": 0,
+   "gzKB": 13009,
+   "heapMB": 561
+  }
+ ],
+ "limits": "rule 13: 50-200 products, import and export <= 2 s each; 5,000 x 12 import <= 15 s with no crash or out-of-memory on the phone"
+}

@@ -668,7 +668,8 @@ console.log('\n--- S12A Part A: currency and non-currency code classification');
 // existing invalid value ("abc") in the same place: severities, partial-import results and permissions must be identical.
 console.log('\n--- S12B Part B: currency values in quantity and lead-time fields');
 {
-  const QTY17 = ['items.Min_Order_Qty', 'items.Order_Multiple', 'stock.On_Hand_Qty', 'stock.Allocated_Qty', 'stock.On_Order_Qty', 'stock.Reorder_Point_Qty', 'stock.Safety_Stock_Qty',
+  // Stage 3C (owner approval 28 Nov 2026): + items.Launch_Expected_Monthly_Demand, an optional quantity (blanked when invalid).
+  const QTY17 = ['items.Min_Order_Qty', 'items.Order_Multiple', 'items.Launch_Expected_Monthly_Demand', 'stock.On_Hand_Qty', 'stock.Allocated_Qty', 'stock.On_Order_Qty', 'stock.Reorder_Point_Qty', 'stock.Safety_Stock_Qty',
     'demand.Units', 'demand.Forecast_Units', 'sales_lines.Ordered_Qty', 'sales_lines.Shipped_Qty', 'supplier_items.Min_Order_Qty', 'po_lines.Ordered_Qty', 'po_lines.Received_Qty',
     'bom.Qty_Per', 'production_orders.Planned_Qty', 'production_orders.Completed_Qty'];
   const DAYS4 = ['items.Purchase_Lead_Time_Days', 'items.Production_Lead_Time_Days', 'suppliers.Standard_Lead_Time_Days', 'supplier_items.Lead_Time_Days'];
@@ -678,14 +679,14 @@ console.log('\n--- S12B Part B: currency values in quantity and lead-time fields
   const REQUIRED = ['stock.On_Hand_Qty', 'demand.Units', 'sales_lines.Ordered_Qty', 'po_lines.Ordered_Qty', 'bom.Qty_Per', 'production_orders.Planned_Qty'];
   const ALL21 = QTY17.concat(DAYS4), BLANK = ALL21.filter(f => !MUST.includes(f) && !HIST.includes(f)); // value blanked; Please check; row kept
   const nonMoney = []; for (const [t, def] of Object.entries(C.TABLES)) for (const f of def.fields) if (f.type === 'num' && !MP.moneyFields(t).includes(f.name)) nonMoney.push(t + '.' + f.name);
-  ok(QTY17.length === 17 && DAYS4.length === 4 && eq(nonMoney.slice().sort(), ALL21.slice().sort()) && BLANK.length === 8 &&
+  ok(QTY17.length === 18 && DAYS4.length === 4 && eq(nonMoney.slice().sort(), ALL21.slice().sort()) && BLANK.length === 9 &&
     eq(ALL21.filter(f => C.field(f.split('.')[0], f.split('.')[1]).req).sort(), REQUIRED.slice().sort()),
-    'field inventory: the schema has exactly 21 non-money number fields — 17 quantities and 4 lead times in days — and the 6 required ones are as expected (nothing omitted)');
+    'field inventory: the schema has exactly 22 non-money number fields — 18 quantities (17 + the Stage 3C launch demand) and 4 lead times in days — and the 6 required ones are as expected (nothing omitted)');
 
   // a minimal 25-row dataset per table; row 1 of the table under test gets the value (1 row of 25 = 4%, below the 5% history threshold)
   const N = 25, IT = [...Array(N)].map((_, i) => 'A' + (i + 1));
   const BASE = {
-    items: { h: ['Item_ID', 'Item_Name', 'Is_Sold', 'Replenishment', 'Purchase_Lead_Time_Days', 'Production_Lead_Time_Days', 'Min_Order_Qty', 'Order_Multiple'], row: i => [IT[i], 'W' + i, 'Y', 'Buy', '10', '11', '12', '13'] },
+    items: { h: ['Item_ID', 'Item_Name', 'Is_Sold', 'Replenishment', 'Purchase_Lead_Time_Days', 'Production_Lead_Time_Days', 'Min_Order_Qty', 'Order_Multiple', 'Launch_Expected_Monthly_Demand'], row: i => [IT[i], 'W' + i, 'Y', 'Buy', '10', '11', '12', '13', '14'] },
     stock: { h: ['Item_ID', 'Snapshot_Date', 'On_Hand_Qty', 'Allocated_Qty', 'On_Order_Qty', 'Reorder_Point_Qty', 'Safety_Stock_Qty'], row: i => [IT[i], '2026-10-31', '7', '0', '0', '2', '1'] },
     demand: { h: ['Item_ID', 'Period_Start', 'Units', 'Forecast_Units'], row: i => [IT[i], '2026-09-01', '3', '3'] },
     sales_lines: { h: ['SO_ID', 'Line_No', 'Item_ID', 'Order_Date', 'Ordered_Qty', 'Shipped_Qty'], row: i => ['SO' + i, '1', IT[i], '2026-09-05', '2', '2'] },

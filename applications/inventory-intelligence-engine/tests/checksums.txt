@@ -348,9 +348,9 @@ file be698a42f25394f1454e080dd8ab3bf9bcb85f0b099687f0978860dfd1767a15 tests/tool
 # M1 pre-tag Commit 3 (12 Nov 2026): CHARACTERISATION test (records current behaviour, including known defects; not approved rules). See tests/characterisation/README.md. The README is not protected.
 file 7c8eff4a2322a4805bf33bc3fd3745a0b6fba23a7b36030f9c0c4f8a24784ea5 tests/characterisation/characterisation-lead-time-fallbacks.js
 # M1 pre-tag Commit 9 (12 Nov 2026): M1 Stage 1 import test (A1-A3), protected for the Tag-4 review.
-file 5a5229936a67ea717c7951d04ebc6c9369e3116f2b527f233f91e054f034c9e1 tests/test-import-stage1.js
+file faeade1cf9ee2af293f36b24e301462203e42795e9e25a4ea94644c0b521e1d7 tests/test-import-stage1.js
 # Universal Data Import v1 Stage 1 (13 Nov 2026, owner condition 3: new fixtures protected from the moment they are introduced): the Stage 1 test, the fixture generator (tests/tools/import-v1), the hand-written Package 02 mapping and the generated synthetic layouts and fault cases (tests/fixtures/import-v1). js/import/mapping.js and validate.js are protected by behaviour tests, not checksums (M1 policy).
-file c764216615193f8c9337c89476051aab14f5baccfc9a844f5108a77c257ba5dc tests/test-import-mapping.js
+file c284b90a619f9cbf4fb8afd03672c2eb3a2f07cd50fe04d80d846a0bcd7c35ae tests/test-import-mapping.js
 file ed5e24e2e7f96a0ba17737546f300b9c41e6d38ba710205bb20ae64676c560c6 tests/tools/import-v1/make-stage1-fixtures.js
 file 3e0c43030b4c074fc4ad95e263c38f8bf9c1c0bbb19d2a2a535a9f06b9a0e485 tests/fixtures/import-v1/faults/F01-stock-bad-row/mapping.json
 file 49797f383f0d9b7de3cd670dd9b912d6fb8992239a7b6c2727244b66079dedae tests/fixtures/import-v1/faults/F01-stock-bad-row/stock.csv
@@ -441,7 +441,7 @@ file 6842d0006a3bc3ed8c6be94b1b977c6ecc22491e8c5ebfd7a86a57e8b94fcba8 tests/fixt
 file 5d087bb3ff3af9c7fe75f8535aa8567b4a430511de388ec4c7b71e4e7228c719 tests/fixtures/import-v1/mappings/L2-erp-workbook.mapping.json
 file 5af4dbb9a50224f1a492d0df769b5f701d5aba9dcd762a554e00779de0260da8 tests/fixtures/import-v1/mappings/package-02.mapping.json
 # Universal Data Import v1 Stage 2, K1 + K2 (14 Nov 2026, owner condition 3: new test protected from the moment it is introduced): the engine-map and cell-writing test. js/import/engine-map.js and engine-workbook.js are protected by behaviour tests, not checksums (M1 policy).
-file 7a4836b4ed4c37f65789ff80ce37d0f003154afc42358603f1aa71f47ddbdd34 tests/test-import-engine-map.js
+file ce816bdc5c52e34057d6e86b3b1618a92bfc5d1fbaa41cf72cb98b1c73e6251e tests/test-import-engine-map.js
 # Universal Data Import v1 Stage 2, K3-K5 (14 Nov 2026, owner condition 3): the adapter and result-gate test, the same-results proofs (A, B, C) and the test-only reverse converter. js/import/adapter.js and result-gate.js are protected by behaviour tests, not checksums (M1 policy). test-import-engine-map.js above was updated for the owner-approved EM2 extension (Usable_On_Hand_Qty).
 file 38ff08dcd743db4ec03bf91ea14bd374ca2a60b5c9d4366c04d7d5f9821d51f6 tests/test-import-adapter.js
 file 2c06aaed52ff22ed263263adeb695190fe77ab9df9e700909bde124e201c41d2 tests/test-same-results.js
@@ -523,15 +523,21 @@ file 99e1d02b566655c53f2a07fb164a2a4f88053b226b5e03ef5b186bd1a9322c05 tests/brow
 # Stage 3C Phase 1 (28 Nov 2026; owner authorisation "Stage 3C - Final Design Approval, Document Freeze and Phase 1 Implementation", Tag-8 rule: accepted at the Phase 1 exit). New: demand library, replay simulator, profile, replay and browser tests, and the 480 x 36 library workbook (synthetic). PENDING until the owner accepts the Phase 1 exit.
 file a860e7f02b2daf525a920f4f18d51a416a9b81a350a8be715a4cce65388deae7 tests/test-stage3c-profile.js
 file bec7421d9297e89391a6aacaa8f53156bb0bba76bf6e71f3c475bbd76e9ffe32 tests/test-stage3c-replay.js
-file eaaa895466a9e78b1770d29712406506c0a4b33802dc61843ab5b81ced9272d1 tests/browser-stage3c-chrome.js
+file 2f22c00cab99ee2c8e6921197a9fef5f1c5843080ab80e04e293092feca5a5dd tests/browser-stage3c-chrome.js
 file fb45010ceb8097057721eb6336a2a68df701838f8f9d8cf359b45e32d002bd9f tests/stage3c/demand-library.js
-file bf70e39baa064b1c884d3eb9e28ba776212a3ea9a70beef4cfb4b2c5c986f255 tests/stage3c/make-library-workbook.js
+file 3a0624dbb6ba30251aa9be636001199f139bc140a9dea123c4db3f0ab8354f17 tests/stage3c/make-library-workbook.js
 file c99f11f8bebe675e1ef2f94f3831e26bae6bf8d606d39f98c5270e6a4c6ee9ab tests/stage3c/replay.js
 file 5aafe569285bbcb4fe31d17ebc19855b153a141ad02fb7520adb663b26d17e2b tests/stage3c/perf-phase1.js
 file d8ecb74716861756d910930f07ecb41e579de81a1f5eff092af96d8fffdd4aec tests/fixtures/stage3c/stage3c-library-480x36.xlsx
 # Stage 3C Phase 2 work in progress (28 Nov 2026; owner instruction "Stage 3C - Phase 1 Verification and Completion"; PENDING, accepted at a phase exit). New: shadow-inventory and forecast-history tests, the replay inventory evaluation tool.
-file 6dda8b0314d9156eb383382fa4baca59fb5ffb37a06471993b07a260f33a6b6a tests/test-stage3c-shadow.js
+file f42f9dd757f97dac0c82eba7646612a2cc300ed326b1a1b70b20df2e3df77338 tests/test-stage3c-shadow.js
 file b8dd7a4e89f34de03ccc330be6e3a729273777d769c7024d9d5bd1069a1b8fa4 tests/test-stage3c-history.js
-file 4d5a0a7f3c4061b594ff4c612a040b87d19ee015941ab000714c052d0c44179c tests/stage3c/inventory-eval.js
+file abf5b2ecdc25aef7093c51ac42bb3acd2c6ff1b1e26a97fc5cf6d9d799103d5f tests/stage3c/inventory-eval.js
 # P-009 (28 Nov 2026; owner approval "Apply P-009 and add the three additional protected gap checks"): tests/test-h2-level-shift-spec.js re-hashed in place (9 -> 12 checks; previous hash ad8affac018b0cf8). SUPERSESSION: the guard reports this changed line until the owner moves the approved tag.
-file 9d546ddf2c9f82a03a9e9db4066675b9b1c9bb6bd4b89bd53a4e920aed3235cc tests/stage3c/method-eval.js
+file e86d927011da301c4a07e2d903da48fb861902cf58f6a388c525e9fc8723b4c1 tests/stage3c/method-eval.js
+# Stage 3C Phase 2 (28 Nov 2026; owner instruction "SCIE - Implementation Instructions"; PENDING, accepted at the Phase 2 exit): performance safeguards test, lead-time spread characterisation, history performance and 20-item reproduction tools.
+file 8d9f444075be0da259da7fa34af1e06dc9c9a4149d4073ce56bccf5f5cdf9492 tests/test-stage3c-performance.js
+file 26f76416c30e04b9a88ee3b1c0f4915a608c4f5ad4f6b9881225eb696f42e4ed tests/characterisation/characterisation-lead-time-spread.js
+file 2744c64357353d895436a521d699d15b96171cab8e1cbc58b27888a97f42356f tests/stage3c/history-perf.js
+file 1be61df9635ece93bd1bd357c8bfb9266fe11ae903fa7563cb6445c72eab6d65 tests/stage3c/manual-20.js
+# Stage 3C Phase 2, re-hashed approved lines above (28 Nov 2026; owner instruction "Continue Stage 3C": items 3 and 5 approved; changes recorded for acceptance at the Phase 2 exit, Tag-9). Against Tag-8 these show as CHANGED (FAIL) until then: tests/test-import-stage1.js, tests/test-import-mapping.js, tests/test-import-engine-map.js (optional Products columns, EM3); tests/test-stage3c-shadow.js (Phase 2 shadow checks and the optional columns); tests/browser-stage3c-chrome.js (worker, cancel, preview, history); tests/stage3c/inventory-eval.js, tests/stage3c/method-eval.js, tests/stage3c/make-library-workbook.js (evaluation tools: scenarios, seed argument, product columns). No expected result of an approved test was weakened; every change adds checks or tool options.

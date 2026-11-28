@@ -267,9 +267,39 @@ const CGEngine=(()=>{
     const c=ser.current||[],sh=ser.shadow||[],cm={};c.forEach(x=>{cm[x.m]=x.e});const both=sh.filter(x=>cm[x.m]!==undefined);
     if(both.length>=6){const ac=both.reduce((q,x)=>q+Math.abs(cm[x.m]),0),as=both.reduce((q,x)=>q+Math.abs(x.e),0);res.alternativeBetter=ac>0&&as<=0.9*ac;res.compareMonths=both.length}else{res.alternativeBetter=null;res.compareMonths=both.length}
     out[p]=res});return {products:out,rules:'tracking signal > 4; last-3 error > 1.5 x earlier; alternative >= 10% lower error over 6+ shared months'}}
-  const history=Object.freeze({monitor:hMonitor,snapshot:hSnapshot,capture:hCapture,evaluate:hEvaluate,report:hReport,archive:hArchive,verify:hVerify,importText:hImport,exportText:f=>JSON.stringify(f),newFile,sha256,canon,format:HFMT,version:HVER});
+  /* summary(f): counts for the screen (no arithmetic on screens): snapshots, archived, evaluation records, advisory alerts */
+  function hSummary(f){const ds=Object.values((f&&f.datasets)||{});let mo=null;try{mo=hMonitor(f)}catch(e){mo=null}const P=mo?Object.values(mo.products):[];
+   return {snapshots:ds.reduce((a,d)=>a+d.snapshots.length,0),archived:ds.reduce((a,d)=>a+d.archive.length,0),evaluations:ds.reduce((a,d)=>a+d.evaluations.evaluationId.length,0),biasAlerts:P.filter(p=>p.current&&p.current.biasAlert).length,deteriorating:P.filter(p=>p.current&&p.current.deteriorating).length}}
+  const history=Object.freeze({summary:hSummary,monitor:hMonitor,snapshot:hSnapshot,capture:hCapture,evaluate:hEvaluate,report:hReport,archive:hArchive,verify:hVerify,importText:hImport,exportText:f=>JSON.stringify(f),newFile,sha256,canon,format:HFMT,version:HVER});
   /* shadow(service) (Stage 3C Phase 2, shadow): inventory recommendations from the profiles and approved forecasts (forecasting.js
      CGShadow). Calculated on request; changes nothing. service: 0.5-0.999, default 0.95 (what-if only). */
-  function shadow(service){const r=need();if(service!==undefined&&!(service>=0.5&&service<0.9995))throw fail('BAD_ARGS','service level must be between 0.5 and 0.999');return CGShadow.forResult(r,fcAll(),profiles(),{service:service||0.95})}
+  /* optional shadow inputs read from the workbook (owner approval 28 Nov 2026; customer data format addition): Products columns
+     Minimum_Order_Qty, Pack_Size, Launch_Month, Launch_Expected_Monthly_Demand, Launch_Ramp_Profile ("25,50,100" = % of the expected
+     monthly demand in launch months 1, 2, 3...; the last value continues). Purchase Orders lead times per material for the blended
+     lead-time spread. Read once per analysed result; approved calculations do not use them. */
+  const inMemo=typeof WeakMap!=='undefined'?new WeakMap():null,wrapMemo=typeof WeakMap!=='undefined'?new WeakMap():null;
+  function shadowInputs(r){if(inMemo&&inMemo.has(r))return inMemo.get(r);const out={inputs:{},ltObs:[],stated:{},key:'',issues:[]};
+   try{const rows=n=>typeof WB!=='undefined'&&WB&&WB.Sheets&&WB.Sheets[n]?XLSX.utils.sheet_to_json(WB.Sheets[n],{defval:null,raw:true}):[],num=v=>v===null||v===undefined||v===''?undefined:(isFinite(+v)&&+v>=0?+v:undefined);
+    /* supplied values that cannot be used are listed in out.issues (shadow only; the approved data-quality list is unchanged) */
+    const bad=(id,col,v,why)=>out.issues.push({sku:String(id),column:col,value:v instanceof Date?v.toISOString().slice(0,10):v,problem:why}),
+     chk=(p,col)=>{const v=p[col];if(v!==null&&v!==undefined&&v!==''&&num(v)===undefined)bad(p.SKU,col,v,'not a number of 0 or more; ignored')};
+    rows('Products').forEach(p=>{const id=p.SKU;if(id===null||id===undefined)return;['Minimum_Order_Qty','Pack_Size','Launch_Expected_Monthly_Demand'].forEach(c=>chk(p,c));
+     const lmv=p.Launch_Month,rpv=p.Launch_Ramp_Profile,has=v=>v!==null&&v!==undefined&&v!=='';
+     if(has(lmv)&&!(Object.prototype.toString.call(lmv)==='[object Date]'&&isFinite(+lmv))&&!(typeof lmv==='string'&&/^\d{4}-\d{2}/.test(lmv)))bad(id,'Launch_Month',lmv,'not a date; launch month ignored');
+     if(has(rpv)&&String(rpv).split(/[,;\s]+/).filter(Boolean).some(x=>!/^\d+(\.\d+)?$/.test(x)))bad(id,'Launch_Ramp_Profile',rpv,'entries that are not numbers of 0 or more are ignored');
+     if((has(lmv)||has(rpv))&&num(p.Launch_Expected_Monthly_Demand)===undefined)bad(id,has(lmv)?'Launch_Month':'Launch_Ramp_Profile',has(lmv)?lmv:rpv,'no usable Launch_Expected_Monthly_Demand; launch plan ignored');
+     const e={},moq=num(p.Minimum_Order_Qty),pack=num(p.Pack_Size),ex=num(p.Launch_Expected_Monthly_Demand);if(moq)e.moq=moq;if(pack)e.pack=pack;
+     if(ex!==undefined){let lm=p.Launch_Month,idx=null;const d=Object.prototype.toString.call(lm)==='[object Date]'?lm:typeof lm==='string'&&/^\d{4}-\d{2}/.test(lm)?new Date(lm.slice(0,7)+'-01T00:00:00Z'):null;
+      /* month index on the analysis calendar (0 = first month; may be beyond the last month for a planned launch); the date is read at noon UTC so a midnight date in any time zone gives its own month */
+      if(d&&isFinite(+d)){const q=new Date(+d+12*36e5),f=new Date(r.months[0]);idx=(q.getUTCFullYear()-f.getUTCFullYear())*12+(q.getUTCMonth()-f.getUTCMonth())}
+      const ramp=String(p.Launch_Ramp_Profile===null||p.Launch_Ramp_Profile===undefined?'':p.Launch_Ramp_Profile).split(/[,;\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0).map(v=>v>1.5?v/100:v);
+      e.launch={expected:ex,monthIndex:idx,ramp}}if(Object.keys(e).length)out.inputs[id]=e});
+    rows('Materials').forEach(m=>{const v=num(m.Standard_Lead_Time_Days);if(m.Material_ID&&v!==undefined)out.stated[m.Material_ID]=v});
+    rows('Purchase Orders').forEach(q=>{const a=q.Order_Date,b=q.Received_Date,isD=v=>Object.prototype.toString.call(v)==='[object Date]'&&isFinite(+v);if(q.Material_ID&&isD(a)&&isD(b)&&+b>=+a)out.ltObs.push({m:q.Material_ID,s:q.Supplier_ID,d:Math.round((+b-+a)/864e5)})});
+    out.key=sha256(canon(out.inputs)).slice(0,12)}catch(e){}if(inMemo)inMemo.set(r,out);return out}
+  function shadow(service,opt){const r=need();if(typeof service==='string'&&service.trim()!=='')service=+service;if(service!==undefined&&!(service>=0.5&&service<0.9995))throw fail('BAD_ARGS','service level must be between 0.5 and 0.999');const si=shadowInputs(r);
+   const res=CGShadow.forResult(r,fcAll(),profiles(),Object.assign({service:service||0.95,inputs:si.inputs,inputsKey:si.key,ltObs:si.ltObs,stated:si.stated},opt||{}));
+   if(!Object.isFrozen(res))return Object.assign(res,{inputIssues:si.issues.slice()});if(wrapMemo&&wrapMemo.has(res))return wrapMemo.get(res);
+   const w=Object.freeze(Object.assign({},res,{inputIssues:Object.freeze(si.issues.slice())}));if(wrapMemo)wrapMemo.set(res,w);return w}
   return Object.freeze({runEngine,current,currentResult,duplicates,blanks,profiles,shadow,history,isBusy:()=>busy,version:'v0.7-a1'});
 })();

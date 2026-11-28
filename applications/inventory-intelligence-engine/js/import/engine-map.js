@@ -10,6 +10,7 @@
  *   column  the engine workbook column name
  *   field   the canonical field of the sheet's table that fills it, or null when the canonical model cannot supply it
  *   read    'name'    the engine reads this column by name (js/calculations.js)
+ *           'shadow'  only the Stage 3C shadow reads it by name (js/engine/engine-api.js shadowInputs); analyse() never does
  *           'generic' the engine reads it only through its whole-sheet checks (empty and missing values in every column,
  *                     whole-row comparison of purchase-order lines) and the raw rows it keeps; never by name
  *   reason  why a column is not supplied (field null only)
@@ -27,7 +28,11 @@
     { sheet: 'Products', table: 'items', select: { Replenishment: 'Make', Is_Sold: 'Y' }, key: ['SKU'], columns: [
       c('SKU', 'Item_ID', 'name'), c('Product_Name', 'Item_Name', 'name'), c('Product_Family', 'Item_Group', 'name'),
       c('Unit_of_Measure', 'Unit_of_Measure', 'name'), c('Standard_Cost_GBP', 'Standard_Cost', 'name'),
-      c('Selling_Price_GBP', 'Selling_Price', 'name'), c('Active_YN', 'Active', 'generic')] },
+      c('Selling_Price_GBP', 'Selling_Price', 'name'), c('Active_YN', 'Active', 'generic'),
+      // Stage 3C optional columns (owner approval 28 Nov 2026): read 'shadow' = read by name ONLY by the Stage 3C shadow
+      // (engine-api.js shadowInputs), never by analyse(). Written only when the mapping supplies the field, like every column.
+      c('Minimum_Order_Qty', 'Min_Order_Qty', 'shadow'), c('Pack_Size', 'Order_Multiple', 'shadow'), c('Launch_Month', 'Launch_Month', 'shadow'),
+      c('Launch_Expected_Monthly_Demand', 'Launch_Expected_Monthly_Demand', 'shadow'), c('Launch_Ramp_Profile', 'Launch_Ramp_Profile', 'shadow')] },
     { sheet: 'Materials', table: 'items', select: { Replenishment: 'Buy', Is_Sold: 'N' }, key: ['Material_ID'], columns: [
       c('Material_ID', 'Item_ID', 'name'), c('Material_Name', 'Item_Name', 'name'), c('Unit_of_Measure', 'Unit_of_Measure', 'name'),
       c('Standard_Cost_GBP', 'Standard_Cost', 'name'), c('Default_Supplier_ID', 'Default_Supplier_ID', 'name'),
@@ -83,7 +88,6 @@
       .map(f => nc('dataset', f, f === 'Currency' ? 'The engine assumes GBP. Financial permission comes from permissions.financial, never from this label (Stage 1 record, D7).'
         : f === 'Snapshot_Date' ? 'The engine takes the snapshot date from the Inventory sheet (stock.Snapshot_Date).' : DATASET)),
     nc('items', 'Production_Lead_Time_Days', 'The Products sheet has no lead-time column; the engine uses production history or its 7-day setting.'),
-    nc('items', 'Order_Multiple', 'The Materials sheet has no order-multiple column.'),
     ...['Location_ID', 'Location_Name', 'Include_In_Available'].map(f => nc('locations', f, 'The engine has no locations sheet. The adapter uses it to decide which stock rows count (B1).')),
     nc('stock', 'Location_ID', 'The adapter sums an item\'s eligible locations into one Engine View row (B1, B6); the engine has no location column it reads.'),
     nc('demand', 'Location_ID', 'The engine\'s demand history has no location; per-location rows are summed by the adapter.'),
@@ -98,7 +102,7 @@
   ];
 
   NS.engineMap = deepFreeze({
-    VERSION: 'EM2',
+    VERSION: 'EM3', // EM3 (28 Nov 2026): EM2 + the five Stage 3C optional Products columns (read 'shadow')
     CANONICAL_VERSION: 'CDv1',
     ENGINE: 'v0.7 js/calculations.js analyse()',
     SHEETS, SELECTORS, NOT_CONSUMED

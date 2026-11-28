@@ -1,0 +1,12 @@
+## eq10-5000-America_Los_Angeles.out
+identical ../../../../../tmp/scie-stage3c-5000x36.xlsx
+1 of 1 workbooks identical
+## eq10-5000-Asia_Kolkata.out
+identical ../../../../../tmp/scie-stage3c-5000x36.xlsx
+1 of 1 workbooks identical
+## eq10-5000-run-America_Los_Angeles.out
+identical ../../../../../tmp/scie-stage3c-5000x36.xlsx
+1 of 1 workbooks identical
+## eq10-5000-run-Asia_Kolkata.out
+identical ../../../../../tmp/scie-stage3c-5000x36.xlsx
+1 of 1 workbooks identical

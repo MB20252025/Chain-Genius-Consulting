@@ -108,8 +108,11 @@
     for (const [sheet, fs] of Object.entries(bySheet)) {
       const ws = wb.Sheets[sheet];
       if (!ws) { fs.forEach(f => { fields[f.name] = { column: 'not-supplied', sheet }; }); continue; }
-      const header = (XL.utils.sheet_to_json(ws, { header: 1 })[0] || []).map(h => String(h).trim());
-      const rows = XL.utils.sheet_to_json(ws, { raw: true, cellDates: true });
+      // Stage 3C Phase 2 (performance only; results identical, stage3-design/stage3c/phase1/equivalence.js): the header is read from
+      // the first row alone, and the rows come from the shared per-upload conversion when the page provides it (excel-import.js).
+      const rg = ws['!ref'] ? XL.utils.decode_range(ws['!ref']) : null; if (rg) rg.e.r = rg.s.r;
+      const header = (XL.utils.sheet_to_json(ws, rg ? { header: 1, range: rg } : { header: 1 })[0] || []).map(h => String(h).trim());
+      const rows = typeof CGSheetRows !== 'undefined' && XL === XLSX ? CGSheetRows.rawCopy(ws) : XL.utils.sheet_to_json(ws, { raw: true, cellDates: true });
       for (const f of fs) {
         const present = header.includes(f.column);
         fields[f.name] = { column: present ? 'present' : 'absent', sheet };

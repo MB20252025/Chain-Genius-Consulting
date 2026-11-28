@@ -110,7 +110,10 @@ const SPEC = {
     'Date_Format_By_File:text:O:BF', 'Source_Files:text:O:BF', 'Mapping_Name:text:O:BF'],
   items: ['Item_ID', 'Item_ID:id:R:RJ', 'Item_Name:text:R:BF', 'Item_Group:text:O:BF', 'Is_Sold:flag:R:RJ', 'Replenishment:enum:R:RJ', 'Unit_of_Measure:text:O:BF',
     'Standard_Cost:num:O:BF:no', 'Selling_Price:num:O:BF:no', 'Default_Supplier_ID:id:O:BF', 'Purchase_Lead_Time_Days:num:O:BF:no', 'Production_Lead_Time_Days:num:O:BF:no',
-    'Min_Order_Qty:num:O:BF:no', 'Order_Multiple:num:O:BF:no', 'Active:flag:O:BF'],
+    'Min_Order_Qty:num:O:BF:no', 'Order_Multiple:num:O:BF:no', 'Active:flag:O:BF',
+    // Stage 3C optional launch-plan fields (owner approval 28 Nov 2026, not in the M1 design): optional; an invalid value is blanked
+    // and flagged (BF), even for the date, so a bad plan never rejects the item.
+    'Launch_Month:date:O:BF', 'Launch_Expected_Monthly_Demand:num:O:BF:no', 'Launch_Ramp_Profile:text:O:BF'],
   locations: ['Location_ID', 'Location_ID:id:R:RJ', 'Location_Name:text:O:BF', 'Include_In_Available:flag:O:BF'],
   stock: ['Item_ID+Location_ID', 'Item_ID:id:R:RJ', 'Location_ID:id:O:RJ', 'Snapshot_Date:date:R:RJ', 'On_Hand_Qty:num:R:RJ:flag', 'Allocated_Qty:num:O:RJ:no', 'On_Order_Qty:num:O:RJ:no',
     'Reorder_Point_Qty:num:O:RJ:no', 'Safety_Stock_Qty:num:O:RJ:no', 'Unit_Cost:num:O:BF:no'],

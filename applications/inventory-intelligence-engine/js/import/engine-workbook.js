@@ -96,9 +96,12 @@
     const wb = S.utils.book_new(), sheetsReport = [], placed = new Set();
     for (const sh of EM.SHEETS) {
       const have = supplied[sh.table] || new Set(), def = C.TABLES[sh.table];
-      const cols = sh.columns.filter(col => (col.field !== null && have.has(col.field)) || (col.derived && derived.has(col.derived)));
-      const omitted = sh.columns.filter(col => !cols.includes(col)).map(col => ({ column: col.column, why: col.derived ? 'adapter-calculated column not supplied' : col.field === null ? 'not supplied by the canonical model' : 'field ' + col.field + ' not mapped' }));
       const rows = (dataset[sh.table] || []).filter(r => matches(r, sh.select));
+      // Stage 3C optional columns (read 'shadow', EM3): written only when mapped AND at least one row of this sheet has a value, so a
+      // mapping that supplies items.Min_Order_Qty or Order_Multiple for bought materials only leaves the Products sheet as before.
+      const used = col => col.read !== 'shadow' || rows.some(r => r[col.field] !== null && r[col.field] !== undefined);
+      const cols = sh.columns.filter(col => (col.field !== null && have.has(col.field) && used(col)) || (col.derived && derived.has(col.derived)));
+      const omitted = sh.columns.filter(col => !cols.includes(col)).map(col => ({ column: col.column, why: col.derived ? 'adapter-calculated column not supplied' : col.field === null ? 'not supplied by the canonical model' : have.has(col.field) ? 'optional Stage 3C column: field ' + col.field + ' mapped but no row of this sheet has a value' : 'field ' + col.field + ' not mapped' }));
       if (sh.table === 'items') rows.forEach(r => placed.add(r));
       const ws = {};
       cols.forEach((col, ci) => { ws[S.utils.encode_cell({ r: 0, c: ci })] = { t: 's', v: col.column }; });

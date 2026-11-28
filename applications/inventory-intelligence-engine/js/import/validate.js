@@ -189,6 +189,24 @@
     return CL.cleanValue(field, raw, opts);
   }
 
+  // Stage 3C optional launch plan (owner approval 28 Nov 2026): Launch_Ramp_Profile is a list of the share of the expected monthly
+  // demand sold in launch months 1, 2, 3... ("25,50,100"; commas, semicolons or spaces; the last value continues). Entries above 1.5
+  // are read as percentages and entries of 1.5 or below as fractions, exactly as the shadow reads them (engine-api.js shadowInputs).
+  // A profile with any entry that is not a number of 0 or more, or with more than 36 entries, is invalid: blanked and flagged (BF).
+  function rampProfileProblem(t) {
+    const parts = String(t).split(/[,;\s]+/).filter(Boolean);
+    if (!parts.length) return 'no values';
+    if (parts.length > 36) return 'more than 36 monthly values (' + parts.length + ')';
+    const bad = parts.filter(x => !/^\d+(\.\d+)?$/.test(x));
+    return bad.length ? 'not a list of numbers of 0 or more (' + bad.slice(0, 3).map(x => '"' + x + '"').join(', ') + ')' : null;
+  }
+  function cleanRampProfile(field, raw, opts) {
+    const r = CL.cleanValue(field, raw, opts);
+    if (r.value === null) return r;
+    const why = rampProfileProblem(r.value);
+    return why ? { status: 'invalid', value: null, rule: null, reason: 'ramp-up profile ' + why + ': expected percentages of the expected monthly demand, e.g. "25,50,100"' } : r;
+  }
+
   function run(mapping, loaded) {
     const issues = [], add = i => issues.push(i);
     loaded = loaded || {};
@@ -556,6 +574,7 @@
         arr[i] = r.codeMiss[f.name] !== undefined ? { status: 'invalid', value: null, rule: null, reason: '"' + r.codeMiss[f.name] + '" is not in the mapping\'s list of values for ' + f.name }
           : money.includes(f.name) ? cleanMoney(f, r.raw[f.name]) // D1: money fields decided by moneyCurrency()
           : f.type === 'num' ? cleanNonMoneyNumber(f, r.raw[f.name], { dateFormat: fileSet.dateFormat, meta: r.meta[f.name] }) // Part B: currency values never become quantities
+          : t === 'items' && f.name === 'Launch_Ramp_Profile' ? cleanRampProfile(f, r.raw[f.name], { dateFormat: fileSet.dateFormat, meta: r.meta[f.name] }) // Stage 3C
           : CL.cleanValue(f, r.raw[f.name], { dateFormat: fileSet.dateFormat, meta: r.meta[f.name] });
       }
       if (f.type === 'date') {
@@ -744,5 +763,5 @@
 
   NS.validate = Object.freeze({ DUP_RULES, KEY_NEEDS, HISTORY, THRESHOLDS, ANALYSIS_TABLES, CAVEAT_DUP, RELIABILITY,
     CODE_CLASS, CODE_KINDS, CURRENCY_CODES, PROHIBITED_CODES, classifyCode, FOREIGN_SYMBOLS: Object.freeze(FOREIGN_SYMBOLS.slice()), FOREIGN_WORDS: Object.freeze([...FOREIGN_WORDS]),
-    moneyCurrency, cleanMoney, reliabilityOf, reliabilityDetail, run, importFiles });
+    moneyCurrency, cleanMoney, reliabilityOf, reliabilityDetail, rampProfileProblem, run, importFiles });
 })(globalThis.CGImport = globalThis.CGImport || {});

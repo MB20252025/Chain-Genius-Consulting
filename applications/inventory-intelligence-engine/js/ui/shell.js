@@ -143,6 +143,8 @@
     const ba = t.closest('[data-blank-answer]'); if (ba && typeof CGEngine !== 'undefined' && CGEngine.blanks) { try { const c = ba.dataset.blankAnswer, r = CGEngine.blanks.answer(c === 'clear' ? null : c); bm(`${c === 'clear' ? 'Answer cleared: blank months are treated as unknown.' : 'Answer recorded.'}${r.saved ? '' : ' This browser cannot save it: it lasts until the page is closed.'}`); } catch (err) { bm(`The answer could not be recorded: ${(err && err.message) || err}`); } draw(); return; }
     const bad = t.closest('[data-blank-adopt]'); if (bad && typeof CGEngine !== 'undefined' && CGEngine.blanks) { try { const r = CGEngine.blanks.adopt(bad.dataset.blankAdopt); bm(`Earlier answers used: ${r.general ? 'the general answer and ' : ''}${r.overrides} product answer(s). Answers you had already given here were kept.${r.saved ? '' : ' This browser cannot save them: they last until the page is closed.'}`); } catch (err) { bm(`The answers could not be used: ${(err && err.message) || err}`); } draw(); return; }
     const bo = t.closest('[data-blank-override]'); if (bo && typeof CGEngine !== 'undefined' && CGEngine.blanks) { try { const c = bo.dataset.choice, r = CGEngine.blanks.override(bo.dataset.blankOverride, c === 'follow' ? null : c); bm(`${c === 'follow' ? 'This product now follows your general answer.' : 'Answer recorded for this product.'}${r.saved ? '' : ' This browser cannot save it: it lasts until the page is closed.'}`); } catch (err) { bm(`The answer could not be recorded: ${(err && err.message) || err}`); } draw(); return; }
+    if (t.closest('[data-p3c-capture]') && typeof CGEngine !== 'undefined' && CGEngine.history) { const f = st.filters[st.area] || (st.filters[st.area] = {}); try { f.p3cMsg = H3.capture(); } catch (err) { f.p3cMsg = `Could not add to the history: ${(err && err.message) || err}`; } draw(); return; }
+    if (t.closest('[data-p3c-download]') && H3.file) { const f = st.filters[st.area] || (st.filters[st.area] = {}); H3.download().then(m => { f.p3cMsg = m; draw(); }, err => { f.p3cMsg = `Download failed: ${(err && err.message) || err}`; draw(); }); return; }
     const set = t.closest('[data-set]'); if (set) { const [k, v] = set.dataset.set.split('='); (st.filters[st.area] || (st.filters[st.area] = {}))[k] = v; draw(); return; }
     const ra = t.closest('[data-rows-all]');
     if (ra) { U.showAllRows(ra.dataset.rowsAll); draw(); return; }
@@ -158,8 +160,24 @@
     const file = el.files && el.files[0], f = st.filters[st.area] || (st.filters[st.area] = {}); if (!file) return;
     file.text().then(text => { try { const r = CGEngine.duplicates.importText(text); f.dgMsg = `Decisions file loaded: ${r.added} decision(s) added or updated, ${r.kept} already up to date${r.saved ? '' : ' (this browser cannot save them: they last until the page is closed)'}. Decisions apply only where the records match exactly.`; if (typeof G.run === 'function') G.run(); } catch (err) { f.dgMsg = `Nothing was loaded: ${(err && err.message) || err}`; } draw(); }, () => { f.dgMsg = 'The file could not be read.'; draw(); });
   }
+  /* Stage 3C preview: forecast history files (FORECAST_HISTORY_SPEC.md rule 13). The engine builds, evaluates and verifies the
+     history synchronously (CGEngine.history); here, in the screen layer, the file is compressed with gzip (CompressionStream) and
+     read back (DecompressionStream, recognised by its first two bytes), with plain JSON when a browser cannot compress. */
+  const H3 = (() => { let file = null; const E = () => CGEngine.history;
+    const state = () => { if (!file) return null; const m = E().summary(file); return { summary: `History: ${m.snapshots} snapshot(s), ${m.archived} archived, ${m.evaluations} evaluation record(s). Monitoring (advisory): ${m.biasAlerts} bias alert(s), ${m.deteriorating} product(s) with worsening accuracy.` }; };
+    const capture = () => { const r = E().capture(file); file = r.file; const v = E().evaluate(file), a = E().archive(file, 12); return `${r.added ? 'Snapshot added' : 'This analysis is already in the history'}; ${v.added} new evaluation record(s)${v.superseded ? `, ${v.superseded} corrected` : ''}${a.archived ? `; ${a.archived} older snapshot(s) archived` : ''}.`; };
+    const download = async () => { const text = E().exportText(file), name = `scie-forecast-history-${new Date().toISOString().slice(0, 10)}`; let blob, ext;
+      if (typeof G.CompressionStream === 'function') { blob = await new G.Response(new G.Blob([text]).stream().pipeThrough(new G.CompressionStream('gzip'))).blob(); ext = '.json.gz'; } else { blob = new G.Blob([text], { type: 'application/json' }); ext = '.json'; }
+      const u = G.URL.createObjectURL(blob), a = G.document.createElement('a'); a.href = u; a.download = `${name}${ext}`; G.document.body.appendChild(a); a.click(); a.remove(); G.setTimeout(() => G.URL.revokeObjectURL(u), 1000);
+      return ext === '.json' ? 'Downloaded as plain JSON: this browser cannot compress files.' : 'Downloaded (compressed with gzip).'; };
+    const load = async fl => { const buf = new G.Uint8Array(await fl.arrayBuffer()); let text;
+      if (buf[0] === 0x1f && buf[1] === 0x8b) { if (typeof G.DecompressionStream !== 'function') throw new Error('this browser cannot read compressed files; load the plain JSON version'); text = await new G.Response(new G.Blob([buf]).stream().pipeThrough(new G.DecompressionStream('gzip'))).text(); } else text = new G.TextDecoder().decode(buf);
+      const r = E().importText(text); file = r.file; return `History loaded: ${r.verify.verified} record(s) verified${r.verify.unverified.length ? `, ${r.verify.unverified.length} UNVERIFIED (excluded from reports)` : ''}.`; };
+    return { state, capture, download, load, get file() { return file; } }; })();
+  G.CG3CHistory = Object.freeze({ state: () => H3.state() });
   function onInput(e) {
     const el = e.target;
+    if (el && el.matches && el.matches('input[data-p3c-load]') && e.type === 'change' && el.files && el.files[0]) { const f = st.filters[st.area] || (st.filters[st.area] = {}); H3.load(el.files[0]).then(m => { f.p3cMsg = m; draw(); }, err => { f.p3cMsg = `The history file could not be loaded: ${(err && err.message) || err}`; draw(); }); try { el.value = ''; } catch (x) { /* ignore */ } return; }
     if (el && el.matches && el.matches('input[data-dup-import]') && e.type === 'change' && typeof CGEngine !== 'undefined' && CGEngine.duplicates) { onDupFile(el); return; } if (!el || !el.dataset || !el.dataset.filter || !el.closest('#scie-view')) return;
     if (e.type === 'input' && el.tagName === 'SELECT') return;
     const f = st.filters[st.area] || (st.filters[st.area] = {});

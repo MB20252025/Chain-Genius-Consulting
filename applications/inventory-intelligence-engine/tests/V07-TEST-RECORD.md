@@ -1770,3 +1770,18 @@ passed against the new tag. Route A was used.
 - **Expected before the tag exists:** the new guard cannot find `refs/tags/v0.7-tests-approved-8`; the runner's
   `check-control` row is ERROR and CI's guard step fails with "couldn't find remote ref". Record it; never "fix" it.
 - **Phase 2** is committed separately, after this commit, and is not part of the Tag-8 baseline.
+
+## Tag-8 — Part A2: post-tag record (28 Nov 2026)
+
+- **Tag created by the owner** through GitHub Releases (reported 28 Nov 2026, 23:39 UK time). Claude's attempts were refused:
+  `git push` of the tag (HTTP 403) and the Git refs API (proxy: write access not permitted).
+- **Verified from the remote** (`git ls-remote origin`): `refs/tags/v0.7-tests-approved-8` =
+  `e1d78aac25fae54385f2849435a67960ff8deef4`, a lightweight tag on a commit (`git cat-file -t` gives `commit`). Tags 1–7,
+  `main` (`8117c72`) and `development/v0.7` (`e1d78aa` at the time) unchanged.
+- **Guard against the real tag, on `e1d78aa`:** check-control 12 passed, 0 failed, 0 PENDING (baseline
+  `v0.7-tests-approved-8` = `e1d78aa`).
+- **Pre-tag evidence on `e1d78aa`:** full tier 66 passed (+ pre-flight) of 73. The only non-pass was the expected check-control
+  ERROR (tag not yet created). 4 BLOCKED and 2 REDUCED unchanged. Fast tier 45 passed (+ pre-flight) of 46, with the same
+  ERROR. CI run 46197816890: guard "couldn't find remote ref refs/tags/v0.7-tests-approved-8", as expected.
+- **After Tag-8:** the Phase 2 commit follows. Against Tag-8 it shows 22 PENDING items and 1 FAIL (8 changed approved
+  protected lines, listed in `checksums.txt`), for acceptance at the Phase 2 exit (Tag-9).

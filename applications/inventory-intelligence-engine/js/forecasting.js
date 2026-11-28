@@ -221,7 +221,7 @@ const CGProfile=(()=>{
  * Suggested order (for a person to approve): when stock position <= reorder point, enough to reach reorder point + one month of
  * forecast demand. Shortage risk: available stock below forecast lead-time demand. */
 const CGShadow=(()=>{
- const VER='stage3c-p2-v1',SBA_A=0.1,MAXO=8;
+ const VER='stage3c-p2-v3',SBA_A=0.1,MAXO=8;
  /* inverse standard normal (Acklam), for what-if service levels; 95% uses CFG.z so the comparison with approved figures is like for like */
  const invN=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
   if(p<=0||p>=1)return NaN;const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
@@ -231,19 +231,47 @@ const CGShadow=(()=>{
  function sba(v){let z=null,p=null,q=1;for(const y of v){if(y>0){if(z===null){z=y;p=q}else{z+=SBA_A*(y-z);p+=SBA_A*(q-p)}q=1}else q++}return z===null?0:(1-SBA_A/2)*z/p}
  /* TSB (Teunter-Syntetos-Babai): demand probability updated every period, so the rate decays when demand stops */
  function tsb(v,a,b){a=a||0.1;b=b||0.1;let z=null,pr=null;for(const y of v){if(z===null){if(y>0){z=y;pr=1}continue}pr+=b*((y>0?1:0)-pr);if(y>0)z+=a*(y-z)}return z===null?0:z*pr}
+ /* share of demand served (fill rate; ROADMAP-AMENDMENT-A1): with order quantity Q per cycle, the expected shortage per cycle must
+    not exceed (1 - target) x Q. Normal demand: sigma x G(k), G = standard normal loss function. Skewed or sparse demand: the
+    product's own lead-time totals (Porras & Dekker's empirical method: overlapping lead-time windows of the history). */
+ const erf=x=>{const t=1/(1+0.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y};
+ const lossG=k=>Math.exp(-k*k/2)/Math.sqrt(2*Math.PI)-k*(1-0.5*(1+erf(k/Math.SQRT2)));
+ const kFill=(sig,Q,b)=>{if(!(sig>0))return 0;const T=(1-b)*Q;if(!(T>0))return 4;let lo=-4,hi=8;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(sig*lossG(m)>T)lo=m;else hi=m}return hi};
+ const sEmp=(w,Q,b)=>{const T=(1-b)*Q,esc=s=>w.reduce((a,v)=>a+Math.max(0,v-s),0)/w.length;if(esc(0)<=T)return 0;let lo=0,hi=Math.max(...w);for(let i=0;i<60;i++){const m=(lo+hi)/2;if(esc(m)>T)lo=m;else hi=m}return hi};
+ /* Willemain, Smart & Schwarz (2004) bootstrap for sparse demand: lead-time totals built from months drawn at random from the
+    product's own history, each non-zero month jittered (x + Z sqrt(x), at least 1), so totals can exceed anything seen so far.
+    Seeded from the product identifier: the same data always gives the same answer. */
+ const boot=(v,K,id,n)=>{let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);let a=h>>>0;const r=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  const nz=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())},out=new Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<K;j++){const x=v[Math.floor(r()*v.length)];s+=x>0?Math.max(1,Math.round(x+nz()*Math.sqrt(x))):0}out[i]=s}return out};
+ /* candidate methods for the shadow selection (each from the recorded months before an origin; returns the forecasts for months
+    1..k). Croston (1972); SBA; TSB; simple exponential smoothing at two smoothing weights; damped-trend Holt (Gardner &
+    McKenzie 1985; alpha 0.3, beta 0.1, phi 0.9). All published, simple, explainable. */
+ const croston=v=>{let z=null,p=null,q=1;for(const y of v){if(y>0){if(z===null){z=y;p=q}else{z+=SBA_A*(y-z);p+=SBA_A*(q-p)}q=1}else q++}return z===null?0:z/p};
+ const ses=(v,a)=>{if(!v.length)return 0;let l=v[0];for(let i=1;i<v.length;i++)l+=a*(v[i]-l);return l};
+ const damped=(v,k)=>{const n=v.length;if(n<3)return new Array(k).fill(n?v[n-1]:0);let l=v[0],b=v[1]-v[0];for(let i=1;i<n;i++){const l0=l;l=0.3*v[i]+0.7*(l+0.9*b);b=0.1*(l-l0)+0.9*0.9*b}const o=[];let ph=0;for(let h=1;h<=k;h++){ph+=Math.pow(0.9,h);o.push(Math.max(0,l+ph*b))}return o};
+ const CAND={sba:(v,k)=>new Array(k).fill(sba(v)),tsb:(v,k)=>new Array(k).fill(tsb(v)),croston:(v,k)=>new Array(k).fill(croston(v)),ses2:(v,k)=>new Array(k).fill(Math.max(0,ses(v,0.2))),ses5:(v,k)=>new Array(k).fill(Math.max(0,ses(v,0.5))),damped:(v,k)=>damped(v,k)};
+ const CNAME={sba:'SBA',tsb:'TSB',croston:'Croston',ses2:'exponential smoothing (0.2)',ses5:'exponential smoothing (0.5)',damped:'damped trend'};
  const quant=(a,q)=>{const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
  /* one product. x: finished good of the analysed result; F: its approved forecast (fcAll); P: its profile; lastMs: boundary */
  function policy(x,F,P,lastMs,o){
-  o=o||{};const svc=o.service||0.95,z=zOf(svc),rev=Math.max(0,+o.reviewDays||0),ltD=x.lt>0?x.lt+rev:x.lt,why=[],out={id:x.id,segment:P?P.segment:null,service:svc,ver:VER,policy:null,basis:null,estimated:false,why,reviewDays:rev};
+  o=o||{};const fill=o.measure!=='cycle',svc=o.service||0.95,z=zOf(svc),rev=Math.max(0,+o.reviewDays||0),ltD=x.lt>0?x.lt+rev:x.lt,why=[],out={id:x.id,segment:P?P.segment:null,service:svc,ver:VER,policy:null,basis:null,estimated:false,why,reviewDays:rev};
   if(rev)why.push(`protection covers the lead time plus a ${rev}-day review period`);
   if(!(ltD>0)||!P){out.basis='none';why.push(!(ltD>0)?'no usable lead time':'no demand profile');return out}
   const L=ltD/DPM,K=Math.max(1,Math.round(L)),dayOf=m=>m/DPM,cost=x.cost,av=x.av,pos=x.pos,ltS=x.ltS||0;
   const fin=(ltd,ss,extra)=>{const rop=ltd+ss,mon=extra.month,needEx=extra.exNeed;out.ltDemand=ltd;out.ss=ss;out.rop=rop;out.monthDemand=mon;
-   const moq=+(o.moq!==undefined?o.moq:x.moq)||0,pack=+o.pack||0;let q=isFinite(pos)&&pos<=rop&&!extra.noOrder?Math.max(0,Math.ceil(rop+Math.max(mon,mon*rev/DPM)-pos)):0;
+   const moq=MOQ,pack=PACK;let q=isFinite(pos)&&pos<=rop&&!extra.noOrder?Math.max(0,Math.ceil(rop+Math.max(mon,mon*rev/DPM)-pos)):0;
    if(q>0&&moq>q){why.push(`order raised to the minimum order quantity ${moq}`);q=moq}if(q>0&&pack>0&&q%pack){q=Math.ceil(q/pack)*pack;why.push(`order rounded up to whole packs of ${pack}`)}out.order=q;out.orderValue=isFinite(cost)?out.order*cost:null;
    out.exQty=isFinite(av)?Math.max(0,av-needEx):null;out.exVal=out.exQty!==null&&isFinite(cost)?out.exQty*cost:null;out.shortRisk=isFinite(av)?av<ltd:null;
    out.ssVal=isFinite(cost)?ss*cost:null;out.policy=extra.noOrder?'run down':'reorder point';return out};
-  const seg=P.segment;
+  const inp=(o.inputs&&o.inputs[x.id])||{},MOQ=+(o.moq!==undefined?o.moq:inp.moq!==undefined?inp.moq:x.moq)||0,PACK=+(o.pack!==undefined?o.pack:inp.pack)||0,seg=P.segment,qOf=mon=>Math.max(mon,mon*rev/DPM,MOQ,PACK);out.measure=fill?'share of demand served':'cycle service';
+  /* launch plan (optional Products columns Launch_Month, Launch_Expected_Monthly_Demand, Launch_Ramp_Profile; owner approval 28 Nov
+     2026): for a product with no sales yet, or a New one, the plan sets expected demand; once sales arrive it is blended with them
+     (weight k/(k+3) on the average of the k months sold). No automatic safety stock for new products (roadmap). */
+  const lp=o.inputs&&o.inputs[x.id]&&o.inputs[x.id].launch;
+  if(lp&&(seg==='New'||seg==='Too little history')){const hc=x.hc||[],T=hc.length,li=lp.monthIndex===null||lp.monthIndex===undefined?T:lp.monthIndex,ramp=lp.ramp&&lp.ramp.length?lp.ramp:[1],age=Math.max(0,T-li),sold=hc.slice(Math.max(0,li)).filter(q=>q!==null),k=sold.length,
+    own=k?sold.reduce((a,b)=>a+b,0)/k:0,w=k/(k+3),plan=m=>lp.expected*(ramp[Math.min(ramp.length-1,Math.max(0,m))]),ltd=(()=>{let s=0;for(let i=0;i<Math.ceil(L);i++)s+=(w*own+(1-w)*plan(age+i))*Math.max(0,Math.min(1,L-i));return s})(),mon=w*own+(1-w)*plan(age);
+   out.basis='launch plan';out.estimated=true;why.push(`launch plan: ${lp.expected}/month${ramp.length>1?` with ramp-up ${ramp.map(r=>Math.round(r*100)+'%').join(', ')}`:''}${k?`, blended with ${k} month(s) of sales (weight ${Math.round(w*100)}% on sales)`:', no sales yet'}; no automatic safety stock`);
+   return fin(ltd,0,{month:mon,exNeed:mon*CFG.excess/DPM})}
   if(seg==='Too little history'){out.basis='none';why.push('too little history for a shadow policy ('+P.why+'); the approved figures stand');return out}
   if(seg==='Fading'){out.basis='fading';why.push('demand is fading ('+P.why+'): no safety stock and no reorder suggestion; review whether to keep stocking it');
    /* the approved forecast is kept: on the replay, TSB (alpha 0.1) decayed too slowly and was 18% worse for fading products */
@@ -254,43 +282,81 @@ const CGShadow=(()=>{
      method, SBA and TSB are re-run from the same earlier calendar origins (only months known at each origin); the error of each
      one's lead-time total is measured. An alternative replaces the approved method only when its mean absolute lead-time error
      is at least 10% lower over 3+ origins (it must earn its place). */
-  const sel=(()=>{if(!F||!F.ok)return null;const O=calObs(x),bm=new Date(lastMs).getUTCMonth(),moy=r=>((bm-(O.T-1-r))%12+12)%12,hc=x.hc||[],off=O.a||0,c={approved:[],sba:[],tsb:[]};
+  const sel=(()=>{if(!F||!F.ok)return null;const O=calObs(x),bm=new Date(lastMs).getUTCMonth(),moy=r=>((bm-(O.T-1-r))%12+12)%12,hc=x.hc||[],off=O.a||0,c={approved:[]};Object.keys(CAND).forEach(k=>{c[k]=[]});
    for(let t=O.T-K,n=0;t>=FMIN[F.best]&&n<MAXO;t--){const need=[];for(let j=0;j<K;j++)need.push(O.p.indexOf(t+j));if(need.some(i=>i<0))continue;const f=fnC(F.best,O,t,K,moy);if(!f)continue;
-    const as=need.reduce((a,i)=>a+O.v[i],0),past=hc.slice(off,off+t).filter(q=>q!==null),sc=Math.sqrt(L/K);c.approved.push((f.reduce((a,b)=>a+b,0)-as)*sc);c.sba.push((sba(past)*K-as)*sc);c.tsb.push((tsb(past)*K-as)*sc);n++}
-   const mae=a=>a.length?a.reduce((q,v)=>q+Math.abs(v),0)/a.length:null,m={approved:mae(c.approved),sba:mae(c.sba),tsb:mae(c.tsb)};let pick='approved';
-   /* SBA and TSB ignore seasonality and level shifts: products with either flag keep the approved method */
-   const flat=!P.flags.some(f=>f==='seasonal'||/^level-shift/.test(f));if(flat&&c.approved.length>=3)['sba','tsb'].forEach(k=>{if(m[k]!==null&&m[k]<=0.9*m.approved&&m[k]<m[pick])pick=k});return {pick,mae:m,n:c.approved.length,err:c[pick]}})();
-  if(sel)out.selection={method:sel.pick==='approved'?F.best:sel.pick,mae:sel.mae,origins:sel.n};
-  if(seg==='Occasional'){const v=(x.hc||[]).slice(P.first>=0?P.first:0).filter(q=>q!==null),rate=sel&&sel.pick==='tsb'?tsb(v):sel&&sel.pick==='approved'&&F&&F.ok?F.f[0]:sba(v),win=[];
-   if(sel)why.push(`demand rate by ${sel.pick==='approved'?'the approved method ('+F.best+')':sel.pick.toUpperCase()}, chosen on lead-time error over ${sel.n} earlier forecasts`);
+    const as=need.reduce((a,i)=>a+O.v[i],0),past=hc.slice(off,off+t).filter(q=>q!==null),sc=Math.sqrt(L/K);c.approved.push((f.reduce((a,b)=>a+b,0)-as)*sc);Object.keys(CAND).forEach(k=>{c[k].push((CAND[k](past,K).reduce((a,b)=>a+b,0)-as)*sc)});n++}
+   const mae=a=>a.length?a.reduce((q,v)=>q+Math.abs(v),0)/a.length:null,m={};Object.keys(c).forEach(k=>{m[k]=mae(c[k])});let pick='approved';
+   /* selection v3 (adaptive; Stage 3C Phase 2, 28 Nov 2026): an alternative must have (1) a mean absolute lead-time error at least
+      10% lower than the approved method's over 4+ earlier origins AND (2) a lower error over the 3 MOST RECENT origins, so a method
+      that was good before a change in behaviour does not take over after it. Seasonal or level-shift flags keep the approved method. */
+   /* (3) except for intermittent demand (whose 3-month averages are too noisy for this test, and where the replay showed it removes
+      real gains), a recent change of level (the last 3 recorded months differ from the 9 before by more than 30%) keeps the approved method:
+      the faster approved methods follow the change; (4) lumpy demand needs a 25% margin (its lead-time errors are very noisy). */
+   const flat=!P.flags.some(f=>f==='seasonal'||/^level-shift/.test(f)),rec=k=>mae(c[k].slice(0,3)),rv=hc.filter(q=>q!==null),l3=rv.slice(-3),p9=rv.slice(-12,-3),av=a=>a.length?a.reduce((q,v)=>q+v,0)/a.length:0,
+    moved=P.pattern!=='intermittent'&&p9.length>=6&&av(p9)>0&&Math.abs(av(l3)/av(p9)-1)>0.3,margin=0.9,lumpy=P.pattern==='lumpy';
+   /* (4) lumpy demand keeps the approved method: on three seeds every alternative rule tried made lumpy products worse (+2.7% to +5.0%) */
+   if(flat&&!moved&&!lumpy&&c.approved.length>=4)Object.keys(CAND).forEach(k=>{if(m[k]!==null&&m[k]<=margin*m.approved&&rec(k)<rec('approved')&&m[k]<m[pick])pick=k});return {pick,mae:m,n:c.approved.length,err:c[pick]}})();
+  if(sel)out.selection={method:sel.pick==='approved'?F.best:sel.pick,mae:sel.mae,origins:sel.n,rule:'v3: 10% lower over 4+ origins and lower over the last 3'};
+  if(seg==='Occasional'){const v=(x.hc||[]).slice(P.first>=0?P.first:0).filter(q=>q!==null),rate=sel&&sel.pick!=='approved'?CAND[sel.pick](v,1)[0]:sel&&F&&F.ok?F.f[0]:sba(v),win=[];
+   if(sel)why.push(`demand rate by ${sel.pick==='approved'?'the approved method ('+F.best+')':CNAME[sel.pick]}, chosen on lead-time error over ${sel.n} earlier forecasts`);
    for(let i=0;i+K<=v.length;i++){let s=0;for(let j=0;j<K;j++)s+=v[i+j];win.push(s*L/K)}
-   const mean=rate*L;out.basis='occasional';out.rate={sba:rate,tsb:tsb(v)};
+   /* with the approved method kept, its own month-by-month forecast is summed over the lead time (not its first month times the lead time) */const mean=(!sel||sel.pick==='approved')&&F&&F.ok?F.f.slice(0,Math.ceil(L)+1).reduce((a,b,i)=>a+b*Math.max(0,Math.min(1,L-i)),0):rate*L;out.basis='occasional';out.rate={sba:rate,tsb:tsb(v)};
+   if(win.length>=12&&fill){const bs=boot(v.slice(-24),K,x.id,1000).map(t=>t*L/K),q=Math.max(mean,sEmp(bs,qOf(rate),svc),quant(bs,svc));why.push(`occasional demand: reorder point ${q.toFixed(1)} keeps expected shortages within ${Math.round(100*(1-svc)*10)/10}% of each order, judged on 1,000 bootstrap lead-time totals from the last ${Math.min(24,v.length)} months (Willemain bootstrap, no normal assumption)`);
+    return fin(mean,Math.max(0,q-mean),{month:rate,exNeed:rate*CFG.excess/DPM+Math.max(0,q-mean)})}
    if(win.length>=12){const q=Math.max(mean,quant(win,svc));why.push(`occasional demand: reorder point = the ${Math.round(svc*100)}th percentile of ${win.length} past lead-time totals (${q.toFixed(1)}); demand rate by SBA ${rate.toFixed(2)}/month`);
     return fin(mean,Math.max(0,q-mean),{month:rate,exNeed:rate*CFG.excess/DPM+Math.max(0,q-mean)})}
-   const s=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-rate)*(b-rate),0)/(v.length-1)):0,ss=z*s*Math.sqrt(L);out.estimated=true;why.push(`occasional demand with only ${win.length} past lead-time totals: SBA rate x lead time with a normal buffer (estimated)`);
+   const s=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-rate)*(b-rate),0)/(v.length-1)):0,ss=fill?Math.max(0,kFill(s*Math.sqrt(L),qOf(rate),svc)*s*Math.sqrt(L)):z*s*Math.sqrt(L);out.estimated=true;why.push(`occasional demand with only ${win.length} past lead-time totals: SBA rate x lead time with a normal buffer (estimated)`);
    return fin(mean,ss,{month:rate,exNeed:rate*CFG.excess/DPM+ss})}
   /* regular sellers: approved forecast; measured lead-time error */
   if(!F||!F.ok){out.basis='none';why.push('no approved forecast');return out}
-  const alt=sel&&sel.pick!=='approved'?(sel.pick==='sba'?sba:tsb)((x.hc||[]).filter(q=>q!==null)):null,fk=alt!==null?new Array(Math.ceil(L)+1).fill(alt):F.f.slice(0,Math.ceil(L)+1),ltd=fk.reduce((a,b,i)=>a+b*Math.max(0,Math.min(1,L-i)),0);
-  if(alt!==null)why.push(`${sel.pick.toUpperCase()} replaces ${F.best}: its lead-time error over ${sel.n} earlier forecasts is ${Math.round(100*(1-sel.mae[sel.pick]/sel.mae.approved))}% lower`);
+  const altV=sel&&sel.pick!=='approved'?CAND[sel.pick]((x.hc||[]).filter(q=>q!==null),Math.ceil(L)+1):null,alt=altV?altV[0]:null,fk=altV||F.f.slice(0,Math.ceil(L)+1),ltd=fk.reduce((a,b,i)=>a+b*Math.max(0,Math.min(1,L-i)),0);
+  if(alt!==null)why.push(`${CNAME[sel.pick]} replaces ${F.best}: its lead-time error over ${sel.n} earlier forecasts is ${Math.round(100*(1-sel.mae[sel.pick]/sel.mae.approved))}% lower, and lower over the last 3`);
   const O=calObs(x),bm=new Date(lastMs).getUTCMonth(),moy=r=>((bm-(O.T-1-r))%12+12)%12,e=[];
   for(let t=O.T-K,c=0;t>=FMIN[F.best]&&c<MAXO;t--){const need=[];for(let j=0;j<K;j++)need.push(O.p.indexOf(t+j));if(need.some(i=>i<0))continue;const f=fnC(F.best,O,t,K,moy);if(!f)continue;
    const fs=f.reduce((a,b)=>a+b,0),as=need.reduce((a,i)=>a+O.v[i],0);e.push((fs-as)*Math.sqrt(L/K));c++}
   if(alt!==null){e.length=0;sel.err.forEach(v=>e.push(v))}
-  let sig;if(e.length>=3){sig=Math.sqrt(e.reduce((a,b)=>a+b*b,0)/e.length);why.push(`lead-time error measured from ${e.length} earlier forecasts of ${alt!==null?sel.pick.toUpperCase():F.best} (${sig.toFixed(1)} units over ${ltD.toFixed(0)} days)`)}
+  let sig;if(e.length>=3){sig=Math.sqrt(e.reduce((a,b)=>a+b*b,0)/e.length);why.push(`lead-time error measured from ${e.length} earlier forecasts of ${alt!==null?CNAME[sel.pick]:F.best} (${sig.toFixed(1)} units over ${ltD.toFixed(0)} days)`)}
   else{sig=(F.rm||0)*Math.sqrt(L);out.estimated=true;why.push(`only ${e.length} earlier lead-time forecasts could be checked: one-month error x sqrt(lead time) (estimated)`)}
-  const dd=ltd/ltD,tot=Math.sqrt(sig*sig+(dd*ltS)*(dd*ltS));let ss=z*tot;out.basis='forecast';
+  const dd=ltd/ltD,tot=Math.sqrt(sig*sig+(dd*ltS)*(dd*ltS)),mon0=alt!==null?alt:F.f[0];let ss=fill?Math.max(z*tot,kFill(tot,qOf(mon0),svc)*tot):z*tot;out.basis='forecast';
+  /* the replay showed the demand-served formula alone under-protects regular products (measured errors miss within-month variation), so the cycle-service buffer is the floor */
+  if(fill&&kFill(tot,qOf(mon0),svc)>z)why.push(`safety stock raised so expected shortages stay within ${Math.round(100*(1-svc)*10)/10}% of each order of about ${qOf(mon0).toFixed(0)} (normal loss function)`);
   /* Variable (erratic) demand is skewed: the normal buffer is not allowed to fall below the product's own empirical lead-time
      quantile over the last 24 recorded months (12+ overlapping windows needed) */
   if(seg==='Variable'){const v=(x.hc||[]).filter(q=>q!==null).slice(-24),win=[];for(let i=0;i+K<=v.length;i++){let s=0;for(let j=0;j<K;j++)s+=v[i+j];win.push(s*L/K)}
-   if(win.length>=12){const q=quant(win,svc);if(q-ltd>ss){why.push(`variable demand: buffer raised to the ${Math.round(svc*100)}th percentile of ${win.length} past lead-time totals (${q.toFixed(1)})`);ss=q-ltd}}}out.ltErr=sig;out.ltErrN=e.length;if(ltS)why.push(`lead-time spread ${ltS.toFixed(1)} days added`);
+   if(win.length>=12){const q=fill?Math.max(sEmp(win,qOf(mon0),svc),quant(win,svc)):quant(win,svc);if(q-ltd>ss){why.push(`variable demand: buffer raised to the ${Math.round(svc*100)}th percentile of ${win.length} past lead-time totals (${q.toFixed(1)})`);ss=q-ltd}}}out.ltErr=sig;out.ltErrN=e.length;if(ltS)why.push(`lead-time spread ${ltS.toFixed(1)} days added`);
   return fin(ltd,ss,{month:alt!==null?alt:F.f[0],exNeed:F.f.slice(0,Math.ceil(CFG.excess/DPM)+1).reduce((a,b,i)=>a+b*Math.max(0,Math.min(1,CFG.excess/DPM-i)),0)+ss})}
+ /* blended lead-time spread (Stage 3C Phase 2 M2.2; design simulated in Stage 3C planning): per material, its own spread (sample SD
+    of its received orders' lead times) weighted w = (n-1)/(n-1+4) towards a pooled supplier estimate sqrt(pooled absolute SD x
+    pooled relative SD x the material's own mean lead time). Fewer than 8 pooled differences at the supplier: the portfolio-wide
+    pool ("estimated"); no lead-time history: 20% of the stated lead time ("assumed"). obs: [{m: material, s: supplier, d: days}] */
+ function ltBlend(obs,stated){const by={},sup={};obs.forEach(r=>{if(!(r.d>=0))return;(by[r.m]||(by[r.m]={s:r.s,v:[]})).v.push(r.d)});
+  const pool=list=>{let a=0,b=0,n=0;list.forEach(m=>{const v=by[m].v;if(v.length<2)return;const mu=v.reduce((p,q)=>p+q,0)/v.length;v.forEach(d=>{a+=(d-mu)*(d-mu);if(mu>0)b+=((d-mu)/mu)*((d-mu)/mu)});n+=v.length-1});return n?{abs:Math.sqrt(a/n),rel:Math.sqrt(b/n),n}:{abs:0,rel:0,n:0}};
+  Object.keys(by).forEach(m=>{(sup[by[m].s]||(sup[by[m].s]=[])).push(m)});const all=pool(Object.keys(by)),sp={};Object.keys(sup).forEach(k=>{sp[k]=pool(sup[k])});const out={};
+  new Set([...Object.keys(by),...Object.keys(stated||{})]).forEach(m=>{const e=by[m],v=e?e.v:[],n=v.length,mu=n?v.reduce((p,q)=>p+q,0)/n:(stated||{})[m];
+   if(!n){out[m]={sd:mu>0?0.2*mu:0,basis:'assumed',n:0,why:'no lead-time history: 20% of the stated lead time (assumed)'};return}
+   const own=n>1?Math.sqrt(v.reduce((p,q)=>p+(q-mu)*(q-mu),0)/(n-1)):0,w=(n-1)/(n-1+4),ps=sp[e.s]&&sp[e.s].n>=8?sp[e.s]:all,basis=sp[e.s]&&sp[e.s].n>=8?'supplier pool':'portfolio pool (estimated)',pooled=Math.sqrt(ps.abs*ps.rel*mu),sd=w*own+(1-w)*pooled;
+   out[m]={sd,own,pooled,w,n,basis,mean:mu,why:`lead-time spread ${sd.toFixed(1)} days: ${Math.round(w*100)}% own (${own.toFixed(1)} from ${n} orders), ${Math.round((1-w)*100)}% ${basis} (${pooled.toFixed(1)})`}});return out}
+ /* raw materials (shadow): lead-time demand = recent usage x lead time; usage spread from the usage history; lead-time spread from
+    ltBlend; buffer = max(cycle buffer, demand-served buffer); minimum order quantity from the Materials sheet */
+ function rmPolicy(x,lb,o){o=o||{};const svc=o.service||0.95,z=zOf(svc),why=[],out={id:x.id,type:'RM',ver:VER,service:svc,why};
+  if(!(x.lt>0)||x.m===null||x.m===undefined||!isFinite(x.m)){out.basis='none';why.push('no usable lead time or usage; the approved figures stand');return out}
+  const L=x.lt/DPM,u=(x.hc||[]).filter(q=>q!==null).slice(-24),mu=x.m,sdU=u.length>1?Math.sqrt(u.reduce((a,b)=>a+(b-mu)*(b-mu),0)/(u.length-1)):0,ltd=mu*L,lsd=lb?lb.sd:(x.ltS||0),dd=mu/DPM;
+  const tot=Math.sqrt(sdU*sdU*L+(dd*lsd)*(dd*lsd)),Q=Math.max(mu,+x.moq||0),ss=Math.max(z*tot,o.measure==='cycle'?0:kFill(tot,Q,svc)*tot),rop=ltd+ss;
+  out.basis='usage';out.ltDemand=ltd;out.ss=ss;out.rop=rop;out.ltSpread=lsd;out.ltSpreadBasis=lb?lb.basis:'approved (supplier-wide)';if(lb)why.push(lb.why);why.push(`usage ${mu.toFixed(1)}/month over ${x.lt.toFixed(0)} days; buffer for ${Math.round(svc*100)}% of demand served`);
+  let q=isFinite(x.pos)&&x.pos<=rop?Math.max(0,Math.ceil(rop+mu-x.pos)):0;if(q>0&&+x.moq>q){q=+x.moq;why.push(`order raised to the minimum order quantity ${x.moq}`)}out.order=q;out.orderValue=isFinite(x.cost)?q*x.cost:null;
+  out.ssVal=isFinite(x.cost)?ss*x.cost:null;out.exQty=isFinite(x.av)?Math.max(0,x.av-(mu*CFG.excess/DPM+ss)):null;out.exVal=out.exQty!==null&&isFinite(x.cost)?out.exQty*x.cost:null;out.shortRisk=isFinite(x.av)?x.av<ltd:null;return out}
  const memo=typeof WeakMap!=='undefined'?new WeakMap():null;
  /* all finished goods of an analysed result, with totals (the cash view). prof = CGProfile.forResult(...) */
- function forResult(r,F,prof,o){o=o||{};const key=[o.service||0.95,o.reviewDays||0,o.pack||0,prof?prof.policy:''].join('|');if(memo){const m=memo.get(r);if(m&&m.key===key&&m.prof===prof)return m.out}
+ function forResult(r,F,prof,o){o=o||{};const key=[o.service||0.95,o.reviewDays||0,o.pack||0,o.measure||'fill',o.inputsKey||'',o.ltObs?o.ltObs.length:0,prof?prof.policy:''].join('|');if(memo){const m=memo.get(r);if(m&&m.key===key&&m.prof===prof)return m.out}
   const last=r.months[r.months.length-1],items={},tot={ss:0,ssApproved:0,ex:0,exApproved:0,order:0,shortRisk:0,policies:0,estimated:0};
+  const lb=o.ltObs?ltBlend(o.ltObs,o.stated):null,rm={};(r.rm||[]).forEach(x=>{rm[x.id]=rmPolicy(x,lb&&lb[x.id],o)});
   r.fg.forEach(x=>{const p=policy(x,F[x.id],prof&&prof.products[x.id],last,o);items[x.id]=p;if(p.rop===undefined)return;tot.policies++;if(p.estimated)tot.estimated++;
    if(isFinite(x.cost)){tot.ss+=p.ss*x.cost;if(isFinite(x.ssR))tot.ssApproved+=x.ssR*x.cost;tot.ex+=p.exVal||0;if(isFinite(x.exVal))tot.exApproved+=x.exVal;tot.order+=p.orderValue||0}if(p.shortRisk)tot.shortRisk++});
-  const out=Object.freeze({ver:VER,service:o.service||0.95,items,totals:tot});if(memo)memo.set(r,{key,prof,out});return out}
- return Object.freeze({VER,policy,forResult,sba,tsb,invN,quant})
+  /* financially informed ranking (advisory): each product's cash effect (approved minus shadow safety stock £, and excess £ the shadow
+     would not hold) against its shortage risk; shortage risks come first, then the largest cash release */
+  const rank=Object.values(items).filter(p=>p.rop!==undefined).map(p=>{const x=r.fg.find(y=>y.id===p.id),cash=isFinite(x.cost)&&isFinite(x.ssR)?(x.ssR-p.ss)*x.cost:null;
+   return {id:p.id,shortRisk:!!p.shortRisk,cashRelease:cash,orderValue:p.orderValue,excessValue:p.exVal}}).sort((a,b)=>(b.shortRisk-a.shortRisk)||((b.cashRelease||0)-(a.cashRelease||0)));
+  tot.rmPolicies=Object.values(rm).filter(p=>p.rop!==undefined).length;tot.ssChange=tot.ss-tot.ssApproved;tot.exChange=tot.ex-tot.exApproved;tot.rmSs=Object.values(rm).reduce((a,p)=>a+(p.ssVal||0),0);tot.rmOrder=Object.values(rm).reduce((a,p)=>a+(p.orderValue||0),0);
+  const out=Object.freeze({ver:VER,service:o.service||0.95,items,rm,totals:tot,ranking:rank});if(memo)memo.set(r,{key,prof,out});return out}
+ return Object.freeze({VER,CAND,croston,ses,damped,policy,rmPolicy,ltBlend,forResult,sba,tsb,invN,quant,lossG,kFill,sEmp,boot})
 })();

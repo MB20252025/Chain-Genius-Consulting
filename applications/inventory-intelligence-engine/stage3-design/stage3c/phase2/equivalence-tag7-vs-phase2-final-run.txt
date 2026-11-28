@@ -1,0 +1,27 @@
+# RUN=1: Tag-7 run() sequence vs this tree's run.steps + link(); R.alt read only after CFG and WB were changed
+identical tests/fixtures/edge/scenario-combined.xlsx
+identical tests/fixtures/edge/scenario-dupexact.xlsx
+identical tests/fixtures/edge/scenario-dupkey.xlsx
+identical tests/fixtures/edge/scenario-multiline.xlsx
+identical tests/fixtures/edge/scenario-overrec.xlsx
+identical tests/fixtures/edge/scenario-overshort.xlsx
+identical tests/fixtures/edge/scenario-partial.xlsx
+identical tests/fixtures/edge/scenario-posupconflict.xlsx
+identical tests/fixtures/edge/scenario-splitline.xlsx
+identical tests/fixtures/forecast-gaps/forecast-gaps.xlsx
+identical tests/fixtures/import-v1/faults/F19-corrupt-xlsx/items.xlsx  (both: old error Unsupported ZIP encryption / new error Unsupported ZIP encryption)
+identical tests/fixtures/import-v1/faults/F20-not-a-zip-xlsx/items.xlsx  (both: old error Missing sheet(s): Products, Materials, BOM, Demand History,  / new error Missing sheet(s): Products, Materials, BOM, Demand History, )
+identical tests/fixtures/import-v1/layouts/L2-erp-workbook/ERP_Extract.xlsx  (both: old error Missing sheet(s): Products, Materials, Demand History, Inven / new error Missing sheet(s): Products, Materials, Demand History, Inven)
+identical tests/fixtures/northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx
+identical tests/fixtures/phase3/phase3-duplicates.xlsx
+identical tests/fixtures/stage3c/stage3c-library-480x36.xlsx
+identical tests/fixtures/structure/scenario-willow.xlsx
+identical tests/fixtures/suppliers/scenario-allfuture.xlsx
+identical tests/fixtures/suppliers/scenario-nohist.xlsx
+identical tests/fixtures/suppliers/scenario-nopo.xlsx
+identical tests/fixtures/suppliers/scenario-s0.xlsx
+identical tests/fixtures/suppliers/scenario-three.xlsx
+identical tests/fixtures/suppliers/scenario-unknown.xlsx
+identical ../../../../../tmp/scie-stage3c-5000x36.xlsx
+identical ../../../../../tmp/eqcols/library-480x36-optional-columns.xlsx
+25 of 25 workbooks identical

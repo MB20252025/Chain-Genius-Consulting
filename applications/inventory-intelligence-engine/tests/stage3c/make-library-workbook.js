@@ -20,7 +20,7 @@ function workbook(list, opt) {
   const prod = [], bom = [], inv = I.filter(r => r.Item_Type !== 'Finished_Good'), dem = [];
   list.forEach((s, k) => {
     const base = fgs[k % fgs.length], id = s.sku || s.id, p = P.find(x => x.SKU === base);
-    prod.push(Object.assign({}, p, { SKU: id, Product_Name: 'Synthetic ' + s.pattern + ' ' + id }));
+    prod.push(Object.assign({}, p, { SKU: id, Product_Name: 'Synthetic ' + s.pattern + ' ' + id }, (opt.productExtra || {})[id] || {})); // productExtra: optional Stage 3C columns (launch plan, minimum order, pack size)
     B.filter(b => b.SKU === base).forEach(b => bom.push(Object.assign({}, b, { SKU: id })));
     const ir = I.find(r => r.Item_ID === base); inv.push(Object.assign({}, ir, { Item_ID: id }));
     const n = s.values.length, first = 36 - n; // a cut series occupies the most recent months

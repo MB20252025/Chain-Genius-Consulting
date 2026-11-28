@@ -1,0 +1,479 @@
+{
+ "definition": "materially worse = shadow error >= 1.10 x approved AND increase >= 5% of actual demand over the 10 windows",
+ "seeds": {
+  "20261128": {
+   "products": 475,
+   "changed": 259,
+   "materiallyWorse": 6,
+   "materiallyBetter": 50,
+   "unchanged": 216,
+   "byPattern": {
+    "smooth": {
+     "products": 40,
+     "changed": 33,
+     "worse": 0,
+     "better": 1,
+     "worstIncreasePts": 2
+    },
+    "trendUp": {
+     "products": 40,
+     "changed": 29,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.1
+    },
+    "trendDown": {
+     "products": 40,
+     "changed": 30,
+     "worse": 1,
+     "better": 0,
+     "worstIncreasePts": 5.7
+    },
+    "seasonal": {
+     "products": 40,
+     "changed": 5,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.8
+    },
+    "erratic": {
+     "products": 40,
+     "changed": 17,
+     "worse": 1,
+     "better": 2,
+     "worstIncreasePts": 9.6
+    },
+    "intermittent": {
+     "products": 40,
+     "changed": 40,
+     "worse": 4,
+     "better": 14,
+     "worstIncreasePts": 58.9
+    },
+    "lumpy": {
+     "products": 40,
+     "changed": 5,
+     "worse": 0,
+     "better": 1,
+     "worstIncreasePts": 0
+    },
+    "shiftUp": {
+     "products": 40,
+     "changed": 11,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.2
+    },
+    "shiftDown": {
+     "products": 40,
+     "changed": 12,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 4.7
+    },
+    "outliers": {
+     "products": 40,
+     "changed": 27,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 3.4
+    },
+    "new": {
+     "products": 35,
+     "changed": 32,
+     "worse": 0,
+     "better": 32,
+     "worstIncreasePts": 0
+    },
+    "fading": {
+     "products": 40,
+     "changed": 18,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 7.3
+    }
+   },
+   "worse": [
+    {
+     "id": "L0206",
+     "pattern": "intermittent",
+     "approvedWAPE": 109.6,
+     "shadowWAPE": 168.5,
+     "changedOrigins": 3
+    },
+    {
+     "id": "L0236",
+     "pattern": "intermittent",
+     "approvedWAPE": 98.5,
+     "shadowWAPE": 148.3,
+     "changedOrigins": 4
+    },
+    {
+     "id": "L0222",
+     "pattern": "intermittent",
+     "approvedWAPE": 81.6,
+     "shadowWAPE": 101.1,
+     "changedOrigins": 5
+    },
+    {
+     "id": "L0240",
+     "pattern": "intermittent",
+     "approvedWAPE": 39.7,
+     "shadowWAPE": 54.1,
+     "changedOrigins": 7
+    },
+    {
+     "id": "L0166",
+     "pattern": "erratic",
+     "approvedWAPE": 79.7,
+     "shadowWAPE": 89.2,
+     "changedOrigins": 1
+    },
+    {
+     "id": "L0105",
+     "pattern": "trendDown",
+     "approvedWAPE": 10.8,
+     "shadowWAPE": 16.6,
+     "changedOrigins": 4
+    }
+   ]
+  },
+  "20261205": {
+   "products": 467,
+   "changed": 257,
+   "materiallyWorse": 15,
+   "materiallyBetter": 41,
+   "unchanged": 210,
+   "byPattern": {
+    "smooth": {
+     "products": 40,
+     "changed": 35,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 2.4
+    },
+    "trendUp": {
+     "products": 40,
+     "changed": 26,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.2
+    },
+    "trendDown": {
+     "products": 40,
+     "changed": 33,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.3
+    },
+    "seasonal": {
+     "products": 40,
+     "changed": 2,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 2.8
+    },
+    "erratic": {
+     "products": 40,
+     "changed": 26,
+     "worse": 1,
+     "better": 2,
+     "worstIncreasePts": 6.3
+    },
+    "intermittent": {
+     "products": 40,
+     "changed": 38,
+     "worse": 7,
+     "better": 16,
+     "worstIncreasePts": 111.8
+    },
+    "lumpy": {
+     "products": 40,
+     "changed": 7,
+     "worse": 4,
+     "better": 0,
+     "worstIncreasePts": 51.6
+    },
+    "shiftUp": {
+     "products": 40,
+     "changed": 10,
+     "worse": 0,
+     "better": 1,
+     "worstIncreasePts": 1.2
+    },
+    "shiftDown": {
+     "products": 40,
+     "changed": 9,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 0.7
+    },
+    "outliers": {
+     "products": 40,
+     "changed": 28,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 2.4
+    },
+    "new": {
+     "products": 27,
+     "changed": 23,
+     "worse": 0,
+     "better": 22,
+     "worstIncreasePts": 0
+    },
+    "fading": {
+     "products": 40,
+     "changed": 20,
+     "worse": 3,
+     "better": 0,
+     "worstIncreasePts": 687.6
+    }
+   },
+   "worse": [
+    {
+     "id": "L0465",
+     "pattern": "fading",
+     "approvedWAPE": 2085.7,
+     "shadowWAPE": 2773.2,
+     "changedOrigins": 2
+    },
+    {
+     "id": "L0210",
+     "pattern": "intermittent",
+     "approvedWAPE": 58.2,
+     "shadowWAPE": 170,
+     "changedOrigins": 7
+    },
+    {
+     "id": "L0231",
+     "pattern": "intermittent",
+     "approvedWAPE": 146.4,
+     "shadowWAPE": 232.6,
+     "changedOrigins": 4
+    },
+    {
+     "id": "L0226",
+     "pattern": "intermittent",
+     "approvedWAPE": 110.4,
+     "shadowWAPE": 180.5,
+     "changedOrigins": 5
+    },
+    {
+     "id": "L0244",
+     "pattern": "lumpy",
+     "approvedWAPE": 62.6,
+     "shadowWAPE": 114.2,
+     "changedOrigins": 2
+    },
+    {
+     "id": "L0216",
+     "pattern": "intermittent",
+     "approvedWAPE": 58.8,
+     "shadowWAPE": 84.4,
+     "changedOrigins": 5
+    },
+    {
+     "id": "L0455",
+     "pattern": "fading",
+     "approvedWAPE": 202.8,
+     "shadowWAPE": 228.2,
+     "changedOrigins": 2
+    },
+    {
+     "id": "L0473",
+     "pattern": "fading",
+     "approvedWAPE": 146.6,
+     "shadowWAPE": 164.4,
+     "changedOrigins": 2
+    },
+    {
+     "id": "L0206",
+     "pattern": "intermittent",
+     "approvedWAPE": 108.9,
+     "shadowWAPE": 125.1,
+     "changedOrigins": 2
+    },
+    {
+     "id": "L0253",
+     "pattern": "lumpy",
+     "approvedWAPE": 84.8,
+     "shadowWAPE": 99.6,
+     "changedOrigins": 2
+    },
+    {
+     "id": "L0255",
+     "pattern": "lumpy",
+     "approvedWAPE": 98,
+     "shadowWAPE": 110.5,
+     "changedOrigins": 1
+    },
+    {
+     "id": "L0212",
+     "pattern": "intermittent",
+     "approvedWAPE": 77.5,
+     "shadowWAPE": 85.3,
+     "changedOrigins": 9
+    },
+    {
+     "id": "L0227",
+     "pattern": "intermittent",
+     "approvedWAPE": 43.4,
+     "shadowWAPE": 48.9,
+     "changedOrigins": 4
+    },
+    {
+     "id": "L0197",
+     "pattern": "erratic",
+     "approvedWAPE": 46.7,
+     "shadowWAPE": 51.8,
+     "changedOrigins": 2
+    },
+    {
+     "id": "L0266",
+     "pattern": "lumpy",
+     "approvedWAPE": null,
+     "shadowWAPE": null,
+     "changedOrigins": 4
+    }
+   ]
+  },
+  "20261212": {
+   "products": 465,
+   "changed": 239,
+   "materiallyWorse": 6,
+   "materiallyBetter": 34,
+   "unchanged": 226,
+   "byPattern": {
+    "smooth": {
+     "products": 40,
+     "changed": 36,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 2.6
+    },
+    "trendUp": {
+     "products": 40,
+     "changed": 23,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.8
+    },
+    "trendDown": {
+     "products": 40,
+     "changed": 34,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.6
+    },
+    "seasonal": {
+     "products": 40,
+     "changed": 2,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 0.6
+    },
+    "erratic": {
+     "products": 40,
+     "changed": 17,
+     "worse": 0,
+     "better": 1,
+     "worstIncreasePts": 4.3
+    },
+    "intermittent": {
+     "products": 40,
+     "changed": 37,
+     "worse": 6,
+     "better": 15,
+     "worstIncreasePts": 78.6
+    },
+    "lumpy": {
+     "products": 40,
+     "changed": 8,
+     "worse": 0,
+     "better": 1,
+     "worstIncreasePts": 2.6
+    },
+    "shiftUp": {
+     "products": 40,
+     "changed": 8,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 1.9
+    },
+    "shiftDown": {
+     "products": 40,
+     "changed": 7,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 3.6
+    },
+    "outliers": {
+     "products": 40,
+     "changed": 28,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 2.3
+    },
+    "new": {
+     "products": 25,
+     "changed": 17,
+     "worse": 0,
+     "better": 17,
+     "worstIncreasePts": 0
+    },
+    "fading": {
+     "products": 40,
+     "changed": 22,
+     "worse": 0,
+     "better": 0,
+     "worstIncreasePts": 19
+    }
+   },
+   "worse": [
+    {
+     "id": "L0212",
+     "pattern": "intermittent",
+     "approvedWAPE": 145.1,
+     "shadowWAPE": 223.8,
+     "changedOrigins": 7
+    },
+    {
+     "id": "L0223",
+     "pattern": "intermittent",
+     "approvedWAPE": 149.8,
+     "shadowWAPE": 201.3,
+     "changedOrigins": 5
+    },
+    {
+     "id": "L0208",
+     "pattern": "intermittent",
+     "approvedWAPE": 31.3,
+     "shadowWAPE": 52.6,
+     "changedOrigins": 5
+    },
+    {
+     "id": "L0226",
+     "pattern": "intermittent",
+     "approvedWAPE": 80.2,
+     "shadowWAPE": 94.7,
+     "changedOrigins": 7
+    },
+    {
+     "id": "L0235",
+     "pattern": "intermittent",
+     "approvedWAPE": 89,
+     "shadowWAPE": 98,
+     "changedOrigins": 3
+    },
+    {
+     "id": "L0211",
+     "pattern": "intermittent",
+     "approvedWAPE": 29,
+     "shadowWAPE": 37,
+     "changedOrigins": 5
+    }
+   ]
+  }
+ }
+}

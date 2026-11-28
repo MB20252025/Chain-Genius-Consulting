@@ -176,9 +176,38 @@
       ${kpis([U.kpi(v('rp-insufficient'), 'red', 'alert'), U.kpi(v('rp-excessive'), 'orange', 'box'), U.kpi(v('rp-aligned'), 'green', 'chart'), U.kpi(v('rp-no-rop'), 'navy', 'table'), U.kpi(v('rp-not-assessed'), 'teal', 'db')])}
       ${grid(U.panel({ id: 'rp-verdicts', title: v('rp-verdicts').title, q: v('rp-verdicts').question, icon: 'chart', span: low ? 'scie-span-5' : 'scie-span-12', body: U.chart(v('rp-verdicts')), badges: U.badges(v('rp-verdicts')) }),
         low ? U.panel({ id: low.id, title: low.title, q: low.question, icon: 'chart', span: 'scie-span-7', body: U.chart(low, { horizontal: true }), badges: U.badges(low) }) : '')}
-      ${grid(U.panel({ id: t.id, title: t.title, q: `Showing ${F.show(list.length)} of ${F.show(t.rows.length)}.`, icon: 'table', body: `<div class="scie-filters" role="group" aria-label="Filters">${seg}${sel('verdict', 'Verdict', vd, [['', 'All'], ['Existing ROP insufficient', 'Insufficient'], ['Existing ROP possibly excessive', 'Possibly excessive'], ['Broadly aligned', 'Aligned'], ['No reorder point configured', 'No reorder point']])}<button type="button" class="scie-link" data-filter-clear="1">Clear filters</button></div>${U.table(t, { rows: list, fmt: FMT_RP, items: true })}`, badges: U.badges(t) }))}`;
+      ${grid(U.panel({ id: t.id, title: t.title, q: `Showing ${F.show(list.length)} of ${F.show(t.rows.length)}.`, icon: 'table', body: `<div class="scie-filters" role="group" aria-label="Filters">${seg}${sel('verdict', 'Verdict', vd, [['', 'All'], ['Existing ROP insufficient', 'Insufficient'], ['Existing ROP possibly excessive', 'Possibly excessive'], ['Broadly aligned', 'Aligned'], ['No reorder point configured', 'No reorder point']])}<button type="button" class="scie-link" data-filter-clear="1">Clear filters</button></div>${U.table(t, { rows: list, fmt: FMT_RP, items: true })}`, badges: U.badges(t) }))}
+      ${preview3c(f)}`;
   }
 
+  /* ---- Stage 3C preview (owner instruction 28 Nov 2026): SHADOW recommendations, hidden unless the preview is switched on
+     (browser storage scie.preview3c = '1'; Settings is unchanged). Not approved, synthetic-tested only: every figure here is labelled
+     a preview and nothing changes any approved figure. No arithmetic here: totals and differences come from the engine. */
+  const P3C_LEVELS = [['0.9', '90%'], ['0.95', '95% (held)'], ['0.98', '98%'], ['0.99', '99%']];
+  function preview3c(f) {
+    let on = false; try { on = G.localStorage && G.localStorage.getItem('scie.preview3c') === '1'; } catch (e) { on = false; }
+    if (!on || typeof CGEngine === 'undefined' || !CGEngine.shadow) return '';
+    const lv = P3C_LEVELS.some(l => l[0] === f.p3cSvc) ? f.p3cSvc : '0.95';
+    let S; try { S = CGEngine.shadow(lv); } catch (e) { return `<p class="scie-note">Preview unavailable: ${esc(String(e && e.message || e))}</p>`; }
+    const T = S.totals, items = S.items, top = S.ranking.slice(0, 20), mon = G.CG3CHistory ? G.CG3CHistory.state() : null;
+    const card = r => { const p = items[r.id]; return `<tr><td>${esc(String(r.id))}</td><td>${esc(p.segment || '')}</td><td>${r.shortRisk ? '<b>shortage risk</b>' : 'no'}</td><td>${F.show(r.cashRelease, '£')}</td><td>${F.show(r.orderValue, '£')}</td>
+      <td><details><summary>Why</summary><ul>${p.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p class="scie-note">Reorder point ${F.show(p.rop, 'n1')}, safety stock ${F.show(p.ss, 'n1')}, lead-time demand ${F.show(p.ltDemand, 'n1')} (${esc(p.measure || '')}${p.estimated ? '; estimated' : ''}).</p></details></td></tr>`; };
+    return `<div class="scie-dup-saved" data-p3c-panel><h4>Stage 3C preview: shadow recommendations <span class="scie-note">(not approved; for review only)</span></h4>
+      <p class="scie-note">These figures come from new methods still under test on synthetic data. They do not change any approved figure on this screen and must not be used for purchasing decisions yet.</p>
+      <p><span class="scie-seg" role="group" aria-label="Service level (what-if)">${P3C_LEVELS.map(l => `<button type="button" data-set="p3cSvc=${l[0]}" aria-pressed="${l[0] === lv}">${esc(l[1])}</button>`).join('')}</span> <span class="scie-note">what-if share of demand served; 95% is the level under evaluation</span></p>
+      <div class="w"><table class="scie-table"><thead><tr><th>Cash and working capital (preview)</th><th>Approved</th><th>Shadow</th><th>Difference</th></tr></thead><tbody>
+        <tr><td>Safety stock, products</td><td>${F.show(T.ssApproved, '£')}</td><td>${F.show(T.ss, '£')}</td><td>${F.show(T.ssChange, '£')}</td></tr>
+        <tr><td>Excess stock, products</td><td>${F.show(T.exApproved, '£')}</td><td>${F.show(T.ex, '£')}</td><td>${F.show(T.exChange, '£')}</td></tr>
+        <tr><td>Suggested orders, products</td><td>–</td><td>${F.show(T.order, '£')}</td><td>–</td></tr>
+        <tr><td>Safety stock / suggested orders, materials</td><td>–</td><td>${F.show(T.rmSs, '£')} / ${F.show(T.rmOrder, '£')}</td><td>–</td></tr>
+        <tr><td>Products at shortage risk (stock below lead-time demand)</td><td>–</td><td>${F.show(T.shortRisk, 'n0')}</td><td>–</td></tr></tbody></table></div>
+      <p class="scie-note">${F.show(T.policies, 'n0')} product policies (${F.show(T.estimated, 'n0')} estimated), ${F.show(T.rmPolicies, 'n0')} material policies. Ranked: shortage risks first, then the largest cash release.</p>
+      <div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Segment</th><th>Shortage risk</th><th>Cash released</th><th>Suggested order</th><th>Evidence</th></tr></thead><tbody>${top.map(card).join('')}</tbody></table></div>
+      <h4>Forecast history <span class="scie-note">(preview)</span></h4>
+      <p>${f.p3cMsg ? `<span class="scie-dup-msg" role="status">${esc(f.p3cMsg)}</span> ` : ''}${mon ? esc(mon.summary) : 'No history loaded: start one with this analysis, or load a saved history file.'}</p>
+      <p><button type="button" class="scie-btn" data-p3c-capture>Add this analysis to the history</button> <button type="button" class="scie-btn scie-ghost" data-p3c-download${mon ? '' : ' disabled'}>Download history (.json.gz)</button>
+        <label class="scie-btn scie-ghost">Load history file<input type="file" accept=".gz,.json,application/gzip,application/json" data-p3c-load hidden></label></p></div>`;
+  }
   /* ---- Procurement & Suppliers (Phase 2) ---------------------------------------------------------------------------- */
   const FMT_MRP = { 'x.av': 'n0', rq: 'n0', gross: 'n0', 'x.ssU': 'n0', net: 'n0', 'x.moq': 'n0', qty: 'n0', val: '£', netU: 'n0' };
   function buy(ctx) {

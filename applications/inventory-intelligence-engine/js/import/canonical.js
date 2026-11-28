@@ -37,7 +37,12 @@
       cost('Standard_Cost'), cost('Selling_Price'), F('Default_Supplier_ID', 'id', false, { onInvalid: 'blank-flag' }),
       F('Purchase_Lead_Time_Days', 'num', false, { onInvalid: 'blank-flag' }), F('Production_Lead_Time_Days', 'num', false, { onInvalid: 'blank-flag' }),
       F('Min_Order_Qty', 'num', false, { onInvalid: 'blank-flag' }), F('Order_Multiple', 'num', false, { onInvalid: 'blank-flag' }),
-      F('Active', 'flag', false, { onInvalid: 'blank-flag' })] },
+      F('Active', 'flag', false, { onInvalid: 'blank-flag' }),
+      // Stage 3C optional launch-plan fields (owner approval 28 Nov 2026; additive, so existing files and mappings are unaffected).
+      // Read only by the Stage 3C shadow (engine-api.js shadowInputs), never by the approved calculations. Invalid values are
+      // blanked and flagged, never a reason to reject the item. Launch_Ramp_Profile: see validate.js rampProfileProblem().
+      F('Launch_Month', 'date', false, { onInvalid: 'blank-flag' }), F('Launch_Expected_Monthly_Demand', 'num', false, { onInvalid: 'blank-flag' }),
+      F('Launch_Ramp_Profile', 'text', false, { onInvalid: 'blank-flag' })] },
     locations: { key: ['Location_ID'], required: false, fields: [
       F('Location_ID', 'id', true), F('Location_Name', 'text', false, { onInvalid: 'blank-flag' }), F('Include_In_Available', 'flag', false, { onInvalid: 'blank-flag' })] },
     stock: { key: ['Item_ID', 'Location_ID'], required: true, fields: [
