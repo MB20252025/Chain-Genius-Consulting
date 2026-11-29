@@ -221,7 +221,7 @@ const CGProfile=(()=>{
  * Suggested order (for a person to approve): when stock position <= reorder point, enough to reach reorder point + one month of
  * forecast demand. Shortage risk: available stock below forecast lead-time demand. */
 const CGShadow=(()=>{
- const VER='stage3c-p2-v3',SBA_A=0.1,MAXO=8;
+ const VER='stage3c-p2-v4',SBA_A=0.1,MAXO=8;
  /* inverse standard normal (Acklam), for what-if service levels; 95% uses CFG.z so the comparison with approved figures is like for like */
  const invN=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
   if(p<=0||p>=1)return NaN;const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
@@ -295,8 +295,11 @@ const CGShadow=(()=>{
    const flat=!P.flags.some(f=>f==='seasonal'||/^level-shift/.test(f)),rec=k=>mae(c[k].slice(0,3)),rv=hc.filter(q=>q!==null),l3=rv.slice(-3),p9=rv.slice(-12,-3),av=a=>a.length?a.reduce((q,v)=>q+v,0)/a.length:0,
     moved=P.pattern!=='intermittent'&&p9.length>=6&&av(p9)>0&&Math.abs(av(l3)/av(p9)-1)>0.3,margin=0.9,lumpy=P.pattern==='lumpy';
    /* (4) lumpy demand keeps the approved method: on three seeds every alternative rule tried made lumpy products worse (+2.7% to +5.0%) */
-   if(flat&&!moved&&!lumpy&&c.approved.length>=4)Object.keys(CAND).forEach(k=>{if(m[k]!==null&&m[k]<=margin*m.approved&&rec(k)<rec('approved')&&m[k]<m[pick])pick=k});return {pick,mae:m,n:c.approved.length,err:c[pick]}})();
-  if(sel)out.selection={method:sel.pick==='approved'?F.best:sel.pick,mae:sel.mae,origins:sel.n,rule:'v3: 10% lower over 4+ origins and lower over the last 3'};
+   /* (5) Occasional products keep the approved method (owner decision 29 Nov 2026, after the per-product review: no deployable guard
+      kept the gain and caught the regressions). o.selection===false turns selection off everywhere (analysis tools only). */
+   const noSel=seg==='Occasional'||(o&&o.selection===false);
+   if(flat&&!moved&&!lumpy&&!noSel&&c.approved.length>=4)Object.keys(CAND).forEach(k=>{if(m[k]!==null&&m[k]<=margin*m.approved&&rec(k)<rec('approved')&&m[k]<m[pick])pick=k});return {pick,mae:m,n:c.approved.length,err:c[pick]}})();
+  if(sel)out.selection={method:sel.pick==='approved'?F.best:sel.pick,mae:sel.mae,origins:sel.n,rule:seg==='Occasional'?'v4: Occasional keeps the approved method':'v3: 10% lower over 4+ origins and lower over the last 3'};
   if(seg==='Occasional'){const v=(x.hc||[]).slice(P.first>=0?P.first:0).filter(q=>q!==null),rate=sel&&sel.pick!=='approved'?CAND[sel.pick](v,1)[0]:sel&&F&&F.ok?F.f[0]:sba(v),win=[];
    if(sel)why.push(`demand rate by ${sel.pick==='approved'?'the approved method ('+F.best+')':CNAME[sel.pick]}, chosen on lead-time error over ${sel.n} earlier forecasts`);
    for(let i=0;i+K<=v.length;i++){let s=0;for(let j=0;j<K;j++)s+=v[i+j];win.push(s*L/K)}

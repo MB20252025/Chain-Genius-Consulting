@@ -1,0 +1,149 @@
+consistency 20261128 True 6 6
+consistency 20261205 True 15 15
+consistency 20261212 True 6 6
+
+## NO GUARD (recorded)
+20261205 worse 15 better 41 rejected 0 | ALL -2.3 int -6.9 lumpy 1.6 shUp -1.3 shDn -0.9 new -27.5 fading 0.8 trDn -5.9 smooth 1.2
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0210', 'intermittent', 58.2, 170.0), ('L0212', 'intermittent', 77.5, 85.3), ('L0216', 'intermittent', 58.8, 84.4), ('L0226', 'intermittent', 110.4, 180.5), ('L0227', 'intermittent', 43.4, 48.9), ('L0231', 'intermittent', 146.4, 232.6)]
+20261212 worse 6 better 34 rejected 0 | ALL -2.0 int -7.3 lumpy -1.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth -0.6
+    still worse: [('L0208', 'intermittent', 31.3, 52.6), ('L0211', 'intermittent', 29.0, 37.0), ('L0212', 'intermittent', 145.1, 223.8), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 94.7), ('L0235', 'intermittent', 89.0, 98.0)]
+20261128 worse 6 better 50 rejected 0 | ALL -2.8 int -7.1 lumpy -0.4 shUp 0.3 shDn 2.9 new -27.0 fading -0.1 trDn -2.5 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2), ('L0206', 'intermittent', 109.6, 168.5), ('L0222', 'intermittent', 81.6, 101.1), ('L0236', 'intermittent', 98.5, 148.3), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## ORACLE T=2 pts (ex post, uses the evaluated windows)
+20261205 worse 0 better 41 rejected 18 | ALL -2.6 int -10.0 lumpy 0.1 shUp -1.3 shDn -0.9 new -27.5 fading 0.4 trDn -5.9 smooth 0.1
+20261212 worse 0 better 34 rejected 10 | ALL -2.1 int -10.5 lumpy -1.0 shUp -0.7 shDn -0.5 new -26.3 fading 0.2 trDn -5.4 smooth -1.4
+20261128 worse 0 better 50 rejected 13 | ALL -3.2 int -8.6 lumpy -0.4 shUp 0.3 shDn -1.1 new -27.0 fading -0.1 trDn -4.3 smooth -7.7
+
+## ORACLE T=5 pts (ex post, uses the evaluated windows)
+20261205 worse 0 better 41 rejected 15 | ALL -2.5 int -10.0 lumpy 0.1 shUp -1.3 shDn -0.9 new -27.5 fading 0.4 trDn -5.9 smooth 1.2
+20261212 worse 0 better 34 rejected 6 | ALL -2.0 int -10.5 lumpy -1.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth -0.6
+20261128 worse 0 better 50 rejected 6 | ALL -3.0 int -8.4 lumpy -0.4 shUp 0.3 shDn 2.9 new -27.0 fading -0.1 trDn -4.3 smooth -7.6
+
+## ORACLE T=10 pts (ex post, uses the evaluated windows)
+20261205 worse 3 better 41 rejected 12 | ALL -2.5 int -9.5 lumpy 0.1 shUp -1.3 shDn -0.9 new -27.5 fading 0.4 trDn -5.9 smooth 1.2
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0212', 'intermittent', 77.5, 85.3), ('L0227', 'intermittent', 43.4, 48.9)]
+20261212 worse 2 better 34 rejected 4 | ALL -2.0 int -9.7 lumpy -1.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth -0.6
+    still worse: [('L0211', 'intermittent', 29.0, 37.0), ('L0235', 'intermittent', 89.0, 98.0)]
+20261128 worse 2 better 50 rejected 4 | ALL -2.8 int -8.4 lumpy -0.4 shUp 0.3 shDn 2.9 new -27.0 fading -0.1 trDn -2.5 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2)]
+
+## ORACLE T=20 pts (ex post, uses the evaluated windows)
+20261205 worse 7 better 41 rejected 8 | ALL -2.5 int -9.3 lumpy 0.3 shUp -1.3 shDn -0.9 new -27.5 fading 0.5 trDn -5.9 smooth 1.2
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0212', 'intermittent', 77.5, 85.3), ('L0227', 'intermittent', 43.4, 48.9), ('L0253', 'lumpy', 84.8, 99.6), ('L0255', 'lumpy', 98.0, 110.5), ('L0473', 'fading', 146.6, 164.4)]
+20261212 worse 3 better 34 rejected 3 | ALL -2.0 int -9.4 lumpy -1.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth -0.6
+    still worse: [('L0211', 'intermittent', 29.0, 37.0), ('L0226', 'intermittent', 80.2, 94.7), ('L0235', 'intermittent', 89.0, 98.0)]
+20261128 worse 4 better 50 rejected 2 | ALL -2.8 int -7.9 lumpy -0.4 shUp 0.3 shDn 2.9 new -27.0 fading -0.1 trDn -2.5 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2), ('L0222', 'intermittent', 81.6, 101.1), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## ORACLE T=50 pts (ex post, uses the evaluated windows)
+20261205 worse 9 better 41 rejected 6 | ALL -2.4 int -9.0 lumpy 0.3 shUp -1.3 shDn -0.9 new -27.5 fading 0.6 trDn -5.9 smooth 1.2
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0212', 'intermittent', 77.5, 85.3), ('L0216', 'intermittent', 58.8, 84.4), ('L0227', 'intermittent', 43.4, 48.9), ('L0253', 'lumpy', 84.8, 99.6), ('L0255', 'lumpy', 98.0, 110.5), ('L0455', 'fading', 202.8, 228.2)]
+20261212 worse 4 better 34 rejected 2 | ALL -2.0 int -8.9 lumpy -1.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth -0.6
+    still worse: [('L0208', 'intermittent', 31.3, 52.6), ('L0211', 'intermittent', 29.0, 37.0), ('L0226', 'intermittent', 80.2, 94.7), ('L0235', 'intermittent', 89.0, 98.0)]
+20261128 worse 5 better 50 rejected 1 | ALL -2.8 int -7.4 lumpy -0.4 shUp 0.3 shDn 2.9 new -27.0 fading -0.1 trDn -2.5 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2), ('L0222', 'intermittent', 81.6, 101.1), ('L0236', 'intermittent', 98.5, 148.3), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## DECISION-TIME n=3 rho=0.00 window=None
+20261205 worse 10 better 34 rejected 89 | ALL -2.2 int -6.3 lumpy 1.4 shUp -0.7 shDn -0.7 new -27.5 fading 0.6 trDn -4.8 smooth 0.6
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0212', 'intermittent', 77.5, 85.3), ('L0216', 'intermittent', 58.8, 84.4), ('L0226', 'intermittent', 110.4, 180.5), ('L0244', 'lumpy', 62.6, 114.2), ('L0253', 'lumpy', 84.8, 99.6), ('L0455', 'fading', 202.8, 228.2)]
+20261212 worse 3 better 25 rejected 90 | ALL -1.7 int -1.9 lumpy -1.0 shUp -0.4 shDn -0.5 new -26.3 fading 0.2 trDn -5.1 smooth -0.0
+    still worse: [('L0212', 'intermittent', 145.1, 223.8), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 119.8)]
+20261128 worse 4 better 44 rejected 90 | ALL -2.7 int -3.3 lumpy -0.3 shUp 0.2 shDn 3.8 new -27.0 fading -0.1 trDn -2.0 smooth -4.8
+    still worse: [('L0105', 'trendDown', 10.8, 16.0), ('L0222', 'intermittent', 81.6, 101.1), ('L0229', 'intermittent', 82.9, 91.9), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## DECISION-TIME n=3 rho=0.10 window=None
+20261205 worse 13 better 39 rejected 25 | ALL -2.3 int -6.7 lumpy 1.5 shUp -1.3 shDn -0.9 new -27.5 fading 1.0 trDn -5.9 smooth 0.1
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0210', 'intermittent', 58.2, 126.7), ('L0212', 'intermittent', 77.5, 85.3), ('L0216', 'intermittent', 58.8, 84.4), ('L0226', 'intermittent', 110.4, 180.5), ('L0227', 'intermittent', 43.4, 48.9), ('L0231', 'intermittent', 146.4, 173.5)]
+20261212 worse 7 better 31 rejected 23 | ALL -1.8 int -4.1 lumpy -1.0 shUp -0.8 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth 0.1
+    still worse: [('L0202', 'intermittent', 60.6, 66.7), ('L0208', 'intermittent', 31.3, 41.1), ('L0211', 'intermittent', 29.0, 37.0), ('L0212', 'intermittent', 145.1, 223.8), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 113.6), ('L0235', 'intermittent', 89.0, 98.0)]
+20261128 worse 5 better 44 rejected 26 | ALL -2.7 int -3.9 lumpy -0.4 shUp 0.3 shDn 3.4 new -27.0 fading -0.1 trDn -2.4 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2), ('L0222', 'intermittent', 81.6, 101.1), ('L0236', 'intermittent', 98.5, 148.3), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## DECISION-TIME n=6 rho=0.00 window=None
+20261205 worse 10 better 34 rejected 89 | ALL -2.2 int -6.3 lumpy 1.4 shUp -0.7 shDn -0.7 new -27.5 fading 0.6 trDn -4.8 smooth 0.6
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0212', 'intermittent', 77.5, 85.3), ('L0216', 'intermittent', 58.8, 84.4), ('L0226', 'intermittent', 110.4, 180.5), ('L0244', 'lumpy', 62.6, 114.2), ('L0253', 'lumpy', 84.8, 99.6), ('L0455', 'fading', 202.8, 228.2)]
+20261212 worse 3 better 25 rejected 90 | ALL -1.7 int -1.9 lumpy -1.0 shUp -0.4 shDn -0.5 new -26.3 fading 0.2 trDn -5.1 smooth -0.0
+    still worse: [('L0212', 'intermittent', 145.1, 223.8), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 119.8)]
+20261128 worse 4 better 44 rejected 90 | ALL -2.7 int -3.3 lumpy -0.3 shUp 0.2 shDn 3.8 new -27.0 fading -0.1 trDn -2.0 smooth -4.8
+    still worse: [('L0105', 'trendDown', 10.8, 16.0), ('L0222', 'intermittent', 81.6, 101.1), ('L0229', 'intermittent', 82.9, 91.9), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## DECISION-TIME n=6 rho=0.10 window=None
+20261205 worse 13 better 39 rejected 25 | ALL -2.3 int -6.7 lumpy 1.5 shUp -1.3 shDn -0.9 new -27.5 fading 1.0 trDn -5.9 smooth 0.1
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0210', 'intermittent', 58.2, 126.7), ('L0212', 'intermittent', 77.5, 85.3), ('L0216', 'intermittent', 58.8, 84.4), ('L0226', 'intermittent', 110.4, 180.5), ('L0227', 'intermittent', 43.4, 48.9), ('L0231', 'intermittent', 146.4, 173.5)]
+20261212 worse 7 better 31 rejected 23 | ALL -1.8 int -4.1 lumpy -1.0 shUp -0.8 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth 0.1
+    still worse: [('L0202', 'intermittent', 60.6, 66.7), ('L0208', 'intermittent', 31.3, 41.1), ('L0211', 'intermittent', 29.0, 37.0), ('L0212', 'intermittent', 145.1, 223.8), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 113.6), ('L0235', 'intermittent', 89.0, 98.0)]
+20261128 worse 5 better 44 rejected 26 | ALL -2.7 int -3.9 lumpy -0.4 shUp 0.3 shDn 3.4 new -27.0 fading -0.1 trDn -2.4 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2), ('L0222', 'intermittent', 81.6, 101.1), ('L0236', 'intermittent', 98.5, 148.3), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## DECISION-TIME n=3 rho=0.25 window=None
+20261205 worse 14 better 40 rejected 10 | ALL -2.3 int -6.5 lumpy 1.6 shUp -1.3 shDn -0.9 new -27.5 fading 0.8 trDn -5.9 smooth 1.2
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0210', 'intermittent', 58.2, 139.2), ('L0212', 'intermittent', 77.5, 85.3), ('L0216', 'intermittent', 58.8, 84.4), ('L0226', 'intermittent', 110.4, 180.5), ('L0227', 'intermittent', 43.4, 48.9), ('L0231', 'intermittent', 146.4, 232.6)]
+20261212 worse 7 better 32 rejected 9 | ALL -2.0 int -5.8 lumpy -1.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth -0.2
+    still worse: [('L0208', 'intermittent', 31.3, 52.6), ('L0211', 'intermittent', 29.0, 37.0), ('L0212', 'intermittent', 145.1, 223.8), ('L0216', 'intermittent', 55.9, 61.6), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 94.7), ('L0235', 'intermittent', 89.0, 98.0)]
+20261128 worse 5 better 47 rejected 8 | ALL -2.8 int -5.2 lumpy -0.4 shUp 0.3 shDn 2.9 new -27.0 fading -0.1 trDn -2.5 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2), ('L0222', 'intermittent', 81.6, 101.1), ('L0236', 'intermittent', 98.5, 148.3), ('L0240', 'intermittent', 39.7, 54.1)]
+
+## DECISION-TIME n=3 rho=0.00 window=6
+20261205 worse 12 better 35 rejected 83 | ALL -2.3 int -5.8 lumpy 1.5 shUp -0.8 shDn -0.4 new -27.5 fading 0.8 trDn -5.1 smooth -0.9
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0212', 'intermittent', 77.5, 86.7), ('L0216', 'intermittent', 58.8, 74.5), ('L0222', 'intermittent', 117.5, 132.8), ('L0226', 'intermittent', 110.4, 148.4), ('L0244', 'lumpy', 62.6, 114.2), ('L0253', 'lumpy', 84.8, 99.6)]
+20261212 worse 5 better 30 rejected 81 | ALL -1.8 int -4.5 lumpy -1.0 shUp -0.3 shDn -0.5 new -26.3 fading 0.2 trDn -5.2 smooth -1.2
+    still worse: [('L0202', 'intermittent', 60.6, 66.7), ('L0208', 'intermittent', 31.3, 49.4), ('L0212', 'intermittent', 145.1, 170.6), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 119.8)]
+20261128 worse 4 better 47 rejected 83 | ALL -2.7 int -5.2 lumpy -0.3 shUp 0.3 shDn 3.2 new -27.0 fading -0.1 trDn -2.3 smooth -6.5
+    still worse: [('L0105', 'trendDown', 10.8, 16.0), ('L0222', 'intermittent', 81.6, 101.1), ('L0239', 'intermittent', 74.4, 89.3), ('L0240', 'intermittent', 39.7, 53.1)]
+
+## DECISION-TIME n=3 rho=0.10 window=6
+20261205 worse 14 better 38 rejected 43 | ALL -2.3 int -6.1 lumpy 1.6 shUp -1.5 shDn -0.8 new -27.5 fading 0.8 trDn -5.9 smooth 0.7
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0206', 'intermittent', 108.9, 125.1), ('L0210', 'intermittent', 58.2, 114.9), ('L0212', 'intermittent', 77.5, 89.7), ('L0216', 'intermittent', 58.8, 74.5), ('L0226', 'intermittent', 110.4, 148.4), ('L0231', 'intermittent', 146.4, 173.5), ('L0244', 'lumpy', 62.6, 114.2)]
+20261212 worse 5 better 32 rejected 40 | ALL -1.8 int -6.0 lumpy -1.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.3 smooth -0.4
+    still worse: [('L0202', 'intermittent', 60.6, 66.7), ('L0208', 'intermittent', 31.3, 49.4), ('L0212', 'intermittent', 145.1, 170.6), ('L0223', 'intermittent', 149.8, 201.3), ('L0226', 'intermittent', 80.2, 113.6)]
+20261128 worse 5 better 48 rejected 33 | ALL -2.9 int -5.8 lumpy -0.4 shUp 0.3 shDn 3.0 new -27.0 fading -0.1 trDn -2.6 smooth -7.3
+    still worse: [('L0105', 'trendDown', 10.8, 16.0), ('L0222', 'intermittent', 81.6, 101.1), ('L0229', 'intermittent', 82.9, 91.9), ('L0239', 'intermittent', 74.4, 89.3), ('L0240', 'intermittent', 39.7, 53.1)]
+
+### top regressions: guarded WAPE under each guard (approved -> unguarded -> guard)
+20261205 L0465 fading 2085.7 -> 2773.2 | oracleT5 2086, oracleT10 2086, dec_n3_r0 2773, dec_n3_r10 2773, dec_n3_r0_w6 2773
+20261205 L0210 intermittent 58.2 -> 170 | oracleT5 58, oracleT10 58, dec_n3_r0 58, dec_n3_r10 127, dec_n3_r0_w6 58
+20261205 L0231 intermittent 146.4 -> 232.6 | oracleT5 146, oracleT10 146, dec_n3_r0 146, dec_n3_r10 174, dec_n3_r0_w6 156
+20261205 L0226 intermittent 110.4 -> 180.5 | oracleT5 110, oracleT10 110, dec_n3_r0 181, dec_n3_r10 181, dec_n3_r0_w6 148
+20261205 L0244 lumpy 62.6 -> 114.2 | oracleT5 63, oracleT10 63, dec_n3_r0 114, dec_n3_r10 114, dec_n3_r0_w6 114
+20261205 L0216 intermittent 58.8 -> 84.4 | oracleT5 59, oracleT10 59, dec_n3_r0 84, dec_n3_r10 84, dec_n3_r0_w6 75
+20261212 L0212 intermittent 145.1 -> 223.8 | oracleT5 145, oracleT10 145, dec_n3_r0 224, dec_n3_r10 224, dec_n3_r0_w6 171
+20261212 L0223 intermittent 149.8 -> 201.3 | oracleT5 150, oracleT10 150, dec_n3_r0 201, dec_n3_r10 201, dec_n3_r0_w6 201
+20261212 L0208 intermittent 31.3 -> 52.6 | oracleT5 31, oracleT10 31, dec_n3_r0 31, dec_n3_r10 41, dec_n3_r0_w6 49
+20261212 L0226 intermittent 80.2 -> 94.7 | oracleT5 80, oracleT10 80, dec_n3_r0 120, dec_n3_r10 114, dec_n3_r0_w6 120
+20261212 L0235 intermittent 89 -> 98 | oracleT5 89, oracleT10 98, dec_n3_r0 96, dec_n3_r10 98, dec_n3_r0_w6 88
+20261212 L0211 intermittent 29 -> 37 | oracleT5 29, oracleT10 37, dec_n3_r0 33, dec_n3_r10 37, dec_n3_r0_w6 32
+20261128 L0206 intermittent 109.6 -> 168.5 | oracleT5 110, oracleT10 110, dec_n3_r0 110, dec_n3_r10 110, dec_n3_r0_w6 110
+20261128 L0236 intermittent 98.5 -> 148.3 | oracleT5 98, oracleT10 98, dec_n3_r0 108, dec_n3_r10 148, dec_n3_r0_w6 108
+20261128 L0222 intermittent 81.6 -> 101.1 | oracleT5 82, oracleT10 82, dec_n3_r0 101, dec_n3_r10 101, dec_n3_r0_w6 101
+20261128 L0240 intermittent 39.7 -> 54.1 | oracleT5 40, oracleT10 40, dec_n3_r0 54, dec_n3_r10 54, dec_n3_r0_w6 53
+20261128 L0166 erratic 79.7 -> 89.2 | oracleT5 80, oracleT10 89, dec_n3_r0 80, dec_n3_r10 89, dec_n3_r0_w6 80
+20261128 L0105 trendDown 10.8 -> 16.6 | oracleT5 11, oracleT10 17, dec_n3_r0 16, dec_n3_r10 17, dec_n3_r0_w6 16
+
+## OPTION: no selection for intermittent+lumpy (approx. Occasional), others unguarded
+20261205 worse 4 better 25 rejected 45 | ALL -2.3 int 0.0 lumpy 0.0 shUp -1.3 shDn -0.9 new -27.5 fading 0.8 trDn -5.9 smooth 1.2
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0455', 'fading', 202.8, 228.2), ('L0465', 'fading', 2085.7, 2773.2), ('L0473', 'fading', 146.6, 164.4)]
+20261212 worse 0 better 18 rejected 45 | ALL -1.8 int 0.0 lumpy 0.0 shUp -0.7 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth -0.6
+20261128 worse 2 better 35 rejected 45 | ALL -2.7 int 0.0 lumpy 0.0 shUp 0.3 shDn 2.9 new -27.0 fading -0.1 trDn -2.5 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2)]
+
+## OPTION: no selection for intermittent+lumpy, others decision-time n=3 rho=0.10
+20261205 worse 4 better 25 rejected 61 | ALL -2.2 int 0.0 lumpy 0.0 shUp -1.3 shDn -0.9 new -27.5 fading 1.0 trDn -5.9 smooth 0.1
+    still worse: [('L0197', 'erratic', 46.7, 51.8), ('L0455', 'fading', 202.8, 228.2), ('L0465', 'fading', 2085.7, 2773.2), ('L0473', 'fading', 146.6, 164.4)]
+20261212 worse 0 better 18 rejected 58 | ALL -1.7 int 0.0 lumpy 0.0 shUp -0.8 shDn 0.1 new -26.3 fading 0.2 trDn -5.4 smooth 0.1
+20261128 worse 2 better 35 rejected 61 | ALL -2.7 int 0.0 lumpy 0.0 shUp 0.3 shDn 3.4 new -27.0 fading -0.1 trDn -2.4 smooth -7.6
+    still worse: [('L0105', 'trendDown', 10.8, 16.6), ('L0166', 'erratic', 79.7, 89.2)]
+
+TABLE
+| None (recorded shadow) | 15/41/0; all -2.3 int -6.9 lumpy +1.6 up -1.3 down -0.9 | 6/34/0; all -2.0 int -7.3 lumpy -1.0 up -0.7 down +0.1 | 6/50/0; all -2.8 int -7.1 lumpy -0.4 up +0.3 down +2.9 |
+| Retrospective T=2 | 0/41/18; all -2.6 int -10.0 lumpy +0.1 up -1.3 down -0.9 | 0/34/10; all -2.1 int -10.5 lumpy -1.0 up -0.7 down -0.5 | 0/50/13; all -3.2 int -8.6 lumpy -0.4 up +0.3 down -1.1 |
+| Retrospective T=5 | 0/41/15; all -2.5 int -10.0 lumpy +0.1 up -1.3 down -0.9 | 0/34/6; all -2.0 int -10.5 lumpy -1.0 up -0.7 down +0.1 | 0/50/6; all -3.0 int -8.4 lumpy -0.4 up +0.3 down +2.9 |
+| Retrospective T=10 | 3/41/12; all -2.5 int -9.5 lumpy +0.1 up -1.3 down -0.9 | 2/34/4; all -2.0 int -9.7 lumpy -1.0 up -0.7 down +0.1 | 2/50/4; all -2.8 int -8.4 lumpy -0.4 up +0.3 down +2.9 |
+| Retrospective T=20 | 7/41/8; all -2.5 int -9.3 lumpy +0.3 up -1.3 down -0.9 | 3/34/3; all -2.0 int -9.4 lumpy -1.0 up -0.7 down +0.1 | 4/50/2; all -2.8 int -7.9 lumpy -0.4 up +0.3 down +2.9 |
+| Retrospective T=50 | 9/41/6; all -2.4 int -9.0 lumpy +0.3 up -1.3 down -0.9 | 4/34/2; all -2.0 int -8.9 lumpy -1.0 up -0.7 down +0.1 | 5/50/1; all -2.8 int -7.4 lumpy -0.4 up +0.3 down +2.9 |
+| Decision-time n>=3, rho 0 | 10/34/89; all -2.2 int -6.3 lumpy +1.4 up -0.7 down -0.7 | 3/25/90; all -1.7 int -1.9 lumpy -1.0 up -0.4 down -0.5 | 4/44/90; all -2.7 int -3.3 lumpy -0.3 up +0.2 down +3.8 |
+| Decision-time n>=3, rho 0.10 | 13/39/25; all -2.3 int -6.7 lumpy +1.5 up -1.3 down -0.9 | 7/31/23; all -1.8 int -4.1 lumpy -1.0 up -0.8 down +0.1 | 5/44/26; all -2.7 int -3.9 lumpy -0.4 up +0.3 down +3.4 |
+| Decision-time n>=3, rho 0.25 | 14/40/10; all -2.3 int -6.5 lumpy +1.6 up -1.3 down -0.9 | 7/32/9; all -2.0 int -5.8 lumpy -1.0 up -0.7 down +0.1 | 5/47/8; all -2.8 int -5.2 lumpy -0.4 up +0.3 down +2.9 |
+| Decision-time n>=3, rho 0, last 6 | 12/35/83; all -2.3 int -5.8 lumpy +1.5 up -0.8 down -0.4 | 5/30/81; all -1.8 int -4.5 lumpy -1.0 up -0.3 down -0.5 | 4/47/83; all -2.7 int -5.2 lumpy -0.3 up +0.3 down +3.2 |
+| No selection for Occasional (intermittent+lumpy) | 4/25/45; all -2.3 int +0.0 lumpy +0.0 up -1.3 down -0.9 | 0/18/45; all -1.8 int +0.0 lumpy +0.0 up -0.7 down +0.1 | 2/35/45; all -2.7 int +0.0 lumpy +0.0 up +0.3 down +2.9 |
+| No selection for Occasional + decision-time rho 0 elsewhere | 4/23/116; all -2.1 int +0.0 lumpy +0.0 up -0.7 down -0.7 | 0/18/112; all -1.6 int +0.0 lumpy +0.0 up -0.4 down -0.5 | 1/35/114; all -2.6 int +0.0 lumpy +0.0 up +0.2 down +3.8 |

@@ -1,0 +1,576 @@
+{
+ "seeds": {
+  "20261128": {
+   "detection": {
+    "before fade": {
+     "cases": 100,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 1": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 2": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 3": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 4": {
+     "cases": 40,
+     "flagged": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "pct": [
+      5,
+      5,
+      5,
+      5
+     ]
+    },
+    "fade age 5": {
+     "cases": 40,
+     "flagged": [
+      36,
+      36,
+      36,
+      36
+     ],
+     "pct": [
+      90,
+      90,
+      90,
+      90
+     ]
+    },
+    "fade age 6": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 7": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 8": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 9+": {
+     "cases": 60,
+     "flagged": [
+      60,
+      60,
+      60,
+      60
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    }
+   },
+   "falsePositives": {
+    "erratic": {
+     "cases": 480,
+     "flagged": [
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "intermittent": {
+     "cases": 480,
+     "flagged": [
+      5,
+      5,
+      5,
+      5
+     ]
+    },
+    "lumpy": {
+     "cases": 480,
+     "flagged": [
+      2,
+      2,
+      2,
+      2
+     ]
+    }
+   }
+  },
+  "20261205": {
+   "detection": {
+    "before fade": {
+     "cases": 96,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 1": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 2": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 3": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 4": {
+     "cases": 40,
+     "flagged": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "pct": [
+      12.5,
+      12.5,
+      12.5,
+      12.5
+     ]
+    },
+    "fade age 5": {
+     "cases": 40,
+     "flagged": [
+      34,
+      34,
+      34,
+      34
+     ],
+     "pct": [
+      85,
+      85,
+      85,
+      85
+     ]
+    },
+    "fade age 6": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 7": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 8": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 9+": {
+     "cases": 64,
+     "flagged": [
+      64,
+      64,
+      64,
+      64
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    }
+   },
+   "falsePositives": {
+    "intermittent": {
+     "cases": 480,
+     "flagged": [
+      5,
+      3,
+      3,
+      3
+     ]
+    },
+    "lumpy": {
+     "cases": 480,
+     "flagged": [
+      2,
+      1,
+      1,
+      0
+     ]
+    }
+   }
+  },
+  "20261212": {
+   "detection": {
+    "before fade": {
+     "cases": 99,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 1": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 2": {
+     "cases": 40,
+     "flagged": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "pct": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "fade age 3": {
+     "cases": 40,
+     "flagged": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "pct": [
+      2.5,
+      2.5,
+      2.5,
+      2.5
+     ]
+    },
+    "fade age 4": {
+     "cases": 40,
+     "flagged": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "pct": [
+      10,
+      10,
+      10,
+      10
+     ]
+    },
+    "fade age 5": {
+     "cases": 40,
+     "flagged": [
+      34,
+      34,
+      34,
+      34
+     ],
+     "pct": [
+      85,
+      85,
+      85,
+      85
+     ]
+    },
+    "fade age 6": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 7": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 8": {
+     "cases": 40,
+     "flagged": [
+      40,
+      40,
+      40,
+      40
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    },
+    "fade age 9+": {
+     "cases": 61,
+     "flagged": [
+      61,
+      61,
+      61,
+      61
+     ],
+     "pct": [
+      100,
+      100,
+      100,
+      100
+     ]
+    }
+   },
+   "falsePositives": {
+    "intermittent": {
+     "cases": 480,
+     "flagged": [
+      11,
+      11,
+      11,
+      10
+     ]
+    },
+    "lumpy": {
+     "cases": 480,
+     "flagged": [
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  }
+ },
+ "candidates": [
+  "current rule",
+  "K(1): trailing zeros > 1 x longest earlier zero run",
+  "K(1.5): trailing zeros > 1.5 x longest earlier zero run",
+  "K(2): trailing zeros > 2 x longest earlier zero run"
+ ],
+ "replayFalsePositives": [
+  {
+   "id": "L0217",
+   "why": "the last 14 recorded months are all zero, after regular demand",
+   "trailingZeros": 14,
+   "longestEarlierZeroRun": 1,
+   "K15flags": true,
+   "approvedROP": 9.5,
+   "shadowFadingROP": 3.7,
+   "occasionalPolicyROP": 16.8,
+   "occasionalBasis": "occasional"
+  },
+  {
+   "id": "L0240",
+   "why": "the last 8 recorded months are all zero, after regular demand",
+   "trailingZeros": 8,
+   "longestEarlierZeroRun": 4,
+   "K15flags": true,
+   "approvedROP": 18.9,
+   "shadowFadingROP": 6.5,
+   "occasionalPolicyROP": 24.7,
+   "occasionalBasis": "occasional"
+  },
+  {
+   "id": "L0241",
+   "why": "demand in the last 6 months averages 11% of the typical month before",
+   "trailingZeros": 4,
+   "longestEarlierZeroRun": 1,
+   "K15flags": true,
+   "approvedROP": 28.5,
+   "shadowFadingROP": 8.5,
+   "occasionalPolicyROP": 43.4,
+   "occasionalBasis": "occasional"
+  }
+ ]
+}

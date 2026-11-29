@@ -1,0 +1,537 @@
+{
+ "20261205": {
+  "segments": {
+   "Fast & steady": {
+    "productOrigins": 3051,
+    "eligible": 1552,
+    "alternativeChosen": 461,
+    "alternativeUsedAfterGuardB": 326,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": -0.75,
+     "guardB": -0.35
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": -0.45,
+     "guardB": -0.21
+    }
+   },
+   "Variable": {
+    "productOrigins": 446,
+    "eligible": 126,
+    "alternativeChosen": 47,
+    "alternativeUsedAfterGuardB": 36,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.31,
+     "guardB": 0.35
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.09,
+     "guardB": 0.1
+    }
+   },
+   "Occasional": {
+    "productOrigins": 792,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "Fading": {
+    "productOrigins": 110,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "Too little history": {
+    "productOrigins": 187,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "New": {
+    "productOrigins": 48,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   }
+  },
+  "products": {
+   "all": 467,
+   "eligibleAtLeastOnce": 263,
+   "alternativeChosenAtLeastOnce": 188,
+   "alternativeUsedAfterGuardB": 143,
+   "pct_of_all": {
+    "eligible": 56.3,
+    "chosen": 40.3,
+    "chosenAfterGuardB": 30.6
+   },
+   "pct_of_eligible": {
+    "chosen": 71.5,
+    "chosenAfterGuardB": 54.4
+   },
+   "productOrigins": {
+    "evaluated": 4634,
+    "eligible": 1678,
+    "chosen": 508,
+    "chosenAfterGuardB": 362
+   },
+   "perMethod_productsChosen_pctOfEligible": {
+    "damped": [
+     74,
+     28.1
+    ],
+    "sba": [
+     72,
+     27.4
+    ],
+    "ses2": [
+     28,
+     10.6
+    ],
+    "ses5": [
+     29,
+     11.0
+    ],
+    "tsb": [
+     46,
+     17.5
+    ]
+   }
+  },
+  "totalError": {
+   "ns": 488272.9,
+   "sh": 486530.3,
+   "gB": 487740.5,
+   "ap": 497891.9
+  },
+  "selectionEffect_allProducts_pct": {
+   "unguarded": -0.36,
+   "guardB": -0.11
+  },
+  "selectionEffect_excludingNewSegment_pct": {
+   "unguarded": -0.36,
+   "guardB": -0.11
+  },
+  "phase3RegressionGuard_info": {
+   "touchedProducts": 188,
+   "over20pctWorse_unguarded": 6,
+   "over20pctWorse_guardB": 4,
+   "medianChange_touched_unguarded_pct": -0.98,
+   "medianChange_touched_guardB_pct": 0.0
+  },
+  "materiallyWorse": {
+   "unguarded": [
+    [
+     "L0197",
+     [
+      "Variable"
+     ],
+     46.7,
+     51.8,
+     51.8
+    ],
+    [
+     "L0455",
+     [
+      "Fading",
+      "Fast & steady",
+      "Variable"
+     ],
+     202.8,
+     228.2,
+     228.2
+    ],
+    [
+     "L0465",
+     [
+      "Fading",
+      "Variable"
+     ],
+     2085.7,
+     2773.2,
+     2773.2
+    ],
+    [
+     "L0473",
+     [
+      "Fading",
+      "Fast & steady"
+     ],
+     146.6,
+     164.4,
+     164.4
+    ]
+   ],
+   "afterGuardB": [
+    "L0197",
+    "L0455",
+    "L0465",
+    "L0473"
+   ]
+  }
+ },
+ "20261212": {
+  "segments": {
+   "Fast & steady": {
+    "productOrigins": 3066,
+    "eligible": 1576,
+    "alternativeChosen": 444,
+    "alternativeUsedAfterGuardB": 310,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": -0.87,
+     "guardB": -0.51
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": -0.54,
+     "guardB": -0.31
+    }
+   },
+   "Variable": {
+    "productOrigins": 435,
+    "eligible": 90,
+    "alternativeChosen": 31,
+    "alternativeUsedAfterGuardB": 28,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.03,
+     "guardB": 0.05
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.01,
+     "guardB": 0.02
+    }
+   },
+   "Occasional": {
+    "productOrigins": 780,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "Fading": {
+    "productOrigins": 112,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "Too little history": {
+    "productOrigins": 144,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "New": {
+    "productOrigins": 41,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   }
+  },
+  "products": {
+   "all": 465,
+   "eligibleAtLeastOnce": 264,
+   "alternativeChosenAtLeastOnce": 177,
+   "alternativeUsedAfterGuardB": 129,
+   "pct_of_all": {
+    "eligible": 56.8,
+    "chosen": 38.1,
+    "chosenAfterGuardB": 27.7
+   },
+   "pct_of_eligible": {
+    "chosen": 67.0,
+    "chosenAfterGuardB": 48.9
+   },
+   "productOrigins": {
+    "evaluated": 4578,
+    "eligible": 1666,
+    "chosen": 475,
+    "chosenAfterGuardB": 338
+   },
+   "perMethod_productsChosen_pctOfEligible": {
+    "damped": [
+     68,
+     25.8
+    ],
+    "sba": [
+     66,
+     25.0
+    ],
+    "ses2": [
+     17,
+     6.4
+    ],
+    "ses5": [
+     24,
+     9.1
+    ],
+    "tsb": [
+     52,
+     19.7
+    ]
+   }
+  },
+  "totalError": {
+   "ns": 426609.5,
+   "sh": 424367.8,
+   "gB": 425347.8,
+   "ap": 432262.6
+  },
+  "selectionEffect_allProducts_pct": {
+   "unguarded": -0.53,
+   "guardB": -0.3
+  },
+  "selectionEffect_excludingNewSegment_pct": {
+   "unguarded": -0.53,
+   "guardB": -0.3
+  },
+  "phase3RegressionGuard_info": {
+   "touchedProducts": 177,
+   "over20pctWorse_unguarded": 5,
+   "over20pctWorse_guardB": 1,
+   "medianChange_touched_unguarded_pct": -0.48,
+   "medianChange_touched_guardB_pct": 0.0
+  },
+  "materiallyWorse": {
+   "unguarded": [],
+   "afterGuardB": []
+  }
+ },
+ "20261128": {
+  "segments": {
+   "Fast & steady": {
+    "productOrigins": 3061,
+    "eligible": 1538,
+    "alternativeChosen": 466,
+    "alternativeUsedAfterGuardB": 331,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": -0.96,
+     "guardB": -0.56
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": -0.54,
+     "guardB": -0.31
+    }
+   },
+   "Variable": {
+    "productOrigins": 441,
+    "eligible": 116,
+    "alternativeChosen": 39,
+    "alternativeUsedAfterGuardB": 28,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": -0.39,
+     "guardB": -0.99
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": -0.12,
+     "guardB": -0.31
+    }
+   },
+   "Occasional": {
+    "productOrigins": 785,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "Too little history": {
+    "productOrigins": 257,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "Fading": {
+    "productOrigins": 108,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   },
+   "New": {
+    "productOrigins": 71,
+    "eligible": 0,
+    "alternativeChosen": 0,
+    "alternativeUsedAfterGuardB": 0,
+    "selectionEffect_withinSegment_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    },
+    "selectionEffect_asShareOfAllProductsTotal_pct": {
+     "unguarded": 0.0,
+     "guardB": 0.0
+    }
+   }
+  },
+  "products": {
+   "all": 475,
+   "eligibleAtLeastOnce": 265,
+   "alternativeChosenAtLeastOnce": 182,
+   "alternativeUsedAfterGuardB": 135,
+   "pct_of_all": {
+    "eligible": 55.8,
+    "chosen": 38.3,
+    "chosenAfterGuardB": 28.4
+   },
+   "pct_of_eligible": {
+    "chosen": 68.7,
+    "chosenAfterGuardB": 50.9
+   },
+   "productOrigins": {
+    "evaluated": 4723,
+    "eligible": 1654,
+    "chosen": 505,
+    "chosenAfterGuardB": 359
+   },
+   "perMethod_productsChosen_pctOfEligible": {
+    "damped": [
+     60,
+     22.6
+    ],
+    "sba": [
+     73,
+     27.5
+    ],
+    "ses2": [
+     22,
+     8.3
+    ],
+    "ses5": [
+     28,
+     10.6
+    ],
+    "tsb": [
+     49,
+     18.5
+    ]
+   }
+  },
+  "totalError": {
+   "ns": 527037.9,
+   "sh": 523555.4,
+   "gB": 523757.0,
+   "ap": 537808.4
+  },
+  "selectionEffect_allProducts_pct": {
+   "unguarded": -0.66,
+   "guardB": -0.62
+  },
+  "selectionEffect_excludingNewSegment_pct": {
+   "unguarded": -0.67,
+   "guardB": -0.63
+  },
+  "phase3RegressionGuard_info": {
+   "touchedProducts": 182,
+   "over20pctWorse_unguarded": 6,
+   "over20pctWorse_guardB": 5,
+   "medianChange_touched_unguarded_pct": -2.42,
+   "medianChange_touched_guardB_pct": 0.0
+  },
+  "materiallyWorse": {
+   "unguarded": [
+    [
+     "L0105",
+     [
+      "Fast & steady"
+     ],
+     10.8,
+     16.6,
+     16.0
+    ],
+    [
+     "L0166",
+     [
+      "Variable"
+     ],
+     79.7,
+     89.2,
+     79.7
+    ]
+   ],
+   "afterGuardB": [
+    "L0105"
+   ]
+  }
+ }
+}

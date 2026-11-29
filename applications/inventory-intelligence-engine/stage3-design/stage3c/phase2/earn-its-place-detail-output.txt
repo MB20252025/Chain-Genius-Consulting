@@ -1,0 +1,24 @@
+20261128 remove one method: change in total error vs current selection (% of the no-selection total)
+    damped +0.41%
+    sba +0.15%
+    ses2 +0.19%
+    ses5 +0.06%
+    tsb -0.16%
+   Fast & steady: products 318; median change all +0.00%, touched -2.81% (n 163); improved 33.3% of all, 65.0% of touched; >20% worse 6 (1.9%)
+   Variable: products 51; median change all +0.00%, touched +0.42% (n 20); improved 17.6% of all, 45.0% of touched; >20% worse 1 (2.0%)
+20261205 remove one method: change in total error vs current selection (% of the no-selection total)
+    damped +0.25%
+    sba -0.24%
+    ses2 +0.27%
+    ses5 +0.10%
+    tsb -0.03%
+   Fast & steady: products 319; median change all +0.00%, touched -1.21% (n 160); improved 28.8% of all, 57.5% of touched; >20% worse 5 (1.6%)
+   Variable: products 53; median change all +0.00%, touched +2.40% (n 28); improved 22.6% of all, 42.9% of touched; >20% worse 1 (1.9%)
+20261212 remove one method: change in total error vs current selection (% of the no-selection total)
+    damped +0.31%
+    sba -0.02%
+    ses2 +0.09%
+    ses5 +0.07%
+    tsb +0.07%
+   Fast & steady: products 317; median change all +0.00%, touched -0.66% (n 162); improved 28.1% of all, 54.9% of touched; >20% worse 5 (1.6%)
+   Variable: products 48; median change all +0.00%, touched -0.01% (n 17); improved 18.8% of all, 52.9% of touched; >20% worse 0 (0.0%)

@@ -1,0 +1,14 @@
+pattern        approved 3-month error   shadow 3-month error   change   forecasts   alternative method chosen
+smooth               10.7%                 10.8%      1.2%        400          115
+trendUp              10.5%                 10.3%     -2.0%        400           63
+trendDown            12.4%                 11.7%     -5.9%        400          115
+seasonal             23.4%                 23.4%      0.2%        400            2
+erratic              64.7%                 64.8%      0.2%        400           43
+intermittent         72.5%                 72.5%      0.0%        400            0
+lumpy               113.6%                113.6%      0.0%        400            0
+shiftUp              11.7%                 11.5%     -1.3%        400           23
+shiftDown            17.3%                 17.1%     -0.9%        400           20
+outliers             30.9%                 30.8%     -0.4%        400           95
+new                  79.1%                 57.4%    -27.5%        234            0
+fading              206.4%                208.0%      0.8%        400           32
+ALL                  26.5%                 25.9%     -2.3%
