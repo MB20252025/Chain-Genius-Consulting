@@ -1,0 +1,20 @@
+FAIL: U11 Chain_Genius_Project_001_Northstar_Dataset_1.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-allfuture.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-nohist.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-nopo.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-s0.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-three.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-unknown.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-combined.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-dupexact.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-dupkey.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-multiline.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-overrec.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-overshort.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-partial.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-posupconflict.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-splitline.xlsx: Excel export identical to Phase 1 final, sheet by sheet
+FAIL: U11 scenario-willow.xlsx: items, classes, actions, suppliers and totals identical to Phase 1 final
+FAIL: U11 scenario-willow.xlsx: data-quality findings identical to Phase 1 final except the Phase 3 missing-value reclassification (expected for this file only)
+FAIL: U11 scenario-willow.xlsx: Excel export identical to Phase 1 final, sheet by sheet (ENG_DataQuality excluded: expected missing-value change)
+test-uom: 145 passed, 19 failed

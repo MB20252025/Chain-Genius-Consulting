@@ -1,0 +1,6 @@
+# ZIP fingerprints (30 Nov 2026), uploaded by the owner
+8e9395112e171d31a9f169106681b7f80b7aa694f19001221e2720c618f8018d  78d02d50-inventory-intelligence-engine-v0.6-candidate-4-phase2.zip
+e599240a8cdba81a8fae1e5a54e0463cd061091cace3ecc1de2432e7b2940068  a96f5e2a-inventory-intelligence-engine-v0.6-candidate-4-phase1-final.zip
+cdb1bc99a2f9b56f77bfe2ca51f3647acce234b91c1f35d85474385be1c4a153  inventory-intelligence-engine-v0_6-candidate-4-final.zip
+3049fe1f7b484a55500600b7876a476521f91484511b9b11b4f3a5fbb2819c98  inventory-intelligence-engine-v0_6-candidate-4-phase3.zip
+0630f061d20f4f9b947e858679d088e7b464ba24899275f4c503214eaaadf3a4  /mnt/user-data/uploads/a7b8ba8a-inventory-intelligence-engine-v0.6-candidate-3_2.zip

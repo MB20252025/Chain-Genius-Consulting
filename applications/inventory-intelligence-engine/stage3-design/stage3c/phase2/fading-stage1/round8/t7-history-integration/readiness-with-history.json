@@ -1,0 +1,268 @@
+{
+ "evaluator": "t7-framework-v3.3",
+ "mode": "readiness check v2: reads only, no replay; verdicts are about the data, not the rule",
+ "columns": {
+  "required": [
+   {
+    "sheet": "Demand History",
+    "present": true,
+    "columns": [
+     {
+      "column": "Month_Start",
+      "found": "Month_Start"
+     },
+     {
+      "column": "SKU",
+      "found": "SKU"
+     },
+     {
+      "column": "Units_Sold",
+      "found": "Units_Sold"
+     }
+    ]
+   },
+   {
+    "sheet": "Products",
+    "present": true,
+    "columns": [
+     {
+      "column": "SKU",
+      "found": "SKU"
+     }
+    ]
+   }
+  ],
+  "requiredForReplay": [
+   {
+    "sheet": "Products",
+    "present": true,
+    "columns": [
+     {
+      "column": "Standard_Cost_GBP or Unit_Cost_GBP",
+      "found": "Standard_Cost_GBP"
+     }
+    ]
+   },
+   {
+    "sheet": "Inventory",
+    "present": true,
+    "columns": [
+     {
+      "column": "Item_ID",
+      "found": "Item_ID"
+     },
+     {
+      "column": "On_Hand_Qty",
+      "found": "On_Hand_Qty"
+     }
+    ]
+   }
+  ],
+  "optionalSignals": [
+   {
+    "sheet": "Products",
+    "present": true,
+    "columns": [
+     {
+      "column": "Active_YN",
+      "found": "Active_YN"
+     },
+     {
+      "column": "Product_Family",
+      "found": "Product_Family"
+     }
+    ]
+   },
+   {
+    "sheet": "Demand History",
+    "present": true,
+    "columns": [
+     {
+      "column": "Forecast_Units",
+      "found": "Forecast_Units"
+     }
+    ]
+   },
+   {
+    "sheet": "Inventory",
+    "present": true,
+    "columns": [
+     {
+      "column": "Allocated_Qty",
+      "found": "Allocated_Qty"
+     },
+     {
+      "column": "Item_Type",
+      "found": "Item_Type"
+     }
+    ]
+   },
+   {
+    "sheet": "Production Orders",
+    "present": false,
+    "columns": [
+     {
+      "column": "SKU",
+      "found": null
+     },
+     {
+      "column": "Planned_Qty",
+      "found": null
+     },
+     {
+      "column": "Order_Status",
+      "found": null
+     },
+     {
+      "column": "Planned_Finish_Date",
+      "found": null
+     }
+    ]
+   }
+  ],
+  "missingRequired": []
+ },
+ "workbook": {
+  "months": 36,
+  "first": "2023-11",
+  "last": "2026-10",
+  "calendarGaps": [],
+  "finishedGoodsWithDemand": 90,
+  "productsSheetRows": 90,
+  "rowsWithoutDate": 0,
+  "rowsWithoutSku": 0,
+  "negativeUnits": 0,
+  "nonNumericUnits": 0,
+  "duplicateProductMonths": 0,
+  "demandProductsNotInProducts": 0,
+  "productsWithoutDemand": 0,
+  "productsWithoutUnitCost": 0,
+  "productsWhoseRowsStopped": {
+   "count": 0,
+   "byMonths": {},
+   "note": "rows absent after the product's last recorded month: unknown, not zero (Round 6 rule); ask the customer whether these products are still being sent"
+  }
+ },
+ "engine": {
+  "segments": {
+   "Variable": 7,
+   "Fading": 20,
+   "Too little history": 3,
+   "Occasional": 20,
+   "Fast & steady": 40
+  },
+  "suspectedNow": 20
+ },
+ "signals": {
+  "Active_YN": {
+   "verdict": "USABLE FOR COMPARISON with the customer's labels (not for policy: owner decision 5)",
+   "values": {
+    "Y": 80,
+    "N": 10
+   },
+   "coverage": 1,
+   "N": 10,
+   "N_withDemandLast3Months": 3,
+   "Y_noDemand12Months": 10,
+   "Y_noRows12Months": 0,
+   "suspectedNowWithN": 10
+  },
+  "Forecast_Units": {
+   "verdict": "NOT AVAILABLE FOR THE LAST MONTH: T7 reads the forecast of the last month only",
+   "rowsWithValue": 0,
+   "monthsWithValue": 0,
+   "productsWithValueInLastMonth": 0,
+   "shareEqualToSameMonthSales": null,
+   "quietProductsWithForecast": 0,
+   "suspectedNowWithForecast": 0
+  },
+  "Allocated_Qty": {
+   "verdict": "UNRELIABLE AS A SIGNAL: most products carry an allocation, so it is probably routine and cannot show that a quiet product is still wanted (W6)",
+   "finishedGoods": 90,
+   "withAllocation": 90,
+   "share": 1,
+   "quietProductsWithAllocation": 17,
+   "suspectedNowWithAllocation": 20
+  },
+  "openProductionOrders": {
+   "verdict": "UNRELIABLE: SKU or Order_Status column missing",
+   "rows": 0,
+   "statusValues": [],
+   "openDueOnOrAfterLastMonth": 0,
+   "quietProductsWithOpenOrder": 0,
+   "suspectedNowWithOpenOrder": 0
+  },
+  "quietProducts6Months": 17,
+  "note": "\"quiet\" = rows recorded in the last 6 months, all zero (products with no rows at all are counted under productsWhoseRowsStopped, not here); a forward signal on a quiet product is what would keep it on Stage 1 under the analysed rule"
+ },
+ "highValueExposure": {
+  "basis": "consumption value = RECORDED units in the last 12 months x unit cost; A = first 80% of value; advisory, no classification is made",
+  "aProducts": 27,
+  "aValue": 7739851,
+  "totalValue": 9529462,
+  "aProductsWithRiskSignals": 0,
+  "valueWithRiskSignals": 0,
+  "list": [],
+  "note": "ask the customer about these products first: a wrong status here costs most"
+ },
+ "statusHistory": {
+  "available": true,
+  "source": "the signal snapshots of the --history file",
+  "months": 4,
+  "first": "2026-04",
+  "last": "2026-10",
+  "productsPerMonth": {
+   "min": 90,
+   "max": 90
+  },
+  "monthsInWorkbookWithoutSnapshot": 32,
+  "verdict": "SHORT: fewer than 12 months; delay and switching only partly measurable"
+ },
+ "truth": {
+  "products": 89,
+  "classes": {
+   "discontinued": 29,
+   "paused": 20,
+   "active": 40
+  },
+  "notInWorkbook": 0,
+  "workbookProductsWithoutTruth": 1,
+  "suspectedNowWithoutTruth": 0,
+  "discontinuedObservableFor6MonthRecall": 0,
+  "pausedWithReturnMonth": 0,
+  "statusChanges": 0
+ },
+ "limitations": [
+  "only 0 discontinued product(s) observable for the 6-month recall: fewer than 10 gives a very wide uncertainty range",
+  "1 workbook product(s) have no truth row: left out of every measure"
+ ],
+ "needsCustomerInput": [
+  "the status of each product (active / paused / discontinued / unknown), with dates and the source of each statement (supplied)",
+  "whether Active_YN is maintained, by whom and how quickly after a decision (its delay cannot be read from one workbook)",
+  "what each Production Orders status value means (open, firm, planned, cancelled)",
+  "whether Forecast_Units is a forward plan or a copy of history",
+  "whether allocations are made routinely for every product (W6)",
+  "past exports of Active_YN, allocations and open orders, if they exist (status history)",
+  "for products whose rows stopped: are they still sold and simply missing from the extract?"
+ ],
+ "ready": true,
+ "readyWithoutLabels": "assessed; T7 itself needs the customer's labels",
+ "historyFile": {
+  "dataset": "67c65b29833fcd38",
+  "signalSnapshotsUsed": 4,
+  "unverifiedSignalSnapshots": [],
+  "statements": 91,
+  "statementsUsedAsLabels": true,
+  "leftOut": [
+   {
+    "sku": "L0001F",
+    "why": "conflicting statements for 2025-03"
+   }
+  ],
+  "problems": []
+ },
+ "inputs": {
+  "workbookSha256": "e4acd609ddf69b858ccff263b1bee57f4e89e431d7cb485f4a3b8edc27bfccf4",
+  "statusHistorySha256": null
+ }
+}

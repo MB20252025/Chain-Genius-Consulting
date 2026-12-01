@@ -1,0 +1,720 @@
+{
+ "label": "SELF-TEST: SYNTHETIC LABELS, NOT T7 EVIDENCE",
+ "evaluator": "t7-framework-v1",
+ "synthetic": true,
+ "provisionalThresholds": {
+  "status": "PROVISIONAL (owner decision 4, 29 Nov 2026): to be calibrated on the first real dataset; NOT approved requirements",
+  "discontinuedRecallWithin6Months": {
+   "atLeast": 0.9
+  },
+  "activeFalseSuspicion": {
+   "atMost": 0.02,
+   "reviewBandUpTo": 0.05,
+   "note": "2-5%: report and hold the design; above 5%: prepare a detection redesign proposal before any switch-over"
+  },
+  "longFadeExcessReview": {
+   "investigateGated6From": 1.46,
+   "assessIfBelow": 1.3
+  },
+  "discontinuedShareReview": {
+   "smallBelow": 0.02,
+   "materialAbove": 0.1
+  }
+ },
+ "data": {
+  "months": 36,
+  "firstCut": "2025-10",
+  "lastCut": "2026-09",
+  "cuts": 12,
+  "productsInTruth": 100,
+  "productsEvaluated": 100,
+  "truthProductsNotInWorkbook": [],
+  "classes": {
+   "active": 50,
+   "discontinued": 30,
+   "paused": 20
+  }
+ },
+ "engine": {
+  "shadowVersion": "stage3c-p2-v5-fading-s1",
+  "fadingStage1": true,
+  "files": {
+   "calculations.js": "9e58404bc067b59c8651be380c0677544f44848368b3084db68fe1426743b531",
+   "forecasting.js": "07a3a010b4efbd91caf11e62567f0e70f743897c98ed97f09b4a891ccaa13996",
+   "engine/engine-api.js": "c2bcd87474aec0b717d50c1030ce394b6b95f780558c36c2cf39124438e1740b"
+  }
+ },
+ "detection": {
+  "discontinuedRecallWithin6Months": 1,
+  "discontinuedObservable": 10,
+  "discontinuedBeforeWindow": 20,
+  "discontinuedNotYetObservable": 0,
+  "discontinued": [
+   {
+    "sku": "L0001F",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0002F",
+    "lastIntendedSale": "2025-04",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0003F",
+    "lastIntendedSale": "2025-08",
+    "inWindow": false,
+    "firstSuspected": "2026-01",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0004F",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0005F",
+    "lastIntendedSale": "2025-04",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0006F",
+    "lastIntendedSale": "2025-08",
+    "inWindow": false,
+    "firstSuspected": "2026-01",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0007F",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0008F",
+    "lastIntendedSale": "2025-04",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0009F",
+    "lastIntendedSale": "2025-08",
+    "inWindow": false,
+    "firstSuspected": "2026-01",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0010F",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0011F",
+    "lastIntendedSale": "2025-04",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0012F",
+    "lastIntendedSale": "2025-08",
+    "inWindow": false,
+    "firstSuspected": "2026-01",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0013F",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0014F",
+    "lastIntendedSale": "2025-04",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0015F",
+    "lastIntendedSale": "2025-08",
+    "inWindow": false,
+    "firstSuspected": "2026-01",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0016F",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0017F",
+    "lastIntendedSale": "2025-04",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0018F",
+    "lastIntendedSale": "2025-08",
+    "inWindow": false,
+    "firstSuspected": "2026-01",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0019F",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0020F",
+    "lastIntendedSale": "2025-04",
+    "inWindow": false,
+    "firstSuspected": "2025-10",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0441",
+    "lastIntendedSale": "2025-12",
+    "inWindow": true,
+    "firstSuspected": "2026-05",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0442",
+    "lastIntendedSale": "2026-01",
+    "inWindow": true,
+    "firstSuspected": "2026-06",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0443",
+    "lastIntendedSale": "2025-11",
+    "inWindow": true,
+    "firstSuspected": "2026-04",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0444",
+    "lastIntendedSale": "2025-11",
+    "inWindow": true,
+    "firstSuspected": "2026-04",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0445",
+    "lastIntendedSale": "2025-11",
+    "inWindow": true,
+    "firstSuspected": "2026-04",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0446",
+    "lastIntendedSale": "2025-12",
+    "inWindow": true,
+    "firstSuspected": "2026-05",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0447",
+    "lastIntendedSale": "2025-12",
+    "inWindow": true,
+    "firstSuspected": "2026-05",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0448",
+    "lastIntendedSale": "2025-12",
+    "inWindow": true,
+    "firstSuspected": "2026-06",
+    "delayMonths": 6,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0449",
+    "lastIntendedSale": "2026-01",
+    "inWindow": true,
+    "firstSuspected": "2026-06",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   },
+   {
+    "sku": "L0450",
+    "lastIntendedSale": "2026-01",
+    "inWindow": true,
+    "firstSuspected": "2026-06",
+    "delayMonths": 5,
+    "observable6": true,
+    "within6": true
+   }
+  ],
+  "activeFalseSuspicion": 0.0016666666666666668,
+  "activeProductsEverSuspected": 1,
+  "activeProducts": 50,
+  "pausedSuspicionDuringPause": 0.7666666666666667,
+  "pausedExitLags": [
+   {
+    "sku": "L0001G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0002G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0003G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0004G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0005G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0006G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0007G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0008G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0009G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0010G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0011G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0012G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0013G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0014G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0015G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0016G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0017G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0018G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 1
+   },
+   {
+    "sku": "L0019G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   },
+   {
+    "sku": "L0020G",
+    "returnMonth": "2026-06",
+    "exitLagMonths": 0
+   }
+  ],
+  "byPatternAndFamily": {
+   "smooth | Hydraulic Assemblies": {
+    "activeMonths": 120,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 0,
+    "pausedSuspected": 0
+   },
+   "smooth | Drive Components": {
+    "activeMonths": 120,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 0,
+    "pausedSuspected": 0
+   },
+   "smooth | Control Modules": {
+    "activeMonths": 120,
+    "activeSuspected": 0,
+    "discontinued": 7,
+    "detected6": 7,
+    "pausedMonths": 0,
+    "pausedSuspected": 0
+   },
+   "smooth | Mounting Systems": {
+    "activeMonths": 120,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 58,
+    "pausedSuspected": 37
+   },
+   "intermittent | Industrial Housings": {
+    "activeMonths": 120,
+    "activeSuspected": 1,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 24,
+    "pausedSuspected": 24
+   },
+   "erratic | Control Modules": {
+    "activeMonths": 0,
+    "activeSuspected": 0,
+    "discontinued": 3,
+    "detected6": 3,
+    "pausedMonths": 0,
+    "pausedSuspected": 0
+   },
+   "intermittent | Mounting Systems": {
+    "activeMonths": 0,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 16,
+    "pausedSuspected": 16
+   },
+   "smooth | Industrial Housings": {
+    "activeMonths": 0,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 52,
+    "pausedSuspected": 38
+   }
+  }
+ },
+ "consequences": {
+  "note": "each real month spread over its calendar days (seeded); unserved demand lost; order up to ROP + recent average month; each product's own engine lead time; inventory values, not money",
+  "byClassAndPattern": {
+   "active | smooth": {
+    "approved": {
+     "products": 40,
+     "stockoutsPerProductYear": 0.2,
+     "demandServed": 0.9998,
+     "avgStockGBP": 424518,
+     "avgExcessGBP": 14571
+    },
+    "shadowV4": {
+     "products": 40,
+     "stockoutsPerProductYear": 0.425,
+     "demandServed": 0.9995,
+     "avgStockGBP": 425608,
+     "avgExcessGBP": 15341
+    },
+    "shadowV4RunDown": {
+     "products": 40,
+     "stockoutsPerProductYear": 0.425,
+     "demandServed": 0.9995,
+     "avgStockGBP": 425608,
+     "avgExcessGBP": 15341
+    },
+    "stage1": {
+     "products": 40,
+     "stockoutsPerProductYear": 0.425,
+     "demandServed": 0.9995,
+     "avgStockGBP": 425608,
+     "avgExcessGBP": 15341
+    }
+   },
+   "active | intermittent": {
+    "approved": {
+     "products": 10,
+     "stockoutsPerProductYear": 0.8,
+     "demandServed": 0.9921,
+     "avgStockGBP": 6966,
+     "avgExcessGBP": 1863
+    },
+    "shadowV4": {
+     "products": 10,
+     "stockoutsPerProductYear": 2.8,
+     "demandServed": 0.9644,
+     "avgStockGBP": 5306,
+     "avgExcessGBP": 1376
+    },
+    "shadowV4RunDown": {
+     "products": 10,
+     "stockoutsPerProductYear": 2.8,
+     "demandServed": 0.9644,
+     "avgStockGBP": 5305,
+     "avgExcessGBP": 1376
+    },
+    "stage1": {
+     "products": 10,
+     "stockoutsPerProductYear": 2.8,
+     "demandServed": 0.9644,
+     "avgStockGBP": 5311,
+     "avgExcessGBP": 1376
+    }
+   },
+   "discontinued | erratic": {
+    "approved": {
+     "products": 7,
+     "stockoutsPerProductYear": 0,
+     "demandServed": 1,
+     "avgStockGBP": 47311,
+     "avgExcessGBP": 32635
+    },
+    "shadowV4": {
+     "products": 7,
+     "stockoutsPerProductYear": 0.571,
+     "demandServed": 0.9986,
+     "avgStockGBP": 28497,
+     "avgExcessGBP": 17741
+    },
+    "shadowV4RunDown": {
+     "products": 7,
+     "stockoutsPerProductYear": 7.857,
+     "demandServed": 0.9405,
+     "avgStockGBP": 27947,
+     "avgExcessGBP": 17744
+    },
+    "stage1": {
+     "products": 7,
+     "stockoutsPerProductYear": 0,
+     "demandServed": 1,
+     "avgStockGBP": 43656,
+     "avgExcessGBP": 28923
+    }
+   },
+   "discontinued | intermittent": {
+    "approved": {
+     "products": 7,
+     "stockoutsPerProductYear": 0,
+     "demandServed": null,
+     "avgStockGBP": 146841,
+     "avgExcessGBP": 146841
+    },
+    "shadowV4": {
+     "products": 7,
+     "stockoutsPerProductYear": 0,
+     "demandServed": null,
+     "avgStockGBP": 93206,
+     "avgExcessGBP": 93206
+    },
+    "shadowV4RunDown": {
+     "products": 7,
+     "stockoutsPerProductYear": 0,
+     "demandServed": null,
+     "avgStockGBP": 93206,
+     "avgExcessGBP": 93206
+    },
+    "stage1": {
+     "products": 7,
+     "stockoutsPerProductYear": 0,
+     "demandServed": null,
+     "avgStockGBP": 160297,
+     "avgExcessGBP": 160297
+    }
+   },
+   "discontinued | smooth": {
+    "approved": {
+     "products": 16,
+     "stockoutsPerProductYear": 0,
+     "demandServed": 1,
+     "avgStockGBP": 138222,
+     "avgExcessGBP": 123805
+    },
+    "shadowV4": {
+     "products": 16,
+     "stockoutsPerProductYear": 0.375,
+     "demandServed": 0.9984,
+     "avgStockGBP": 142895,
+     "avgExcessGBP": 129678
+    },
+    "shadowV4RunDown": {
+     "products": 16,
+     "stockoutsPerProductYear": 2.438,
+     "demandServed": 0.9739,
+     "avgStockGBP": 142623,
+     "avgExcessGBP": 129699
+    },
+    "stage1": {
+     "products": 16,
+     "stockoutsPerProductYear": 0.063,
+     "demandServed": 0.9999,
+     "avgStockGBP": 150396,
+     "avgExcessGBP": 135974
+    }
+   },
+   "paused | smooth": {
+    "approved": {
+     "products": 15,
+     "stockoutsPerProductYear": 0,
+     "demandServed": 1,
+     "avgStockGBP": 204410,
+     "avgExcessGBP": 105986
+    },
+    "shadowV4": {
+     "products": 15,
+     "stockoutsPerProductYear": 4,
+     "demandServed": 0.9335,
+     "avgStockGBP": 175782,
+     "avgExcessGBP": 94733
+    },
+    "shadowV4RunDown": {
+     "products": 15,
+     "stockoutsPerProductYear": 3.6,
+     "demandServed": 0.8257,
+     "avgStockGBP": 174842,
+     "avgExcessGBP": 94698
+    },
+    "stage1": {
+     "products": 15,
+     "stockoutsPerProductYear": 1.133,
+     "demandServed": 0.9952,
+     "avgStockGBP": 198206,
+     "avgExcessGBP": 105458
+    }
+   },
+   "paused | intermittent": {
+    "approved": {
+     "products": 5,
+     "stockoutsPerProductYear": 0.4,
+     "demandServed": 0.9988,
+     "avgStockGBP": 21334,
+     "avgExcessGBP": 10730
+    },
+    "shadowV4": {
+     "products": 5,
+     "stockoutsPerProductYear": 6,
+     "demandServed": 0.9009,
+     "avgStockGBP": 12224,
+     "avgExcessGBP": 6197
+    },
+    "shadowV4RunDown": {
+     "products": 5,
+     "stockoutsPerProductYear": 4.8,
+     "demandServed": 0.8426,
+     "avgStockGBP": 12263,
+     "avgExcessGBP": 6211
+    },
+    "stage1": {
+     "products": 5,
+     "stockoutsPerProductYear": 2.6,
+     "demandServed": 0.9921,
+     "avgStockGBP": 21374,
+     "avgExcessGBP": 11582
+    }
+   }
+  }
+ },
+ "againstProvisional": {
+  "recall": "meets the provisional value",
+  "activeFalseSuspicion": "meets the provisional value",
+  "discontinuedExcessRatioStage1vsApproved": 1.072253124989696,
+  "excessReview": "materially lower: assess whether the synthetic T4 (a) failure was unrealistic",
+  "discontinuedShare": 0.3,
+  "shareReview": "potentially material exposure: assess and investigate Gated-6"
+ }
+}

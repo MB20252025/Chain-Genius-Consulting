@@ -1,0 +1,2188 @@
+{
+ "label": "T7 run on customer-supplied ground truth",
+ "evaluator": "t7-framework-v3.3",
+ "synthetic": false,
+ "provisionalThresholds": {
+  "status": "PROVISIONAL (owner decision 4, 29 Nov 2026): to be calibrated on the first real dataset; NOT approved requirements",
+  "discontinuedRecallWithin6Months": {
+   "atLeast": 0.9
+  },
+  "activeFalseSuspicion": {
+   "atMost": 0.02,
+   "reviewBandUpTo": 0.05,
+   "note": "2-5%: report and hold the design; above 5%: prepare a detection redesign proposal before any switch-over"
+  },
+  "longFadeExcessReview": {
+   "investigateGated6From": 1.46,
+   "assessIfBelow": 1.3
+  },
+  "discontinuedShareReview": {
+   "smallBelow": 0.02,
+   "materialAbove": 0.1
+  }
+ },
+ "data": {
+  "months": 36,
+  "firstCut": "2026-04",
+  "lastCut": "2026-09",
+  "cuts": 6,
+  "productsInTruth": 89,
+  "productsEvaluated": 89,
+  "truthProductsNotInWorkbook": [],
+  "classes": {
+   "discontinued": 29,
+   "paused": 20,
+   "active": 40
+  }
+ },
+ "engine": {
+  "shadowVersion": "stage3c-p2-v5-fading-s1",
+  "fadingStage1": true,
+  "files": {
+   "calculations.js": "9e58404bc067b59c8651be380c0677544f44848368b3084db68fe1426743b531",
+   "forecasting.js": "986ae0b7552baa1b0547087a6629810674cb57b4e852816b6f33616f4da7ece7",
+   "engine/engine-api.js": "42e58b181cd7497ae4714c98d5e9906dff2f1fe518f31ae55812cb85335aa66e"
+  }
+ },
+ "classification": {
+  "status": "ANALYSIS of a proposed rule; not engine behaviour; uncertain products stay on Stage 1",
+  "byProduct": {
+   "L0002F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 37"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0003F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 37"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0004F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 46"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0005F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 4"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0006F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 34"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0007F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 16"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0008F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 24"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0009F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 11"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0010F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 8"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0011F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 31"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0012F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0013F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 35"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0014F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 10"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0015F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 19"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0016F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 20"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0017F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 7"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0018F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0019F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 10"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0020F": {
+    "truth": "discontinued",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 7"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0441": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 26"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0442": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 8"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0443": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 15"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0444": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 27"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0445": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 15"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0446": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 44"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0447": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 8"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0448": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 7"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0449": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0450": {
+    "truth": "discontinued",
+    "classification": "conflict (Active_YN = N but forward signal): Stage 1",
+    "signals": {
+     "activeYN": "N",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": true
+    }
+   },
+   "L0001G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 21"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0002G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0003G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 39"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0004G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 24"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0005G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0006G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 30"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0007G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 35"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0008G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0009G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 5"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0010G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 21"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0011G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 26"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0012G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 28"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0013G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 28"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0014G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0015G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 12"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0016G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 25"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0017G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 20"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0018G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 4"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0019G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 18"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0020G": {
+    "truth": "paused",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 51"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0001": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 19"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0002": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 37"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0003": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 37"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0004": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 46"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0005": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 4"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0006": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 34"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0007": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 16"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0008": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 24"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0009": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 11"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0010": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 8"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0011": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 31"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0012": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0013": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 35"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0014": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 10"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0015": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 19"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0016": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 20"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0017": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 7"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0018": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0019": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 10"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0020": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 7"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0021": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 26"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0022": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 8"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0023": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 15"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0024": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 27"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0025": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 15"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0026": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 44"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0027": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 8"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0028": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 7"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0029": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0030": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0031": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 21"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0032": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0033": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 39"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0034": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 24"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0035": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0036": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 30"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0037": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 35"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0038": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 9"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0039": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 5"
+     ],
+     "suspectedAtLastCut": false
+    }
+   },
+   "L0040": {
+    "truth": "active",
+    "classification": "likely paused (forward signal): Stage 1",
+    "signals": {
+     "activeYN": "Y",
+     "forward": [
+      "allocated 21"
+     ],
+     "suspectedAtLastCut": false
+    }
+   }
+  },
+  "confusionAllProducts": {
+   "discontinued": {
+    "likely paused": 19,
+    "conflict": 10
+   },
+   "paused": {
+    "likely paused": 20
+   },
+   "active": {
+    "likely paused": 40
+   }
+  },
+  "confusionSuspectedAtLastCut": {
+   "discontinued": {
+    "likely paused": 10,
+    "conflict": 10
+   }
+  },
+  "signalAuditByTruthClass": {
+   "discontinued": {
+    "products": 29,
+    "activeYN_N": 10,
+    "activeYN_missing": 0,
+    "customerForecast": 0,
+    "allocated": 29,
+    "openProductionOrder": 0,
+    "anyForward": 29
+   },
+   "paused": {
+    "products": 20,
+    "activeYN_N": 0,
+    "activeYN_missing": 0,
+    "customerForecast": 0,
+    "allocated": 20,
+    "openProductionOrder": 0,
+    "anyForward": 20
+   },
+   "active": {
+    "products": 40,
+    "activeYN_N": 0,
+    "activeYN_missing": 0,
+    "customerForecast": 0,
+    "allocated": 40,
+    "openProductionOrder": 0,
+    "anyForward": 40
+   }
+  },
+  "errors": {
+   "pausedCalledDiscontinued": 0,
+   "pausedProducts": 20,
+   "activeCalledDiscontinued": 0,
+   "activeProducts": 40,
+   "discontinuedNotCalledDiscontinued": 29,
+   "discontinuedProducts": 29,
+   "unknownCalledDiscontinued": 0,
+   "unknownProducts": 0,
+   "note": "e = paused (or active) products called discontinued: the costly error (under-protection when demand returns). f = discontinued products not called discontinued: costs stock only (they stay on Stage 1).",
+   "byValueClass": {
+    "C": {
+     "products": 41,
+     "pausedOrActiveCalledDiscontinued": 0,
+     "discontinuedNotCalledDiscontinued": 27
+    },
+    "B": {
+     "products": 21,
+     "pausedOrActiveCalledDiscontinued": 0,
+     "discontinuedNotCalledDiscontinued": 2
+    },
+    "A": {
+     "products": 27,
+     "pausedOrActiveCalledDiscontinued": 0,
+     "discontinuedNotCalledDiscontinued": 0
+    }
+   }
+  },
+  "changedStatuses": [],
+  "signalQuality": {
+   "activeYN_N": {
+    "flagged": 10,
+    "flaggedDiscontinued": 10,
+    "flaggedPaused": 0,
+    "flaggedActive": 0,
+    "flaggedUnknown": 0,
+    "discontinued": 29,
+    "discontinuedFlagged": 10,
+    "precision": 1,
+    "coverageOfDiscontinued": 0.345,
+    "costlyFlags": 0,
+    "note": "precision = share of N flags on products the customer says are discontinued; costly flags = N on paused or active products (the rule would call them discontinued if no forward signal)"
+   },
+   "staleLooking": {
+    "note": "heuristic prompts for the customer to confirm, not errors: an N product can still sell residual stock, and a Y product can be seasonal or newly paused. Y_noDemand12Months = recorded zero demand only; Y_noRows12Months = no rows at all (unknown, not zero)",
+    "N_withDemandLast3Months": [
+     {
+      "sku": "L0442",
+      "truth": "discontinued",
+      "unitsLast3Months": 47
+     },
+     {
+      "sku": "L0445",
+      "truth": "discontinued",
+      "unitsLast3Months": 10
+     },
+     {
+      "sku": "L0448",
+      "truth": "discontinued",
+      "unitsLast3Months": 11
+     }
+    ],
+    "Y_noDemand12Months": [
+     {
+      "sku": "L0002F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0004F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0006F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0008F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0010F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0012F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0014F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0016F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0018F",
+      "truth": "discontinued"
+     },
+     {
+      "sku": "L0020F",
+      "truth": "discontinued"
+     }
+    ],
+    "Y_noRows12Months": []
+   },
+   "forwardSignals": {
+    "customerForecast": {
+     "onPaused": 0,
+     "onDiscontinued": 0,
+     "onActive": 0,
+     "separatesPausedFromDiscontinued": "no: not more common on paused products"
+    },
+    "allocated": {
+     "onPaused": 1,
+     "onDiscontinued": 1,
+     "onActive": 1,
+     "separatesPausedFromDiscontinued": "NO: common on discontinued products (more than 10%), so it would hide discontinuations"
+    },
+    "openProductionOrder": {
+     "onPaused": 0,
+     "onDiscontinued": 0,
+     "onActive": 0,
+     "separatesPausedFromDiscontinued": "no: not more common on paused products"
+    }
+   }
+  },
+  "perCut": {
+   "basis": "status history: the rule applied at every cut with that month's signals",
+   "costlyClassificationMonths": 0,
+   "suspectedPausedOrActiveMonths": 50,
+   "classificationChanges": 0,
+   "productsWithChanges": 0,
+   "discontinuedFirstCalled": [
+    {
+     "sku": "L0002F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0003F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0004F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0005F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0006F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0007F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0008F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0009F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0010F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0011F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0012F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0013F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0014F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0015F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0016F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0017F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0018F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0019F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0020F",
+     "lastIntendedSale": "2025-02",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0441",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0442",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0443",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0444",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0445",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0446",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0447",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0448",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0449",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    },
+    {
+     "sku": "L0450",
+     "lastIntendedSale": "2024-12",
+     "firstCalledDiscontinued": null,
+     "delayMonths": null
+    }
+   ]
+  }
+ },
+ "highValue": {
+  "basis": "consumption value = RECORDED units in the last 12 months (months without rows add nothing; nothing is imputed) x unit cost at the last cut; A = first 80% of value, B next 15%, C the rest",
+  "counts": {
+   "A": 27,
+   "B": 21,
+   "C": 41
+  },
+  "byValueClass": {
+   "C": {
+    "approved": {
+     "products": 41,
+     "unitsWanted": 4182,
+     "unitsNotServed": 2,
+     "unservedValueAtCost": 195,
+     "avgStockGBP": 216833,
+     "avgExcessGBP": 183170,
+     "demandServed": 0.9994
+    },
+    "shadowV4": {
+     "products": 41,
+     "unitsWanted": 4182,
+     "unitsNotServed": 176,
+     "unservedValueAtCost": 13583,
+     "avgStockGBP": 205472,
+     "avgExcessGBP": 174429,
+     "demandServed": 0.9578
+    },
+    "stage1": {
+     "products": 41,
+     "unitsWanted": 4182,
+     "unitsNotServed": 43,
+     "unservedValueAtCost": 3347,
+     "avgStockGBP": 231033,
+     "avgExcessGBP": 198153,
+     "demandServed": 0.9898
+    },
+    "subState": {
+     "products": 41,
+     "unitsWanted": 4182,
+     "unitsNotServed": 43,
+     "unservedValueAtCost": 3347,
+     "avgStockGBP": 231033,
+     "avgExcessGBP": 198153,
+     "demandServed": 0.9898
+    }
+   },
+   "B": {
+    "approved": {
+     "products": 21,
+     "unitsWanted": 14255,
+     "unitsNotServed": 1,
+     "unservedValueAtCost": 117,
+     "avgStockGBP": 131744,
+     "avgExcessGBP": 44479,
+     "demandServed": 0.9999
+    },
+    "shadowV4": {
+     "products": 21,
+     "unitsWanted": 14255,
+     "unitsNotServed": 834,
+     "unservedValueAtCost": 46545,
+     "avgStockGBP": 115600,
+     "avgExcessGBP": 43381,
+     "demandServed": 0.9415
+    },
+    "stage1": {
+     "products": 21,
+     "unitsWanted": 14255,
+     "unitsNotServed": 78,
+     "unservedValueAtCost": 4809,
+     "avgStockGBP": 124939,
+     "avgExcessGBP": 43265,
+     "demandServed": 0.9946
+    },
+    "subState": {
+     "products": 21,
+     "unitsWanted": 14255,
+     "unitsNotServed": 78,
+     "unservedValueAtCost": 4809,
+     "avgStockGBP": 124939,
+     "avgExcessGBP": 43265,
+     "demandServed": 0.9946
+    }
+   },
+   "A": {
+    "approved": {
+     "products": 27,
+     "unitsWanted": 49027,
+     "unitsNotServed": 21,
+     "unservedValueAtCost": 2406,
+     "avgStockGBP": 440648,
+     "avgExcessGBP": 29128,
+     "demandServed": 0.9996
+    },
+    "shadowV4": {
+     "products": 27,
+     "unitsWanted": 49027,
+     "unitsNotServed": 633,
+     "unservedValueAtCost": 54275,
+     "avgStockGBP": 429295,
+     "avgExcessGBP": 29195,
+     "demandServed": 0.9871
+    },
+    "stage1": {
+     "products": 27,
+     "unitsWanted": 49027,
+     "unitsNotServed": 57,
+     "unservedValueAtCost": 5378,
+     "avgStockGBP": 439267,
+     "avgExcessGBP": 29253,
+     "demandServed": 0.9988
+    },
+    "subState": {
+     "products": 27,
+     "unitsWanted": 49027,
+     "unitsNotServed": 57,
+     "unservedValueAtCost": 5378,
+     "avgStockGBP": 439267,
+     "avgExcessGBP": 29253,
+     "demandServed": 0.9988
+    }
+   }
+  },
+  "misclassifiedA": []
+ },
+ "detection": {
+  "discontinuedRecallWithin6Months": null,
+  "discontinuedObservable": 0,
+  "discontinuedBeforeWindow": 29,
+  "discontinuedNotYetObservable": 0,
+  "discontinued": [
+   {
+    "sku": "L0002F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0003F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0004F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0005F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0006F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0007F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": null,
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0008F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0009F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0010F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0011F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0012F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0013F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": null,
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0014F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0015F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0016F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0017F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0018F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0019F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": null,
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0020F",
+    "lastIntendedSale": "2025-02",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0441",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-05",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0442",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-06",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0443",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0444",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0445",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-04",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0446",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-05",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0447",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-05",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0448",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-06",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0449",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-06",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   },
+   {
+    "sku": "L0450",
+    "lastIntendedSale": "2024-12",
+    "inWindow": false,
+    "firstSuspected": "2026-06",
+    "delayMonths": null,
+    "observable6": false,
+    "within6": false
+   }
+  ],
+  "activeFalseSuspicion": 0,
+  "activeProductsEverSuspected": 0,
+  "activeProducts": 40,
+  "pausedSuspicionDuringPause": 0.4166666666666667,
+  "pausedExitLags": [],
+  "byPatternAndFamily": {
+   "smooth | Mounting Systems": {
+    "activeMonths": 60,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 18,
+    "pausedSuspected": 9
+   },
+   "intermittent | Mounting Systems": {
+    "activeMonths": 0,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 42,
+    "pausedSuspected": 17
+   },
+   "intermittent | Industrial Housings": {
+    "activeMonths": 0,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 48,
+    "pausedSuspected": 18
+   },
+   "smooth | Industrial Housings": {
+    "activeMonths": 0,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 12,
+    "pausedSuspected": 6
+   },
+   "smooth | Hydraulic Assemblies": {
+    "activeMonths": 60,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 0,
+    "pausedSuspected": 0
+   },
+   "smooth | Drive Components": {
+    "activeMonths": 60,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 0,
+    "pausedSuspected": 0
+   },
+   "smooth | Control Modules": {
+    "activeMonths": 60,
+    "activeSuspected": 0,
+    "discontinued": 0,
+    "detected6": 0,
+    "pausedMonths": 0,
+    "pausedSuspected": 0
+   }
+  }
+ },
+ "consequences": {
+  "opening": "every policy starts with the same stock: approved ROP + recent average month (round 4 default)",
+  "primaryMeasures": "demandServed and unitsNotServed; stock-out events are secondary (W2)",
+  "policies": {
+   "subState": "proposed rule: customer-stated discontinued -> approved policy while suspected; everything else Stage 1 (analysis only; classified at every cut from the status history)"
+  },
+  "note": "each real month spread over its calendar days (seeded); unserved demand lost; order up to ROP + recent average month; each product's own engine lead time; inventory values, not money",
+  "byClassAndPattern": {
+   "discontinued | intermittent": {
+    "subState": {
+     "products": 10,
+     "demandServed": null,
+     "unitsNotServed": 0,
+     "unitsWanted": 0,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 131376,
+     "avgExcessGBP": 131376,
+     "unknownDemandDays": 0
+    },
+    "approved": {
+     "products": 10,
+     "demandServed": null,
+     "unitsNotServed": 0,
+     "unitsWanted": 0,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 110035,
+     "avgExcessGBP": 110035,
+     "unknownDemandDays": 0
+    },
+    "shadowV4": {
+     "products": 10,
+     "demandServed": null,
+     "unitsNotServed": 0,
+     "unitsWanted": 0,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 109607,
+     "avgExcessGBP": 109607,
+     "unknownDemandDays": 0
+    },
+    "shadowV4RunDown": {
+     "products": 10,
+     "demandServed": null,
+     "unitsNotServed": 0,
+     "unitsWanted": 0,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 109607,
+     "avgExcessGBP": 109607,
+     "unknownDemandDays": 0
+    },
+    "stage1": {
+     "products": 10,
+     "demandServed": null,
+     "unitsNotServed": 0,
+     "unitsWanted": 0,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 131376,
+     "avgExcessGBP": 131376,
+     "unknownDemandDays": 0
+    }
+   },
+   "discontinued | smooth": {
+    "subState": {
+     "products": 11,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 151,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 78850,
+     "avgExcessGBP": 75120,
+     "unknownDemandDays": 0
+    },
+    "approved": {
+     "products": 11,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 151,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 78849,
+     "avgExcessGBP": 75119,
+     "unknownDemandDays": 0
+    },
+    "shadowV4": {
+     "products": 11,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 151,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 78551,
+     "avgExcessGBP": 74821,
+     "unknownDemandDays": 0
+    },
+    "shadowV4RunDown": {
+     "products": 11,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 151,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 78551,
+     "avgExcessGBP": 74821,
+     "unknownDemandDays": 0
+    },
+    "stage1": {
+     "products": 11,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 151,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 78850,
+     "avgExcessGBP": 75120,
+     "unknownDemandDays": 0
+    }
+   },
+   "discontinued | erratic": {
+    "subState": {
+     "products": 8,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 503,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 44109,
+     "avgExcessGBP": 30367,
+     "unknownDemandDays": 0
+    },
+    "approved": {
+     "products": 8,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 503,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 50266,
+     "avgExcessGBP": 36513,
+     "unknownDemandDays": 0
+    },
+    "shadowV4": {
+     "products": 8,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 503,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 42031,
+     "avgExcessGBP": 28714,
+     "unknownDemandDays": 0
+    },
+    "shadowV4RunDown": {
+     "products": 8,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 503,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 42031,
+     "avgExcessGBP": 28714,
+     "unknownDemandDays": 0
+    },
+    "stage1": {
+     "products": 8,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 503,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 44109,
+     "avgExcessGBP": 30367,
+     "unknownDemandDays": 0
+    }
+   },
+   "paused | smooth": {
+    "subState": {
+     "products": 5,
+     "demandServed": 0.9989,
+     "unitsNotServed": 4,
+     "unitsWanted": 3517,
+     "stockoutEventsPerProductYear_secondary": 1.587,
+     "avgStockGBP": 26263,
+     "avgExcessGBP": 647,
+     "unknownDemandDays": 0
+    },
+    "approved": {
+     "products": 5,
+     "demandServed": 1,
+     "unitsNotServed": 0,
+     "unitsWanted": 3517,
+     "stockoutEventsPerProductYear_secondary": 0,
+     "avgStockGBP": 28829,
+     "avgExcessGBP": 1022,
+     "unknownDemandDays": 0
+    },
+    "shadowV4": {
+     "products": 5,
+     "demandServed": 0.953,
+     "unitsNotServed": 165,
+     "unitsWanted": 3517,
+     "stockoutEventsPerProductYear_secondary": 7.141,
+     "avgStockGBP": 22297,
+     "avgExcessGBP": 515,
+     "unknownDemandDays": 0
+    },
+    "shadowV4RunDown": {
+     "products": 5,
+     "demandServed": 0.7208,
+     "unitsNotServed": 982,
+     "unitsWanted": 3517,
+     "stockoutEventsPerProductYear_secondary": 9.125,
+     "avgStockGBP": 20685,
+     "avgExcessGBP": 559,
+     "unknownDemandDays": 0
+    },
+    "stage1": {
+     "products": 5,
+     "demandServed": 0.9989,
+     "unitsNotServed": 4,
+     "unitsWanted": 3517,
+     "stockoutEventsPerProductYear_secondary": 1.587,
+     "avgStockGBP": 26263,
+     "avgExcessGBP": 647,
+     "unknownDemandDays": 0
+    }
+   },
+   "paused | intermittent": {
+    "subState": {
+     "products": 15,
+     "demandServed": 0.9893,
+     "unitsNotServed": 162,
+     "unitsWanted": 15156,
+     "stockoutEventsPerProductYear_secondary": 5.29,
+     "avgStockGBP": 73931,
+     "avgExcessGBP": 1517,
+     "unknownDemandDays": 0
+    },
+    "approved": {
+     "products": 15,
+     "demandServed": 0.9998,
+     "unitsNotServed": 2,
+     "unitsWanted": 15156,
+     "stockoutEventsPerProductYear_secondary": 0.264,
+     "avgStockGBP": 85003,
+     "avgExcessGBP": 3910,
+     "unknownDemandDays": 0
+    },
+    "shadowV4": {
+     "products": 15,
+     "demandServed": 0.9032,
+     "unitsNotServed": 1467,
+     "unitsWanted": 15156,
+     "stockoutEventsPerProductYear_secondary": 12.828,
+     "avgStockGBP": 57171,
+     "avgExcessGBP": 1703,
+     "unknownDemandDays": 0
+    },
+    "shadowV4RunDown": {
+     "products": 15,
+     "demandServed": 0.7763,
+     "unitsNotServed": 3391,
+     "unitsWanted": 15156,
+     "stockoutEventsPerProductYear_secondary": 10.051,
+     "avgStockGBP": 55730,
+     "avgExcessGBP": 1652,
+     "unknownDemandDays": 0
+    },
+    "stage1": {
+     "products": 15,
+     "demandServed": 0.9893,
+     "unitsNotServed": 162,
+     "unitsWanted": 15156,
+     "stockoutEventsPerProductYear_secondary": 5.29,
+     "avgStockGBP": 73931,
+     "avgExcessGBP": 1517,
+     "unknownDemandDays": 0
+    }
+   },
+   "active | smooth": {
+    "subState": {
+     "products": 40,
+     "demandServed": 0.9998,
+     "unitsNotServed": 11,
+     "unitsWanted": 48137,
+     "stockoutEventsPerProductYear_secondary": 0.298,
+     "avgStockGBP": 440711,
+     "avgExcessGBP": 31645,
+     "unknownDemandDays": 0
+    },
+    "approved": {
+     "products": 40,
+     "demandServed": 0.9995,
+     "unitsNotServed": 22,
+     "unitsWanted": 48137,
+     "stockoutEventsPerProductYear_secondary": 0.198,
+     "avgStockGBP": 436243,
+     "avgExcessGBP": 30177,
+     "unknownDemandDays": 0
+    },
+    "shadowV4": {
+     "products": 40,
+     "demandServed": 0.9998,
+     "unitsNotServed": 11,
+     "unitsWanted": 48137,
+     "stockoutEventsPerProductYear_secondary": 0.298,
+     "avgStockGBP": 440711,
+     "avgExcessGBP": 31645,
+     "unknownDemandDays": 0
+    },
+    "shadowV4RunDown": {
+     "products": 40,
+     "demandServed": 0.9998,
+     "unitsNotServed": 11,
+     "unitsWanted": 48137,
+     "stockoutEventsPerProductYear_secondary": 0.298,
+     "avgStockGBP": 440711,
+     "avgExcessGBP": 31645,
+     "unknownDemandDays": 0
+    },
+    "stage1": {
+     "products": 40,
+     "demandServed": 0.9998,
+     "unitsNotServed": 11,
+     "unitsWanted": 48137,
+     "stockoutEventsPerProductYear_secondary": 0.298,
+     "avgStockGBP": 440711,
+     "avgExcessGBP": 31645,
+     "unknownDemandDays": 0
+    }
+   }
+  }
+ },
+ "againstProvisional": {
+  "recall": "not measurable",
+  "activeFalseSuspicion": "meets the provisional value",
+  "discontinuedExcessRatioStage1vsApproved": 1.068553280371007,
+  "excessReview": "materially lower: assess whether the synthetic T4 (a) failure was unrealistic",
+  "discontinuedShare": 0.3258426966292135,
+  "shareReview": "potentially material exposure: assess and investigate Gated-6"
+ },
+ "inputs": {
+  "workbookSha256": "e4acd609ddf69b858ccff263b1bee57f4e89e431d7cb485f4a3b8edc27bfccf4",
+  "truthSha256": null,
+  "historySha256": "fff19d4ed9c3f084d0351f388ad6de42076aa69f5d92ce9ced4e285b6976f82c",
+  "labelsFrom": "history file statements",
+  "historyLeftOut": [
+   {
+    "sku": "L0001F",
+    "why": "conflicting statements for 2025-03"
+   }
+  ],
+  "statusHistorySha256": null
+ }
+}

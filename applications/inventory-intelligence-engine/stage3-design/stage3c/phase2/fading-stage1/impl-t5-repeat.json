@@ -1,0 +1,853 @@
+{
+ "cases": 84,
+ "passed": 84,
+ "failed": 0,
+ "sequences (first character = the cut after the first zero month; S Fast & steady, F Fading, O Occasional, T Too little history)": {
+  "R4-10": "SSSSFFFFFFOOFOOOOOOOOOOTTTTO",
+  "R4-100": "SSSSFFFFFFOOFOOOOOOOOOOTTTTO",
+  "R2-10": "SSSSFFFFFFOOFO",
+  "R2-100": "SSSSFFFFFFOOFO"
+ },
+ "results": [
+  {
+   "series": "R4-10",
+   "months": 21,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.05, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.05, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 22,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.10, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.10, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 23,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.15, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.15, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 24,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.20, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.20, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 25,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 5 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 26,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 27,
+   "lastValue": 10,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 28,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 29,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 30,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 31,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.71, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.71, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 32,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.85, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.85, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 33,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.333))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 34,
+   "lastValue": 10,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 35,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.18, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.18, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 36,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.40, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.40, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 37,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.67, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.67, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 38,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 3.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 3.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 39,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 3.43, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 3.43, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 40,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 4.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 4.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 41,
+   "lastValue": 10,
+   "expected": "Occasional",
+   "expectedReason": "ADI 4.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 4.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 42,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 4.80, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 4.80, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 43,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 6.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 6.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 44,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 45,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 46,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 47,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-10",
+   "months": 48,
+   "lastValue": 10,
+   "expected": "Occasional",
+   "expectedReason": "ADI 6.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 6.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 21,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.05, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.05, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 22,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.10, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.10, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 23,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.15, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.15, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 24,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.20, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.20, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 25,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 5 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 26,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 27,
+   "lastValue": 100,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 28,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 29,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 30,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 31,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.71, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.71, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 32,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.85, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.85, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 33,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.333))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 34,
+   "lastValue": 100,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 35,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.18, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.18, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 36,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.40, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.40, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 37,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.67, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.67, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 38,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 3.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 3.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 39,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 3.43, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 3.43, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 40,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 4.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 4.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 41,
+   "lastValue": 100,
+   "expected": "Occasional",
+   "expectedReason": "ADI 4.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 4.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 42,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 4.80, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 4.80, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 43,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 6.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 6.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 44,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 45,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 46,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 47,
+   "lastValue": 0,
+   "expected": "Too little history",
+   "expectedReason": "U 24, D 3",
+   "engine": "Too little history",
+   "engineWhy": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "series": "R4-100",
+   "months": 48,
+   "lastValue": 100,
+   "expected": "Occasional",
+   "expectedReason": "ADI 6.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 6.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 35,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.04, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.04, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 36,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.09, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.09, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 37,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.14, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.14, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 38,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.20, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.20, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 39,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 5 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 40,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 41,
+   "lastValue": 10,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 42,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 43,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 44,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 1.67 <= 25% of 10",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 45,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.71, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.71, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 46,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.85, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.85, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 47,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.333))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R2-10",
+   "months": 48,
+   "lastValue": 10,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 35,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.04, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.04, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 36,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.09, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.09, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 37,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.14, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.14, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 38,
+   "lastValue": 0,
+   "expected": "Fast & steady",
+   "expectedReason": "ADI 1.20, CV2 0",
+   "engine": "Fast & steady",
+   "engineWhy": "ADI 1.20, CV\u00b2 0.00: smooth",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 39,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 5 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 40,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.000))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 41,
+   "lastValue": 100,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 42,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 43,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 44,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "collapse: last-6 mean 16.67 <= 25% of 100",
+   "engine": "Fading",
+   "engineWhy": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 45,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.71, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.71, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 46,
+   "lastValue": 0,
+   "expected": "Occasional",
+   "expectedReason": "ADI 1.85, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 1.85, CV\u00b2 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 47,
+   "lastValue": 0,
+   "expected": "Fading",
+   "expectedReason": "zero: 6 zeros >= max(5, ceil(4 x 1.333))",
+   "engine": "Fading",
+   "engineWhy": "the last 6 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "series": "R2-100",
+   "months": 48,
+   "lastValue": 100,
+   "expected": "Occasional",
+   "expectedReason": "ADI 2.00, CV2 0",
+   "engine": "Occasional",
+   "engineWhy": "ADI 2.00, CV\u00b2 0.00: intermittent",
+   "pass": true
+  }
+ ]
+}

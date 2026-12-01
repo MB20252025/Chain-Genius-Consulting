@@ -1,0 +1,4 @@
+63d93979677a11924dbee6d3818f152364817c8c SCRATCH ONLY: copy of the Round 8 working tree (real repository HEAD deff1c5 + uncommitted work). Not a real commit.
+f4022d2acc09e7453afac342505f379bdc775122 RECONSTRUCTED (Round 8, 30 Nov 2026) from inventory-intelligence-engine-v0.6-candidate-3.zip (SHA-256 0630f061d20f4f9b947e858679d088e7b464ba24899275f4c503214ea
+5e4c2e022a994edf24d17e8ea2e8d4a533632bd4 RECONSTRUCTED (Round 8, 30 Nov 2026) from inventory-intelligence-engine-v0.6-candidate-4-phase1-final.zip (SHA-256 e599240a8cdba81a8fae1e5a54e0463cd061091cace3
+33f08f43bf36998a3bc73ef64644ea62f538f7a0 RECONSTRUCTED (Round 8, 30 Nov 2026) from inventory-intelligence-engine-v0.6-candidate-4-phase2.zip (SHA-256 8e9395112e171d31a9f169106681b7f80b7aa694f19001221e

@@ -2,8 +2,8 @@
 // Each figure is recomputed HERE from the documented rules, with this file's own arithmetic: its own normal loss function
 // (numerical integration, not the engine's formula), its own percentile, bootstrap, SBA, lead-time blend and order rounding.
 // The approved forecast and the approved method's formula (FM) are taken from the engine as INPUTS (they are approved and unchanged).
-// Items: 6 regular products (Northstar, the approved method kept), 3 variable, 4 occasional, 2 new, 2 fading (held-out library), 3 raw
-// materials (Northstar). Writes a Markdown table with the working to stdout. Usage: node tests/stage3c/manual-20.js
+// Items: 6 regular products (Northstar, the approved method kept), 3 variable, 4 occasional, 2 new, 2 fading (held-out library; v4 branch), 3 raw
+// materials (Northstar); since Fading Stage 1 (29 Nov 2026) also the same 2 fading products under Stage 1 and 1 Stage 1 product at or below its reorder point (23 rows). Writes a Markdown table with the working to stdout. Usage: node tests/stage3c/manual-20.js
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), XLSX = require('xlsx');
 const APP = path.join(__dirname, '..', '..'), js = n => fs.readFileSync(path.join(APP, 'js', n), 'utf8');
@@ -67,11 +67,25 @@ const add = (id, kind, steps, eng, man) => { const ok = Object.keys(man).every(k
   });
   pick('New', 2).forEach(x => { const p = it[x.id], L = x.lt / DPM, v = x.hc.filter(q => q !== null && q > 0), m = v.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, v.length);
     add(x.id, 'new', `last ${Math.min(3, v.length)} months with sales average ${m.toFixed(3)}; x L ${L.toFixed(4)}; no safety stock`, { ltDemand: p.ltDemand, ss: p.ss, rop: p.rop }, { ltDemand: m * L, ss: 0, rop: m * L }); });
-  pick('Fading', 2).forEach(x => { const p = it[x.id], L = x.lt / DPM, r = F[x.id].ok ? F[x.id].f[0] : 0;
-    add(x.id, 'fading', `approved forecast ${r.toFixed(3)}/month x L ${L.toFixed(4)}; no safety stock, no order`, { ltDemand: p.ltDemand, ss: p.ss, order: p.order }, { ltDemand: r * L, ss: 0, order: 0 }); });
+  /* Fading Stage 1 (owner instruction 29 Nov 2026, "Continue ... Fading Stage 1 test integration", C2): the two original fading items
+     are kept with their original expected results, now read from the stage3c-p2-v4 branch ({fadingStage1: false}); the same two
+     products are then worked by hand under Stage 1: the Occasional rule (24-month bootstrap, as for the occasional items above),
+     then SS = max(occasional SS, ssR, ropR - lead-time demand), ROP = lead-time demand + SS, and the normal order suggestion. */
+  const S4 = c.__E.shadow(0.95, { fadingStage1: false }), it4 = S4.items, fad = pick('Fading', 2);
+  fad.forEach(x => { const p = it4[x.id], L = x.lt / DPM, r = F[x.id].ok ? F[x.id].f[0] : 0;
+    add(x.id, 'fading (v4 branch, fadingStage1: false)', `approved forecast ${r.toFixed(3)}/month x L ${L.toFixed(4)}; no safety stock, no order`, { ltDemand: p.ltDemand, ss: p.ss, order: p.order }, { ltDemand: r * L, ss: 0, order: 0 }); });
+  const stage1 = (x, kind) => { const p = it[x.id], f = F[x.id], L = x.lt / DPM, K = Math.max(1, Math.round(L)), P = c.__E.profiles().products[x.id], v = x.hc.slice(P.first).filter(q => q !== null), mean = frac(f.f, L), rate = f.f[0];
+    const bs = boot(v.slice(-24), K, x.id, 1000).map(t => t * L / K), q = Math.max(mean, sEmp(bs, Math.max(rate, 0)), pct(bs, B)), occSs = Math.max(0, q - mean);
+    const ss = Math.max(occSs, x.ssR, x.ropR - mean), rop = mean + ss, ord = order(rop, rate, x.pos, +x.moq || 0);
+    add(x.id, kind, `occasional rule: mean lead-time demand ${mean.toFixed(3)}, bootstrap reorder point ${q.toFixed(3)}, occasional safety stock ${occSs.toFixed(3)}; approved ROP ${x.ropR.toFixed(3)}, approved SS ${x.ssR.toFixed(3)} -> SS = max(${occSs.toFixed(3)}, ${x.ssR.toFixed(3)}, ${(x.ropR - mean).toFixed(3)}) = ${ss.toFixed(3)}; position ${x.pos} ${x.pos <= rop ? '<=' : '>'} ROP ${rop.toFixed(3)} -> order ${ord}${ord > 0 ? ` = ceil(ROP + ${rate.toFixed(3)}/month - position)` : ''}`,
+      { ltDemand: p.ltDemand, ss: p.ss, rop: p.rop, order: p.order }, { ltDemand: mean, ss, rop, order: ord }); };
+  fad.forEach(x => stage1(x, 'fading, Stage 1 (default)'));
+  /* added 29 Nov 2026 (third integration round): a suspected product whose stock position is at or below its Stage 1 reorder point, so
+     the normal reorder suggestion is worked by hand as well (the first such Fading product after the two above, in workbook order) */
+  pick('Fading', 1, (x, p) => !fad.includes(x) && x.pos <= p.rop).forEach(x => stage1(x, 'fading, Stage 1 (default), at or below ROP: reorder'));
 }
 const n = rows.filter(r => r.ok).length;
-console.log(`# 20 shadow figures reproduced by hand (generated ${new Date().toISOString().slice(0, 10)})\n\nSynthetic and demonstration data only. Each row: the documented rule worked through with this script's own arithmetic, compared with CGEngine.shadow() (tolerance 1e-6 relative).\n\n**Result: ${n} of ${rows.length} items reproduced exactly.**\n\n| # | Item | Kind | Working | Engine | By hand | Match |\n|---|---|---|---|---|---|---|`);
+console.log(`# 23 shadow figures reproduced by hand (the 20 original items, the 2 fading items on the v4 branch, plus the same 2 products under Fading Stage 1, plus 1 Stage 1 product at or below its reorder point) (generated ${new Date().toISOString().slice(0, 10)})\n\nSynthetic and demonstration data only. Each row: the documented rule worked through with this script's own arithmetic, compared with CGEngine.shadow() (tolerance 1e-6 relative).\n\n**Result: ${n} of ${rows.length} items reproduced exactly.**\n\n| # | Item | Kind | Working | Engine | By hand | Match |\n|---|---|---|---|---|---|---|`);
 const fmt = o => Object.entries(o).map(([k, v]) => `${k} ${typeof v === 'number' ? +v.toFixed(4) : v}`).join(', ');
 rows.forEach((r, i) => console.log(`| ${i + 1} | ${r.id} | ${r.kind} | ${r.steps} | ${fmt(r.eng)} | ${fmt(r.man)} | ${r.ok ? 'yes' : '**NO**'} |`));
-process.exitCode = n === rows.length && rows.length === 20 ? 0 : 1;
+process.exitCode = n === rows.length && rows.length === 23 ? 0 : 1;

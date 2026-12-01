@@ -1,0 +1,100 @@
+v0.7 tests (FULL) - green means no NEW failures, NOT full coverage
+PASS: 75 | FAIL: 2 | BLOCKED: 5 | REDUCED: 2 | ERROR: 0
+Tests: 74 passed (+ pre-flight PASS), of 83 tests. The PASS figure above includes the pre-flight row, which is not a test.
+Scope: FULL (83 tests, all time zones, full 1,000-call wrapper) + pre-flight
+Checks counted in this run (first zone of each test): 8020
+Environment: node v22.23.4, npm 10.9.9, xlsx 0.18.5, jsdom 31.0.0, acorn 8.19.0, puppeteer-core 25.17.0, @sparticuz/chromium 153.0.0, pdf-parse 1.1.1, python 3.13.18, py:pandas 3.0.5, py:openpyxl 3.1.5, py:numpy 2.5.3, py:python-dateutil 2.9.0.post0, py:et-xmlfile 2.0.0, py:six 1.17.0
+Not running: 122 checks in REDUCED tests; 5 BLOCKED tests
+
+STATUS   TEST                        ZONES  EXPECTED          ACTUAL   NOTE
+FAIL     check-control               1      12                11       1 check(s) failed: FAIL: checksums.txt: 5 approved line(s) REMOVED or CHANGED: tests/test-import-stage1.js, tests/test-import-mapping.js, tests/test-import-engine-map.js
+         WARNING: PENDING: check-protection: accepted count raised 479 -> 494 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: check-globals: accepted count raised 134 -> 136 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: test-a1-static: accepted count raised 36 -> 37 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: import-mapping: accepted count raised 976 -> 981 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: test-a1-sync-path: accepted count raised 93 -> 95 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-shadow: accepted count raised 24 -> 27 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-performance: new test, accepted 15 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: import-optional-columns: new test, accepted 26 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-shadow-phase2: new test, accepted 26 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: browser-stage3c-phase2: new test, accepted 26 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-occasional-revert: new test, accepted 6 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-fading-stage1: new test, accepted 31 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-fading-safety: new test, accepted 49 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-missing-data: new test, accepted 163 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: stage3c-history-v2: new test, accepted 58 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: characterisation-lead-time-spread: new test, accepted 14 (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file d6e0ebf145d058ed23ee44b10445d267970a29b900b6abaabba1203a40d155ae tests/test-import-stage1.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 2ff1662016172be14bc8291146bb4dd4bef7f694a3c4003e654ef52a096c6231 tests/test-import-mapping.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 156728bf866f69799f51b94293cc25371e50839de4f373f4f030c916c5d96a88 tests/test-import-engine-map.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 45c60c66c8e81b7e0309c5b61135091d5b280a0078643dc9d2e16b99e905758b tests/test-stage3c-profile.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file cc328e2a6bc2cc7212c9030618fb2f27f0bdffef570dbd3d4e7503025fb9bd3f tests/test-stage3c-shadow.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 8d9f444075be0da259da7fa34af1e06dc9c9a4149d4073ce56bccf5f5cdf9492 tests/test-stage3c-performance.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 26f76416c30e04b9a88ee3b1c0f4915a608c4f5ad4f6b9881225eb696f42e4ed tests/characterisation/characterisation-lead-time- (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 2744c64357353d895436a521d699d15b96171cab8e1cbc58b27888a97f42356f tests/stage3c/history-perf.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file c6a417ec0d677024736bfa9a67fc238961415c6e65e4414c24d30e19713072aa tests/stage3c/manual-20.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 84b5cb955fbd24e8f079a6ff67f4080346fe0b59ad79f8cd103bdd6f3f867dfe tests/test-stage3c-occasional-revert.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file cc9d2986a75ba5e60e136fcfd43242884cf40a5316bfce674e07eee500f4d11d tests/test-import-optional-columns.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 65bd5157e14b69cfd3b68b2e0571c684da742358af9a97e71b10ddaa2a6cb426 tests/test-stage3c-shadow-phase2.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file fbfa51648916831981c8858f2fca8f00ff7e8bb5e3fbb4a02c5cf23ae11130c8 tests/browser-stage3c-phase2.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 5a12a08720893dba5f5d888b60119dc18ee445022cba47194f821e89e77195fe tests/stage3c/add-product-columns.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file f9babf183ebbaf17fd5e5c94b25f799cc680db06cab682de76ef709e091c7005 tests/stage3c/inventory-eval-scenarios.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file de7ee6bc1f0ee77a10dd667b4eb0e63c8a655289c3dae44eb71acfa037f07cb8 tests/stage3c/method-eval-seeds.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 170ce7d665e097e3e6a3d4cc8c54efa5c551759cb7038adc8d12ef4a3f0ecf12 tests/test-stage3c-fading-stage1.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file d638d5d3c918a140396ad3a2637ed95c2098d8423376cee368047241324655b4 tests/test-stage3c-fading-safety.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 6a524219323ca3059a995324e33e3d4378f70fbe8803145e913a8c30efe68c6f tests/test-stage3c-missing-data.js (needs the owner's approval: move the approved tag)
+         WARNING: PENDING: checksums.txt new protected line: file 1250c9f45a01157e091b42e64eeb31262ea3990d530cc7c9ed0a32a9b3be9877 tests/test-stage3c-history-v2.js (needs the owner's approval: move the approved tag)
+FAIL     test-view-contract          2      762               761      1 check(s) failed: FAIL: ui/shell.js: no arithmetic outside the allowed block — ect.values(file.datasets).reduce((q, d)  | sets).reduce((q, d) => q + (d.v2 ? d.v2. | ect
+BLOCKED  test-fglt-note              2      -                 -        D5 #1: needs the Phase 2 source tree (historical zip). [missing /mnt/user-data/outputs/inventory-intelligence-engine-c4-phase2/js/app.js]
+BLOCKED  test-forecast-conf          2      -                 -        D5 #2: needs the Phase 3 tree named in /home/claude/p3tree.txt (historical zip). Compensated later by T3. [missing /home/claude/p3tree.txt]
+BLOCKED  test-supplier-eligibility   2      -                 -        D5 #3: needs the Phase 3 tree named in /home/claude/p3tree.txt (historical zip). [missing /home/claude/p3tree.txt]
+BLOCKED  phase2-comparison           1      -                 -        D5 #4: needs git tag v0.6-candidate-4-phase2, not on GitHub. [git tag v0.6-candidate-4-phase2 not present]
+BLOCKED  test-paging-chrome          1      -                 -        D5 #5 / D3: Playwright's browser is not installed (download blocked). [playwright package not installed]
+REDUCED  test-phase1                 2      57 (full 125)     57       runs 57 of 125 (68 missing). Item 1e (render comparison with candidate 3) needs C3_TREE, built from tag c4-base, which is not on GitHub. 68 checks not running.
+REDUCED  test-uom                    2      110 (full 164)    110      runs 110 of 164 (54 missing). Comparison with Phase 1 final needs P1_TREE, built from tag v0.6-candidate-4-phase1-final, which is not on GitHub. 54 checks not running.
+PASS     pre-flight                  -      -                 -        
+PASS     check-protection            1      494               494      
+PASS     check-globals               1      136               136      
+PASS     test-a1-static              2      37                37       
+PASS     import-stage1               1      616               616      
+PASS     import-mapping              1      981               981      
+PASS     import-engine-map           1      276               276      
+PASS     import-adapter              1      346               346      
+PASS     same-results                1      416               416      
+PASS     import-integrity            1      396               396      
+PASS     allocated-usable            2      23                23       
+PASS     empty-text                  2      46                46       
+PASS     shortage-delay              2      19                19       
+PASS     scrap-rules                 2      71                71       
+PASS     tz-boundaries               1      71                71       
+PASS     partial-totals              2      8                 8        
+PASS     stage3-quality              2      28                28       
+PASS     stage3-round2               2      35                35       
+PASS     characterisation-lead-time  5      28                28       
+PASS     test-a1-sync-path           2      95                95       
+PASS     test-a1-state               2      10                10       
+PASS     test-a1-escaping            2      46                46       
+PASS     x1-foundation               5      40                40       
+PASS     x1-containment              5      41                41       
+PASS     browser-x1-chrome           1      334               334      
+PASS     x1-wp5                      5      56                56       
+PASS     x1-completion               5      48                48       
+PASS     x1-material-integrity       5      42                42       
+PASS     x1-acceptance-wording       5      12                12       
+PASS     tag6-changes                5      30                30       
+PASS     test-a1-wrapper             2      117               117      
+PASS     golden v0.5                 5      10                10       
+PASS     golden v0.6.0               5      10                10       
+PASS     confidence snapshot v0.7    5      51                51       
+PASS     test7                       2      120               120      
+PASS     test8                       2      47                47       
+PASS     test9                       2      57                57       
+PASS     domtest                     2      30                30       
+PASS     domtest2                    2      18                18       
+PASS     test-failed-import          2      18                18       
+PASS     test-export-nohistory       2      19                19       
+PASS     test-timezones              2      15                15       
+PASS     test-po-edge                2      35                35       
+PASS     test-structure              2      34                34       
+PASS     test-paging                 2      23                23       
+PASS     test-fillcap                2      276               276      

@@ -1,0 +1,23 @@
+--- tests/test-stage3c-shadow.js	2026-11-29 01:43:45.229979082 +0000
++++ tests/test-stage3c-shadow.js (PROPOSED, NOT APPLIED)	2026-11-29 05:41:29.192038544 +0000
+@@ -51,8 +51,9 @@
+   ok(s.segment === 'New' && s.ss === 0 && near(s.rop, 20 * 2) && s.estimated, 'new: no safety stock; ROP = average of the last 3 months x lead time (estimated)');
+ }
+ { // fading
+-  const hc = new Array(24).fill(50).concat(new Array(8).fill(0)), { s } = run(base(hc));
+-  ok(s.segment === 'Fading' && s.ss === 0 && s.order === 0 && s.policy === 'run down', 'fading: no safety stock, no order suggestion');
++  const hc = new Array(24).fill(50).concat(new Array(8).fill(0)), x = base(hc), F = ctx.__fc(x, last), p = P.profile(hc), s = S.policy(x, F, p, last, { fadingStage1: false });
++  ok(s.segment === 'Fading' && s.ss === 0 && s.order === 0 && s.policy === 'run down', 'fading, stage3c-p2-v4 branch ({fadingStage1: false}): no safety stock, no order suggestion');
++  const s1 = S.policy(x, F, p, last); ok(s1.segment === 'Fading' && s1.basis === 'suspected fading' && s1.policy === 'reorder point' && near(s1.rop, s1.ltDemand + s1.ss), 'fading, Stage 1 (default): occasional policy, ROP = lead-time demand + SS, normal reorder suggestion');
+ }
+ { // too little history
+   const { s } = run(base(Array.from({ length: 30 }, (_, i) => ([2, 10, 20].includes(i) ? 5 : 0)))); ok(s.basis === 'none' && s.rop === undefined && /approved figures stand/.test(s.why.join()), 'too little history: no shadow policy; the approved figures stand');
+@@ -66,7 +67,7 @@
+   let t = 0; [0.3, 1, 'x'].forEach(v => { try { ctx.__E.shadow(v); } catch (e) { t++; } }); ok(t === 3, 'an impossible service level is refused');
+   const items = Object.values(sh.items); ok(items.length === 480 && sh.totals.policies === items.filter(i => i.rop !== undefined).length, 'one shadow item per finished good; totals count the policies');
+   ok(items.every(i => i.why.length > 0), 'every item carries its explanation (evidence)');
+-  ok(items.filter(i => i.segment === 'Fading').every(i => i.order === 0) && items.filter(i => i.segment === 'New').every(i => i.ss === 0), 'segment rules hold across the library');
++  ok(items.filter(i => i.segment === 'Fading').every(i => i.basis === 'suspected fading' && i.policy === 'reorder point') && items.filter(i => i.segment === 'New').every(i => i.ss === 0), 'segment rules hold across the library');
+ }
+ console.log(`test-stage3c-shadow: ${pass} passed, ${fail} failed`);
+ process.exit(fail ? 1 : 0);

@@ -1,0 +1,37 @@
+--- a/js/ui/screens.js
++++ b/js/ui/screens.js
+@@ -173,6 +173,7 @@
+     const seg = `<span class="scie-seg" role="group" aria-label="Item type"><button type="button" data-set="type=FG" aria-pressed="${type === 'FG'}">Products</button><button type="button" data-set="type=RM" aria-pressed="${type === 'RM'}">Materials</button></span>`;
+     const low = v(type === 'FG' ? 'rp-low-chart' : 'rp-low-chart-rm');
+     return `${head('Safety stock & reorder points', `Whether each item’s reorder point and safety stock are right. ${v('rp-verdicts').provenance.basis}. Indicative, not a recommendation; the service level is set in Settings.`, ['Reorder policy'])}
++      ${p3cNoDataNotice(f)}
+       ${kpis([U.kpi(v('rp-insufficient'), 'red', 'alert'), U.kpi(v('rp-excessive'), 'orange', 'box'), U.kpi(v('rp-aligned'), 'green', 'chart'), U.kpi(v('rp-no-rop'), 'navy', 'table'), U.kpi(v('rp-not-assessed'), 'teal', 'db')])}
+       ${grid(U.panel({ id: 'rp-verdicts', title: v('rp-verdicts').title, q: v('rp-verdicts').question, icon: 'chart', span: low ? 'scie-span-5' : 'scie-span-12', body: U.chart(v('rp-verdicts')), badges: U.badges(v('rp-verdicts')) }),
+         low ? U.panel({ id: low.id, title: low.title, q: low.question, icon: 'chart', span: 'scie-span-7', body: U.chart(low, { horizontal: true }), badges: U.badges(low) }) : '')}
+@@ -184,6 +185,17 @@
+      (browser storage scie.preview3c = '1'; Settings is unchanged). Not approved, synthetic-tested only: every figure here is labelled
+      a preview and nothing changes any approved figure. No arithmetic here: totals and differences come from the engine. */
+   const P3C_LEVELS = [['0.9', '90%'], ['0.95', '95% (held)'], ['0.98', '98%'], ['0.99', '99%']];
++  /* Round 7 (owner instruction 30 Nov 2026, "Mobile usability"): with the preview switched on, a one-line notice at the top of this
++     screen when products have no recent data, linking down to the Data review block in the preview panel. Preview only; no layout
++     change otherwise. The engine's shadow result is memoised, so this adds no calculation. */
++  function p3cNoDataNotice(f) {
++    let on = false; try { on = G.localStorage && G.localStorage.getItem('scie.preview3c') === '1'; } catch (e) { on = false; }
++    if (!on || typeof CGEngine === 'undefined' || !CGEngine.shadow) return '';
++    const lv = P3C_LEVELS.some(l => l[0] === f.p3cSvc) ? f.p3cSvc : '0.95';
++    let S; try { S = CGEngine.shadow(lv); } catch (e) { return ''; }
++    if (!S.dataReview || !S.dataReview.count) return '';
++    return `<p class="scie-warn" role="note" data-p3c-nodata-notice><b>${F.show(S.dataReview.count, 'n0')} product(s) have no recent data</b> (preview): missing months are treated as not known, never as zero. <a href="#p3c-nodata">See the list</a></p>`;
++  }
+   function preview3c(f) {
+     let on = false; try { on = G.localStorage && G.localStorage.getItem('scie.preview3c') === '1'; } catch (e) { on = false; }
+     if (!on || typeof CGEngine === 'undefined' || !CGEngine.shadow) return '';
+@@ -194,7 +206,7 @@
+       <td><details><summary>Why</summary><ul>${p.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p class="scie-note">Reorder point ${F.show(p.rop, 'n1')}, safety stock ${F.show(p.ss, 'n1')}, lead-time demand ${F.show(p.ltDemand, 'n1')} (${esc(p.measure || '')}${p.estimated ? '; estimated' : ''}).</p></details></td></tr>`; };
+     return `<div class="scie-dup-saved" data-p3c-panel><h4>Stage 3C preview: shadow recommendations <span class="scie-note">(not approved; for review only)</span></h4>
+       <p class="scie-note">These figures come from new methods still under test on synthetic data. They do not change any approved figure on this screen and must not be used for purchasing decisions yet.</p>
+-      ${S.dataReview && S.dataReview.count ? `<div data-p3c-nodata-block><h4>Data review: products with no recent data <span class="scie-note">(preview)</span></h4>
++      ${S.dataReview && S.dataReview.count ? `<div id="p3c-nodata" data-p3c-nodata-block><h4>Data review: products with no recent data <span class="scie-note">(preview)</span></h4>
+       <p><b>${F.show(S.dataReview.count, 'n0')} product(s) have had no rows in the latest month(s) of the workbook.</b> Please check whether they are still being sent.</p>
+       <p class="scie-note">Months after a product's last recorded month are treated as <b>not known</b>, never as zero sales${S.dataReview.list.some(d => d.blankAnswer === 'zero') ? ', even where you answered that blank months mean zero: that answer covers only gaps between months that have figures' : ''}. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.</p>
+       <div class="w"><table class="scie-table" data-p3c-nodata><thead><tr><th>Product</th><th>Months missing</th><th>Last data</th></tr></thead><tbody>${S.dataReview.list.slice(0, 50).map(d => `<tr title="${esc(d.text)}"><td>${esc(String(d.id))}</td><td>${F.show(d.months, 'n0')}</td><td>${d.lastWithData ? esc(d.lastWithData) : 'none'}</td></tr>`).join('')}</tbody></table></div>${S.dataReview.count > 50 ? `<p class="scie-note">Showing the 50 longest of ${F.show(S.dataReview.count, 'n0')}.</p>` : ''}</div>` : ''}

@@ -35,28 +35,24 @@ const info = {}; R.fg.forEach(x => { const h = x.hc.filter(v => v !== null); inf
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const DIM = [30, 31, 30, 31, 31, 28, 31, 30, 31, 30, 31, 31]; // Nov 2026 .. Oct 2027 (the replayed months follow the 24 training months)
 function daily(s, k) { const r = rng(1000 + k), d = []; s.values.slice(24).forEach((u, m) => { const a = new Array(DIM[m]).fill(0); const n = Math.min(u, 400), unit = u / Math.max(1, n); for (let i = 0; i < n; i++) a[Math.floor(r() * DIM[m])] += unit; d.push(...a); }); return d; }
-/* scenario options: --ltcv=0.2 random lead time per order (normal, coefficient of variation; at least 30% of the stated lead time);
-   --moq=2 a supplier minimum order of that many months of average demand (both methods' orders are raised to it) */
-const ARG = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? +a.split('=')[1] : 0; }, LTCV = ARG('ltcv'), MOQM = ARG('moq');
-function sim(dem, rop, q, k) {
-  if (rop === null) return null; const r = rng(77 + k), nz = () => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }, moq = MOQM * q;
-  let stock = rop + q, served = 0, want = 0, sum = 0, outs = 0, wasOut = false, daysOut = 0, orders = 0, bought = 0, excess = 0; const pipe = [];
+function sim(dem, rop, q) {
+  if (rop === null) return null; let stock = rop + q, served = 0, want = 0, sum = 0, outs = 0, wasOut = false; const pipe = [];
   for (let t = 0; t < dem.length; t++) {
-    for (let i = pipe.length - 1; i >= 0; i--) if (pipe[i].at <= t) { stock += pipe[i].q; pipe.splice(i, 1); }
-    const s = Math.min(stock, dem[t]); served += s; want += dem[t]; stock -= s; const out = s < dem[t] - 1e-9; if (out && !wasOut) outs++; if (out) daysOut++; wasOut = out;
-    const ip = stock + pipe.reduce((a, b) => a + b.q, 0); if (ip <= rop) { const lt = LTCV ? Math.max(Math.round(LT * 0.3), Math.round(LT * (1 + LTCV * nz()))) : LT, qq = Math.max(rop + q - ip, moq); pipe.push({ at: t + lt, q: qq }); orders++; bought += qq; }
-    sum += stock; let need = 0; for (let j = t + 1; j < Math.min(dem.length, t + 91); j++) need += dem[j]; excess += Math.max(0, stock - need); // hindsight excess: stock not needed in the next 90 days
+    while (pipe.length && pipe[0].at <= t) stock += pipe.shift().q;
+    const s = Math.min(stock, dem[t]); served += s; want += dem[t]; stock -= s; const out = s < dem[t] - 1e-9; if (out && !wasOut) outs++; wasOut = out;
+    const ip = stock + pipe.reduce((a, b) => a + b.q, 0); if (ip <= rop) pipe.push({ at: t + LT, q: rop + q - ip });
+    sum += stock;
   }
-  return { served, want, avgStock: sum / dem.length, outs, daysOut, orders, bought, excess: excess / dem.length };
+  return { served, want, avgStock: sum / dem.length, outs };
 }
-const res = {}; lib.forEach((s, k) => { const d = daily(s, k), I = info[s.id]; res[s.id] = { seg: I.seg, cost: I.cost }; ['approved', 'shadow'].forEach(m => { res[s.id][m] = TG.map(t => sim(d, pol[m][s.id][t], I.q, k)); }); });
+const res = {}; lib.forEach((s, k) => { const d = daily(s, k), I = info[s.id]; res[s.id] = { seg: I.seg, cost: I.cost }; ['approved', 'shadow'].forEach(m => { res[s.id][m] = TG.map(t => sim(d, pol[m][s.id][t], I.q)); }); });
 /* aggregate curves, interpolation, bootstrap */
 const ids = Object.keys(res).filter(id => res[id].approved.every(Boolean) && res[id].shadow.every(Boolean));
 function curve(set, m) { return TG.map((t, i) => { let sv = 0, w = 0, st = 0; set.forEach(id => { const r = res[id][m][i]; sv += r.served; w += r.want; st += r.avgStock * res[id].cost; }); return { a: w ? sv / w : 1, s: st }; }); }
 function at95(c) { const p = c.slice().sort((x, y) => x.a - y.a); for (let i = 0; i + 1 < p.length; i++) if (p[i].a <= 0.95 && p[i + 1].a >= 0.95) { const f = p[i + 1].a === p[i].a ? 0 : (0.95 - p[i].a) / (p[i + 1].a - p[i].a); return p[i].s + f * (p[i + 1].s - p[i].s); } return null; }
 function ratio(set) { const a = at95(curve(set, 'approved')), b = at95(curve(set, 'shadow')); return a && b !== null ? b / a : null; }
 const segs = {}; ids.forEach(id => (segs[res[id].seg] || (segs[res[id].seg] = [])).push(id));
-const rb = rng(20261128), out = { leadDays: LT, leadTimeCV: LTCV, moqMonths: MOQM, products: ids.length, segments: {} };
+const rb = rng(20261128), out = { leadDays: LT, products: ids.length, segments: {} };
 function boot(groups) { const v = []; for (let b = 0; b < (QUICK ? 300 : 2000); b++) { const s = []; groups.forEach(g => { for (let i = 0; i < g.length; i++) s.push(g[Math.floor(rb() * g.length)]); }); const r = ratio(s); if (r !== null) v.push(r); } v.sort((x, y) => x - y); return v.length ? { lo: v[Math.floor(v.length * 0.025)], hi: v[Math.ceil(v.length * 0.975) - 1], n: v.length } : null; }
 const report = (name, set, groups) => {
   const ca = curve(set, 'approved'), cs = curve(set, 'shadow'), r = ratio(set), ci = boot(groups), py = set.length * 1, oa = set.reduce((q, id) => q + res[id].approved[1].outs, 0), os = set.reduce((q, id) => q + res[id].shadow[1].outs, 0);
@@ -72,10 +68,8 @@ const report = (name, set, groups) => {
     curve: { approved: ca.map(p => [+p.a.toFixed(4), Math.round(p.s)]), shadow: cs.map(p => [+p.a.toFixed(4), Math.round(p.s)]) },
     stockRatioAtEqualAvailability: r === null ? 'not bracketed' : +r.toFixed(4), ci95: ci && { lo: +ci.lo.toFixed(4), hi: +ci.hi.toFixed(4) },
     verdict: r === null || !ci ? 'not measurable (95% not bracketed)' : ci.hi < 1 ? 'superior (upper bound < 1.00)' : ci.hi <= 1.02 ? 'non-inferior (upper bound <= 1.02)' : r <= 1 ? 'inconclusive (upper bound > 1.02)' : 'worse',
-    stockoutsPerProductYear: { approved: +(oa / py).toFixed(3), shadow: +(os / py).toFixed(3) },
-    at95Target: ['approved', 'shadow'].reduce((o, m) => { const g = f => set.reduce((q, id) => q + f(res[id][m][1], res[id]), 0); o[m] = { stockoutDaysPerProductYear: +(g(r => r.daysOut) / py).toFixed(2), averageStockGBP: Math.round(g((r, x) => r.avgStock * x.cost)), hindsightExcessGBP: Math.round(g((r, x) => r.excess * x.cost)), ordersPerProductYear: +(g(r => r.orders) / py).toFixed(2), purchasedGBP: Math.round(g((r, x) => r.bought * x.cost)) }; return o; }, {}), perProductBracketed95: `${br}/${set.length}` };
+    stockoutsPerProductYear: { approved: +(oa / py).toFixed(3), shadow: +(os / py).toFixed(3) }, perProductBracketed95: `${br}/${set.length}` };
 };
 Object.entries(segs).forEach(([k, v]) => report(k, v, [v]));
 report('All products', ids, Object.values(segs));
-if (process.env.DBG) { const o = ids.filter(id => res[id].seg === process.env.DBG).map(id => { const r = res[id].shadow[4]; return [id, +(r.served / r.want).toFixed(3), Math.round(r.want), +pol.shadow[id][0.995].toFixed(1), +info[id].q.toFixed(1)]; }).sort((a, b) => a[1] - b[1]).slice(0, 8); console.error(JSON.stringify(o)); }
 console.log(JSON.stringify(out, null, 1));

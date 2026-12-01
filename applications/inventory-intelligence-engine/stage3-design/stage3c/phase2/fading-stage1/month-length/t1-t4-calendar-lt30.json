@@ -1,0 +1,1448 @@
+{
+ "leadDays": 30,
+ "seeds": {
+  "20261128": {
+   "T1": {
+    "cuts": 1384,
+    "pass": true,
+    "fails": [],
+    "failCount": 0
+   },
+   "T2": {
+    "flaggedCuts": 10,
+    "flaggedPass": true,
+    "flaggedFails": [],
+    "unflaggedCuts": 6296,
+    "unflaggedIdentical": true,
+    "unflaggedDiffer": []
+   },
+   "floor": {
+    "suspected": 1384,
+    "approvedNull": 0,
+    "noDemand24": 0,
+    "ropFloorBinds": 57,
+    "ssFloorBinds": 538,
+    "inconsistent": 547,
+    "upliftVsOccRop": 2.93,
+    "upliftVsCurrentRop": 378.49
+   },
+   "stateChangesByGroup": {
+    "genuine": {
+     "products": 40,
+     "everSuspected": 40,
+     "switches": 40,
+     "twicePlus": 0,
+     "medianRelRopJumpAtSwitch": 0.152,
+     "medianRelRopJumpOtherwise": 0.039
+    },
+    "longFade": {
+     "products": 80,
+     "everSuspected": 79,
+     "switches": 73,
+     "twicePlus": 6,
+     "medianRelRopJumpAtSwitch": 0.095,
+     "medianRelRopJumpOtherwise": 0.016
+    },
+    "intermittent": {
+     "products": 40,
+     "everSuspected": 3,
+     "switches": 4,
+     "twicePlus": 1,
+     "medianRelRopJumpAtSwitch": 0.071,
+     "medianRelRopJumpOtherwise": 0.035
+    },
+    "lumpy": {
+     "products": 40,
+     "everSuspected": 3,
+     "switches": 5,
+     "twicePlus": 2,
+     "medianRelRopJumpAtSwitch": 0.034,
+     "medianRelRopJumpOtherwise": 0.06
+    },
+    "gapReturn": {
+     "products": 80,
+     "everSuspected": 80,
+     "switches": 120,
+     "twicePlus": 40,
+     "medianRelRopJumpAtSwitch": 0.072,
+     "medianRelRopJumpOtherwise": 0.025
+    },
+    "other": {
+     "products": 360,
+     "everSuspected": 1,
+     "switches": 2,
+     "twicePlus": 1,
+     "medianRelRopJumpAtSwitch": 0.11,
+     "medianRelRopJumpOtherwise": 0.044
+    }
+   },
+   "stateChanges": {
+    "productsEverSuspected": 206,
+    "productsSwitchingTwiceOrMore": 50,
+    "maxSwitches": 4
+   },
+   "replay": {
+    "genuine": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.9931,
+      "avgStockGBP": 959676,
+      "excessGBP": 823038,
+      "stockoutsPerProductYear": 0.15,
+      "stockoutDaysPerProductYear": 0.47
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.997,
+      "avgStockGBP": 1078562,
+      "excessGBP": 941768,
+      "stockoutsPerProductYear": 0.075,
+      "stockoutDaysPerProductYear": 0.17
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.997,
+      "avgStockGBP": 1088315,
+      "excessGBP": 951521,
+      "stockoutsPerProductYear": 0.075,
+      "stockoutDaysPerProductYear": 0.17
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.997,
+      "avgStockGBP": 1088315,
+      "excessGBP": 951521,
+      "stockoutsPerProductYear": 0.075,
+      "stockoutDaysPerProductYear": 0.17
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.997,
+      "avgStockGBP": 1088315,
+      "excessGBP": 951521,
+      "stockoutsPerProductYear": 0.075,
+      "stockoutDaysPerProductYear": 0.17
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.997,
+      "avgStockGBP": 1081659,
+      "excessGBP": 944865,
+      "stockoutsPerProductYear": 0.075,
+      "stockoutDaysPerProductYear": 0.17
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.997,
+      "avgStockGBP": 1088315,
+      "excessGBP": 951521,
+      "stockoutsPerProductYear": 0.075,
+      "stockoutDaysPerProductYear": 0.17
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0.39
+     },
+     "T4": {
+      "rule": "stage1 excess <= 1.05 x approved",
+      "ratio": 1.156,
+      "pass": false,
+      "secondary_vsCurrentShadow": {
+       "rule": "stage1 excess <= 1.05 x current shadow (information: the Stage 1 increment alone)",
+       "ratio": 1.01,
+       "pass": true
+      }
+     }
+    },
+    "longFade": {
+     "approved": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 2933177,
+      "excessGBP": 2797101,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "current": {
+      "products": 80,
+      "demandServed": 0.9796,
+      "avgStockGBP": 2977801,
+      "excessGBP": 2860635,
+      "stockoutsPerProductYear": 0.525,
+      "stockoutDaysPerProductYear": 1.05
+     },
+     "occOnly": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 4615294,
+      "excessGBP": 4479219,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "stage1": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 4617174,
+      "excessGBP": 4481098,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "stage1c": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 4631635,
+      "excessGBP": 4495560,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "optApproved": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3809381,
+      "excessGBP": 3673305,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "optCap6": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 4612453,
+      "excessGBP": 4476377,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0
+     },
+     "T4": {
+      "rule": "stage1 excess <= 1.05 x approved",
+      "ratio": 1.602,
+      "pass": false,
+      "secondary_vsCurrentShadow": {
+       "rule": "stage1 excess <= 1.05 x current shadow (information: the Stage 1 increment alone)",
+       "ratio": 1.566,
+       "pass": false
+      }
+     }
+    },
+    "intermittent": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.9803,
+      "avgStockGBP": 73912,
+      "excessGBP": 29087,
+      "stockoutsPerProductYear": 1.4,
+      "stockoutDaysPerProductYear": 1.88
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.9912,
+      "avgStockGBP": 84963,
+      "excessGBP": 35385,
+      "stockoutsPerProductYear": 0.6,
+      "stockoutDaysPerProductYear": 0.82
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.9952,
+      "avgStockGBP": 85679,
+      "excessGBP": 35430,
+      "stockoutsPerProductYear": 0.375,
+      "stockoutDaysPerProductYear": 0.45
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.9952,
+      "avgStockGBP": 85679,
+      "excessGBP": 35430,
+      "stockoutsPerProductYear": 0.375,
+      "stockoutDaysPerProductYear": 0.45
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.9952,
+      "avgStockGBP": 85679,
+      "excessGBP": 35430,
+      "stockoutsPerProductYear": 0.375,
+      "stockoutDaysPerProductYear": 0.45
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.9938,
+      "avgStockGBP": 85480,
+      "excessGBP": 35402,
+      "stockoutsPerProductYear": 0.475,
+      "stockoutDaysPerProductYear": 0.57
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.9952,
+      "avgStockGBP": 85679,
+      "excessGBP": 35430,
+      "stockoutsPerProductYear": 0.375,
+      "stockoutDaysPerProductYear": 0.45
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 1.49
+     }
+    },
+    "lumpy": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.7296,
+      "avgStockGBP": 256129,
+      "excessGBP": 196407,
+      "stockoutsPerProductYear": 2.15,
+      "stockoutDaysPerProductYear": 10.8
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.8389,
+      "avgStockGBP": 494949,
+      "excessGBP": 415482,
+      "stockoutsPerProductYear": 1,
+      "stockoutDaysPerProductYear": 5.53
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.8388,
+      "avgStockGBP": 495735,
+      "excessGBP": 415483,
+      "stockoutsPerProductYear": 0.925,
+      "stockoutDaysPerProductYear": 5.45
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.8388,
+      "avgStockGBP": 495735,
+      "excessGBP": 415483,
+      "stockoutsPerProductYear": 0.925,
+      "stockoutDaysPerProductYear": 5.45
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.8388,
+      "avgStockGBP": 495735,
+      "excessGBP": 415483,
+      "stockoutsPerProductYear": 0.925,
+      "stockoutDaysPerProductYear": 5.45
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.839,
+      "avgStockGBP": 495297,
+      "excessGBP": 415476,
+      "stockoutsPerProductYear": 0.925,
+      "stockoutDaysPerProductYear": 5.45
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.8388,
+      "avgStockGBP": 495735,
+      "excessGBP": 415483,
+      "stockoutsPerProductYear": 0.925,
+      "stockoutDaysPerProductYear": 5.45
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 10.92
+     }
+    },
+    "gapReturn": {
+     "approved": {
+      "products": 80,
+      "demandServed": 0.8933,
+      "avgStockGBP": 2280206,
+      "excessGBP": 1528079,
+      "stockoutsPerProductYear": 2.1,
+      "stockoutDaysPerProductYear": 7.08
+     },
+     "current": {
+      "products": 80,
+      "demandServed": 0.859,
+      "avgStockGBP": 2189274,
+      "excessGBP": 1506614,
+      "stockoutsPerProductYear": 2.175,
+      "stockoutDaysPerProductYear": 11.21
+     },
+     "occOnly": {
+      "products": 80,
+      "demandServed": 0.943,
+      "avgStockGBP": 3710900,
+      "excessGBP": 2834412,
+      "stockoutsPerProductYear": 0.425,
+      "stockoutDaysPerProductYear": 1.77
+     },
+     "stage1": {
+      "products": 80,
+      "demandServed": 0.943,
+      "avgStockGBP": 3711334,
+      "excessGBP": 2834412,
+      "stockoutsPerProductYear": 0.425,
+      "stockoutDaysPerProductYear": 1.77
+     },
+     "stage1c": {
+      "products": 80,
+      "demandServed": 0.9433,
+      "avgStockGBP": 3730586,
+      "excessGBP": 2844085,
+      "stockoutsPerProductYear": 0.375,
+      "stockoutDaysPerProductYear": 1.69
+     },
+     "optApproved": {
+      "products": 80,
+      "demandServed": 0.9192,
+      "avgStockGBP": 2897704,
+      "excessGBP": 2072904,
+      "stockoutsPerProductYear": 0.9,
+      "stockoutDaysPerProductYear": 3.81
+     },
+     "optCap6": {
+      "products": 80,
+      "demandServed": 0.9347,
+      "avgStockGBP": 3707445,
+      "excessGBP": 2833122,
+      "stockoutsPerProductYear": 0.8,
+      "stockoutDaysPerProductYear": 3.01
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 4.97
+     },
+     "T4": {
+      "rule": "stage1 stock-outs per product-year <= approved",
+      "stage1": 0.425,
+      "approved": 2.1,
+      "pass": true
+     }
+    },
+    "other": {
+     "approved": {
+      "products": 360,
+      "demandServed": 0.9505,
+      "avgStockGBP": 6126386,
+      "excessGBP": 1108159,
+      "stockoutsPerProductYear": 1.877,
+      "stockoutDaysPerProductYear": 11.2
+     },
+     "current": {
+      "products": 360,
+      "demandServed": 0.9581,
+      "avgStockGBP": 7018767,
+      "excessGBP": 2140101,
+      "stockoutsPerProductYear": 1.812,
+      "stockoutDaysPerProductYear": 9.78
+     },
+     "occOnly": {
+      "products": 360,
+      "demandServed": 0.9581,
+      "avgStockGBP": 7018792,
+      "excessGBP": 2140127,
+      "stockoutsPerProductYear": 1.812,
+      "stockoutDaysPerProductYear": 9.78
+     },
+     "stage1": {
+      "products": 360,
+      "demandServed": 0.9581,
+      "avgStockGBP": 7018792,
+      "excessGBP": 2140127,
+      "stockoutsPerProductYear": 1.812,
+      "stockoutDaysPerProductYear": 9.78
+     },
+     "stage1c": {
+      "products": 360,
+      "demandServed": 0.9581,
+      "avgStockGBP": 7018792,
+      "excessGBP": 2140127,
+      "stockoutsPerProductYear": 1.812,
+      "stockoutDaysPerProductYear": 9.78
+     },
+     "optApproved": {
+      "products": 360,
+      "demandServed": 0.9581,
+      "avgStockGBP": 7018767,
+      "excessGBP": 2140101,
+      "stockoutsPerProductYear": 1.812,
+      "stockoutDaysPerProductYear": 9.78
+     },
+     "optCap6": {
+      "products": 360,
+      "demandServed": 0.9581,
+      "avgStockGBP": 7018792,
+      "excessGBP": 2140127,
+      "stockoutsPerProductYear": 1.812,
+      "stockoutDaysPerProductYear": 9.78
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0.76
+     }
+    }
+   }
+  },
+  "20261205": {
+   "T1": {
+    "cuts": 1396,
+    "pass": true,
+    "fails": [],
+    "failCount": 0
+   },
+   "T2": {
+    "flaggedCuts": 9,
+    "flaggedPass": true,
+    "flaggedFails": [],
+    "unflaggedCuts": 6284,
+    "unflaggedIdentical": true,
+    "unflaggedDiffer": []
+   },
+   "floor": {
+    "suspected": 1396,
+    "approvedNull": 0,
+    "noDemand24": 0,
+    "ropFloorBinds": 91,
+    "ssFloorBinds": 563,
+    "inconsistent": 568,
+    "upliftVsOccRop": 2.74,
+    "upliftVsCurrentRop": 337.23
+   },
+   "stateChangesByGroup": {
+    "genuine": {
+     "products": 40,
+     "everSuspected": 40,
+     "switches": 40,
+     "twicePlus": 0,
+     "medianRelRopJumpAtSwitch": 0.172,
+     "medianRelRopJumpOtherwise": 0.035
+    },
+    "longFade": {
+     "products": 80,
+     "everSuspected": 78,
+     "switches": 73,
+     "twicePlus": 6,
+     "medianRelRopJumpAtSwitch": 0.086,
+     "medianRelRopJumpOtherwise": 0.014
+    },
+    "intermittent": {
+     "products": 40,
+     "everSuspected": 4,
+     "switches": 5,
+     "twicePlus": 1,
+     "medianRelRopJumpAtSwitch": 0.04,
+     "medianRelRopJumpOtherwise": 0.031
+    },
+    "lumpy": {
+     "products": 40,
+     "everSuspected": 2,
+     "switches": 3,
+     "twicePlus": 1,
+     "medianRelRopJumpAtSwitch": 0.073,
+     "medianRelRopJumpOtherwise": 0.06
+    },
+    "gapReturn": {
+     "products": 80,
+     "everSuspected": 80,
+     "switches": 119,
+     "twicePlus": 39,
+     "medianRelRopJumpAtSwitch": 0.061,
+     "medianRelRopJumpOtherwise": 0.025
+    },
+    "other": {
+     "products": 360,
+     "everSuspected": 0,
+     "switches": 0,
+     "twicePlus": 0,
+     "medianRelRopJumpAtSwitch": null,
+     "medianRelRopJumpOtherwise": 0.044
+    }
+   },
+   "stateChanges": {
+    "productsEverSuspected": 204,
+    "productsSwitchingTwiceOrMore": 47,
+    "maxSwitches": 3
+   },
+   "replay": {
+    "genuine": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.9771,
+      "avgStockGBP": 743167,
+      "excessGBP": 633774,
+      "stockoutsPerProductYear": 0.275,
+      "stockoutDaysPerProductYear": 0.85
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.9709,
+      "avgStockGBP": 889690,
+      "excessGBP": 783745,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 1
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.9709,
+      "avgStockGBP": 899937,
+      "excessGBP": 793992,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 1
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.9709,
+      "avgStockGBP": 899937,
+      "excessGBP": 793992,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 1
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.9709,
+      "avgStockGBP": 899937,
+      "excessGBP": 793992,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 1
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.9709,
+      "avgStockGBP": 889690,
+      "excessGBP": 783745,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 1
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.9709,
+      "avgStockGBP": 899937,
+      "excessGBP": 793992,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 1
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": -0.62
+     },
+     "T4": {
+      "rule": "stage1 excess <= 1.05 x approved",
+      "ratio": 1.253,
+      "pass": false,
+      "secondary_vsCurrentShadow": {
+       "rule": "stage1 excess <= 1.05 x current shadow (information: the Stage 1 increment alone)",
+       "ratio": 1.013,
+       "pass": true
+      }
+     }
+    },
+    "longFade": {
+     "approved": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 2437719,
+      "excessGBP": 2355942,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "current": {
+      "products": 80,
+      "demandServed": 0.9437,
+      "avgStockGBP": 1985517,
+      "excessGBP": 1921443,
+      "stockoutsPerProductYear": 0.425,
+      "stockoutDaysPerProductYear": 1.11
+     },
+     "occOnly": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3480198,
+      "excessGBP": 3398421,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "stage1": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3485235,
+      "excessGBP": 3403458,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "stage1c": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3527196,
+      "excessGBP": 3445419,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "optApproved": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 2805033,
+      "excessGBP": 2723256,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "optCap6": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3475540,
+      "excessGBP": 3393763,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0
+     },
+     "T4": {
+      "rule": "stage1 excess <= 1.05 x approved",
+      "ratio": 1.445,
+      "pass": false,
+      "secondary_vsCurrentShadow": {
+       "rule": "stage1 excess <= 1.05 x current shadow (information: the Stage 1 increment alone)",
+       "ratio": 1.771,
+       "pass": false
+      }
+     }
+    },
+    "intermittent": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.9812,
+      "avgStockGBP": 75304,
+      "excessGBP": 25867,
+      "stockoutsPerProductYear": 1.2,
+      "stockoutDaysPerProductYear": 1.77
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.9867,
+      "avgStockGBP": 89344,
+      "excessGBP": 34895,
+      "stockoutsPerProductYear": 0.725,
+      "stockoutDaysPerProductYear": 1.15
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.9955,
+      "avgStockGBP": 89762,
+      "excessGBP": 34857,
+      "stockoutsPerProductYear": 0.35,
+      "stockoutDaysPerProductYear": 0.4
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.9955,
+      "avgStockGBP": 89762,
+      "excessGBP": 34857,
+      "stockoutsPerProductYear": 0.35,
+      "stockoutDaysPerProductYear": 0.4
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.9955,
+      "avgStockGBP": 89762,
+      "excessGBP": 34857,
+      "stockoutsPerProductYear": 0.35,
+      "stockoutDaysPerProductYear": 0.4
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.9926,
+      "avgStockGBP": 89646,
+      "excessGBP": 34929,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 0.7
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.9955,
+      "avgStockGBP": 89762,
+      "excessGBP": 34857,
+      "stockoutsPerProductYear": 0.35,
+      "stockoutDaysPerProductYear": 0.4
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 1.43
+     }
+    },
+    "lumpy": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.6827,
+      "avgStockGBP": 205135,
+      "excessGBP": 155955,
+      "stockoutsPerProductYear": 1.725,
+      "stockoutDaysPerProductYear": 7.67
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.7944,
+      "avgStockGBP": 428679,
+      "excessGBP": 368848,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 3.88
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.7944,
+      "avgStockGBP": 429375,
+      "excessGBP": 369061,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 3.88
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.7944,
+      "avgStockGBP": 429375,
+      "excessGBP": 369061,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 3.88
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.7944,
+      "avgStockGBP": 429375,
+      "excessGBP": 369061,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 3.88
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.7944,
+      "avgStockGBP": 429078,
+      "excessGBP": 368848,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 3.88
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.7944,
+      "avgStockGBP": 429375,
+      "excessGBP": 369061,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 3.88
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 11.17
+     }
+    },
+    "gapReturn": {
+     "approved": {
+      "products": 80,
+      "demandServed": 0.8697,
+      "avgStockGBP": 2124913,
+      "excessGBP": 1436128,
+      "stockoutsPerProductYear": 2.325,
+      "stockoutDaysPerProductYear": 7.79
+     },
+     "current": {
+      "products": 80,
+      "demandServed": 0.8404,
+      "avgStockGBP": 2089803,
+      "excessGBP": 1390521,
+      "stockoutsPerProductYear": 2.15,
+      "stockoutDaysPerProductYear": 13.63
+     },
+     "occOnly": {
+      "products": 80,
+      "demandServed": 0.9359,
+      "avgStockGBP": 3056735,
+      "excessGBP": 2243465,
+      "stockoutsPerProductYear": 0.487,
+      "stockoutDaysPerProductYear": 2.04
+     },
+     "stage1": {
+      "products": 80,
+      "demandServed": 0.9359,
+      "avgStockGBP": 3056735,
+      "excessGBP": 2243465,
+      "stockoutsPerProductYear": 0.487,
+      "stockoutDaysPerProductYear": 2.04
+     },
+     "stage1c": {
+      "products": 80,
+      "demandServed": 0.9376,
+      "avgStockGBP": 3080340,
+      "excessGBP": 2255417,
+      "stockoutsPerProductYear": 0.4,
+      "stockoutDaysPerProductYear": 1.84
+     },
+     "optApproved": {
+      "products": 80,
+      "demandServed": 0.9148,
+      "avgStockGBP": 2552059,
+      "excessGBP": 1773955,
+      "stockoutsPerProductYear": 1.288,
+      "stockoutDaysPerProductYear": 4.85
+     },
+     "optCap6": {
+      "products": 80,
+      "demandServed": 0.9265,
+      "avgStockGBP": 3050690,
+      "excessGBP": 2239490,
+      "stockoutsPerProductYear": 0.775,
+      "stockoutDaysPerProductYear": 3.15
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 6.62
+     },
+     "T4": {
+      "rule": "stage1 stock-outs per product-year <= approved",
+      "stage1": 0.487,
+      "approved": 2.325,
+      "pass": true
+     }
+    },
+    "other": {
+     "approved": {
+      "products": 360,
+      "demandServed": 0.9514,
+      "avgStockGBP": 5803671,
+      "excessGBP": 878467,
+      "stockoutsPerProductYear": 1.639,
+      "stockoutDaysPerProductYear": 9.03
+     },
+     "current": {
+      "products": 360,
+      "demandServed": 0.9607,
+      "avgStockGBP": 6314922,
+      "excessGBP": 1582938,
+      "stockoutsPerProductYear": 1.542,
+      "stockoutDaysPerProductYear": 7.64
+     },
+     "occOnly": {
+      "products": 360,
+      "demandServed": 0.9607,
+      "avgStockGBP": 6314922,
+      "excessGBP": 1582938,
+      "stockoutsPerProductYear": 1.542,
+      "stockoutDaysPerProductYear": 7.64
+     },
+     "stage1": {
+      "products": 360,
+      "demandServed": 0.9607,
+      "avgStockGBP": 6314922,
+      "excessGBP": 1582938,
+      "stockoutsPerProductYear": 1.542,
+      "stockoutDaysPerProductYear": 7.64
+     },
+     "stage1c": {
+      "products": 360,
+      "demandServed": 0.9607,
+      "avgStockGBP": 6314922,
+      "excessGBP": 1582938,
+      "stockoutsPerProductYear": 1.542,
+      "stockoutDaysPerProductYear": 7.64
+     },
+     "optApproved": {
+      "products": 360,
+      "demandServed": 0.9607,
+      "avgStockGBP": 6314922,
+      "excessGBP": 1582938,
+      "stockoutsPerProductYear": 1.542,
+      "stockoutDaysPerProductYear": 7.64
+     },
+     "optCap6": {
+      "products": 360,
+      "demandServed": 0.9607,
+      "avgStockGBP": 6314922,
+      "excessGBP": 1582938,
+      "stockoutsPerProductYear": 1.542,
+      "stockoutDaysPerProductYear": 7.64
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0.93
+     }
+    }
+   }
+  },
+  "20261212": {
+   "T1": {
+    "cuts": 1377,
+    "pass": true,
+    "fails": [],
+    "failCount": 0
+   },
+   "T2": {
+    "flaggedCuts": 12,
+    "flaggedPass": true,
+    "flaggedFails": [],
+    "unflaggedCuts": 6303,
+    "unflaggedIdentical": true,
+    "unflaggedDiffer": []
+   },
+   "floor": {
+    "suspected": 1377,
+    "approvedNull": 0,
+    "noDemand24": 0,
+    "ropFloorBinds": 68,
+    "ssFloorBinds": 591,
+    "inconsistent": 596,
+    "upliftVsOccRop": 4.64,
+    "upliftVsCurrentRop": 291.88
+   },
+   "stateChangesByGroup": {
+    "genuine": {
+     "products": 40,
+     "everSuspected": 40,
+     "switches": 40,
+     "twicePlus": 0,
+     "medianRelRopJumpAtSwitch": 0.15,
+     "medianRelRopJumpOtherwise": 0.032
+    },
+    "longFade": {
+     "products": 80,
+     "everSuspected": 78,
+     "switches": 74,
+     "twicePlus": 8,
+     "medianRelRopJumpAtSwitch": 0.126,
+     "medianRelRopJumpOtherwise": 0.017
+    },
+    "intermittent": {
+     "products": 40,
+     "everSuspected": 3,
+     "switches": 6,
+     "twicePlus": 3,
+     "medianRelRopJumpAtSwitch": 0.033,
+     "medianRelRopJumpOtherwise": 0.038
+    },
+    "lumpy": {
+     "products": 40,
+     "everSuspected": 1,
+     "switches": 2,
+     "twicePlus": 1,
+     "medianRelRopJumpAtSwitch": 0.111,
+     "medianRelRopJumpOtherwise": 0.06
+    },
+    "gapReturn": {
+     "products": 80,
+     "everSuspected": 80,
+     "switches": 120,
+     "twicePlus": 40,
+     "medianRelRopJumpAtSwitch": 0.063,
+     "medianRelRopJumpOtherwise": 0.024
+    },
+    "other": {
+     "products": 360,
+     "everSuspected": 0,
+     "switches": 0,
+     "twicePlus": 0,
+     "medianRelRopJumpAtSwitch": null,
+     "medianRelRopJumpOtherwise": 0.043
+    }
+   },
+   "stateChanges": {
+    "productsEverSuspected": 202,
+    "productsSwitchingTwiceOrMore": 52,
+    "maxSwitches": 3
+   },
+   "replay": {
+    "genuine": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.9999,
+      "avgStockGBP": 800366,
+      "excessGBP": 667098,
+      "stockoutsPerProductYear": 0.025,
+      "stockoutDaysPerProductYear": 0.03
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 1,
+      "avgStockGBP": 906165,
+      "excessGBP": 775350,
+      "stockoutsPerProductYear": 0.025,
+      "stockoutDaysPerProductYear": 0.03
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 1,
+      "avgStockGBP": 934596,
+      "excessGBP": 803782,
+      "stockoutsPerProductYear": 0.025,
+      "stockoutDaysPerProductYear": 0.03
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 1,
+      "avgStockGBP": 934596,
+      "excessGBP": 803782,
+      "stockoutsPerProductYear": 0.025,
+      "stockoutDaysPerProductYear": 0.03
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 1,
+      "avgStockGBP": 934596,
+      "excessGBP": 803782,
+      "stockoutsPerProductYear": 0.025,
+      "stockoutDaysPerProductYear": 0.03
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 1,
+      "avgStockGBP": 908482,
+      "excessGBP": 777667,
+      "stockoutsPerProductYear": 0.025,
+      "stockoutDaysPerProductYear": 0.03
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 1,
+      "avgStockGBP": 934596,
+      "excessGBP": 803782,
+      "stockoutsPerProductYear": 0.025,
+      "stockoutDaysPerProductYear": 0.03
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0.01
+     },
+     "T4": {
+      "rule": "stage1 excess <= 1.05 x approved",
+      "ratio": 1.205,
+      "pass": false,
+      "secondary_vsCurrentShadow": {
+       "rule": "stage1 excess <= 1.05 x current shadow (information: the Stage 1 increment alone)",
+       "ratio": 1.037,
+       "pass": true
+      }
+     }
+    },
+    "longFade": {
+     "approved": {
+      "products": 80,
+      "demandServed": 0.996,
+      "avgStockGBP": 1938338,
+      "excessGBP": 1862390,
+      "stockoutsPerProductYear": 0.037,
+      "stockoutDaysPerProductYear": 0.11
+     },
+     "current": {
+      "products": 80,
+      "demandServed": 0.9807,
+      "avgStockGBP": 1598944,
+      "excessGBP": 1536609,
+      "stockoutsPerProductYear": 0.575,
+      "stockoutDaysPerProductYear": 0.79
+     },
+     "occOnly": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3019846,
+      "excessGBP": 2943771,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "stage1": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3020819,
+      "excessGBP": 2944744,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "stage1c": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3057952,
+      "excessGBP": 2981877,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "optApproved": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 2288501,
+      "excessGBP": 2212426,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "optCap6": {
+      "products": 80,
+      "demandServed": 1,
+      "avgStockGBP": 3016732,
+      "excessGBP": 2940657,
+      "stockoutsPerProductYear": 0,
+      "stockoutDaysPerProductYear": 0
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0.4
+     },
+     "T4": {
+      "rule": "stage1 excess <= 1.05 x approved",
+      "ratio": 1.581,
+      "pass": false,
+      "secondary_vsCurrentShadow": {
+       "rule": "stage1 excess <= 1.05 x current shadow (information: the Stage 1 increment alone)",
+       "ratio": 1.916,
+       "pass": false
+      }
+     }
+    },
+    "intermittent": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.978,
+      "avgStockGBP": 77559,
+      "excessGBP": 31653,
+      "stockoutsPerProductYear": 1.175,
+      "stockoutDaysPerProductYear": 1.95
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.9894,
+      "avgStockGBP": 94701,
+      "excessGBP": 43057,
+      "stockoutsPerProductYear": 0.35,
+      "stockoutDaysPerProductYear": 0.72
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.9934,
+      "avgStockGBP": 94606,
+      "excessGBP": 42955,
+      "stockoutsPerProductYear": 0.275,
+      "stockoutDaysPerProductYear": 0.5
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.9934,
+      "avgStockGBP": 94606,
+      "excessGBP": 42955,
+      "stockoutsPerProductYear": 0.275,
+      "stockoutDaysPerProductYear": 0.5
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.9934,
+      "avgStockGBP": 94607,
+      "excessGBP": 42956,
+      "stockoutsPerProductYear": 0.275,
+      "stockoutDaysPerProductYear": 0.5
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.9912,
+      "avgStockGBP": 94652,
+      "excessGBP": 43023,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 0.68
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.9912,
+      "avgStockGBP": 94652,
+      "excessGBP": 43027,
+      "stockoutsPerProductYear": 0.325,
+      "stockoutDaysPerProductYear": 0.68
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 1.54
+     }
+    },
+    "lumpy": {
+     "approved": {
+      "products": 40,
+      "demandServed": 0.799,
+      "avgStockGBP": 208923,
+      "excessGBP": 151242,
+      "stockoutsPerProductYear": 1.65,
+      "stockoutDaysPerProductYear": 7.75
+     },
+     "current": {
+      "products": 40,
+      "demandServed": 0.9021,
+      "avgStockGBP": 388605,
+      "excessGBP": 318519,
+      "stockoutsPerProductYear": 0.675,
+      "stockoutDaysPerProductYear": 3.4
+     },
+     "occOnly": {
+      "products": 40,
+      "demandServed": 0.9021,
+      "avgStockGBP": 388605,
+      "excessGBP": 318519,
+      "stockoutsPerProductYear": 0.675,
+      "stockoutDaysPerProductYear": 3.4
+     },
+     "stage1": {
+      "products": 40,
+      "demandServed": 0.9021,
+      "avgStockGBP": 388605,
+      "excessGBP": 318519,
+      "stockoutsPerProductYear": 0.675,
+      "stockoutDaysPerProductYear": 3.4
+     },
+     "stage1c": {
+      "products": 40,
+      "demandServed": 0.9021,
+      "avgStockGBP": 388605,
+      "excessGBP": 318519,
+      "stockoutsPerProductYear": 0.675,
+      "stockoutDaysPerProductYear": 3.4
+     },
+     "optApproved": {
+      "products": 40,
+      "demandServed": 0.9021,
+      "avgStockGBP": 388605,
+      "excessGBP": 318519,
+      "stockoutsPerProductYear": 0.675,
+      "stockoutDaysPerProductYear": 3.4
+     },
+     "optCap6": {
+      "products": 40,
+      "demandServed": 0.9021,
+      "avgStockGBP": 388605,
+      "excessGBP": 318519,
+      "stockoutsPerProductYear": 0.675,
+      "stockoutDaysPerProductYear": 3.4
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 10.31
+     }
+    },
+    "gapReturn": {
+     "approved": {
+      "products": 80,
+      "demandServed": 0.8858,
+      "avgStockGBP": 1745886,
+      "excessGBP": 1156497,
+      "stockoutsPerProductYear": 1.85,
+      "stockoutDaysPerProductYear": 8.01
+     },
+     "current": {
+      "products": 80,
+      "demandServed": 0.8523,
+      "avgStockGBP": 1875239,
+      "excessGBP": 1323968,
+      "stockoutsPerProductYear": 2,
+      "stockoutDaysPerProductYear": 13.03
+     },
+     "occOnly": {
+      "products": 80,
+      "demandServed": 0.9625,
+      "avgStockGBP": 2746648,
+      "excessGBP": 2041738,
+      "stockoutsPerProductYear": 0.35,
+      "stockoutDaysPerProductYear": 2.38
+     },
+     "stage1": {
+      "products": 80,
+      "demandServed": 0.9625,
+      "avgStockGBP": 2746793,
+      "excessGBP": 2041739,
+      "stockoutsPerProductYear": 0.35,
+      "stockoutDaysPerProductYear": 2.38
+     },
+     "stage1c": {
+      "products": 80,
+      "demandServed": 0.9629,
+      "avgStockGBP": 2766215,
+      "excessGBP": 2052304,
+      "stockoutsPerProductYear": 0.3,
+      "stockoutDaysPerProductYear": 2.33
+     },
+     "optApproved": {
+      "products": 80,
+      "demandServed": 0.9249,
+      "avgStockGBP": 2273583,
+      "excessGBP": 1623997,
+      "stockoutsPerProductYear": 0.75,
+      "stockoutDaysPerProductYear": 4.84
+     },
+     "optCap6": {
+      "products": 80,
+      "demandServed": 0.9551,
+      "avgStockGBP": 2743596,
+      "excessGBP": 2040953,
+      "stockoutsPerProductYear": 0.55,
+      "stockoutDaysPerProductYear": 3.42
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 7.67
+     },
+     "T4": {
+      "rule": "stage1 stock-outs per product-year <= approved",
+      "stage1": 0.35,
+      "approved": 1.85,
+      "pass": true
+     }
+    },
+    "other": {
+     "approved": {
+      "products": 360,
+      "demandServed": 0.9565,
+      "avgStockGBP": 5531855,
+      "excessGBP": 803437,
+      "stockoutsPerProductYear": 1.593,
+      "stockoutDaysPerProductYear": 9.16
+     },
+     "current": {
+      "products": 360,
+      "demandServed": 0.9634,
+      "avgStockGBP": 5825690,
+      "excessGBP": 1288292,
+      "stockoutsPerProductYear": 1.578,
+      "stockoutDaysPerProductYear": 8
+     },
+     "occOnly": {
+      "products": 360,
+      "demandServed": 0.9634,
+      "avgStockGBP": 5825690,
+      "excessGBP": 1288292,
+      "stockoutsPerProductYear": 1.578,
+      "stockoutDaysPerProductYear": 8
+     },
+     "stage1": {
+      "products": 360,
+      "demandServed": 0.9634,
+      "avgStockGBP": 5825690,
+      "excessGBP": 1288292,
+      "stockoutsPerProductYear": 1.578,
+      "stockoutDaysPerProductYear": 8
+     },
+     "stage1c": {
+      "products": 360,
+      "demandServed": 0.9634,
+      "avgStockGBP": 5825690,
+      "excessGBP": 1288292,
+      "stockoutsPerProductYear": 1.578,
+      "stockoutDaysPerProductYear": 8
+     },
+     "optApproved": {
+      "products": 360,
+      "demandServed": 0.9634,
+      "avgStockGBP": 5825690,
+      "excessGBP": 1288292,
+      "stockoutsPerProductYear": 1.578,
+      "stockoutDaysPerProductYear": 8
+     },
+     "optCap6": {
+      "products": 360,
+      "demandServed": 0.9634,
+      "avgStockGBP": 5825690,
+      "excessGBP": 1288292,
+      "stockoutsPerProductYear": 1.578,
+      "stockoutDaysPerProductYear": 8
+     },
+     "T3": {
+      "pass": true,
+      "diffPts": 0.69
+     }
+    }
+   }
+  }
+ }
+}

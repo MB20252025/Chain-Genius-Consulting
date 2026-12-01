@@ -1,0 +1,154 @@
+{
+ "cases": 21,
+ "passed": 21,
+ "failed": 0,
+ "results": [
+  {
+   "case": "Z1 regular, 4 trailing zeros (one short)",
+   "expected": "Fast & steady",
+   "got": "Fast & steady",
+   "why": "ADI 1.20, CV² 0.00: smooth",
+   "pass": true
+  },
+  {
+   "case": "Z2 regular, 5 trailing zeros (boundary)",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "case": "Z3 intermittent, 7 trailing zeros (one short)",
+   "expected": "Occasional",
+   "got": "Occasional",
+   "why": "ADI 2.67, CV² 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "case": "Z4 intermittent, 8 trailing zeros (boundary)",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "the last 8 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "case": "M1 regular, zeros with a blank inside the run (5 recorded zeros)",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "case": "M2 regular, 5 zeros then a trailing blank",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "case": "M3 regular, 4 recorded zeros among blanks",
+   "expected": "Fast & steady",
+   "got": "Fast & steady",
+   "why": "ADI 1.22, CV² 0.00: smooth",
+   "pass": true
+  },
+  {
+   "case": "M4 regular, 3 zeros + 2 blanks, blank-month answer \"zero\"",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "the last 5 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "case": "M5 the same without the answer",
+   "expected": "Fast & steady",
+   "got": "Fast & steady",
+   "why": "ADI 1.16, CV² 0.00: smooth",
+   "pass": true
+  },
+  {
+   "case": "R1 regular, 5 zeros then ONE sale: still Fading via the collapse route",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "demand in the last 6 months averages 17% of the typical month before",
+   "pass": true
+  },
+  {
+   "case": "R1b regular, 4 zeros then TWO sales: exits (last 6 average 3.33 > 2.5)",
+   "expected": "Fast & steady",
+   "got": "Fast & steady",
+   "why": "ADI 1.20, CV² 0.00: smooth",
+   "pass": true
+  },
+  {
+   "case": "R1c regular, 5 zeros then two sales: exits",
+   "expected": "Fast & steady",
+   "got": "Fast & steady",
+   "why": "ADI 1.26, CV² 0.00: smooth",
+   "pass": true
+  },
+  {
+   "case": "R2 intermittent, 8 zeros then a sale",
+   "expected": "Occasional",
+   "got": "Occasional",
+   "why": "ADI 2.67, CV² 0.00: intermittent",
+   "pass": true
+  },
+  {
+   "case": "C1 collapse to exactly 25% (boundary)",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "demand in the last 6 months averages 25% of the typical month before",
+   "pass": true
+  },
+  {
+   "case": "C2 collapse to 25.5% (just above)",
+   "expected": "Fast & steady",
+   "got": "Fast & steady",
+   "why": "ADI 1.00, CV² 0.16: smooth",
+   "pass": true
+  },
+  {
+   "case": "C3 irregular demand before (ADI 2): collapse rule does not apply",
+   "expected": "Occasional",
+   "got": "Occasional",
+   "why": "ADI 1.60, CV² 0.68: lumpy",
+   "pass": true
+  },
+  {
+   "case": "C4 too few months before (6 < 8)",
+   "expected": "Variable",
+   "got": "Variable",
+   "why": "ADI 1.00, CV² 0.73: erratic",
+   "pass": true
+  },
+  {
+   "case": "P1 New takes precedence (first sale within 6 months)",
+   "expected": "New",
+   "got": "New",
+   "why": "first sale within the last 6 months",
+   "pass": true
+  },
+  {
+   "case": "P2 three early sales then 30 zeros: too little history, not Fading (24-month no-demand case)",
+   "expected": "Too little history",
+   "got": "Too little history",
+   "why": "24 usable month(s) and 0 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  },
+  {
+   "case": "P3 regular then 20 zeros: still Fading (4 sales left in the 24-month window)",
+   "expected": "Fading",
+   "got": "Fading",
+   "why": "the last 20 recorded months are all zero, after regular demand",
+   "pass": true
+  },
+  {
+   "case": "P4 regular then 21 zeros: leaves Fading for too little history (3 sales left in the window)",
+   "expected": "Too little history",
+   "got": "Too little history",
+   "why": "24 usable month(s) and 3 with demand in the window; at least 12 and 4 are needed",
+   "pass": true
+  }
+ ]
+}

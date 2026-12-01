@@ -99,7 +99,8 @@ const fcCredAll=()=>R.fcc||(R.fcc=Object.fromEntries(R.fg.map(x=>{const c=fcCred
  * them; they are computed only when asked for (CGEngine.profiles()), never inside analyse(). Version: CGProfile.ALG.
  * Window: from the first month with demand above 0 to the global last month, at most the last 24. U = window months with a usable
  * value (a recorded 0 counts; a blank or an excluded duplicate month does not; under the customer's "blanks mean zero" answer a
- * blank after the first sale counts as 0 here only). D = months in U above 0. ADI = |U|/|D|; CV2 = (s/mean)^2 of the quantities
+ * blank after the first sale and before the last recorded month counts as 0 here only; blank months after the last recorded month
+ * always stay unknown: Round 6, 30 Nov 2026). D = months in U above 0. ADI = |U|/|D|; CV2 = (s/mean)^2 of the quantities
  * above 0 (s with n-1), leaving out isolated outlier months (CV2 including them is kept as cv2raw). Labels need |U| >= 12 and
  * |D| >= 4 (otherwise "Too little history": nothing is forced into a category). Thresholds 1.32 / 0.49 (Syntetos-Boylan) are for
  * labels and explanation only. Outliers, level shifts and seasonality are judged on CALENDAR positions (never across a blank as if
@@ -128,7 +129,11 @@ const CGProfile=(()=>{
   const ex={size:new Set(exl).size,has:i=>exA[i]===1};
   const v=new Array(M);for(let i=0;i<M;i++){const x=hc[i];v[i]=typeof x!=='number'||!(x>=0)||x===Infinity||exA[i]?null:x}
   let first=-1;for(let i=0;i<M;i++)if(v[i]!==null&&v[i]>0){first=i;break}
-  let filled=0;if(o.blank==='zero'&&first>=0)for(let i=first+1;i<M;i++)if(v[i]===null&&!ex.has(i)){v[i]=0;filled++}
+  /* Round 6 (owner instruction 30 Nov 2026, "Resolve the blank-month conflict"): the customer's "blanks mean zero" answer applies only
+     to blank months BETWEEN recorded months (after the first sale and before the last recorded month). Months after the last recorded
+     month (product rows that stopped arriving) always stay unknown, whatever the answer: they are never zero and cannot trigger Fading. */
+  let last=-1;for(let i=M-1;i>=0;i--)if(v[i]!==null){last=i;break}
+  let filled=0;if(o.blank==='zero'&&first>=0)for(let i=first+1;i<last;i++)if(v[i]===null&&!ex.has(i)){v[i]=0;filled++}
   const w0=first<0?Math.max(0,M-th.win):Math.max(first,M-th.win),W=M-w0;let U=0,D=0,gap=0,longest=0;
   for(let i=w0;i<M;i++){if(v[i]===null){gap++;if(gap>longest)longest=gap}else{gap=0;U++;if(v[i]>0)D++}}
   let missLast6=0;for(let i=Math.max(0,M-6);i<M;i++)if(v[i]===null)missLast6++;
@@ -197,7 +202,18 @@ const CGProfile=(()=>{
   const ix={};(r.months||[]).forEach((t,i)=>{ix[+t]=i});const exc={};(r.dups||[]).forEach(g=>{if(g.status==='excluded'&&ix[+g.month]!==undefined)(exc[g.sku]||(exc[g.sku]=[])).push(ix[+g.month])});
   const products={},seg={},rel={};r.fg.forEach(x=>{const hc=Array.isArray(x.hc)?x.hc:[];const p=profile(hc,{excluded:exc[x.id],blank:pol?pol(x.id):'unknown'});products[x.id]=p;seg[p.segment]=(seg[p.segment]||0)+1;rel[p.reliability]=(rel[p.reliability]||0)+1});
   const out=Object.freeze({alg:ALG,policy:key,products,segments:seg,reliability:rel,count:r.fg.length});if(memo)memo.set(r,{key,out});return out}
- return Object.freeze({ALG,TH,profile,forResult,fP})
+ /* noData(hc, o) (owner decision 4, Round 5, 29 Nov 2026: missing-data review warning; review wording only). How many consecutive
+    months at the end of the workbook have no data at all for this product. A month "has data" when a quantity arrived (0 included) or
+    when its rows arrived and were excluded as duplicates (o.excluded). Read from the raw history, before any blank-month answer, so the
+    count is the same whatever the answer. It is a review prompt only: it changes no profile, segment, forecast or replenishment figure,
+    and the missing months are never counted as zero demand. The count clears as soon as a month with data arrives. */
+ function noData(hc,o){o=o||{};const M=Array.isArray(hc)?hc.length:0,ex=new Set((Array.isArray(o.excluded)?o.excluded:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<M)),
+   has=i=>ex.has(i)||(typeof hc[i]==='number'&&hc[i]>=0&&hc[i]!==Infinity);let n=0;for(let i=M-1;i>=0&&!has(i);i--)n++;
+  return {months:n,lastWithData:n===M?null:M-1-n,active:n>0,never:M>0&&n===M}}
+ /* noData for every finished good of an analysed result, with each product's excluded duplicate months (as forResult) */
+ function noDataForResult(r){if(!r||!Array.isArray(r.fg))return null;const ix={};(r.months||[]).forEach((t,i)=>{ix[+t]=i});const exc={};(r.dups||[]).forEach(g=>{if(g.status==='excluded'&&ix[+g.month]!==undefined)(exc[g.sku]||(exc[g.sku]=[])).push(ix[+g.month])});
+  const out={};r.fg.forEach(x=>{out[x.id]=noData(Array.isArray(x.hc)?x.hc:[],{excluded:exc[x.id]})});return out}
+ return Object.freeze({ALG,TH,profile,forResult,fP,noData,noDataForResult})
 })();
 
 /* Stage 3C Phase 2 M1 (ROADMAP.md Phase 2 scope, frozen 28 Nov 2026): SHADOW inventory recommendations for finished goods.
@@ -221,7 +237,11 @@ const CGProfile=(()=>{
  * Suggested order (for a person to approve): when stock position <= reorder point, enough to reach reorder point + one month of
  * forecast demand. Shortage risk: available stock below forecast lead-time demand. */
 const CGShadow=(()=>{
- const VER='stage3c-p2-v4',SBA_A=0.1,MAXO=8;
+ /* FADING STAGE 1 switch (owner authorisation 29 Nov 2026, "Fading Stage 1 - Execute the Approved Work"; FADING-STAGE1-SPEC-v3.md
+    section 8). true: suspected Fading products get the Stage 1 policy (shadow only). false: exactly stage3c-p2-v4 (the version string
+    follows the switch, so forecast-history method sets stay distinct). */
+ const FADING_S1=true;
+ const VER=FADING_S1?'stage3c-p2-v5-fading-s1':'stage3c-p2-v4',SBA_A=0.1,MAXO=8;
  /* inverse standard normal (Acklam), for what-if service levels; 95% uses CFG.z so the comparison with approved figures is like for like */
  const invN=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
   if(p<=0||p>=1)return NaN;const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
@@ -273,6 +293,22 @@ const CGShadow=(()=>{
    out.basis='launch plan';out.estimated=true;why.push(`launch plan: ${lp.expected}/month${ramp.length>1?` with ramp-up ${ramp.map(r=>Math.round(r*100)+'%').join(', ')}`:''}${k?`, blended with ${k} month(s) of sales (weight ${Math.round(w*100)}% on sales)`:', no sales yet'}; no automatic safety stock`);
    return fin(ltd,0,{month:mon,exNeed:mon*CFG.excess/DPM})}
   if(seg==='Too little history'){out.basis='none';why.push('too little history for a shadow policy ('+P.why+'); the approved figures stand');return out}
+  /* FADING STAGE 1 (shadow only; spec v3 P1-P7). A suspected product (segment 'Fading', detection unchanged) is stocked with the
+     unchanged Occasional policy (24-month bootstrap), floored by the engine-calculated approved policy (x.ropR / x.ssR, never the
+     workbook's ropU / ssU): SS = max(occ.ss, ssR, ropR - occ.ltDemand), ROP = occ.ltDemand + SS, with the normal order suggestion.
+     o.fadingStage1 === false gives the stage3c-p2-v4 branch below (analysis and tests only). */
+  if(seg==='Fading'&&FADING_S1&&o.fadingStage1!==false){
+   const occ=policy(x,F,Object.assign({},P,{segment:'Occasional'}),lastMs,o);
+   if(occ.rop===undefined){out.basis='none';why.push('suspected fading, but no occasional policy could be calculated ('+occ.why.join('; ')+'); the approved figures stand');return out}
+   const ltd=occ.ltDemand,fr=isFinite(x.ropR),fs=isFinite(x.ssR),ss=Math.max(occ.ss,fs?x.ssR:-Infinity,fr?x.ropR-ltd:-Infinity),zm=/last (\d+) recorded months/.exec(P.why||''),cm=/averages (\d+)%/.exec(P.why||'');
+   out.basis='suspected fading';out.fadingStage1={occRop:occ.rop,occSs:occ.ss,ropR:fr?x.ropR:null,ssR:fs?x.ssR:null,floorBinds:ss>occ.ss+1e-9};
+   why.push(zm?`Demand may be fading: ${zm[1]} recorded months with no sales after regular demand`:`Demand may be fading: sales down to ${cm?cm[1]:'?'}% of the typical month`);
+   if(zm&&+zm[1]>=12)why.push('12 or more months without sales');
+   why.push('Stocked as an occasional seller, never below the approved reorder point; please review whether to keep stocking it');
+   if(!fr||!fs){out.floorMissing=true;why.push('the approved '+(!fr&&!fs?'reorder point and safety stock are':!fr?'reorder point is':'safety stock is')+' not calculable, so that floor is skipped: please check this product')}
+   else if(ss>occ.ss+1e-9)why.push(`safety stock raised from ${occ.ss.toFixed(1)} to ${ss.toFixed(1)} so neither the approved reorder point (${x.ropR.toFixed(1)}) nor the approved safety stock (${x.ssR.toFixed(1)}) is undercut`);
+   occ.why.forEach(w=>why.push('occasional policy: '+w));
+   return fin(ltd,ss,{month:occ.monthDemand,exNeed:occ.monthDemand*CFG.excess/DPM+ss})}
   if(seg==='Fading'){out.basis='fading';why.push('demand is fading ('+P.why+'): no safety stock and no reorder suggestion; review whether to keep stocking it');
    /* the approved forecast is kept: on the replay, TSB (alpha 0.1) decayed too slowly and was 18% worse for fading products */
    const rec=F&&F.ok?F.f[0]:0;return fin(rec*L,0,{month:rec,exNeed:rec*CFG.excess/DPM,noOrder:true})}
@@ -350,7 +386,7 @@ const CGShadow=(()=>{
   out.ssVal=isFinite(x.cost)?ss*x.cost:null;out.exQty=isFinite(x.av)?Math.max(0,x.av-(mu*CFG.excess/DPM+ss)):null;out.exVal=out.exQty!==null&&isFinite(x.cost)?out.exQty*x.cost:null;out.shortRisk=isFinite(x.av)?x.av<ltd:null;return out}
  const memo=typeof WeakMap!=='undefined'?new WeakMap():null;
  /* all finished goods of an analysed result, with totals (the cash view). prof = CGProfile.forResult(...) */
- function forResult(r,F,prof,o){o=o||{};const key=[o.service||0.95,o.reviewDays||0,o.pack||0,o.measure||'fill',o.inputsKey||'',o.ltObs?o.ltObs.length:0,prof?prof.policy:''].join('|');if(memo){const m=memo.get(r);if(m&&m.key===key&&m.prof===prof)return m.out}
+ function forResult(r,F,prof,o){o=o||{};const key=[o.service||0.95,o.reviewDays||0,o.pack||0,o.measure||'fill',o.inputsKey||'',o.ltObs?o.ltObs.length:0,prof?prof.policy:'',o.fadingStage1===false?'s1off':''].join('|');if(memo){const m=memo.get(r);if(m&&m.key===key&&m.prof===prof)return m.out}
   const last=r.months[r.months.length-1],items={},tot={ss:0,ssApproved:0,ex:0,exApproved:0,order:0,shortRisk:0,policies:0,estimated:0};
   const lb=o.ltObs?ltBlend(o.ltObs,o.stated):null,rm={};(r.rm||[]).forEach(x=>{rm[x.id]=rmPolicy(x,lb&&lb[x.id],o)});
   r.fg.forEach(x=>{const p=policy(x,F[x.id],prof&&prof.products[x.id],last,o);items[x.id]=p;if(p.rop===undefined)return;tot.policies++;if(p.estimated)tot.estimated++;
@@ -361,5 +397,5 @@ const CGShadow=(()=>{
    return {id:p.id,shortRisk:!!p.shortRisk,cashRelease:cash,orderValue:p.orderValue,excessValue:p.exVal}}).sort((a,b)=>(b.shortRisk-a.shortRisk)||((b.cashRelease||0)-(a.cashRelease||0)));
   tot.rmPolicies=Object.values(rm).filter(p=>p.rop!==undefined).length;tot.ssChange=tot.ss-tot.ssApproved;tot.exChange=tot.ex-tot.exApproved;tot.rmSs=Object.values(rm).reduce((a,p)=>a+(p.ssVal||0),0);tot.rmOrder=Object.values(rm).reduce((a,p)=>a+(p.orderValue||0),0);
   const out=Object.freeze({ver:VER,service:o.service||0.95,items,rm,totals:tot,ranking:rank});if(memo)memo.set(r,{key,prof,out});return out}
- return Object.freeze({VER,CAND,croston,ses,damped,policy,rmPolicy,ltBlend,forResult,sba,tsb,invN,quant,lossG,kFill,sEmp,boot})
+ return Object.freeze({VER,FADING_S1,CAND,croston,ses,damped,policy,rmPolicy,ltBlend,forResult,sba,tsb,invN,quant,lossG,kFill,sEmp,boot})
 })();

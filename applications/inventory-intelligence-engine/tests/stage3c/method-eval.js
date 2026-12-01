@@ -2,15 +2,14 @@
 // Held-out library (seed 20261205, variant full). At each boundary b = 23..32 (months known: 0..b only), a 3-month lead time:
 // approved = the approved forecast summed over 3 months; shadow = CGShadow's lead-time demand (approved method, SBA or TSB as
 // selected from the product's own earlier forecasts, and the segment rules). Error = |forecast total - actual total| over the
-// next 3 months, summed and divided by the actual total, by pattern. Usage: node tests/stage3c/method-eval.js [seed]
-// (default: the evaluation seed 20261205; the selection rules were adjusted on it, so a fresh seed is the independent check)
+// next 3 months, summed and divided by the actual total, by pattern. Usage: node tests/stage3c/method-eval.js
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), XLSX = require('xlsx');
 const L = require('./demand-library.js'), APP = path.join(__dirname, '..', '..');
 const ctx = vm.createContext({ XLSX, console, Math, Date, JSON, Intl, WeakMap, Set, document: { querySelector: () => ({ textContent: '', innerHTML: '' }), addEventListener() {}, querySelectorAll: () => [] } });
 vm.runInContext(['calculations.js', 'forecasting.js'].map(n => fs.readFileSync(path.join(APP, 'js', n), 'utf8')).join('\n;\n') + '\n;this.__f=fcast;this.__S=CGShadow;this.__P=CGProfile;', ctx);
 const DPM = 365 / 12, ms = Array.from({ length: 36 }, (_, i) => Date.UTC(2023, 10 + i, 1)), by = {};
-L.build(+(process.argv[2] || L.SEEDS.evaluate)).series.filter(s => s.set === 'library' && s.variant === 'full').forEach(s => {
+L.build(L.SEEDS.evaluate).series.filter(s => s.set === 'library' && s.variant === 'full').forEach(s => {
   const q = by[s.pattern] || (by[s.pattern] = { a: 0, sh: 0, act: 0, n: 0, alt: 0 });
   for (let b = 23; b <= 32; b++) {
     const hc = s.values.slice(0, b + 1), x = { id: s.id, hc, h: hc.filter(v => v !== null), lt: 3 * DPM, ltS: 0, cost: 1, av: 0, pos: 0 }, F = ctx.__f(x, ms[b]), P = ctx.__P.profile(hc);

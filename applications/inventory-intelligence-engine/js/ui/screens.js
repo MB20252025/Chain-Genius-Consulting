@@ -173,6 +173,7 @@
     const seg = `<span class="scie-seg" role="group" aria-label="Item type"><button type="button" data-set="type=FG" aria-pressed="${type === 'FG'}">Products</button><button type="button" data-set="type=RM" aria-pressed="${type === 'RM'}">Materials</button></span>`;
     const low = v(type === 'FG' ? 'rp-low-chart' : 'rp-low-chart-rm');
     return `${head('Safety stock & reorder points', `Whether each item’s reorder point and safety stock are right. ${v('rp-verdicts').provenance.basis}. Indicative, not a recommendation; the service level is set in Settings.`, ['Reorder policy'])}
+      ${p3cNoDataNotice(f)}
       ${kpis([U.kpi(v('rp-insufficient'), 'red', 'alert'), U.kpi(v('rp-excessive'), 'orange', 'box'), U.kpi(v('rp-aligned'), 'green', 'chart'), U.kpi(v('rp-no-rop'), 'navy', 'table'), U.kpi(v('rp-not-assessed'), 'teal', 'db')])}
       ${grid(U.panel({ id: 'rp-verdicts', title: v('rp-verdicts').title, q: v('rp-verdicts').question, icon: 'chart', span: low ? 'scie-span-5' : 'scie-span-12', body: U.chart(v('rp-verdicts')), badges: U.badges(v('rp-verdicts')) }),
         low ? U.panel({ id: low.id, title: low.title, q: low.question, icon: 'chart', span: 'scie-span-7', body: U.chart(low, { horizontal: true }), badges: U.badges(low) }) : '')}
@@ -184,6 +185,17 @@
      (browser storage scie.preview3c = '1'; Settings is unchanged). Not approved, synthetic-tested only: every figure here is labelled
      a preview and nothing changes any approved figure. No arithmetic here: totals and differences come from the engine. */
   const P3C_LEVELS = [['0.9', '90%'], ['0.95', '95% (held)'], ['0.98', '98%'], ['0.99', '99%']];
+  /* Round 7 (owner instruction 30 Nov 2026, "Mobile usability"): with the preview switched on, a one-line notice at the top of this
+     screen when products have no recent data, linking down to the Data review block in the preview panel. Preview only; no layout
+     change otherwise. The engine's shadow result is memoised, so this adds no calculation. */
+  function p3cNoDataNotice(f) {
+    let on = false; try { on = G.localStorage && G.localStorage.getItem('scie.preview3c') === '1'; } catch (e) { on = false; }
+    if (!on || typeof CGEngine === 'undefined' || !CGEngine.shadow) return '';
+    const lv = P3C_LEVELS.some(l => l[0] === f.p3cSvc) ? f.p3cSvc : '0.95';
+    let S; try { S = CGEngine.shadow(lv); } catch (e) { return ''; }
+    if (!S.dataReview || !S.dataReview.count) return '';
+    return `<p class="scie-warn" role="note" data-p3c-nodata-notice><b>${F.show(S.dataReview.count, 'n0')} product(s) have no recent data</b> (preview): missing months are treated as not known, never as zero. <a href="#p3c-nodata">See the list</a></p>`;
+  }
   function preview3c(f) {
     let on = false; try { on = G.localStorage && G.localStorage.getItem('scie.preview3c') === '1'; } catch (e) { on = false; }
     if (!on || typeof CGEngine === 'undefined' || !CGEngine.shadow) return '';
@@ -194,6 +206,10 @@
       <td><details><summary>Why</summary><ul>${p.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p class="scie-note">Reorder point ${F.show(p.rop, 'n1')}, safety stock ${F.show(p.ss, 'n1')}, lead-time demand ${F.show(p.ltDemand, 'n1')} (${esc(p.measure || '')}${p.estimated ? '; estimated' : ''}).</p></details></td></tr>`; };
     return `<div class="scie-dup-saved" data-p3c-panel><h4>Stage 3C preview: shadow recommendations <span class="scie-note">(not approved; for review only)</span></h4>
       <p class="scie-note">These figures come from new methods still under test on synthetic data. They do not change any approved figure on this screen and must not be used for purchasing decisions yet.</p>
+      ${S.dataReview && S.dataReview.count ? `<div id="p3c-nodata" data-p3c-nodata-block><h4>Data review: products with no recent data <span class="scie-note">(preview)</span></h4>
+      <p><b>${F.show(S.dataReview.count, 'n0')} product(s) have had no rows in the latest month(s) of the workbook.</b> Please check whether they are still being sent.</p>
+      <p class="scie-note">Months after a product's last recorded month are treated as <b>not known</b>, never as zero sales${S.dataReview.list.some(d => d.blankAnswer === 'zero') ? ', even where you answered that blank months mean zero: that answer covers only gaps between months that have figures' : ''}. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.</p>
+      <div class="w"><table class="scie-table" data-p3c-nodata><thead><tr><th>Product</th><th>Months missing</th><th>Last data</th></tr></thead><tbody>${S.dataReview.list.slice(0, 50).map(d => `<tr title="${esc(d.text)}"><td>${esc(String(d.id))}</td><td>${F.show(d.months, 'n0')}</td><td>${d.lastWithData ? esc(d.lastWithData) : 'none'}</td></tr>`).join('')}</tbody></table></div>${S.dataReview.count > 50 ? `<p class="scie-note">Showing the 50 longest of ${F.show(S.dataReview.count, 'n0')}.</p>` : ''}</div>` : ''}
       <p><span class="scie-seg" role="group" aria-label="Service level (what-if)">${P3C_LEVELS.map(l => `<button type="button" data-set="p3cSvc=${l[0]}" aria-pressed="${l[0] === lv}">${esc(l[1])}</button>`).join('')}</span> <span class="scie-note">what-if share of demand served; 95% is the level under evaluation</span></p>
       <div class="w"><table class="scie-table"><thead><tr><th>Cash and working capital (preview)</th><th>Approved</th><th>Shadow</th><th>Difference</th></tr></thead><tbody>
         <tr><td>Safety stock, products</td><td>${F.show(T.ssApproved, '£')}</td><td>${F.show(T.ss, '£')}</td><td>${F.show(T.ssChange, '£')}</td></tr>
@@ -206,7 +222,7 @@
       <h4>Forecast history <span class="scie-note">(preview)</span></h4>
       <p>${f.p3cMsg ? `<span class="scie-dup-msg" role="status">${esc(f.p3cMsg)}</span> ` : ''}${mon ? esc(mon.summary) : 'No history loaded: start one with this analysis, or load a saved history file.'}</p>
       <p><button type="button" class="scie-btn" data-p3c-capture>Add this analysis to the history</button> <button type="button" class="scie-btn scie-ghost" data-p3c-download${mon ? '' : ' disabled'}>Download history (.json.gz)</button>
-        <label class="scie-btn scie-ghost">Load history file<input type="file" accept=".gz,.json,application/gzip,application/json" data-p3c-load hidden></label></p></div>`;
+        <label class="scie-btn scie-ghost">Load history file<input type="file" accept=".gz,.json,application/gzip,application/json" data-p3c-load hidden></label>${mon && mon.v2 ? ` <button type="button" class="scie-btn scie-ghost" data-p3c-download-v1>Download a copy for older SCIE versions</button>` : ''}</p>${mon && mon.v2 ? `<p class="scie-note">${esc(mon.v2)}</p>` : ''}</div>`;
   }
   /* ---- Procurement & Suppliers (Phase 2) ---------------------------------------------------------------------------- */
   const FMT_MRP = { 'x.av': 'n0', rq: 'n0', gross: 'n0', 'x.ssU': 'n0', net: 'n0', 'x.moq': 'n0', qty: 'n0', val: '£', netU: 'n0' };
@@ -293,7 +309,7 @@
       ${f.blMsg ? `<p class="scie-dup-msg" role="status">${esc(f.blMsg)}</p>` : ''}
       ${(() => { let rel = []; try { rel = B.related(); } catch (e) { rel = []; } return rel.map(x => `<p>Earlier answers${x.label ? ` for <b>${esc(x.label)}</b>` : ''}${x.at ? ` (${esc(x.at)})` : ''}: ${x.answer ? `blank means ${esc(BL_TXT[x.answer])}` : 'no general answer'}${x.matching ? `; ${esc(F.show(x.matching))} product answer(s) match this workbook` : ''}. That workbook's product list differs from this one, so they are not used until you choose. <button type="button" class="scie-btn scie-ghost" data-blank-adopt="${esc(x.dataset)}">Use these answers</button></p>`).join(''); })()}
       <p>${esc(F.show(st0.products))} product(s) have ${esc(F.show(st0.blankMonths))} blank month(s) after their first recorded month. Does a blank month in your workbook mean the product sold nothing that month, or that the figure is not known?</p>
-      <p>Your answer is used only by the new demand profiles being tested (a preview). Every figure on these screens still treats a blank month as unknown, and nothing is filled in. You can give a different answer for single products below.</p>
+      <p>Your answer is used only by the new demand profiles being tested (a preview), and only for blank months <b>between</b> months that have figures. Months after a product's last recorded month (rows that stopped arriving) are always treated as not known, whatever you answer. Every figure on these screens still treats a blank month as unknown, and nothing is filled in. You can give a different answer for single products below.</p>
       <p>${btn('data-blank-answer', 'zero', 'Blank means no sales (zero)', st0.answer === 'zero')} ${btn('data-blank-answer', 'unknown', 'Blank means not known', st0.answer === 'unknown')}${st0.answer ? ` ${btn('data-blank-answer', 'clear', 'Clear my answer', false)}` : ''}</p>
       <p class="scie-note">${st0.answer ? `Your answer (${esc(st0.answeredAt)}): blank means ${esc(BL_TXT[st0.answer])}.` : 'Not answered yet: blank months are treated as unknown.'} ${st0.storageOK ? 'Saved in this browser.' : 'This browser cannot save answers: they last until the page is closed.'}</p>
       ${st0.list.length ? `<div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Blank months inside</th><th>Blank months at the end</th><th>Answer used</th><th>This product only</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>` : ''}

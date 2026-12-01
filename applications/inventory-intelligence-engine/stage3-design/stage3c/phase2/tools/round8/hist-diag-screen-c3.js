@@ -1,0 +1,5 @@
+// DIAGNOSTIC: first visible-text differences on one screen, candidate 3 vs a tree (test-phase1 harness sequence)
+const fs=require('fs');global.XLSX=require('xlsx');global.document={querySelector:()=>({textContent:'',innerHTML:''}),addEventListener(){},querySelectorAll:()=>[]};
+const load=r=>{const src=['calculations','forecasting','app','excel-import'].map(n=>fs.readFileSync(r+'/js/'+n+'.js','utf8')).join('\n'),o={};new Function('XLSX','document','out',src+';out.go=f=>{WB=XLSX.readFile(f,{cellDates:true});R=analyse();const p0=CFG.pol;CFG.pol=p0?0:1;try{R.alt=analyse()}finally{CFG.pol=p0}const s0=CFG.sup;CFG.sup=s0===1?0:1;try{R.altS=analyse()}finally{CFG.sup=s0}link()};out.html=k=>{tab=k;return views[k]()}')(XLSX,document,o);return o};
+const [a,b,f,k]=process.argv.slice(2);const t=r=>{const E=load(r);E.go(f);return E.html(k).replace(/<[^>]+>/g,'\n').split('\n').map(s=>s.trim()).filter(Boolean)};const A=t(a),B=t(b),sa=new Set(A),sb=new Set(B);
+console.log(k,'| only C3:',JSON.stringify(A.filter(x=>!sb.has(x)).slice(0,3).map(s=>s.slice(0,80))),'| only now:',JSON.stringify(B.filter(x=>!sa.has(x)).slice(0,3).map(s=>s.slice(0,80))));

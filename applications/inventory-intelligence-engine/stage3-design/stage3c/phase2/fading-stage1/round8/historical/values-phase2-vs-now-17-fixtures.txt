@@ -1,0 +1,41 @@
+== scenario-combined.xlsx (fg 50/50, rm 100/100)
+== scenario-dupexact.xlsx (fg 50/50, rm 100/100)
+== scenario-dupkey.xlsx (fg 50/50, rm 100/100)
+== scenario-multiline.xlsx (fg 50/50, rm 100/100)
+== scenario-overrec.xlsx (fg 50/50, rm 100/100)
+== scenario-overshort.xlsx (fg 50/50, rm 100/100)
+== scenario-partial.xlsx (fg 50/50, rm 100/100)
+== scenario-posupconflict.xlsx (fg 50/50, rm 100/100)
+== scenario-splitline.xlsx (fg 50/50, rm 100/100)
+== Chain_Genius_Project_001_Northstar_Dataset_1.xlsx (fg 50/50, rm 100/100)
+== scenario-willow.xlsx (fg 14/14, rm 22/22)
+  fg.tr: 1
+  rm.m: 12
+  rm.sg: 12
+  rm.cv: 12
+  rm.h: 12
+  rm.annual: 12
+  rm.d: 12
+  rm.cover: 12
+  rm.pcover: 12
+  rm.ann: 12
+  rm.ssR: 12
+  rm.ropR: 12
+  rm.exQty: 6
+  rm.exVal: 6
+  rm.ropGap: 12
+  rm.why: 6
+  rm.hp: 8
+  rm.score: 8
+  rm.cum: 22
+  rm.xyz: 7
+  rm.cat: 6
+  rm.verdict: 2
+  rm.cw: 1
+  rm.confWhy: 1
+== scenario-allfuture.xlsx (fg 50/50, rm 100/100)
+== scenario-nohist.xlsx (fg 50/50, rm 100/100)
+== scenario-nopo.xlsx (fg 50/50, rm 100/100)
+== scenario-s0.xlsx (fg 50/50, rm 100/100)
+== scenario-three.xlsx (fg 50/50, rm 100/100)
+== scenario-unknown.xlsx (fg 50/50, rm 100/100)

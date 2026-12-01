@@ -1,0 +1,635 @@
+{
+ "what": "Fast & steady verdict across equally valid replay seeds, old and calendar month lengths (SYNTHETIC; not an evaluation of record)",
+ "summary": {
+  "30d approved": {
+   "runs": 7,
+   "superior": 3,
+   "nonInferior": 4,
+   "other": 0,
+   "upperBounds": [
+    1.0003,
+    0.9977,
+    0.9946,
+    1.0006,
+    0.9937,
+    1,
+    1.0012
+   ],
+   "ratios": [
+    0.964,
+    0.9625,
+    0.9588,
+    0.964,
+    0.9577,
+    0.964,
+    0.964
+   ]
+  },
+  "30d calendar": {
+   "runs": 7,
+   "superior": 7,
+   "nonInferior": 0,
+   "other": 0,
+   "upperBounds": [
+    0.9984,
+    0.9963,
+    0.9952,
+    0.9936,
+    0.9981,
+    0.9965,
+    0.9999
+   ],
+   "ratios": [
+    0.9638,
+    0.9622,
+    0.9592,
+    0.9584,
+    0.9628,
+    0.9638,
+    0.9638
+   ]
+  },
+  "60d approved": {
+   "runs": 7,
+   "superior": 0,
+   "nonInferior": 7,
+   "other": 0,
+   "upperBounds": [
+    1.0044,
+    1.0027,
+    1.0022,
+    1.0022,
+    1.0014,
+    1.0057,
+    1.0021
+   ],
+   "ratios": [
+    0.9516,
+    0.9525,
+    0.9497,
+    0.9527,
+    0.9502,
+    0.9516,
+    0.9516
+   ]
+  },
+  "60d calendar": {
+   "runs": 7,
+   "superior": 6,
+   "nonInferior": 1,
+   "other": 0,
+   "upperBounds": [
+    0.9956,
+    0.9934,
+    0.9974,
+    1.0004,
+    0.9985,
+    0.9988,
+    0.996
+   ],
+   "ratios": [
+    0.9443,
+    0.9413,
+    0.944,
+    0.9495,
+    0.9449,
+    0.9443,
+    0.9443
+   ]
+  }
+ },
+ "runs": [
+  {
+   "leadDays": 30,
+   "monthLengths": "approved",
+   "dailySeed": 1000,
+   "bootSeed": 20261128,
+   "ratio": 0.964,
+   "ci95": {
+    "lo": 0.9213,
+    "hi": 1.0003
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "approved",
+   "dailySeed": 2000,
+   "bootSeed": 20261128,
+   "ratio": 0.9625,
+   "ci95": {
+    "lo": 0.9176,
+    "hi": 0.9977
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "approved",
+   "dailySeed": 3000,
+   "bootSeed": 20261128,
+   "ratio": 0.9588,
+   "ci95": {
+    "lo": 0.9156,
+    "hi": 0.9946
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "approved",
+   "dailySeed": 4000,
+   "bootSeed": 20261128,
+   "ratio": 0.964,
+   "ci95": {
+    "lo": 0.9201,
+    "hi": 1.0006
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "approved",
+   "dailySeed": 5000,
+   "bootSeed": 20261128,
+   "ratio": 0.9577,
+   "ci95": {
+    "lo": 0.9163,
+    "hi": 0.9937
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "approved",
+   "dailySeed": 1000,
+   "bootSeed": 1,
+   "ratio": 0.964,
+   "ci95": {
+    "lo": 0.9216,
+    "hi": 1
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "approved",
+   "dailySeed": 1000,
+   "bootSeed": 2,
+   "ratio": 0.964,
+   "ci95": {
+    "lo": 0.9231,
+    "hi": 1.0012
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "calendar",
+   "dailySeed": 1000,
+   "bootSeed": 20261128,
+   "ratio": 0.9638,
+   "ci95": {
+    "lo": 0.9194,
+    "hi": 0.9984
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "calendar",
+   "dailySeed": 2000,
+   "bootSeed": 20261128,
+   "ratio": 0.9622,
+   "ci95": {
+    "lo": 0.9169,
+    "hi": 0.9963
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "calendar",
+   "dailySeed": 3000,
+   "bootSeed": 20261128,
+   "ratio": 0.9592,
+   "ci95": {
+    "lo": 0.9175,
+    "hi": 0.9952
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "calendar",
+   "dailySeed": 4000,
+   "bootSeed": 20261128,
+   "ratio": 0.9584,
+   "ci95": {
+    "lo": 0.916,
+    "hi": 0.9936
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "calendar",
+   "dailySeed": 5000,
+   "bootSeed": 20261128,
+   "ratio": 0.9628,
+   "ci95": {
+    "lo": 0.921,
+    "hi": 0.9981
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "calendar",
+   "dailySeed": 1000,
+   "bootSeed": 1,
+   "ratio": 0.9638,
+   "ci95": {
+    "lo": 0.921,
+    "hi": 0.9965
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 30,
+   "monthLengths": "calendar",
+   "dailySeed": 1000,
+   "bootSeed": 2,
+   "ratio": 0.9638,
+   "ci95": {
+    "lo": 0.9225,
+    "hi": 0.9999
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "not measurable (95% not bracketed)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "approved",
+   "dailySeed": 1000,
+   "bootSeed": 20261128,
+   "ratio": 0.9516,
+   "ci95": {
+    "lo": 0.9027,
+    "hi": 1.0044
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "approved",
+   "dailySeed": 2000,
+   "bootSeed": 20261128,
+   "ratio": 0.9525,
+   "ci95": {
+    "lo": 0.9024,
+    "hi": 1.0027
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "approved",
+   "dailySeed": 3000,
+   "bootSeed": 20261128,
+   "ratio": 0.9497,
+   "ci95": {
+    "lo": 0.9026,
+    "hi": 1.0022
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "approved",
+   "dailySeed": 4000,
+   "bootSeed": 20261128,
+   "ratio": 0.9527,
+   "ci95": {
+    "lo": 0.9046,
+    "hi": 1.0022
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "approved",
+   "dailySeed": 5000,
+   "bootSeed": 20261128,
+   "ratio": 0.9502,
+   "ci95": {
+    "lo": 0.9023,
+    "hi": 1.0014
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "approved",
+   "dailySeed": 1000,
+   "bootSeed": 1,
+   "ratio": 0.9516,
+   "ci95": {
+    "lo": 0.9014,
+    "hi": 1.0057
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "approved",
+   "dailySeed": 1000,
+   "bootSeed": 2,
+   "ratio": 0.9516,
+   "ci95": {
+    "lo": 0.9015,
+    "hi": 1.0021
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "calendar",
+   "dailySeed": 1000,
+   "bootSeed": 20261128,
+   "ratio": 0.9443,
+   "ci95": {
+    "lo": 0.9003,
+    "hi": 0.9956
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "calendar",
+   "dailySeed": 2000,
+   "bootSeed": 20261128,
+   "ratio": 0.9413,
+   "ci95": {
+    "lo": 0.8971,
+    "hi": 0.9934
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "calendar",
+   "dailySeed": 3000,
+   "bootSeed": 20261128,
+   "ratio": 0.944,
+   "ci95": {
+    "lo": 0.8991,
+    "hi": 0.9974
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "calendar",
+   "dailySeed": 4000,
+   "bootSeed": 20261128,
+   "ratio": 0.9495,
+   "ci95": {
+    "lo": 0.9031,
+    "hi": 1.0004
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "calendar",
+   "dailySeed": 5000,
+   "bootSeed": 20261128,
+   "ratio": 0.9449,
+   "ci95": {
+    "lo": 0.8998,
+    "hi": 0.9985
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "calendar",
+   "dailySeed": 1000,
+   "bootSeed": 1,
+   "ratio": 0.9443,
+   "ci95": {
+    "lo": 0.8995,
+    "hi": 0.9988
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  },
+  {
+   "leadDays": 60,
+   "monthLengths": "calendar",
+   "dailySeed": 1000,
+   "bootSeed": 2,
+   "ratio": 0.9443,
+   "ci95": {
+    "lo": 0.8995,
+    "hi": 0.996
+   },
+   "verdict": "superior (upper bound < 1.00)",
+   "otherVerdicts": {
+    "Variable": "inconclusive (upper bound > 1.02)",
+    "Occasional": "not measurable (95% not bracketed)",
+    "Fading": "not measurable (95% not bracketed)",
+    "Too little history": "not measurable (95% not bracketed)",
+    "All products": "not measurable (95% not bracketed)"
+   }
+  }
+ ]
+}

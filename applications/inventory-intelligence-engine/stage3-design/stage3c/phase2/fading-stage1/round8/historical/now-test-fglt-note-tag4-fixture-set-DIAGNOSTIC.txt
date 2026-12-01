@@ -1,0 +1,71 @@
+FAIL: C1 edge/scenario-combined.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-combined.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-combined.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-combined.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupexact.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupexact.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupexact.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupexact.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupkey.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupkey.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupkey.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupkey.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-multiline.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-multiline.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-multiline.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-multiline.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overrec.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overrec.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overrec.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overrec.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overshort.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overshort.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overshort.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overshort.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-partial.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-partial.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-partial.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-partial.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-posupconflict.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-posupconflict.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-posupconflict.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-posupconflict.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-splitline.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-splitline.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-splitline.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-splitline.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 structure/scenario-willow.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C3 structure/scenario-willow.xlsx policy 0: Data Quality findings identical to Phase 2 except expected missing-value reclassification (item 2): +5 / -5
+FAIL: C2 structure/scenario-willow.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: Health, Materials, MRP, Excess & dead stock, Reorder policy, Demand forecast)
+FAIL: C1 structure/scenario-willow.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C3 structure/scenario-willow.xlsx policy 1: Data Quality findings identical to Phase 2 except expected missing-value reclassification (item 2): +5 / -5
+FAIL: C2 structure/scenario-willow.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: Health, Materials, MRP, Excess & dead stock, Reorder policy, Demand forecast)
+FAIL: C1 suppliers/scenario-allfuture.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-allfuture.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-allfuture.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-allfuture.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-nohist.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-nohist.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-nohist.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-nohist.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-nopo.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-nopo.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-nopo.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-nopo.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-s0.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-s0.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-s0.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-s0.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-three.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-three.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-three.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-three.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-unknown.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-unknown.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 suppliers/scenario-unknown.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 suppliers/scenario-unknown.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+test-fglt-note: 35 passed, 70 failed

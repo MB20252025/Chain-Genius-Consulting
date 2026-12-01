@@ -1,0 +1,578 @@
+{
+ "leadDays": 60,
+ "leadTimeCV": 0,
+ "moqMonths": 0,
+ "products": 463,
+ "segments": {
+  "Fast & steady": {
+   "productLevel": {
+    "bracketedBoth": "20/315",
+    "medianStockRatio": 0.9998,
+    "shareShadowLessStock": 0.7,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 61,
+     "shadowServedMore": 78
+    }
+   },
+   "products": 315,
+   "availabilityAt95": {
+    "approved": 0.9421,
+    "shadow": 0.9476
+   },
+   "stockAt95Target": {
+    "approved": 6663278,
+    "shadow": 6610215
+   },
+   "ratioFrozenTargetsOnly": 0.9516,
+   "curve": {
+    "approved": [
+     [
+      0.9299,
+      6124597
+     ],
+     [
+      0.9421,
+      6663278
+     ],
+     [
+      0.9527,
+      7286713
+     ],
+     [
+      0.9576,
+      7721395
+     ],
+     [
+      0.9615,
+      8125734
+     ]
+    ],
+    "shadow": [
+     [
+      0.9368,
+      6019522
+     ],
+     [
+      0.9476,
+      6610215
+     ],
+     [
+      0.9566,
+      7265409
+     ],
+     [
+      0.9615,
+      7714971
+     ],
+     [
+      0.9653,
+      8140955
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": 0.9516,
+   "ci95": {
+    "lo": 0.9027,
+    "hi": 1.0044
+   },
+   "verdict": "non-inferior (upper bound <= 1.02)",
+   "stockoutsPerProductYear": {
+    "approved": 1.921,
+    "shadow": 1.778
+   },
+   "at95Target": {
+    "approved": {
+     "stockoutDaysPerProductYear": 10.59,
+     "averageStockGBP": 6663278,
+     "hindsightExcessGBP": 1687658,
+     "ordersPerProductYear": 9.92,
+     "purchasedGBP": 44869454
+    },
+    "shadow": {
+     "stockoutDaysPerProductYear": 9.4,
+     "averageStockGBP": 6610215,
+     "hindsightExcessGBP": 1642079,
+     "ordersPerProductYear": 9.96,
+     "purchasedGBP": 45055760
+    }
+   },
+   "perProductBracketed95": "48/315"
+  },
+  "Variable": {
+   "productLevel": {
+    "bracketedBoth": "1/45",
+    "medianStockRatio": 0.9943,
+    "shareShadowLessStock": 1,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 2,
+     "shadowServedMore": 12
+    }
+   },
+   "products": 45,
+   "availabilityAt95": {
+    "approved": 0.9061,
+    "shadow": 0.9563
+   },
+   "stockAt95Target": {
+    "approved": 1914316,
+    "shadow": 2534092
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.8802,
+      1636292
+     ],
+     [
+      0.9061,
+      1914316
+     ],
+     [
+      0.9325,
+      2229961
+     ],
+     [
+      0.9467,
+      2435206
+     ],
+     [
+      0.9581,
+      2631378
+     ]
+    ],
+    "shadow": [
+     [
+      0.943,
+      2268357
+     ],
+     [
+      0.9563,
+      2534092
+     ],
+     [
+      0.9657,
+      2770088
+     ],
+     [
+      0.9678,
+      2912067
+     ],
+     [
+      0.9688,
+      3039188
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": 0.9663,
+   "ci95": {
+    "lo": 0.8923,
+    "hi": 1.0872
+   },
+   "verdict": "inconclusive (upper bound > 1.02)",
+   "stockoutsPerProductYear": {
+    "approved": 1.378,
+    "shadow": 1.067
+   },
+   "at95Target": {
+    "approved": {
+     "stockoutDaysPerProductYear": 8.16,
+     "averageStockGBP": 1914316,
+     "hindsightExcessGBP": 1023674,
+     "ordersPerProductYear": 8.91,
+     "purchasedGBP": 4817250
+    },
+    "shadow": {
+     "stockoutDaysPerProductYear": 5.02,
+     "averageStockGBP": 2534092,
+     "hindsightExcessGBP": 1535788,
+     "ordersPerProductYear": 9.38,
+     "purchasedGBP": 5207065
+    }
+   },
+   "perProductBracketed95": "3/45"
+  },
+  "Occasional": {
+   "productLevel": {
+    "bracketedBoth": "6/76",
+    "medianStockRatio": 0.9875,
+    "shareShadowLessStock": 0.833,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 1,
+     "shadowServedMore": 23
+    }
+   },
+   "products": 76,
+   "availabilityAt95": {
+    "approved": 0.8497,
+    "shadow": 0.907
+   },
+   "stockAt95Target": {
+    "approved": 335530,
+    "shadow": 492308
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.8202,
+      284240
+     ],
+     [
+      0.8497,
+      335530
+     ],
+     [
+      0.8754,
+      389281
+     ],
+     [
+      0.8901,
+      428427
+     ],
+     [
+      0.9019,
+      461892
+     ]
+    ],
+    "shadow": [
+     [
+      0.8803,
+      436893
+     ],
+     [
+      0.907,
+      492308
+     ],
+     [
+      0.9301,
+      561207
+     ],
+     [
+      0.9439,
+      611843
+     ],
+     [
+      0.9547,
+      663604
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": {
+    "lo": 0.9258,
+    "hi": 1.4057
+   },
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 1.197,
+    "shadow": 0.618
+   },
+   "at95Target": {
+    "approved": {
+     "stockoutDaysPerProductYear": 4.14,
+     "averageStockGBP": 335530,
+     "hindsightExcessGBP": 229917,
+     "ordersPerProductYear": 9,
+     "purchasedGBP": 553474
+    },
+    "shadow": {
+     "stockoutDaysPerProductYear": 2.26,
+     "averageStockGBP": 492308,
+     "hindsightExcessGBP": 375845,
+     "ordersPerProductYear": 9.78,
+     "purchasedGBP": 590048
+    }
+   },
+   "perProductBracketed95": "11/76"
+  },
+  "Fading": {
+   "productLevel": {
+    "bracketedBoth": "0/3",
+    "medianStockRatio": null,
+    "shareShadowLessStock": null,
+    "at95Target": {
+     "medianServedApproved": 0.8424,
+     "medianServedShadow": 0.5498,
+     "shadowServedLess": 3,
+     "shadowServedMore": 0
+    }
+   },
+   "products": 3,
+   "availabilityAt95": {
+    "approved": 0.8657,
+    "shadow": 0.5592
+   },
+   "stockAt95Target": {
+    "approved": 5971,
+    "shadow": 2458
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.8069,
+      4746
+     ],
+     [
+      0.8657,
+      5971
+     ],
+     [
+      0.9301,
+      7462
+     ],
+     [
+      0.9683,
+      8379
+     ],
+     [
+      0.9906,
+      9299
+     ]
+    ],
+    "shadow": [
+     [
+      0.5592,
+      2458
+     ],
+     [
+      0.5592,
+      2458
+     ],
+     [
+      0.5592,
+      2458
+     ],
+     [
+      0.5592,
+      2458
+     ],
+     [
+      0.5592,
+      2458
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": null,
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 6.667,
+    "shadow": 16.333
+   },
+   "at95Target": {
+    "approved": {
+     "stockoutDaysPerProductYear": 7.67,
+     "averageStockGBP": 5971,
+     "hindsightExcessGBP": 3426,
+     "ordersPerProductYear": 131.67,
+     "purchasedGBP": 16431
+    },
+    "shadow": {
+     "stockoutDaysPerProductYear": 24.67,
+     "averageStockGBP": 2458,
+     "hindsightExcessGBP": 1095,
+     "ordersPerProductYear": 128.33,
+     "purchasedGBP": 10577
+    }
+   },
+   "perProductBracketed95": "0/3"
+  },
+  "Too little history": {
+   "productLevel": {
+    "bracketedBoth": "1/24",
+    "medianStockRatio": 1,
+    "shareShadowLessStock": 1,
+    "at95Target": {
+     "medianServedApproved": 0,
+     "medianServedShadow": 0,
+     "shadowServedLess": 0,
+     "shadowServedMore": 0
+    }
+   },
+   "products": 24,
+   "availabilityAt95": {
+    "approved": 0.0114,
+    "shadow": 0.0114
+   },
+   "stockAt95Target": {
+    "approved": 2537,
+    "shadow": 2537
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.0107,
+      2136
+     ],
+     [
+      0.0114,
+      2537
+     ],
+     [
+      0.0115,
+      3036
+     ],
+     [
+      0.0115,
+      3376
+     ],
+     [
+      0.0115,
+      3686
+     ]
+    ],
+    "shadow": [
+     [
+      0.0107,
+      2136
+     ],
+     [
+      0.0114,
+      2537
+     ],
+     [
+      0.0115,
+      3036
+     ],
+     [
+      0.0115,
+      3376
+     ],
+     [
+      0.0115,
+      3686
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": null,
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 12.25,
+    "shadow": 12.25
+   },
+   "at95Target": {
+    "approved": {
+     "stockoutDaysPerProductYear": 128.79,
+     "averageStockGBP": 2537,
+     "hindsightExcessGBP": 1019,
+     "ordersPerProductYear": 350.21,
+     "purchasedGBP": 7203
+    },
+    "shadow": {
+     "stockoutDaysPerProductYear": 128.79,
+     "averageStockGBP": 2537,
+     "hindsightExcessGBP": 1019,
+     "ordersPerProductYear": 350.21,
+     "purchasedGBP": 7203
+    }
+   },
+   "perProductBracketed95": "1/24"
+  },
+  "All products": {
+   "productLevel": {
+    "bracketedBoth": "28/463",
+    "medianStockRatio": 0.9994,
+    "shareShadowLessStock": 0.75,
+    "at95Target": {
+     "medianServedApproved": 1,
+     "medianServedShadow": 1,
+     "shadowServedLess": 67,
+     "shadowServedMore": 113
+    }
+   },
+   "products": 463,
+   "availabilityAt95": {
+    "approved": 0.9138,
+    "shadow": 0.9245
+   },
+   "stockAt95Target": {
+    "approved": 8921632,
+    "shadow": 9641609
+   },
+   "ratioFrozenTargetsOnly": "not bracketed",
+   "curve": {
+    "approved": [
+     [
+      0.9002,
+      8052012
+     ],
+     [
+      0.9138,
+      8921632
+     ],
+     [
+      0.926,
+      9916453
+     ],
+     [
+      0.9319,
+      10596783
+     ],
+     [
+      0.9366,
+      11231989
+     ]
+    ],
+    "shadow": [
+     [
+      0.9135,
+      8729367
+     ],
+     [
+      0.9245,
+      9641609
+     ],
+     [
+      0.9334,
+      10602198
+     ],
+     [
+      0.938,
+      11244713
+     ],
+     [
+      0.9415,
+      11849891
+     ]
+    ]
+   },
+   "stockRatioAtEqualAvailability": "not bracketed",
+   "ci95": {
+    "lo": 0.9556,
+    "hi": 1.0517
+   },
+   "verdict": "not measurable (95% not bracketed)",
+   "stockoutsPerProductYear": {
+    "approved": 2.315,
+    "shadow": 2.156
+   },
+   "at95Target": {
+    "approved": {
+     "stockoutDaysPerProductYear": 15.41,
+     "averageStockGBP": 8921632,
+     "hindsightExcessGBP": 2945693,
+     "ordersPerProductYear": 28.1,
+     "purchasedGBP": 50263812
+    },
+    "shadow": {
+     "stockoutDaysPerProductYear": 14.09,
+     "averageStockGBP": 9641609,
+     "hindsightExcessGBP": 3555825,
+     "ordersPerProductYear": 28.28,
+     "purchasedGBP": 50870653
+    }
+   },
+   "perProductBracketed95": "63/463"
+  }
+ }
+}

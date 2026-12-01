@@ -1,0 +1,34 @@
+{
+ "what": "pairs (same base series) of a discontinued-to-zero product (fade from month 22) and a paused product (9-month gap, months 22-30, demand returns in month 31)",
+ "seeds": {
+  "20261128": {
+   "pairs": 7,
+   "identicalHistoryThroughMonth30": 7,
+   "identicalProfilesAtEveryCut22to31": 7,
+   "cutsCompared": 70,
+   "cutsSuspectedInBoth": 36
+  },
+  "20261205": {
+   "pairs": 7,
+   "identicalHistoryThroughMonth30": 7,
+   "identicalProfilesAtEveryCut22to31": 7,
+   "cutsCompared": 70,
+   "cutsSuspectedInBoth": 35
+  },
+  "20261212": {
+   "pairs": 7,
+   "identicalHistoryThroughMonth30": 7,
+   "identicalProfilesAtEveryCut22to31": 7,
+   "cutsCompared": 70,
+   "cutsSuspectedInBoth": 36
+  }
+ },
+ "total": {
+  "pairs": 21,
+  "identicalHistory": 21,
+  "identicalProfiles": 21,
+  "cuts": 210,
+  "suspectedBoth": 107
+ },
+ "conclusion": "every pair has an identical demand history up to the month before the paused product returns: a history-only rule cannot separate paused from discontinued in these cases"
+}

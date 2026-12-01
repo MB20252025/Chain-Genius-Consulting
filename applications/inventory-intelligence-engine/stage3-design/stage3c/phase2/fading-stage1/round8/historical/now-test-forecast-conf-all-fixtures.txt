@@ -1,0 +1,18 @@
+FAIL: fixture forecast-gaps/forecast-gaps.xlsx: all 50 products: only confidence differs, and only where a run of extreme months exists (1 lowered)
+/home/claude/pindeps/node_modules/xlsx/xlsx.js:2664
+	if(flags & 0x2041) throw new Error("Unsupported ZIP encryption");
+	                   ^
+
+Error: Unsupported ZIP encryption
+    at parse_local_file (/home/claude/pindeps/node_modules/xlsx/xlsx.js:2664:27)
+    at parse_zip (/home/claude/pindeps/node_modules/xlsx/xlsx.js:2649:3)
+    at parse (/home/claude/pindeps/node_modules/xlsx/xlsx.js:1485:47)
+    at Object.read (/home/claude/pindeps/node_modules/xlsx/xlsx.js:1817:9)
+    at zip_read (/home/claude/pindeps/node_modules/xlsx/xlsx.js:3434:43)
+    at read_zip (/home/claude/pindeps/node_modules/xlsx/xlsx.js:23643:8)
+    at readSync (/home/claude/pindeps/node_modules/xlsx/xlsx.js:23715:69)
+    at Object.readFileSync (/home/claude/pindeps/node_modules/xlsx/xlsx.js:23738:9)
+    at Object.<anonymous> (/tmp/hv/applications/inventory-intelligence-engine/tests/test-forecast-conf.js:44:35)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.23.4

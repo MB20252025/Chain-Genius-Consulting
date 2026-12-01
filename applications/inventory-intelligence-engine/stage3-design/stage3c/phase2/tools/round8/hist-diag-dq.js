@@ -1,0 +1,5 @@
+// DIAGNOSTIC ONLY: data-quality findings of two trees on one workbook (messages + counts).
+const fs=require('fs');global.XLSX=require('xlsx');global.document={querySelector:()=>({textContent:'',innerHTML:''}),addEventListener(){},querySelectorAll:()=>[]};
+const harness=dir=>{const src=['calculations','forecasting','app','excel-import'].map(n=>fs.readFileSync(dir+'/js/'+n+'.js','utf8')).join('\n'),o={};new Function('XLSX','document','out',src+';out.go=wb=>{WB=wb;R=analyse();const p0=CFG.pol;CFG.pol=p0?0:1;try{R.alt=analyse()}finally{CFG.pol=p0}const s0=CFG.sup;CFG.sup=s0===1?0:1;try{R.altS=analyse()}finally{CFG.sup=s0}link();return R}')(XLSX,document,o);return o};
+const [a,b,f]=process.argv.slice(2),s=d=>harness(d).go(XLSX.readFile(f,{cellDates:true})).dq.map(x=>JSON.stringify([x.sev,x.msg,x.n??x.count??'',(x.detail||x.ev||'').toString().slice(0,90)]));
+const A=s(a),B=s(b);console.log('only in OLD:');A.filter(x=>!B.includes(x)).forEach(x=>console.log('  '+x));console.log('only in NEW:');B.filter(x=>!A.includes(x)).forEach(x=>console.log('  '+x));

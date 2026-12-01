@@ -1,0 +1,56 @@
+{
+ "synthetic": true,
+ "statementsImported": 91,
+ "historyVersion": 2,
+ "signalSnapshots": 4,
+ "readiness": {
+  "line": "readiness: READY FOR T7 (2 limitation(s)); workbook: assessed; T7 itself needs the customer's labels; written /tmp/t7-hv2/readiness-with-history.json",
+  "statusHistory": {
+   "available": true,
+   "source": "the signal snapshots of the --history file",
+   "months": 4,
+   "first": "2026-04",
+   "last": "2026-10",
+   "productsPerMonth": {
+    "min": 90,
+    "max": 90
+   },
+   "monthsInWorkbookWithoutSnapshot": 32,
+   "verdict": "SHORT: fewer than 12 months; delay and switching only partly measurable"
+  },
+  "historyFile": {
+   "dataset": "67c65b29833fcd38",
+   "signalSnapshotsUsed": 4,
+   "unverifiedSignalSnapshots": [],
+   "statements": 91,
+   "statementsUsedAsLabels": true,
+   "leftOut": [
+    {
+     "sku": "L0001F",
+     "why": "conflicting statements for 2025-03"
+    }
+   ],
+   "problems": []
+  },
+  "truthClasses": {
+   "discontinued": 29,
+   "paused": 20,
+   "active": 40
+  }
+ },
+ "t7": {
+  "line": "T7 run on customer-supplied ground truth: written /tmp/t7-hv2/t7-run-with-history.json",
+  "labelsFrom": "history file statements",
+  "leftOut": [
+   {
+    "sku": "L0001F",
+    "why": "conflicting statements for 2025-03"
+   }
+  ],
+  "perCutBasis": "status history: the rule applied at every cut with that month's signals",
+  "errors": {
+   "pausedCalledDiscontinued": 0,
+   "discontinuedNotCalledDiscontinued": 29
+  }
+ }
+}

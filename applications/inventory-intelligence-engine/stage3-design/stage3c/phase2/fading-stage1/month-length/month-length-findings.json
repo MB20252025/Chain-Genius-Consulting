@@ -1,0 +1,1732 @@
+{
+ "fadingV2": {
+  "30": {
+   "fieldsCompared": 1003,
+   "fieldsChanged": 550,
+   "bySection": {
+    ".leadDays": {
+     "fields": 1,
+     "changed": 0
+    },
+    "T1": {
+     "fields": 9,
+     "changed": 0
+    },
+    "T2": {
+     "fields": 12,
+     "changed": 0
+    },
+    "floor": {
+     "fields": 24,
+     "changed": 0
+    },
+    "stateChangesByGroup": {
+     "fields": 108,
+     "changed": 0
+    },
+    "stateChanges": {
+     "fields": 9,
+     "changed": 0
+    },
+    "replay": {
+     "fields": 840,
+     "changed": 550
+    }
+   },
+   "changedRatiosAndLabels": [
+    {
+     "path": ".seeds.20261128.replay.genuine.T3.diffPts",
+     "v2": 0.38,
+     "calendar": 0.39
+    },
+    {
+     "path": ".seeds.20261128.replay.genuine.T4.ratio",
+     "v2": 1.16,
+     "calendar": 1.156
+    },
+    {
+     "path": ".seeds.20261128.replay.genuine.T4.secondary_vsCurrentShadow.ratio",
+     "v2": 1.009,
+     "calendar": 1.01
+    },
+    {
+     "path": ".seeds.20261128.replay.longFade.T4.secondary_vsCurrentShadow.ratio",
+     "v2": 1.567,
+     "calendar": 1.566
+    },
+    {
+     "path": ".seeds.20261128.replay.intermittent.T3.diffPts",
+     "v2": 1.45,
+     "calendar": 1.49
+    },
+    {
+     "path": ".seeds.20261128.replay.lumpy.T3.diffPts",
+     "v2": 10.68,
+     "calendar": 10.92
+    },
+    {
+     "path": ".seeds.20261128.replay.gapReturn.T3.diffPts",
+     "v2": 4.81,
+     "calendar": 4.97
+    },
+    {
+     "path": ".seeds.20261128.replay.other.T3.diffPts",
+     "v2": 0.74,
+     "calendar": 0.76
+    },
+    {
+     "path": ".seeds.20261205.replay.genuine.T3.diffPts",
+     "v2": -0.83,
+     "calendar": -0.62
+    },
+    {
+     "path": ".seeds.20261205.replay.genuine.T4.ratio",
+     "v2": 1.233,
+     "calendar": 1.253
+    },
+    {
+     "path": ".seeds.20261205.replay.genuine.T4.secondary_vsCurrentShadow.ratio",
+     "v2": 1.016,
+     "calendar": 1.013
+    },
+    {
+     "path": ".seeds.20261205.replay.longFade.T4.ratio",
+     "v2": 1.444,
+     "calendar": 1.445
+    },
+    {
+     "path": ".seeds.20261205.replay.longFade.T4.secondary_vsCurrentShadow.ratio",
+     "v2": 1.773,
+     "calendar": 1.771
+    },
+    {
+     "path": ".seeds.20261205.replay.intermittent.T3.diffPts",
+     "v2": 1.3,
+     "calendar": 1.43
+    },
+    {
+     "path": ".seeds.20261205.replay.lumpy.T3.diffPts",
+     "v2": 10.6,
+     "calendar": 11.17
+    },
+    {
+     "path": ".seeds.20261205.replay.gapReturn.T3.diffPts",
+     "v2": 6.78,
+     "calendar": 6.62
+    },
+    {
+     "path": ".seeds.20261205.replay.other.T3.diffPts",
+     "v2": 0.87,
+     "calendar": 0.93
+    },
+    {
+     "path": ".seeds.20261212.replay.genuine.T4.ratio",
+     "v2": 1.202,
+     "calendar": 1.205
+    },
+    {
+     "path": ".seeds.20261212.replay.genuine.T4.secondary_vsCurrentShadow.ratio",
+     "v2": 1.038,
+     "calendar": 1.037
+    },
+    {
+     "path": ".seeds.20261212.replay.longFade.T3.diffPts",
+     "v2": 0.45,
+     "calendar": 0.4
+    },
+    {
+     "path": ".seeds.20261212.replay.longFade.T4.secondary_vsCurrentShadow.ratio",
+     "v2": 1.918,
+     "calendar": 1.916
+    },
+    {
+     "path": ".seeds.20261212.replay.lumpy.T3.diffPts",
+     "v2": 10.57,
+     "calendar": 10.31
+    },
+    {
+     "path": ".seeds.20261212.replay.gapReturn.T3.diffPts",
+     "v2": 7.69,
+     "calendar": 7.67
+    }
+   ],
+   "passFailFlips": [],
+   "maxAbsRatioChange": 0.019999999999999796,
+   "maxAbsDiffPtsChange": 0.5700000000000003
+  },
+  "60": {
+   "fieldsCompared": 1003,
+   "fieldsChanged": 528,
+   "bySection": {
+    ".leadDays": {
+     "fields": 1,
+     "changed": 0
+    },
+    "T1": {
+     "fields": 9,
+     "changed": 0
+    },
+    "T2": {
+     "fields": 12,
+     "changed": 0
+    },
+    "floor": {
+     "fields": 24,
+     "changed": 0
+    },
+    "stateChangesByGroup": {
+     "fields": 108,
+     "changed": 0
+    },
+    "stateChanges": {
+     "fields": 9,
+     "changed": 0
+    },
+    "replay": {
+     "fields": 840,
+     "changed": 528
+    }
+   },
+   "changedRatiosAndLabels": [
+    {
+     "path": ".seeds.20261128.replay.genuine.T3.diffPts",
+     "v2": 0.03,
+     "calendar": 0.06
+    },
+    {
+     "path": ".seeds.20261128.replay.genuine.T4.ratio",
+     "v2": 1.18,
+     "calendar": 1.186
+    },
+    {
+     "path": ".seeds.20261128.replay.longFade.T4.ratio",
+     "v2": 1.588,
+     "calendar": 1.589
+    },
+    {
+     "path": ".seeds.20261128.replay.intermittent.T3.diffPts",
+     "v2": 2.18,
+     "calendar": 2.26
+    },
+    {
+     "path": ".seeds.20261128.replay.lumpy.T3.diffPts",
+     "v2": 10.02,
+     "calendar": 10.03
+    },
+    {
+     "path": ".seeds.20261128.replay.gapReturn.T3.diffPts",
+     "v2": 7.95,
+     "calendar": 8.24
+    },
+    {
+     "path": ".seeds.20261128.replay.other.T3.diffPts",
+     "v2": 0.88,
+     "calendar": 0.82
+    },
+    {
+     "path": ".seeds.20261205.replay.genuine.T3.diffPts",
+     "v2": -0.02,
+     "calendar": -0.53
+    },
+    {
+     "path": ".seeds.20261205.replay.genuine.T4.ratio",
+     "v2": 1.184,
+     "calendar": 1.183
+    },
+    {
+     "path": ".seeds.20261205.replay.longFade.T4.secondary_vsCurrentShadow.ratio",
+     "v2": 1.79,
+     "calendar": 1.789
+    },
+    {
+     "path": ".seeds.20261205.replay.intermittent.T3.diffPts",
+     "v2": 1.7,
+     "calendar": 1.8
+    },
+    {
+     "path": ".seeds.20261205.replay.lumpy.T3.diffPts",
+     "v2": 11.04,
+     "calendar": 11.08
+    },
+    {
+     "path": ".seeds.20261205.replay.gapReturn.T3.diffPts",
+     "v2": 11.04,
+     "calendar": 11.12
+    },
+    {
+     "path": ".seeds.20261205.replay.other.T3.diffPts",
+     "v2": 1.19,
+     "calendar": 1.23
+    },
+    {
+     "path": ".seeds.20261212.replay.genuine.T4.ratio",
+     "v2": 1.161,
+     "calendar": 1.153
+    },
+    {
+     "path": ".seeds.20261212.replay.longFade.T4.ratio",
+     "v2": 1.644,
+     "calendar": 1.645
+    },
+    {
+     "path": ".seeds.20261212.replay.intermittent.T3.diffPts",
+     "v2": 2.34,
+     "calendar": 2.46
+    },
+    {
+     "path": ".seeds.20261212.replay.lumpy.T3.diffPts",
+     "v2": 8.94,
+     "calendar": 9.25
+    },
+    {
+     "path": ".seeds.20261212.replay.other.T3.diffPts",
+     "v2": 1.13,
+     "calendar": 1.11
+    }
+   ],
+   "passFailFlips": [],
+   "maxAbsRatioChange": 0.008000000000000007,
+   "maxAbsDiffPtsChange": 0.51
+  }
+ },
+ "A1inventoryEval": {
+  "inventory-eval lt30": {
+   "fieldsCompared": 240,
+   "fieldsChanged": 170,
+   "bySegment": {
+    "Fast & steady": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9563,
+       "shadow": 0.9527
+      },
+      "calendar": {
+       "approved": 0.9568,
+       "shadow": 0.9535
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 4821416,
+       "shadow": 4488094
+      },
+      "calendar": {
+       "approved": 4823753,
+       "shadow": 4486370
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": 0.964,
+      "calendar": 0.9638
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9213,
+       "hi": 1.0003
+      },
+      "calendar": {
+       "lo": 0.9194,
+       "hi": 0.9984
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.648,
+       "shadow": 1.797
+      },
+      "calendar": {
+       "approved": 1.708,
+       "shadow": 1.838
+      }
+     },
+     "verdict": {
+      "asIs": "non-inferior (upper bound <= 1.02)",
+      "calendar": "superior (upper bound < 1.00)"
+     },
+     "perProductBracketed95": {
+      "asIs": "44/315",
+      "calendar": "46/315"
+     }
+    },
+    "Variable": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8765,
+       "shadow": 0.9425
+      },
+      "calendar": {
+       "approved": 0.8775,
+       "shadow": 0.9429
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 1363834,
+       "shadow": 2070247
+      },
+      "calendar": {
+       "approved": 1365600,
+       "shadow": 2068294
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9431,
+       "hi": 1.2383
+      },
+      "calendar": {
+       "lo": 0.9334,
+       "hi": 1.2364
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 0.8,
+       "shadow": 0.556
+      },
+      "calendar": {
+       "approved": 0.8,
+       "shadow": 0.533
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "5/45",
+      "calendar": "5/45"
+     }
+    },
+    "Occasional": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8294,
+       "shadow": 0.8831
+      },
+      "calendar": {
+       "approved": 0.8295,
+       "shadow": 0.8835
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 236090,
+       "shadow": 359610
+      },
+      "calendar": {
+       "approved": 237859,
+       "shadow": 361212
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9918,
+       "hi": 1.4084
+      },
+      "calendar": {
+       "lo": 0.998,
+       "hi": 1.4184
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.118,
+       "shadow": 0.395
+      },
+      "calendar": {
+       "approved": 1.092,
+       "shadow": 0.382
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "8/76",
+      "calendar": "7/76"
+     }
+    },
+    "Fading": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8918,
+       "shadow": 0.4285
+      },
+      "calendar": {
+       "approved": 0.8941,
+       "shadow": 0.4285
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 4577,
+       "shadow": 1724
+      },
+      "calendar": {
+       "approved": 4577,
+       "shadow": 1720
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 4.333,
+       "shadow": 20.667
+      },
+      "calendar": {
+       "approved": 4.333,
+       "shadow": 20.667
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "0/3",
+      "calendar": "0/3"
+     }
+    },
+    "Too little history": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.0103,
+       "shadow": 0.0103
+      },
+      "calendar": {
+       "approved": 0.01,
+       "shadow": 0.01
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 1960,
+       "shadow": 1960
+      },
+      "calendar": {
+       "approved": 1967,
+       "shadow": 1967
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 12.292,
+       "shadow": 12.292
+      },
+      "calendar": {
+       "approved": 12.292,
+       "shadow": 12.292
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "1/24",
+      "calendar": "1/24"
+     }
+    },
+    "All products": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9225,
+       "shadow": 0.927
+      },
+      "calendar": {
+       "approved": 0.923,
+       "shadow": 0.9277
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 6427878,
+       "shadow": 6921636
+      },
+      "calendar": {
+       "approved": 6433756,
+       "shadow": 6919562
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9788,
+       "hi": 1.0842
+      },
+      "calendar": {
+       "lo": 0.9802,
+       "hi": 1.0835
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 2.048,
+       "shadow": 2.112
+      },
+      "calendar": {
+       "approved": 2.084,
+       "shadow": 2.136
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "58/463",
+      "calendar": "59/463"
+     }
+    }
+   },
+   "verdictChanges": [
+    {
+     "segment": "Fast & steady",
+     "asIs": "non-inferior (upper bound <= 1.02)",
+     "calendar": "superior (upper bound < 1.00)",
+     "ci95": {
+      "asIs": {
+       "lo": 0.9213,
+       "hi": 1.0003
+      },
+      "calendar": {
+       "lo": 0.9194,
+       "hi": 0.9984
+      }
+     }
+    }
+   ]
+  },
+  "inventory-eval lt60": {
+   "fieldsCompared": 240,
+   "fieldsChanged": 176,
+   "bySegment": {
+    "Fast & steady": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9421,
+       "shadow": 0.9476
+      },
+      "calendar": {
+       "approved": 0.9419,
+       "shadow": 0.9482
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 6663278,
+       "shadow": 6610215
+      },
+      "calendar": {
+       "approved": 6666706,
+       "shadow": 6612340
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": 0.9516,
+      "calendar": 0.9443
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9027,
+       "hi": 1.0044
+      },
+      "calendar": {
+       "lo": 0.9003,
+       "hi": 0.9956
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.921,
+       "shadow": 1.778
+      },
+      "calendar": {
+       "approved": 1.933,
+       "shadow": 1.819
+      }
+     },
+     "verdict": {
+      "asIs": "non-inferior (upper bound <= 1.02)",
+      "calendar": "superior (upper bound < 1.00)"
+     },
+     "perProductBracketed95": {
+      "asIs": "48/315",
+      "calendar": "42/315"
+     }
+    },
+    "Variable": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9061,
+       "shadow": 0.9563
+      },
+      "calendar": {
+       "approved": 0.9056,
+       "shadow": 0.9562
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 1914316,
+       "shadow": 2534092
+      },
+      "calendar": {
+       "approved": 1916887,
+       "shadow": 2541211
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": 0.9663,
+      "calendar": 0.9758
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.8923,
+       "hi": 1.0872
+      },
+      "calendar": {
+       "lo": 0.8977,
+       "hi": 1.0922
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.378,
+       "shadow": 1.067
+      },
+      "calendar": {
+       "approved": 1.378,
+       "shadow": 1.022
+      }
+     },
+     "verdict": {
+      "asIs": "inconclusive (upper bound > 1.02)",
+      "calendar": "inconclusive (upper bound > 1.02)"
+     },
+     "perProductBracketed95": {
+      "asIs": "3/45",
+      "calendar": "3/45"
+     }
+    },
+    "Occasional": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8497,
+       "shadow": 0.907
+      },
+      "calendar": {
+       "approved": 0.8499,
+       "shadow": 0.9073
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 335530,
+       "shadow": 492308
+      },
+      "calendar": {
+       "approved": 336434,
+       "shadow": 492756
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9258,
+       "hi": 1.4057
+      },
+      "calendar": {
+       "lo": 0.916,
+       "hi": 1.3987
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.197,
+       "shadow": 0.618
+      },
+      "calendar": {
+       "approved": 1.211,
+       "shadow": 0.645
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "11/76",
+      "calendar": "10/76"
+     }
+    },
+    "Fading": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8657,
+       "shadow": 0.5592
+      },
+      "calendar": {
+       "approved": 0.8565,
+       "shadow": 0.5501
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 5971,
+       "shadow": 2458
+      },
+      "calendar": {
+       "approved": 6013,
+       "shadow": 2494
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 6.667,
+       "shadow": 16.333
+      },
+      "calendar": {
+       "approved": 7,
+       "shadow": 16.333
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "0/3",
+      "calendar": "0/3"
+     }
+    },
+    "Too little history": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.0114,
+       "shadow": 0.0114
+      },
+      "calendar": {
+       "approved": 0.0115,
+       "shadow": 0.0115
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 2537,
+       "shadow": 2537
+      },
+      "calendar": {
+       "approved": 2530,
+       "shadow": 2530
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 12.25,
+       "shadow": 12.25
+      },
+      "calendar": {
+       "approved": 12.167,
+       "shadow": 12.167
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "1/24",
+      "calendar": "1/24"
+     }
+    },
+    "All products": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9138,
+       "shadow": 0.9245
+      },
+      "calendar": {
+       "approved": 0.9136,
+       "shadow": 0.925
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 8921632,
+       "shadow": 9641609
+      },
+      "calendar": {
+       "approved": 8928570,
+       "shadow": 9651332
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9556,
+       "hi": 1.0517
+      },
+      "calendar": {
+       "lo": 0.9545,
+       "hi": 1.0477
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 2.315,
+       "shadow": 2.156
+      },
+      "calendar": {
+       "approved": 2.324,
+       "shadow": 2.179
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "63/463",
+      "calendar": "56/463"
+     }
+    }
+   },
+   "verdictChanges": [
+    {
+     "segment": "Fast & steady",
+     "asIs": "non-inferior (upper bound <= 1.02)",
+     "calendar": "superior (upper bound < 1.00)",
+     "ci95": {
+      "asIs": {
+       "lo": 0.9027,
+       "hi": 1.0044
+      },
+      "calendar": {
+       "lo": 0.9003,
+       "hi": 0.9956
+      }
+     }
+    }
+   ]
+  },
+  "inventory-eval-scenarios lt30": {
+   "asIsByteIdenticalToSavedA1Output": true,
+   "fieldsCompared": 302,
+   "fieldsChanged": 221,
+   "bySegment": {
+    "Fast & steady": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9563,
+       "shadow": 0.9527
+      },
+      "calendar": {
+       "approved": 0.9568,
+       "shadow": 0.9535
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 4821416,
+       "shadow": 4488094
+      },
+      "calendar": {
+       "approved": 4823753,
+       "shadow": 4486370
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": 0.964,
+      "calendar": 0.9638
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9213,
+       "hi": 1.0003
+      },
+      "calendar": {
+       "lo": 0.9194,
+       "hi": 0.9984
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.648,
+       "shadow": 1.797
+      },
+      "calendar": {
+       "approved": 1.708,
+       "shadow": 1.838
+      }
+     },
+     "verdict": {
+      "asIs": "non-inferior (upper bound <= 1.02)",
+      "calendar": "superior (upper bound < 1.00)"
+     },
+     "perProductBracketed95": {
+      "asIs": "44/315",
+      "calendar": "46/315"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 856091,
+      "calendar": 856004
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 803749,
+      "calendar": 802292
+     }
+    },
+    "Variable": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8765,
+       "shadow": 0.9425
+      },
+      "calendar": {
+       "approved": 0.8775,
+       "shadow": 0.9429
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 1363834,
+       "shadow": 2070247
+      },
+      "calendar": {
+       "approved": 1365600,
+       "shadow": 2068294
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9431,
+       "hi": 1.2383
+      },
+      "calendar": {
+       "lo": 0.9334,
+       "hi": 1.2364
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 0.8,
+       "shadow": 0.556
+      },
+      "calendar": {
+       "approved": 0.8,
+       "shadow": 0.533
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "5/45",
+      "calendar": "5/45"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 567088,
+      "calendar": 568296
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 1119285,
+      "calendar": 1115701
+     }
+    },
+    "Occasional": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8294,
+       "shadow": 0.8831
+      },
+      "calendar": {
+       "approved": 0.8295,
+       "shadow": 0.8835
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 236090,
+       "shadow": 359610
+      },
+      "calendar": {
+       "approved": 237859,
+       "shadow": 361212
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9918,
+       "hi": 1.4084
+      },
+      "calendar": {
+       "lo": 0.998,
+       "hi": 1.4184
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.118,
+       "shadow": 0.395
+      },
+      "calendar": {
+       "approved": 1.092,
+       "shadow": 0.382
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "8/76",
+      "calendar": "7/76"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 144202,
+      "calendar": 145663
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 256830,
+      "calendar": 258328
+     }
+    },
+    "Fading": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8918,
+       "shadow": 0.4285
+      },
+      "calendar": {
+       "approved": 0.8941,
+       "shadow": 0.4285
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 4577,
+       "shadow": 1724
+      },
+      "calendar": {
+       "approved": 4577,
+       "shadow": 1720
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 4.333,
+       "shadow": 20.667
+      },
+      "calendar": {
+       "approved": 4.333,
+       "shadow": 20.667
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "0/3",
+      "calendar": "0/3"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 2270,
+      "calendar": 2273
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 713,
+      "calendar": 711
+     }
+    },
+    "Too little history": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.0103,
+       "shadow": 0.0103
+      },
+      "calendar": {
+       "approved": 0.01,
+       "shadow": 0.01
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 1960,
+       "shadow": 1960
+      },
+      "calendar": {
+       "approved": 1967,
+       "shadow": 1967
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 12.292,
+       "shadow": 12.292
+      },
+      "calendar": {
+       "approved": 12.292,
+       "shadow": 12.292
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "1/24",
+      "calendar": "1/24"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 760,
+      "calendar": 753
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 760,
+      "calendar": 753
+     }
+    },
+    "All products": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9225,
+       "shadow": 0.927
+      },
+      "calendar": {
+       "approved": 0.923,
+       "shadow": 0.9277
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 6427878,
+       "shadow": 6921636
+      },
+      "calendar": {
+       "approved": 6433756,
+       "shadow": 6919562
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9788,
+       "hi": 1.0842
+      },
+      "calendar": {
+       "lo": 0.9802,
+       "hi": 1.0835
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 2.048,
+       "shadow": 2.112
+      },
+      "calendar": {
+       "approved": 2.084,
+       "shadow": 2.136
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "58/463",
+      "calendar": "59/463"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 1570411,
+      "calendar": 1572989
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 2181337,
+      "calendar": 2177785
+     }
+    }
+   },
+   "verdictChanges": [
+    {
+     "segment": "Fast & steady",
+     "asIs": "non-inferior (upper bound <= 1.02)",
+     "calendar": "superior (upper bound < 1.00)",
+     "ci95": {
+      "asIs": {
+       "lo": 0.9213,
+       "hi": 1.0003
+      },
+      "calendar": {
+       "lo": 0.9194,
+       "hi": 0.9984
+      }
+     }
+    }
+   ]
+  },
+  "inventory-eval-scenarios lt60": {
+   "asIsByteIdenticalToSavedA1Output": true,
+   "fieldsCompared": 302,
+   "fieldsChanged": 232,
+   "bySegment": {
+    "Fast & steady": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9421,
+       "shadow": 0.9476
+      },
+      "calendar": {
+       "approved": 0.9419,
+       "shadow": 0.9482
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 6663278,
+       "shadow": 6610215
+      },
+      "calendar": {
+       "approved": 6666706,
+       "shadow": 6612340
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": 0.9516,
+      "calendar": 0.9443
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9027,
+       "hi": 1.0044
+      },
+      "calendar": {
+       "lo": 0.9003,
+       "hi": 0.9956
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.921,
+       "shadow": 1.778
+      },
+      "calendar": {
+       "approved": 1.933,
+       "shadow": 1.819
+      }
+     },
+     "verdict": {
+      "asIs": "non-inferior (upper bound <= 1.02)",
+      "calendar": "superior (upper bound < 1.00)"
+     },
+     "perProductBracketed95": {
+      "asIs": "48/315",
+      "calendar": "42/315"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 1687658,
+      "calendar": 1683781
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 1642079,
+      "calendar": 1641663
+     }
+    },
+    "Variable": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9061,
+       "shadow": 0.9563
+      },
+      "calendar": {
+       "approved": 0.9056,
+       "shadow": 0.9562
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 1914316,
+       "shadow": 2534092
+      },
+      "calendar": {
+       "approved": 1916887,
+       "shadow": 2541211
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": 0.9663,
+      "calendar": 0.9758
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.8923,
+       "hi": 1.0872
+      },
+      "calendar": {
+       "lo": 0.8977,
+       "hi": 1.0922
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.378,
+       "shadow": 1.067
+      },
+      "calendar": {
+       "approved": 1.378,
+       "shadow": 1.022
+      }
+     },
+     "verdict": {
+      "asIs": "inconclusive (upper bound > 1.02)",
+      "calendar": "inconclusive (upper bound > 1.02)"
+     },
+     "perProductBracketed95": {
+      "asIs": "3/45",
+      "calendar": "3/45"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 1023674,
+      "calendar": 1023732
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 1535788,
+      "calendar": 1537379
+     }
+    },
+    "Occasional": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8497,
+       "shadow": 0.907
+      },
+      "calendar": {
+       "approved": 0.8499,
+       "shadow": 0.9073
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 335530,
+       "shadow": 492308
+      },
+      "calendar": {
+       "approved": 336434,
+       "shadow": 492756
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9258,
+       "hi": 1.4057
+      },
+      "calendar": {
+       "lo": 0.916,
+       "hi": 1.3987
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 1.197,
+       "shadow": 0.618
+      },
+      "calendar": {
+       "approved": 1.211,
+       "shadow": 0.645
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "11/76",
+      "calendar": "10/76"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 229917,
+      "calendar": 230521
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 375845,
+      "calendar": 376185
+     }
+    },
+    "Fading": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.8657,
+       "shadow": 0.5592
+      },
+      "calendar": {
+       "approved": 0.8565,
+       "shadow": 0.5501
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 5971,
+       "shadow": 2458
+      },
+      "calendar": {
+       "approved": 6013,
+       "shadow": 2494
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 6.667,
+       "shadow": 16.333
+      },
+      "calendar": {
+       "approved": 7,
+       "shadow": 16.333
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "0/3",
+      "calendar": "0/3"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 3426,
+      "calendar": 3445
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 1095,
+      "calendar": 1095
+     }
+    },
+    "Too little history": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.0114,
+       "shadow": 0.0114
+      },
+      "calendar": {
+       "approved": 0.0115,
+       "shadow": 0.0115
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 2537,
+       "shadow": 2537
+      },
+      "calendar": {
+       "approved": 2530,
+       "shadow": 2530
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": null,
+      "calendar": null
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 12.25,
+       "shadow": 12.25
+      },
+      "calendar": {
+       "approved": 12.167,
+       "shadow": 12.167
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "1/24",
+      "calendar": "1/24"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 1019,
+      "calendar": 1032
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 1019,
+      "calendar": 1032
+     }
+    },
+    "All products": {
+     "availabilityAt95": {
+      "asIs": {
+       "approved": 0.9138,
+       "shadow": 0.9245
+      },
+      "calendar": {
+       "approved": 0.9136,
+       "shadow": 0.925
+      }
+     },
+     "stockAt95Target": {
+      "asIs": {
+       "approved": 8921632,
+       "shadow": 9641609
+      },
+      "calendar": {
+       "approved": 8928570,
+       "shadow": 9651332
+      }
+     },
+     "stockRatioAtEqualAvailability": {
+      "asIs": "not bracketed",
+      "calendar": "not bracketed"
+     },
+     "ci95": {
+      "asIs": {
+       "lo": 0.9556,
+       "hi": 1.0517
+      },
+      "calendar": {
+       "lo": 0.9545,
+       "hi": 1.0477
+      }
+     },
+     "stockoutsPerProductYear": {
+      "asIs": {
+       "approved": 2.315,
+       "shadow": 2.156
+      },
+      "calendar": {
+       "approved": 2.324,
+       "shadow": 2.179
+      }
+     },
+     "verdict": {
+      "asIs": "not measurable (95% not bracketed)",
+      "calendar": "not measurable (95% not bracketed)"
+     },
+     "perProductBracketed95": {
+      "asIs": "63/463",
+      "calendar": "56/463"
+     },
+     "at95Target approved hindsightExcessGBP": {
+      "asIs": 2945693,
+      "calendar": 2942512
+     },
+     "at95Target shadow hindsightExcessGBP": {
+      "asIs": 3555825,
+      "calendar": 3557355
+     }
+    }
+   },
+   "verdictChanges": [
+    {
+     "segment": "Fast & steady",
+     "asIs": "non-inferior (upper bound <= 1.02)",
+     "calendar": "superior (upper bound < 1.00)",
+     "ci95": {
+      "asIs": {
+       "lo": 0.9027,
+       "hi": 1.0044
+      },
+      "calendar": {
+       "lo": 0.9003,
+       "hi": 0.9956
+      }
+     }
+    }
+   ]
+  }
+ }
+}

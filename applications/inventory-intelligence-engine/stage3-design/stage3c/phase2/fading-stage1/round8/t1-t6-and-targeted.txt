@@ -1,0 +1,36 @@
+# Round 8 reruns (30 Nov 2026); outputs in /tmp, compared byte-for-byte with recorded files
+T1-T4 v3 replay 30 d (own opening, historical): byte-identical
+T1-T4 v3 replay 60 d (own opening, historical): byte-identical
+T1-T4 v3 replay 30 d (common opening, governing): byte-identical
+T1-T4 v3 replay 60 d (common opening, governing): byte-identical
+replay v4 30 d: reproducible (byte-identical rerun)
+replay v4 60 d: reproducible (byte-identical rerun)
+T5 detection: byte-identical to the Round 6 output (22/22)
+T5 repeat: byte-identical
+T2 impl-vs-v4: byte-identical
+compare-impl-v3: pass
+T5 oracle: 84 / 84
+T6 RUN=1: 25 of 25 workbooks identical
+T6 emulation: 25 of 25 workbooks identical
+history-v2 UTC: test-stage3c-history-v2: 58 passed, 0 failed
+missing-data UTC: test-stage3c-missing-data: 163 passed, 0 failed
+history-v2 Europe/London: test-stage3c-history-v2: 58 passed, 0 failed
+missing-data Europe/London: test-stage3c-missing-data: 163 passed, 0 failed
+history-v2 America/Los_Angeles: test-stage3c-history-v2: 58 passed, 0 failed
+missing-data America/Los_Angeles: test-stage3c-missing-data: 163 passed, 0 failed
+history-v2 Pacific/Kiritimati: test-stage3c-history-v2: 58 passed, 0 failed
+missing-data Pacific/Kiritimati: test-stage3c-missing-data: 163 passed, 0 failed
+test-stage3c-profile: test-stage3c-profile: 54 passed, 0 failed
+test-stage3c-history: test-stage3c-history: 39 passed, 0 failed
+test-stage3c-replay: test-stage3c-replay: 17 passed, 0 failed
+test-stage3c-shadow: test-stage3c-shadow: 27 passed, 0 failed
+test-stage3c-shadow-phase2: test-stage3c-shadow-phase2: 26 passed, 0 failed
+test-stage3c-fading-stage1: test-stage3c-fading-stage1: 31 passed, 0 failed
+test-stage3c-fading-safety: test-stage3c-fading-safety: 49 passed, 0 failed
+--- after the summary fix (engine-api/shell):
+T6 RUN=1: 25 of 25 workbooks identical
+T6 emulation: 25 of 25 workbooks identical
+history-v2 UTC: test-stage3c-history-v2: 59 passed, 0 failed
+history-v2 Europe/London: test-stage3c-history-v2: 59 passed, 0 failed
+history-v2 America/Los_Angeles: test-stage3c-history-v2: 59 passed, 0 failed
+history-v2 Pacific/Kiritimati: test-stage3c-history-v2: 59 passed, 0 failed

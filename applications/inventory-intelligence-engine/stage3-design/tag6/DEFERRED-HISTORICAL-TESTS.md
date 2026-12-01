@@ -47,3 +47,14 @@ In short:
 - The comparison parts are technically retired.
 - 307 original current-behaviour checks are restored for H1–H3, and 9 new checks are added.
 - The registry entries stay as they are until the owner decides at the next baseline tag.
+
+## Correction and update (30 Nov 2026; original text above unchanged as evidence)
+
+- **H5 count corrected (owner-approved, Round 8 final recovery item 1):** `test-phase1` has **101** checks in full, not 125. 125 was
+  the Phase 3 count; Phase 3B excluded six supplier screens by design (4 workbooks × 6 = 24 checks), and the v0.6 final test record
+  shows "test-phase1: 101 passed". The H5 row above should read "57 of 101 checks run (44 not run)". Across H5 and H6, 98 checks
+  were not running, not 122.
+- **Material recovered:** the owner supplied the candidate 3, Phase 1 final, Phase 2 and Phase 3 ZIPs (SHA-256 verified). H1, H2,
+  H3, H5 and H6 now run completely and pass where the trees are present. H4 (`phase2-comparison`) ran in a separate scratch
+  repository with clearly labelled reconstructed tags. Details: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
+

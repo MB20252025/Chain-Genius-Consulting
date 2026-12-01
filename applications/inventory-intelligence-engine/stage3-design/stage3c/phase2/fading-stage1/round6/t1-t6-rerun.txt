@@ -1,0 +1,12 @@
+# Round 6 reruns of T1-T6 on the working-tree js/ (30 Nov 2026). Outputs in /tmp; compared byte-for-byte with the recorded files.
+run-impl 30 (own, historical): byte-identical
+run-impl 60 (own, historical): byte-identical
+run-impl 30 (common opening, governing): byte-identical
+run-impl 60 (common opening, governing): byte-identical
+t5 repeat: byte-identical (oracle input)
+impl-vs-v4: byte-identical
+compare-impl-v3: exit 0
+t5 oracle: exit 0 84 / 84
+T6 RUN=1: 25 of 25 workbooks identical
+T6 emulation: 25 of 25 workbooks identical
+t5 detection: 20 of 21 cases identical to impl-t5-detection.json; case M4 changed as the Round 6 rule requires (Fading -> Fast & steady: its 2 trailing blanks are no longer zeros under the 'zero' answer). Tool updated: M4 expectation changed, M4b added (blanks between recorded months, Fading by the answer). Round 6 output impl-t5-detection-round6.json: 22 passed, 0 failed. Historical output kept unchanged.

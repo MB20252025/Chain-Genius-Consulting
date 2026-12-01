@@ -1,0 +1,10 @@
+# v3 reproduction (29 Nov 2026): the v3 tools rerun with SCIE_APP = a throwaway copy of the working tree with js/forecasting.js restored to deff1c5 (pre-implementation)
+byte-identical v3-replay-lt30.json
+byte-identical v3-replay-lt60.json
+byte-identical v3-replay-lt30-v2days.json
+byte-identical v3-lookback-patch-check.json
+byte-identical v3-t5-repeat-engine.json
+# T5 and exit lag on the IMPLEMENTATION (working-tree js)
+byte-identical run-t5-detection.js output (21/21) vs v2 t5-detection.json
+byte-identical run-t5-repeat.js output vs v3 (oracle 84/84: impl-t5-repeat.json)
+byte-identical run-exit-lag.js output vs v2 exit-lag.json

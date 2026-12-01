@@ -1,0 +1,140 @@
+{
+ "20261128": {
+  "gap 6": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 14,
+    "month 32 (+2 after return)": 2,
+    "month 33 (+3 after return)": 1,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 9": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 14,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 12": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 0,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 15": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 0,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  }
+ },
+ "20261205": {
+  "gap 6": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 17,
+    "month 32 (+2 after return)": 2,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 9": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 14,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 12": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 0,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 15": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 0,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  }
+ },
+ "20261212": {
+  "gap 6": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 15,
+    "month 32 (+2 after return)": 1,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 9": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 16,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 12": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 0,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  },
+  "gap 15": {
+   "products": 20,
+   "fadingAtCut": {
+    "month 30 (gap end)": 20,
+    "month 31 (+1 after return)": 0,
+    "month 32 (+2 after return)": 0,
+    "month 33 (+3 after return)": 0,
+    "month 34 (+4 after return)": 0,
+    "month 35 (+5 after return)": 0
+   }
+  }
+ }
+}

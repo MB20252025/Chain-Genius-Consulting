@@ -9,6 +9,12 @@
 # Correction pass (11 Nov 2026): counts must EQUAL the accepted count (R2); a missing test file is ERROR even when blocked (R3);
 # REDUCED also requires its documented reason (R4); the environment is recorded and checked (R9/R10); the control files are
 # judged by check-control.js taken from the owner's approved baseline tag (R1).
+# Round 8 recovery (30 Nov 2026, owner authorisation item 4): registered FULL counts are validated. A run is COMPLETE when nothing
+# documented limits it (a NORMAL test; a REDUCED test whose documented reason no longer applies; a BLOCKED test whose blocker is
+# absent in this environment). A complete run must execute exactly the registered full count (passed + failed checks), otherwise
+# FAIL "REGISTERED FULL COUNT MISMATCH" naming how many checks are missing or unexpectedly added. An INCOMPLETE run (REDUCED with
+# its documented reason) is judged against its accepted count, as before. The runner never writes accepted-results.json, so it can
+# never lower an accepted count.
 cd "$(dirname "$0")" || exit 9
 exec node - "$@" <<'JS'
 const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
@@ -42,9 +48,17 @@ const lastErr=out=>{const l=out.trim().split('\n').filter(x=>/Error|error|ENOENT
 function judge(t,res){
   if(res.code==='timeout')return {st:'ERROR',why:'timed out after '+A.timeout_seconds+' s'};
   if(!res.parsed)return {st:'ERROR',why:'no summary line (exit '+res.code+'): '+lastErr(res.out)};
-  const {pass,fail}=res.parsed;
-  if(fail>0)return {st:'FAIL',count:pass,why:fail+' check(s) failed: '+failLines(res.out).join(' | ')};
+  const {pass,fail}=res.parsed,ran=pass+fail;
+  // Completeness (Round 8 recovery, item 4): which registered count must a run of this test meet?
+  const rc=t.reduced_condition||{},reducedApplies=t.status==='REDUCED'&&((rc.env_unset&&!process.env[rc.env_unset])||(rc.marker&&res.out.includes(rc.marker)));
+  const complete=!reducedApplies,reg=complete?(t.full!==undefined?t.full:t.accepted):t.accepted,regName=complete?(t.full!==undefined?'registered full count':'accepted count'):'accepted count';
+  const validates=t.status==='REDUCED'||t.status==='BLOCKED'||t.full!==undefined;   // NORMAL tests without "full" keep the exact accepted-count rules below, unchanged
+  const mism=!validates?null:reg===undefined?(t.status==='BLOCKED'?'this BLOCKED test ran completely (blocker absent here) but the registry has no full count: record "full" in accepted-results.json':null)
+    :ran!==reg?(complete?'REGISTERED FULL COUNT MISMATCH: complete run executed '+ran+' checks ('+pass+' passed, '+fail+' failed), '+regName+' '+reg+' ('+(ran<reg?(reg-ran)+' missing':(ran-reg)+' unexpectedly added')+')':null):null;
+  if(fail>0)return {st:'FAIL',count:pass,why:(mism?mism+'; ':'')+fail+' check(s) failed: '+failLines(res.out).join(' | ')};
   if(res.code!==0)return {st:'ERROR',count:pass,why:'summary shows 0 failed but exit code '+res.code};
+  if(mism)return {st:'FAIL',count:pass,why:mism+(t.full!==undefined&&t.full!==t.accepted&&complete?'. If checks were added or removed on purpose, correct "full" in accepted-results.json (owner approval); it is never lowered automatically':'')};
+  if(complete&&t.status!=='NORMAL'&&t.status!==undefined)return {st:'PASS',count:pass,why:'complete run: '+ran+' of '+reg+' registered checks',warn:'registry status '+t.status+': '+(t.status==='REDUCED'?'its documented reason ('+(rc.env_unset||rc.marker)+') does not apply here, so all '+reg+' checks ran':'its prerequisite is available here, so all '+reg+' checks ran')+' (the status itself is unchanged; changing it needs the owner\'s approval)'};
   if(pass<t.accepted)return {st:'FAIL',count:pass,why:'COUNT DROPPED: expected '+t.accepted+', actual '+pass};
   if(pass>t.accepted)return {st:'FAIL',count:pass,why:'COUNT ABOVE ACCEPTED: expected '+t.accepted+', actual '+pass+(t.status==='REDUCED'&&pass>=t.full?' (full coverage may be restored: verify, then record it)':' (if checks were added on purpose, raise the count in accepted-results.json; it shows as PENDING until approved)')};
   if(t.status==='REDUCED'){const rc=t.reduced_condition||{},miss=[];
@@ -92,7 +106,7 @@ const results=[];
  log('Environment: '+JSON.stringify(got));global.ENV_LINE='Environment: '+Object.entries(got).map(([k,v])=>k+' '+v).join(', ')}
 for(const t of A.tests){
   if(!t.tiers.includes(tier))continue;
-  const zs=zonesOf(t),row={name:t.name,zones:zs.length,exp:t.status==='REDUCED'?t.accepted+' (full '+t.full+')':t.accepted===undefined?'-':String(t.accepted),act:'-',warns:[]};
+  const zs=zonesOf(t),row={name:t.name,zones:zs.length,exp:t.status==='REDUCED'?t.accepted+' (full '+t.full+')':t.accepted===undefined?(t.full!==undefined?'full '+t.full:'-'):String(t.accepted),act:'-',warns:[]};
   if(t.file&&!fs.existsSync(path.join(T,t.file))){Object.assign(row,{st:'ERROR',why:'test file '+t.file+' is MISSING'+(t.status==='BLOCKED'?' (a missing file is never an accepted blocker)':'')});results.push(row);continue}
   if(t.status==='BLOCKED'){const why=blocked(t.blocker);
     if(why){Object.assign(row,{st:'BLOCKED',why:t.reason+' ['+why+']'});results.push(row);continue}
@@ -144,7 +158,8 @@ P.push('PASS: '+n('PASS')+' | FAIL: '+n('FAIL')+' | BLOCKED: '+n('BLOCKED')+' | 
 P.push('Tests: '+real.filter(r=>r.st==='PASS').length+' passed (+ pre-flight '+((results.find(r=>r.name==='pre-flight')||{}).st||'not run')+'), of '+real.length+' tests. The PASS figure above includes the pre-flight row, which is not a test.');   // 21 Nov 2026: stops the PASS figure being reported as a test count
 const fullCount=A.tests.filter(t=>t.tiers.includes('full')).length;
 P.push('Scope: '+(tier==='fast'?'FAST ('+real.length+' tests, UTC only except the golden and confidence snapshots (5 zones), quick 100-call wrapper; the full tier has '+fullCount+' tests)':'FULL ('+real.length+' tests, all time zones, full 1,000-call wrapper)')+' + pre-flight');
-P.push('Checks counted in this run (first zone of each test): '+ran);P.push(global.ENV_LINE||'Environment: not recorded');
+P.push('Checks counted in this run (first zone of each test): '+ran);
+{const mm=results.filter(r=>/REGISTERED FULL COUNT MISMATCH|has no full count/.test(r.why||'')),cr=results.filter(r=>/^complete run: /.test(r.why||''));P.push('Registered counts: '+(mm.length?mm.length+' MISMATCH(ES): '+mm.map(r=>r.name).join(', '):'no mismatch')+'; '+cr.length+' BLOCKED/REDUCED test(s) ran completely in this environment'+(cr.length?' ('+cr.map(r=>r.name).join(', ')+')':'')+'; '+results.filter(r=>r.st==='REDUCED').length+' incomplete (REDUCED with its documented reason).')}P.push(global.ENV_LINE||'Environment: not recorded');
 const allBlocked=A.tests.filter(t=>t.status==='BLOCKED').length,allRed=A.tests.filter(t=>t.status==='REDUCED');
 P.push(tier==='full'?'Not running: '+missing+' checks in REDUCED tests; '+n('BLOCKED')+' BLOCKED tests':'Known limitations (full tier): '+allRed.reduce((q,t)=>q+t.full-t.accepted,0)+' checks not running in '+allRed.length+' REDUCED tests; '+allBlocked+' BLOCKED tests. Not run in this fast tier.');
 P.push('');P.push('STATUS   TEST                        ZONES  EXPECTED          ACTUAL   NOTE');

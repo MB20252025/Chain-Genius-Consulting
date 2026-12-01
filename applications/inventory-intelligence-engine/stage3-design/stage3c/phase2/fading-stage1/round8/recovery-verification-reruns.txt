@@ -1,0 +1,20 @@
+# Round 8 recovery verification reruns (30 Nov 2026), throwaway copies; nothing in the repository changed between the Round 8 final full tier and these runs except tests/accepted-results.json (test-paging-chrome entry)
+history-v2 UTC: test-stage3c-history-v2: 59 passed, 0 failed
+history-v2 Europe/London: test-stage3c-history-v2: 59 passed, 0 failed
+history-v2 America/Los_Angeles: test-stage3c-history-v2: 59 passed, 0 failed
+history-v2 Pacific/Kiritimati: test-stage3c-history-v2: 59 passed, 0 failed
+test-stage3c-missing-data UTC: test-stage3c-missing-data: 163 passed, 0 failed
+test-stage3c-missing-data Europe/London: test-stage3c-missing-data: 163 passed, 0 failed
+test-stage3c-missing-data America/Los_Angeles: test-stage3c-missing-data: 163 passed, 0 failed
+test-stage3c-missing-data Pacific/Kiritimati: test-stage3c-missing-data: 163 passed, 0 failed
+replay v4 30 d: byte-identical to recorded
+compare v3-v4 30 d: byte-identical
+replay v4 60 d: byte-identical to recorded
+compare v3-v4 60 d: byte-identical
+T5 detection: byte-identical to round6/impl-t5-detection-round6.json (22/22, the accepted Round 6 set)
+v3 30 d common opening identical to stage3-design/stage3c/phase2/fading-stage1/round4/impl-replay-opening-approved-lt30.json
+v3 30 d own opening identical to stage3-design/stage3c/phase2/fading-stage1/impl-replay-lt30.json
+v3 60 d common opening identical to stage3-design/stage3c/phase2/fading-stage1/round4/impl-replay-opening-approved-lt60.json
+v3 60 d own opening identical to stage3-design/stage3c/phase2/fading-stage1/impl-replay-lt60.json
+T6 RUN=1 vs Tag-7 (25 of 25 workbooks identical)
+T7 self-test: identical to t7-selftest-output-v3.3.json except engine.files[engine/engine-api.js] hash (v3.3 recorded before the Round 8 History V2 summary fix; current d45c740c…)

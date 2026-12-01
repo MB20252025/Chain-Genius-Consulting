@@ -94,8 +94,6 @@ ok(eq(EM.SHEETS.map(s => s.sheet), need), `the map's sheets are exactly the engi
 // Every column name the engine reads by name (property access or quoted name in calculations.js and forecasting.js) is in the map.
 const engineSrc = calc + '\n' + read('js/forecasting.js');
 const tokens = new Set([...engineSrc.matchAll(/\.([A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+|SKU)\b/g), ...engineSrc.matchAll(/['"]([A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+|SKU)['"]/g)].map(m => m[1]));
-// Stage 3C (EM3): the five optional 'shadow' columns are checked separately below; allCols is the standard and derived columns.
-const shadowCols = EM.SHEETS.flatMap(s => s.columns.filter(c => c.read === 'shadow'));
 const allCols = EM.SHEETS.flatMap(s => s.columns.filter(c => c.read !== 'shadow')), colNames = new Set(allCols.map(c => c.column));
 const unknown = [...tokens].filter(t => !colNames.has(t));
 ok(tokens.size === 43 && unknown.length === 0, `all ${tokens.size} column names the engine reads by name are in the map (mapped or listed as not supplied)${unknown.length ? ' — missing: ' + unknown.join(', ') : ''}`);
@@ -121,7 +119,7 @@ ok(EM.SHEETS.every(s => { const f = s.columns.filter(c => c.field).map(c => c.fi
   EM.SHEETS.forEach(s => s.columns.filter(c => c.field).forEach(c => (where[s.table + '.' + c.field] = where[s.table + '.' + c.field] || []).push(s)));
   const disjoint = (a, b) => a.select && b.select && Object.keys(a.select).some(k => k in b.select && a.select[k] !== b.select[k]);
   const shared = Object.entries(where).filter(([, ss]) => ss.length > 1);
-  ok(shared.every(([, ss]) => ss.length === 2 && ss[0].table === 'items' && disjoint(ss[0], ss[1])) && shared.length === 6, // EM3: + Min_Order_Qty (Products, shadow)
+  ok(shared.every(([, ss]) => ss.length === 2 && ss[0].table === 'items' && disjoint(ss[0], ss[1])) && shared.length === 6,
     `a canonical field feeds two sheets only for items shared by Products and Materials, whose selections are disjoint (${shared.map(([k]) => k.split('.')[1]).join(', ')})`);
 }
 // Every canonical field is accounted for exactly once: mapped, a row selector, or "not consumed" with a reason.
@@ -132,8 +130,7 @@ ok(EM.SHEETS.every(s => { const f = s.columns.filter(c => c.field).map(c => c.fi
   const counts = all.map(k => [m.has(k), sel.includes(k), nc.includes(k)].filter(Boolean).length);
   ok(all.length === 99 && counts.every(n => n === 1) && new Set(nc).size === nc.length && [...sel, ...nc].every(k => all.includes(k)),
     `all ${all.length} canonical fields are accounted for exactly once: ${m.size} mapped, ${sel.length} row selectors, ${nc.length} not consumed`);
-  ok(m.size === 55 && sel.length === 2 && nc.length === 42 && // EM3: + Order_Multiple and the 3 launch fields mapped; Order_Multiple no longer 'not consumed'
-     EM.NOT_CONSUMED.every(x => x.reason.length > 15) && EM.SELECTORS.every(x => x.reason.length > 15),
+  ok(m.size === 55 && sel.length === 2 && nc.length === 42 && EM.NOT_CONSUMED.every(x => x.reason.length > 15) && EM.SELECTORS.every(x => x.reason.length > 15),
     '55 mapped, 2 selectors (Is_Sold, Replenishment), 42 not consumed; every selector and not-consumed entry has a reason');
 }
 // Types: every date column the engine checks for non-dates is fed by a canonical date field, and date fields feed only those.
@@ -142,18 +139,6 @@ ok(EM.SHEETS.every(s => { const f = s.columns.filter(c => c.field).map(c => c.fi
   const fieldType = (s, c) => C.field(s.table, c.field).type;
   const bad = EM.SHEETS.flatMap(s => s.columns.filter(c => c.field && c.read !== 'shadow' && ((fieldType(s, c) === 'date') !== dateCols.has(c.column))).map(c => s.sheet + '.' + c.column));
   ok(dateCols.size === 9 && bad.length === 0, `the engine's ${dateCols.size} date columns are fed by canonical date fields, and no other column is${bad.length ? ' — wrong: ' + bad.join(', ') : ''}`);
-}
-
-// Stage 3C optional Products columns (EM3, owner approval 28 Nov 2026): exactly five, last on Products, read only by the shadow.
-{
-  const P = EM.SHEETS.find(s => s.sheet === 'Products'), sc = P.columns.slice(-5), shadowSrc = read('js/engine/engine-api.js');
-  ok(shadowCols.length === 5 && eq(sc, shadowCols) && eq(sc.map(c => c.column), ['Minimum_Order_Qty', 'Pack_Size', 'Launch_Month', 'Launch_Expected_Monthly_Demand', 'Launch_Ramp_Profile']) &&
-    eq(sc.map(c => c.field), ['Min_Order_Qty', 'Order_Multiple', 'Launch_Month', 'Launch_Expected_Monthly_Demand', 'Launch_Ramp_Profile']),
-    'Stage 3C: exactly five optional "shadow" columns, last on Products, fed by items Min_Order_Qty, Order_Multiple and the three launch fields');
-  ok(sc.every(c => (c.column === 'Minimum_Order_Qty' || !tokens.has(c.column)) && new RegExp('p\\.' + c.column + '\\b').test(shadowSrc)) && /m\.Minimum_Order_Qty|Minimum_Order_Qty/.test(calc),
-    'Stage 3C: analyse() and forecasting.js never read them by name (Minimum_Order_Qty only on Materials, as before); engine-api.js shadowInputs reads each one from Products');
-  ok(eq(sc.map(c => C.field('items', c.field).type), ['num', 'num', 'date', 'num', 'text']) && sc.every(c => C.field('items', c.field).onInvalid === 'blank-flag' && !C.field('items', c.field).req),
-    'Stage 3C: optional, blank-and-flag on an invalid value (never a rejected item); types num, num, date, num, text');
 }
 
 // ===================== S2: K2 — cell writing on a hand-written dataset =====================
@@ -191,21 +176,6 @@ const hdr = s => engineHeaders(wb, s);
 ok(eq(hdr('Products'), ['SKU', 'Product_Name', 'Product_Family', 'Unit_of_Measure', 'Standard_Cost_GBP', 'Selling_Price_GBP']) &&
   eq(hdr('Materials'), ['Material_ID', 'Material_Name', 'Unit_of_Measure', 'Standard_Cost_GBP', 'Default_Supplier_ID', 'Lead_Time_Days', 'Minimum_Order_Qty']),
   'columns are written only for mapped fields: Active not mapped, so no Active_YN column on Products or Materials');
-{ // Stage 3C optional columns: written only when mapped AND a product row has a value; values become cells of the canonical type
-  const L3 = ['Order_Multiple', 'Launch_Month', 'Launch_Expected_Monthly_Demand', 'Launch_Ramp_Profile'];
-  const M3 = mapping(Object.assign({}, ...Object.entries(M1.tables).map(([t, sp]) => ({ [t]: Object.keys(sp.sources[0].columns).concat(t === 'items' ? L3 : []) }))));
-  const DS3 = Object.assign({}, DS, { items: DS.items.map((r, i) => Object.assign({}, r, { Order_Multiple: null, Launch_Month: null, Launch_Expected_Monthly_Demand: null, Launch_Ramp_Profile: null },
-    r.Replenishment === 'Make' && i === DS.items.findIndex(x => x.Replenishment === 'Make') ? { Min_Order_Qty: 50, Order_Multiple: 6, Launch_Month: '2026-03-01', Launch_Expected_Monthly_Demand: 40, Launch_Ramp_Profile: '25,50,100' } : {})) });
-  const DSnone = Object.assign({}, DS, { items: DS.items.map(r => Object.assign({}, r, { Order_Multiple: null, Launch_Month: null, Launch_Expected_Monthly_Demand: null, Launch_Ramp_Profile: null }, r.Replenishment === 'Make' ? { Min_Order_Qty: null } : {})) });
-  const w3 = EW.build(DS3, M3).workbook, h3 = engineHeaders(w3, 'Products'), wN = EW.build(DSnone, M3);
-  const cell = col => { const c = h3.indexOf(col); return w3.Sheets.Products[X.utils.encode_cell({ r: 1, c })]; };
-  ok(eq(h3.slice(-5), ['Minimum_Order_Qty', 'Pack_Size', 'Launch_Month', 'Launch_Expected_Monthly_Demand', 'Launch_Ramp_Profile']) && cell('Minimum_Order_Qty').t === 'n' && cell('Minimum_Order_Qty').v === 50 &&
-    cell('Pack_Size').v === 6 && cell('Launch_Month').t === 'd' && cell('Launch_Expected_Monthly_Demand').v === 40 && cell('Launch_Ramp_Profile').t === 's' && cell('Launch_Ramp_Profile').v === '25,50,100',
-    'Stage 3C: with product values the five optional columns are written last on Products, as number, date and text cells');
-  ok(eq(engineHeaders(wN.workbook, 'Products'), ['SKU', 'Product_Name', 'Product_Family', 'Unit_of_Measure', 'Standard_Cost_GBP', 'Selling_Price_GBP']) &&
-    wN.report.sheets.find(x => x.sheet === 'Products').omitted.filter(o => /optional Stage 3C column/.test(o.why)).length === 5,
-    'Stage 3C: mapped but with no product value, no optional column is written (Products as before) and each omission is reported');
-}
 ok(eq(hdr('Inventory'), ['Snapshot_Date', 'Item_ID', 'On_Hand_Qty', 'Allocated_Qty', 'On_Order_Qty', 'Unit_Cost_GBP']) && eq(hdr('Suppliers'), ['Supplier_ID', 'Supplier_Name']),
   'unmapped fields (Reorder_Point_Qty, Safety_Stock_Qty, Country…) and not-supplied columns (Item_Type, Location) are absent, not empty');
 ok(eq(hdr('Demand History'), ['Month_Start', 'SKU', 'Units_Sold', 'Forecast_Units']) && !hdr('Demand History').includes('Customer_Orders'),

@@ -1,0 +1,2684 @@
+{
+ "labels": {
+  "measured": "synthetic replay sums",
+  "assumed": "carrying-cost rate r",
+  "estimated": "annual carrying cost and break-even per avoided stock-out"
+ },
+ "byLeadTime": {
+  "30": {
+   "poolSizes": {
+    "paused": 240,
+    "longFade": 240,
+    "genuine": 120,
+    "repeat4": 240,
+    "intermittent": 120,
+    "lumpy": 120,
+    "regular": 1080
+   },
+   "mixes": [
+    {
+     "mix": "A very few paused, few discontinued",
+     "counts": {
+      "paused": 5,
+      "longFade": 10,
+      "genuine": 10,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 395
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 7582203,
+       "excessGBP": 1735441,
+       "stockoutsPerYear": 791.9,
+       "demandServedPct": 96.04,
+       "notServedAtCostGBPperYear": 2870652
+      },
+      "current": {
+       "stockGBP": 8382304,
+       "excessGBP": 2667912,
+       "stockoutsPerYear": 732.9,
+       "demandServedPct": 96.422,
+       "notServedAtCostGBPperYear": 2610090
+      },
+      "currentRunDown": {
+       "stockGBP": 8381957,
+       "excessGBP": 2667808,
+       "stockoutsPerYear": 773.9,
+       "demandServedPct": 96.39,
+       "notServedAtCostGBPperYear": 2624524
+      },
+      "c24": {
+       "stockGBP": 8732266,
+       "excessGBP": 3010985,
+       "stockoutsPerYear": 707.9,
+       "demandServedPct": 96.472,
+       "notServedAtCostGBPperYear": 2572375
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 349962,
+       "dExcessGBP": 343073,
+       "dStockoutsPerYear": -25.0,
+       "dServedPts": 0.05,
+       "dNotServedAtCostGBPperYear": -37714,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 34996,
+         "breakEvenPerAvoidedStockoutGBP": 1400
+        },
+        "r15": {
+         "annualCarryingCostGBP": 52494,
+         "breakEvenPerAvoidedStockoutGBP": 2100
+        },
+        "r25": {
+         "annualCarryingCostGBP": 87490,
+         "breakEvenPerAvoidedStockoutGBP": 3500
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 350309,
+       "dExcessGBP": 343178,
+       "dStockoutsPerYear": -66.0,
+       "dServedPts": 0.083,
+       "dNotServedAtCostGBPperYear": -52149,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 35031,
+         "breakEvenPerAvoidedStockoutGBP": 531
+        },
+        "r15": {
+         "annualCarryingCostGBP": 52546,
+         "breakEvenPerAvoidedStockoutGBP": 796
+        },
+        "r25": {
+         "annualCarryingCostGBP": 87577,
+         "breakEvenPerAvoidedStockoutGBP": 1327
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1150063,
+       "dExcessGBP": 1275545,
+       "dStockoutsPerYear": -83.9,
+       "dServedPts": 0.432,
+       "dNotServedAtCostGBPperYear": -298276,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 115006,
+         "breakEvenPerAvoidedStockoutGBP": 1370
+        },
+        "r15": {
+         "annualCarryingCostGBP": 172509,
+         "breakEvenPerAvoidedStockoutGBP": 2055
+        },
+        "r25": {
+         "annualCarryingCostGBP": 287516,
+         "breakEvenPerAvoidedStockoutGBP": 3425
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "B very few paused, moderate discontinued",
+     "counts": {
+      "paused": 5,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 375
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 7003363,
+       "excessGBP": 2027923,
+       "stockoutsPerYear": 801.8,
+       "demandServedPct": 95.575,
+       "notServedAtCostGBPperYear": 2505817
+      },
+      "current": {
+       "stockGBP": 7333127,
+       "excessGBP": 2610659,
+       "stockoutsPerYear": 731.4,
+       "demandServedPct": 96.187,
+       "notServedAtCostGBPperYear": 2201222
+      },
+      "currentRunDown": {
+       "stockGBP": 7333212,
+       "excessGBP": 2611178,
+       "stockoutsPerYear": 790.4,
+       "demandServedPct": 96.156,
+       "notServedAtCostGBPperYear": 2219652
+      },
+      "c24": {
+       "stockGBP": 7779682,
+       "excessGBP": 3049068,
+       "stockoutsPerYear": 702.4,
+       "demandServedPct": 96.247,
+       "notServedAtCostGBPperYear": 2159658
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 446555,
+       "dExcessGBP": 438409,
+       "dStockoutsPerYear": -29.0,
+       "dServedPts": 0.059,
+       "dNotServedAtCostGBPperYear": -41564,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 44655,
+         "breakEvenPerAvoidedStockoutGBP": 1540
+        },
+        "r15": {
+         "annualCarryingCostGBP": 66983,
+         "breakEvenPerAvoidedStockoutGBP": 2310
+        },
+        "r25": {
+         "annualCarryingCostGBP": 111639,
+         "breakEvenPerAvoidedStockoutGBP": 3850
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 446470,
+       "dExcessGBP": 437890,
+       "dStockoutsPerYear": -88.0,
+       "dServedPts": 0.091,
+       "dNotServedAtCostGBPperYear": -59994,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 44647,
+         "breakEvenPerAvoidedStockoutGBP": 507
+        },
+        "r15": {
+         "annualCarryingCostGBP": 66970,
+         "breakEvenPerAvoidedStockoutGBP": 761
+        },
+        "r25": {
+         "annualCarryingCostGBP": 111617,
+         "breakEvenPerAvoidedStockoutGBP": 1268
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 776319,
+       "dExcessGBP": 1021146,
+       "dStockoutsPerYear": -99.4,
+       "dServedPts": 0.672,
+       "dNotServedAtCostGBPperYear": -346160,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 77632,
+         "breakEvenPerAvoidedStockoutGBP": 781
+        },
+        "r15": {
+         "annualCarryingCostGBP": 116448,
+         "breakEvenPerAvoidedStockoutGBP": 1172
+        },
+        "r25": {
+         "annualCarryingCostGBP": 194080,
+         "breakEvenPerAvoidedStockoutGBP": 1953
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "C moderate paused, moderate discontinued",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 355
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 7903959,
+       "excessGBP": 2530861,
+       "stockoutsPerYear": 813.0,
+       "demandServedPct": 95.559,
+       "notServedAtCostGBPperYear": 2750118
+      },
+      "current": {
+       "stockGBP": 8604787,
+       "excessGBP": 3378798,
+       "stockoutsPerYear": 716.9,
+       "demandServedPct": 96.192,
+       "notServedAtCostGBPperYear": 2419519
+      },
+      "currentRunDown": {
+       "stockGBP": 8578560,
+       "excessGBP": 3362856,
+       "stockoutsPerYear": 760.9,
+       "demandServedPct": 95.994,
+       "notServedAtCostGBPperYear": 2539501
+      },
+      "c24": {
+       "stockGBP": 9188439,
+       "excessGBP": 3917471,
+       "stockoutsPerYear": 651.9,
+       "demandServedPct": 96.452,
+       "notServedAtCostGBPperYear": 2242884
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 583652,
+       "dExcessGBP": 538673,
+       "dStockoutsPerYear": -65.0,
+       "dServedPts": 0.26,
+       "dNotServedAtCostGBPperYear": -176635,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 58365,
+         "breakEvenPerAvoidedStockoutGBP": 898
+        },
+        "r15": {
+         "annualCarryingCostGBP": 87548,
+         "breakEvenPerAvoidedStockoutGBP": 1347
+        },
+        "r25": {
+         "annualCarryingCostGBP": 145913,
+         "breakEvenPerAvoidedStockoutGBP": 2245
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 609879,
+       "dExcessGBP": 554615,
+       "dStockoutsPerYear": -109.0,
+       "dServedPts": 0.458,
+       "dNotServedAtCostGBPperYear": -296617,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 60988,
+         "breakEvenPerAvoidedStockoutGBP": 560
+        },
+        "r15": {
+         "annualCarryingCostGBP": 91482,
+         "breakEvenPerAvoidedStockoutGBP": 839
+        },
+        "r25": {
+         "annualCarryingCostGBP": 152470,
+         "breakEvenPerAvoidedStockoutGBP": 1399
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1284480,
+       "dExcessGBP": 1386610,
+       "dStockoutsPerYear": -161.1,
+       "dServedPts": 0.893,
+       "dNotServedAtCostGBPperYear": -507234,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 128448,
+         "breakEvenPerAvoidedStockoutGBP": 797
+        },
+        "r15": {
+         "annualCarryingCostGBP": 192672,
+         "breakEvenPerAvoidedStockoutGBP": 1196
+        },
+        "r25": {
+         "annualCarryingCostGBP": 321120,
+         "breakEvenPerAvoidedStockoutGBP": 1994
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "D many paused, moderate discontinued",
+     "counts": {
+      "paused": 75,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 305
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 8461011,
+       "excessGBP": 3288091,
+       "stockoutsPerYear": 854.3,
+       "demandServedPct": 93.775,
+       "notServedAtCostGBPperYear": 3414685
+      },
+      "current": {
+       "stockGBP": 8972220,
+       "excessGBP": 3946698,
+       "stockoutsPerYear": 772.7,
+       "demandServedPct": 94.354,
+       "notServedAtCostGBPperYear": 3231003
+      },
+      "currentRunDown": {
+       "stockGBP": 8893693,
+       "excessGBP": 3902013,
+       "stockoutsPerYear": 859.7,
+       "demandServedPct": 93.742,
+       "notServedAtCostGBPperYear": 3627948
+      },
+      "c24": {
+       "stockGBP": 10377777,
+       "excessGBP": 5217442,
+       "stockoutsPerYear": 622.7,
+       "demandServedPct": 95.006,
+       "notServedAtCostGBPperYear": 2781172
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 1405556,
+       "dExcessGBP": 1270744,
+       "dStockoutsPerYear": -150.0,
+       "dServedPts": 0.652,
+       "dNotServedAtCostGBPperYear": -449830,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 140556,
+         "breakEvenPerAvoidedStockoutGBP": 937
+        },
+        "r15": {
+         "annualCarryingCostGBP": 210833,
+         "breakEvenPerAvoidedStockoutGBP": 1406
+        },
+        "r25": {
+         "annualCarryingCostGBP": 351389,
+         "breakEvenPerAvoidedStockoutGBP": 2343
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1484083,
+       "dExcessGBP": 1315430,
+       "dStockoutsPerYear": -237.0,
+       "dServedPts": 1.264,
+       "dNotServedAtCostGBPperYear": -846776,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 148408,
+         "breakEvenPerAvoidedStockoutGBP": 626
+        },
+        "r15": {
+         "annualCarryingCostGBP": 222613,
+         "breakEvenPerAvoidedStockoutGBP": 939
+        },
+        "r25": {
+         "annualCarryingCostGBP": 371021,
+         "breakEvenPerAvoidedStockoutGBP": 1565
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1916765,
+       "dExcessGBP": 1929351,
+       "dStockoutsPerYear": -231.6,
+       "dServedPts": 1.231,
+       "dNotServedAtCostGBPperYear": -633513,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 191677,
+         "breakEvenPerAvoidedStockoutGBP": 828
+        },
+        "r15": {
+         "annualCarryingCostGBP": 287515,
+         "breakEvenPerAvoidedStockoutGBP": 1241
+        },
+        "r25": {
+         "annualCarryingCostGBP": 479191,
+         "breakEvenPerAvoidedStockoutGBP": 2069
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "E many paused, few discontinued",
+     "counts": {
+      "paused": 75,
+      "longFade": 5,
+      "genuine": 5,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 335
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 7810821,
+       "excessGBP": 2450415,
+       "stockoutsPerYear": 938.1,
+       "demandServedPct": 94.312,
+       "notServedAtCostGBPperYear": 3245124
+      },
+      "current": {
+       "stockGBP": 8541291,
+       "excessGBP": 3283463,
+       "stockoutsPerYear": 801.7,
+       "demandServedPct": 95.391,
+       "notServedAtCostGBPperYear": 2723014
+      },
+      "currentRunDown": {
+       "stockGBP": 8462903,
+       "excessGBP": 3238223,
+       "stockoutsPerYear": 836.7,
+       "demandServedPct": 94.817,
+       "notServedAtCostGBPperYear": 3109046
+      },
+      "c24": {
+       "stockGBP": 9535289,
+       "excessGBP": 4148804,
+       "stockoutsPerYear": 665.7,
+       "demandServedPct": 96.008,
+       "notServedAtCostGBPperYear": 2282472
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 993998,
+       "dExcessGBP": 865342,
+       "dStockoutsPerYear": -136.0,
+       "dServedPts": 0.617,
+       "dNotServedAtCostGBPperYear": -440542,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 99400,
+         "breakEvenPerAvoidedStockoutGBP": 731
+        },
+        "r15": {
+         "annualCarryingCostGBP": 149100,
+         "breakEvenPerAvoidedStockoutGBP": 1096
+        },
+        "r25": {
+         "annualCarryingCostGBP": 248499,
+         "breakEvenPerAvoidedStockoutGBP": 1827
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1072386,
+       "dExcessGBP": 910581,
+       "dStockoutsPerYear": -171.0,
+       "dServedPts": 1.191,
+       "dNotServedAtCostGBPperYear": -826574,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 107239,
+         "breakEvenPerAvoidedStockoutGBP": 627
+        },
+        "r15": {
+         "annualCarryingCostGBP": 160858,
+         "breakEvenPerAvoidedStockoutGBP": 941
+        },
+        "r25": {
+         "annualCarryingCostGBP": 268096,
+         "breakEvenPerAvoidedStockoutGBP": 1568
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1724468,
+       "dExcessGBP": 1698389,
+       "dStockoutsPerYear": -272.4,
+       "dServedPts": 1.695,
+       "dNotServedAtCostGBPperYear": -962652,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 172447,
+         "breakEvenPerAvoidedStockoutGBP": 633
+        },
+        "r15": {
+         "annualCarryingCostGBP": 258670,
+         "breakEvenPerAvoidedStockoutGBP": 950
+        },
+        "r25": {
+         "annualCarryingCostGBP": 431117,
+         "breakEvenPerAvoidedStockoutGBP": 1583
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "F many discontinued, few paused",
+     "counts": {
+      "paused": 5,
+      "longFade": 75,
+      "genuine": 25,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 315
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 8867460,
+       "excessGBP": 4038226,
+       "stockoutsPerYear": 692.8,
+       "demandServedPct": 95.639,
+       "notServedAtCostGBPperYear": 2330772
+      },
+      "current": {
+       "stockGBP": 9370256,
+       "excessGBP": 4679452,
+       "stockoutsPerYear": 643.5,
+       "demandServedPct": 96.333,
+       "notServedAtCostGBPperYear": 1999700
+      },
+      "currentRunDown": {
+       "stockGBP": 9369759,
+       "excessGBP": 4680933,
+       "stockoutsPerYear": 793.5,
+       "demandServedPct": 96.259,
+       "notServedAtCostGBPperYear": 2041989
+      },
+      "c24": {
+       "stockGBP": 11092536,
+       "excessGBP": 6377649,
+       "stockoutsPerYear": 581.5,
+       "demandServedPct": 96.426,
+       "notServedAtCostGBPperYear": 1942257
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 1722281,
+       "dExcessGBP": 1698197,
+       "dStockoutsPerYear": -62.0,
+       "dServedPts": 0.093,
+       "dNotServedAtCostGBPperYear": -57443,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 172228,
+         "breakEvenPerAvoidedStockoutGBP": 2778
+        },
+        "r15": {
+         "annualCarryingCostGBP": 258342,
+         "breakEvenPerAvoidedStockoutGBP": 4167
+        },
+        "r25": {
+         "annualCarryingCostGBP": 430570,
+         "breakEvenPerAvoidedStockoutGBP": 6945
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1722778,
+       "dExcessGBP": 1696716,
+       "dStockoutsPerYear": -212.0,
+       "dServedPts": 0.167,
+       "dNotServedAtCostGBPperYear": -99732,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 172278,
+         "breakEvenPerAvoidedStockoutGBP": 813
+        },
+        "r15": {
+         "annualCarryingCostGBP": 258417,
+         "breakEvenPerAvoidedStockoutGBP": 1219
+        },
+        "r25": {
+         "annualCarryingCostGBP": 430694,
+         "breakEvenPerAvoidedStockoutGBP": 2032
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2225076,
+       "dExcessGBP": 2339423,
+       "dStockoutsPerYear": -111.3,
+       "dServedPts": 0.787,
+       "dNotServedAtCostGBPperYear": -388515,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 222508,
+         "breakEvenPerAvoidedStockoutGBP": 1999
+        },
+        "r15": {
+         "annualCarryingCostGBP": 333761,
+         "breakEvenPerAvoidedStockoutGBP": 2999
+        },
+        "r25": {
+         "annualCarryingCostGBP": 556269,
+         "breakEvenPerAvoidedStockoutGBP": 4998
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "G many discontinued, many paused",
+     "counts": {
+      "paused": 75,
+      "longFade": 75,
+      "genuine": 25,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 245
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 9406411,
+       "excessGBP": 5035837,
+       "stockoutsPerYear": 679.3,
+       "demandServedPct": 94.244,
+       "notServedAtCostGBPperYear": 2377901
+      },
+      "current": {
+       "stockGBP": 9662066,
+       "excessGBP": 5476391,
+       "stockoutsPerYear": 646.0,
+       "demandServedPct": 94.825,
+       "notServedAtCostGBPperYear": 2318357
+      },
+      "currentRunDown": {
+       "stockGBP": 9582957,
+       "excessGBP": 5432668,
+       "stockoutsPerYear": 824.0,
+       "demandServedPct": 93.995,
+       "notServedAtCostGBPperYear": 2739162
+      },
+      "c24": {
+       "stockGBP": 12343374,
+       "excessGBP": 8006949,
+       "stockoutsPerYear": 463.0,
+       "demandServedPct": 95.691,
+       "notServedAtCostGBPperYear": 1852648
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 2681307,
+       "dExcessGBP": 2530557,
+       "dStockoutsPerYear": -183.0,
+       "dServedPts": 0.866,
+       "dNotServedAtCostGBPperYear": -465710,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 268131,
+         "breakEvenPerAvoidedStockoutGBP": 1465
+        },
+        "r15": {
+         "annualCarryingCostGBP": 402196,
+         "breakEvenPerAvoidedStockoutGBP": 2198
+        },
+        "r25": {
+         "annualCarryingCostGBP": 670327,
+         "breakEvenPerAvoidedStockoutGBP": 3663
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 2760417,
+       "dExcessGBP": 2574281,
+       "dStockoutsPerYear": -361.0,
+       "dServedPts": 1.696,
+       "dNotServedAtCostGBPperYear": -886514,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 276042,
+         "breakEvenPerAvoidedStockoutGBP": 765
+        },
+        "r15": {
+         "annualCarryingCostGBP": 414062,
+         "breakEvenPerAvoidedStockoutGBP": 1147
+        },
+        "r25": {
+         "annualCarryingCostGBP": 690104,
+         "breakEvenPerAvoidedStockoutGBP": 1912
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2936963,
+       "dExcessGBP": 2971111,
+       "dStockoutsPerYear": -216.3,
+       "dServedPts": 1.447,
+       "dNotServedAtCostGBPperYear": -525253,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 293696,
+         "breakEvenPerAvoidedStockoutGBP": 1358
+        },
+        "r15": {
+         "annualCarryingCostGBP": 440544,
+         "breakEvenPerAvoidedStockoutGBP": 2036
+        },
+        "r25": {
+         "annualCarryingCostGBP": 734241,
+         "breakEvenPerAvoidedStockoutGBP": 3394
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "H intermittent-heavy (moderate paused/discontinued)",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 120,
+      "lumpy": 30,
+      "regular": 285
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 6963925,
+       "excessGBP": 2268535,
+       "stockoutsPerYear": 789.4,
+       "demandServedPct": 95.846,
+       "notServedAtCostGBPperYear": 2082590
+      },
+      "current": {
+       "stockGBP": 7149711,
+       "excessGBP": 2639330,
+       "stockoutsPerYear": 654.7,
+       "demandServedPct": 96.452,
+       "notServedAtCostGBPperYear": 1918229
+      },
+      "currentRunDown": {
+       "stockGBP": 7123552,
+       "excessGBP": 2623490,
+       "stockoutsPerYear": 702.7,
+       "demandServedPct": 96.219,
+       "notServedAtCostGBPperYear": 2039735
+      },
+      "c24": {
+       "stockGBP": 7735186,
+       "excessGBP": 3178221,
+       "stockoutsPerYear": 565.7,
+       "demandServedPct": 96.764,
+       "notServedAtCostGBPperYear": 1736074
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 585475,
+       "dExcessGBP": 538890,
+       "dStockoutsPerYear": -89.0,
+       "dServedPts": 0.311,
+       "dNotServedAtCostGBPperYear": -182155,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 58547,
+         "breakEvenPerAvoidedStockoutGBP": 658
+        },
+        "r15": {
+         "annualCarryingCostGBP": 87821,
+         "breakEvenPerAvoidedStockoutGBP": 987
+        },
+        "r25": {
+         "annualCarryingCostGBP": 146369,
+         "breakEvenPerAvoidedStockoutGBP": 1645
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 611634,
+       "dExcessGBP": 554731,
+       "dStockoutsPerYear": -137.0,
+       "dServedPts": 0.545,
+       "dNotServedAtCostGBPperYear": -303660,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 61163,
+         "breakEvenPerAvoidedStockoutGBP": 446
+        },
+        "r15": {
+         "annualCarryingCostGBP": 91745,
+         "breakEvenPerAvoidedStockoutGBP": 670
+        },
+        "r25": {
+         "annualCarryingCostGBP": 152909,
+         "breakEvenPerAvoidedStockoutGBP": 1116
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 771261,
+       "dExcessGBP": 909686,
+       "dStockoutsPerYear": -223.7,
+       "dServedPts": 0.918,
+       "dNotServedAtCostGBPperYear": -346515,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 77126,
+         "breakEvenPerAvoidedStockoutGBP": 345
+        },
+        "r15": {
+         "annualCarryingCostGBP": 115689,
+         "breakEvenPerAvoidedStockoutGBP": 517
+        },
+        "r25": {
+         "annualCarryingCostGBP": 192815,
+         "breakEvenPerAvoidedStockoutGBP": 862
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "I lumpy-heavy (moderate paused/discontinued)",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 30,
+      "lumpy": 120,
+      "regular": 285
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 7351849,
+       "excessGBP": 2631018,
+       "stockoutsPerYear": 848.4,
+       "demandServedPct": 95.501,
+       "notServedAtCostGBPperYear": 2287996
+      },
+      "current": {
+       "stockGBP": 8081408,
+       "excessGBP": 3525191,
+       "stockoutsPerYear": 676.7,
+       "demandServedPct": 96.245,
+       "notServedAtCostGBPperYear": 2041712
+      },
+      "currentRunDown": {
+       "stockGBP": 8055141,
+       "excessGBP": 3509257,
+       "stockoutsPerYear": 721.7,
+       "demandServedPct": 96.013,
+       "notServedAtCostGBPperYear": 2162339
+      },
+      "c24": {
+       "stockGBP": 8666876,
+       "excessGBP": 4064207,
+       "stockoutsPerYear": 598.7,
+       "demandServedPct": 96.55,
+       "notServedAtCostGBPperYear": 1863952
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 585468,
+       "dExcessGBP": 539016,
+       "dStockoutsPerYear": -78.0,
+       "dServedPts": 0.305,
+       "dNotServedAtCostGBPperYear": -177760,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 58547,
+         "breakEvenPerAvoidedStockoutGBP": 751
+        },
+        "r15": {
+         "annualCarryingCostGBP": 87820,
+         "breakEvenPerAvoidedStockoutGBP": 1126
+        },
+        "r25": {
+         "annualCarryingCostGBP": 146367,
+         "breakEvenPerAvoidedStockoutGBP": 1877
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 611736,
+       "dExcessGBP": 554950,
+       "dStockoutsPerYear": -123.0,
+       "dServedPts": 0.537,
+       "dNotServedAtCostGBPperYear": -298387,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 61174,
+         "breakEvenPerAvoidedStockoutGBP": 497
+        },
+        "r15": {
+         "annualCarryingCostGBP": 91760,
+         "breakEvenPerAvoidedStockoutGBP": 746
+        },
+        "r25": {
+         "annualCarryingCostGBP": 152934,
+         "breakEvenPerAvoidedStockoutGBP": 1243
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1315028,
+       "dExcessGBP": 1433189,
+       "dStockoutsPerYear": -249.7,
+       "dServedPts": 1.048,
+       "dNotServedAtCostGBPperYear": -424044,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 131503,
+         "breakEvenPerAvoidedStockoutGBP": 527
+        },
+        "r15": {
+         "annualCarryingCostGBP": 197254,
+         "breakEvenPerAvoidedStockoutGBP": 790
+        },
+        "r25": {
+         "annualCarryingCostGBP": 328757,
+         "breakEvenPerAvoidedStockoutGBP": 1317
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "J mostly regular (moderate paused/discontinued)",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 5,
+      "lumpy": 5,
+      "regular": 425
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 8769035,
+       "excessGBP": 2522061,
+       "stockoutsPerYear": 827.4,
+       "demandServedPct": 95.509,
+       "notServedAtCostGBPperYear": 3461395
+      },
+      "current": {
+       "stockGBP": 9331518,
+       "excessGBP": 3282976,
+       "stockoutsPerYear": 821.8,
+       "demandServedPct": 95.891,
+       "notServedAtCostGBPperYear": 3246566
+      },
+      "currentRunDown": {
+       "stockGBP": 9305291,
+       "excessGBP": 3267034,
+       "stockoutsPerYear": 865.8,
+       "demandServedPct": 95.723,
+       "notServedAtCostGBPperYear": 3366548
+      },
+      "c24": {
+       "stockGBP": 9915256,
+       "excessGBP": 3821747,
+       "stockoutsPerYear": 759.8,
+       "demandServedPct": 96.109,
+       "notServedAtCostGBPperYear": 3071887
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 583738,
+       "dExcessGBP": 538771,
+       "dStockoutsPerYear": -62.0,
+       "dServedPts": 0.218,
+       "dNotServedAtCostGBPperYear": -174678,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 58374,
+         "breakEvenPerAvoidedStockoutGBP": 942
+        },
+        "r15": {
+         "annualCarryingCostGBP": 87561,
+         "breakEvenPerAvoidedStockoutGBP": 1412
+        },
+        "r25": {
+         "annualCarryingCostGBP": 145935,
+         "breakEvenPerAvoidedStockoutGBP": 2354
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 609965,
+       "dExcessGBP": 554713,
+       "dStockoutsPerYear": -106.0,
+       "dServedPts": 0.385,
+       "dNotServedAtCostGBPperYear": -294660,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 60997,
+         "breakEvenPerAvoidedStockoutGBP": 575
+        },
+        "r15": {
+         "annualCarryingCostGBP": 91495,
+         "breakEvenPerAvoidedStockoutGBP": 863
+        },
+        "r25": {
+         "annualCarryingCostGBP": 152491,
+         "breakEvenPerAvoidedStockoutGBP": 1439
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1146221,
+       "dExcessGBP": 1299686,
+       "dStockoutsPerYear": -67.6,
+       "dServedPts": 0.6,
+       "dNotServedAtCostGBPperYear": -389507,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 114622,
+         "breakEvenPerAvoidedStockoutGBP": 1695
+        },
+        "r15": {
+         "annualCarryingCostGBP": 171933,
+         "breakEvenPerAvoidedStockoutGBP": 2543
+        },
+        "r25": {
+         "annualCarryingCostGBP": 286555,
+         "breakEvenPerAvoidedStockoutGBP": 4238
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "K repeated-gap heavy",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "repeat4": 75,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 280
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 8454564,
+       "excessGBP": 3738921,
+       "stockoutsPerYear": 726.6,
+       "demandServedPct": 95.962,
+       "notServedAtCostGBPperYear": 2241975
+      },
+      "current": {
+       "stockGBP": 9721342,
+       "excessGBP": 5073715,
+       "stockoutsPerYear": 628.3,
+       "demandServedPct": 96.5,
+       "notServedAtCostGBPperYear": 1976733
+      },
+      "currentRunDown": {
+       "stockGBP": 9694246,
+       "excessGBP": 5056905,
+       "stockoutsPerYear": 672.3,
+       "demandServedPct": 96.27,
+       "notServedAtCostGBPperYear": 2096715
+      },
+      "c24": {
+       "stockGBP": 10397568,
+       "excessGBP": 5704962,
+       "stockoutsPerYear": 563.3,
+       "demandServedPct": 96.801,
+       "notServedAtCostGBPperYear": 1800098
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 676226,
+       "dExcessGBP": 631247,
+       "dStockoutsPerYear": -65.0,
+       "dServedPts": 0.301,
+       "dNotServedAtCostGBPperYear": -176635,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 67623,
+         "breakEvenPerAvoidedStockoutGBP": 1040
+        },
+        "r15": {
+         "annualCarryingCostGBP": 101434,
+         "breakEvenPerAvoidedStockoutGBP": 1561
+        },
+        "r25": {
+         "annualCarryingCostGBP": 169057,
+         "breakEvenPerAvoidedStockoutGBP": 2601
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 703322,
+       "dExcessGBP": 648057,
+       "dStockoutsPerYear": -109.0,
+       "dServedPts": 0.531,
+       "dNotServedAtCostGBPperYear": -296617,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 70332,
+         "breakEvenPerAvoidedStockoutGBP": 645
+        },
+        "r15": {
+         "annualCarryingCostGBP": 105498,
+         "breakEvenPerAvoidedStockoutGBP": 968
+        },
+        "r25": {
+         "annualCarryingCostGBP": 175830,
+         "breakEvenPerAvoidedStockoutGBP": 1613
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1943004,
+       "dExcessGBP": 1966041,
+       "dStockoutsPerYear": -163.4,
+       "dServedPts": 0.839,
+       "dNotServedAtCostGBPperYear": -441877,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 194300,
+         "breakEvenPerAvoidedStockoutGBP": 1189
+        },
+        "r15": {
+         "annualCarryingCostGBP": 291451,
+         "breakEvenPerAvoidedStockoutGBP": 1784
+        },
+        "r25": {
+         "annualCarryingCostGBP": 485751,
+         "breakEvenPerAvoidedStockoutGBP": 2974
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "L last round's 500-product customer shape",
+     "counts": {
+      "longFade": 25,
+      "repeat4": 25,
+      "genuine": 10,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 360
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 7773823,
+       "excessGBP": 2347550,
+       "stockoutsPerYear": 806.9,
+       "demandServedPct": 95.87,
+       "notServedAtCostGBPperYear": 2625054
+      },
+      "current": {
+       "stockGBP": 8446878,
+       "excessGBP": 3115804,
+       "stockoutsPerYear": 705.6,
+       "demandServedPct": 96.621,
+       "notServedAtCostGBPperYear": 2174435
+      },
+      "currentRunDown": {
+       "stockGBP": 8446308,
+       "excessGBP": 3115917,
+       "stockoutsPerYear": 761.6,
+       "demandServedPct": 96.605,
+       "notServedAtCostGBPperYear": 2186121
+      },
+      "c24": {
+       "stockGBP": 8913084,
+       "excessGBP": 3574600,
+       "stockoutsPerYear": 683.6,
+       "demandServedPct": 96.635,
+       "notServedAtCostGBPperYear": 2162889
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 466206,
+       "dExcessGBP": 458796,
+       "dStockoutsPerYear": -22.0,
+       "dServedPts": 0.014,
+       "dNotServedAtCostGBPperYear": -11546,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 46621,
+         "breakEvenPerAvoidedStockoutGBP": 2119
+        },
+        "r15": {
+         "annualCarryingCostGBP": 69931,
+         "breakEvenPerAvoidedStockoutGBP": 3179
+        },
+        "r25": {
+         "annualCarryingCostGBP": 116551,
+         "breakEvenPerAvoidedStockoutGBP": 5298
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 466776,
+       "dExcessGBP": 458683,
+       "dStockoutsPerYear": -78.0,
+       "dServedPts": 0.03,
+       "dNotServedAtCostGBPperYear": -23232,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 46678,
+         "breakEvenPerAvoidedStockoutGBP": 598
+        },
+        "r15": {
+         "annualCarryingCostGBP": 70016,
+         "breakEvenPerAvoidedStockoutGBP": 898
+        },
+        "r25": {
+         "annualCarryingCostGBP": 116694,
+         "breakEvenPerAvoidedStockoutGBP": 1496
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1139261,
+       "dExcessGBP": 1227050,
+       "dStockoutsPerYear": -123.3,
+       "dServedPts": 0.765,
+       "dNotServedAtCostGBPperYear": -462165,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 113926,
+         "breakEvenPerAvoidedStockoutGBP": 924
+        },
+        "r15": {
+         "annualCarryingCostGBP": 170889,
+         "breakEvenPerAvoidedStockoutGBP": 1386
+        },
+        "r25": {
+         "annualCarryingCostGBP": 284815,
+         "breakEvenPerAvoidedStockoutGBP": 2309
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "60": {
+   "poolSizes": {
+    "paused": 240,
+    "longFade": 240,
+    "genuine": 120,
+    "repeat4": 240,
+    "intermittent": 120,
+    "lumpy": 120,
+    "regular": 1080
+   },
+   "mixes": [
+    {
+     "mix": "A very few paused, few discontinued",
+     "counts": {
+      "paused": 5,
+      "longFade": 10,
+      "genuine": 10,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 395
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 10384504,
+       "excessGBP": 3212895,
+       "stockoutsPerYear": 1011.5,
+       "demandServedPct": 95.089,
+       "notServedAtCostGBPperYear": 3569517
+      },
+      "current": {
+       "stockGBP": 11722665,
+       "excessGBP": 4366737,
+       "stockoutsPerYear": 772.5,
+       "demandServedPct": 96.06,
+       "notServedAtCostGBPperYear": 2852320
+      },
+      "currentRunDown": {
+       "stockGBP": 11722769,
+       "excessGBP": 4367858,
+       "stockoutsPerYear": 807.5,
+       "demandServedPct": 96.037,
+       "notServedAtCostGBPperYear": 2862700
+      },
+      "c24": {
+       "stockGBP": 12471197,
+       "excessGBP": 5107230,
+       "stockoutsPerYear": 757.5,
+       "demandServedPct": 96.092,
+       "notServedAtCostGBPperYear": 2822030
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 748533,
+       "dExcessGBP": 740493,
+       "dStockoutsPerYear": -15.0,
+       "dServedPts": 0.032,
+       "dNotServedAtCostGBPperYear": -30289,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 74853,
+         "breakEvenPerAvoidedStockoutGBP": 4990
+        },
+        "r15": {
+         "annualCarryingCostGBP": 112280,
+         "breakEvenPerAvoidedStockoutGBP": 7485
+        },
+        "r25": {
+         "annualCarryingCostGBP": 187133,
+         "breakEvenPerAvoidedStockoutGBP": 12476
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 748428,
+       "dExcessGBP": 739371,
+       "dStockoutsPerYear": -50.0,
+       "dServedPts": 0.054,
+       "dNotServedAtCostGBPperYear": -40670,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 74843,
+         "breakEvenPerAvoidedStockoutGBP": 1497
+        },
+        "r15": {
+         "annualCarryingCostGBP": 112264,
+         "breakEvenPerAvoidedStockoutGBP": 2245
+        },
+        "r25": {
+         "annualCarryingCostGBP": 187107,
+         "breakEvenPerAvoidedStockoutGBP": 3742
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2086693,
+       "dExcessGBP": 1894335,
+       "dStockoutsPerYear": -254.1,
+       "dServedPts": 1.003,
+       "dNotServedAtCostGBPperYear": -747486,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 208669,
+         "breakEvenPerAvoidedStockoutGBP": 821
+        },
+        "r15": {
+         "annualCarryingCostGBP": 313004,
+         "breakEvenPerAvoidedStockoutGBP": 1232
+        },
+        "r25": {
+         "annualCarryingCostGBP": 521673,
+         "breakEvenPerAvoidedStockoutGBP": 2053
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "B very few paused, moderate discontinued",
+     "counts": {
+      "paused": 5,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 375
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 9664057,
+       "excessGBP": 3525488,
+       "stockoutsPerYear": 991.8,
+       "demandServedPct": 94.652,
+       "notServedAtCostGBPperYear": 3041355
+      },
+      "current": {
+       "stockGBP": 10216940,
+       "excessGBP": 4088894,
+       "stockoutsPerYear": 771.5,
+       "demandServedPct": 95.454,
+       "notServedAtCostGBPperYear": 2595445
+      },
+      "currentRunDown": {
+       "stockGBP": 10216353,
+       "excessGBP": 4089005,
+       "stockoutsPerYear": 823.5,
+       "demandServedPct": 95.437,
+       "notServedAtCostGBPperYear": 2607447
+      },
+      "c24": {
+       "stockGBP": 10933028,
+       "excessGBP": 4796948,
+       "stockoutsPerYear": 756.5,
+       "demandServedPct": 95.484,
+       "notServedAtCostGBPperYear": 2568238
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 716089,
+       "dExcessGBP": 708055,
+       "dStockoutsPerYear": -15.0,
+       "dServedPts": 0.03,
+       "dNotServedAtCostGBPperYear": -27206,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 71609,
+         "breakEvenPerAvoidedStockoutGBP": 4774
+        },
+        "r15": {
+         "annualCarryingCostGBP": 107413,
+         "breakEvenPerAvoidedStockoutGBP": 7161
+        },
+        "r25": {
+         "annualCarryingCostGBP": 179022,
+         "breakEvenPerAvoidedStockoutGBP": 11935
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 716676,
+       "dExcessGBP": 707943,
+       "dStockoutsPerYear": -67.0,
+       "dServedPts": 0.048,
+       "dNotServedAtCostGBPperYear": -39209,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 71668,
+         "breakEvenPerAvoidedStockoutGBP": 1070
+        },
+        "r15": {
+         "annualCarryingCostGBP": 107501,
+         "breakEvenPerAvoidedStockoutGBP": 1604
+        },
+        "r25": {
+         "annualCarryingCostGBP": 179169,
+         "breakEvenPerAvoidedStockoutGBP": 2674
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1268971,
+       "dExcessGBP": 1271460,
+       "dStockoutsPerYear": -235.2,
+       "dServedPts": 0.832,
+       "dNotServedAtCostGBPperYear": -473117,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 126897,
+         "breakEvenPerAvoidedStockoutGBP": 539
+        },
+        "r15": {
+         "annualCarryingCostGBP": 190346,
+         "breakEvenPerAvoidedStockoutGBP": 809
+        },
+        "r25": {
+         "annualCarryingCostGBP": 317243,
+         "breakEvenPerAvoidedStockoutGBP": 1349
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "C moderate paused, moderate discontinued",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 355
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 11014950,
+       "excessGBP": 4467400,
+       "stockoutsPerYear": 1002.2,
+       "demandServedPct": 94.421,
+       "notServedAtCostGBPperYear": 3478579
+      },
+      "current": {
+       "stockGBP": 12216218,
+       "excessGBP": 5430121,
+       "stockoutsPerYear": 787.3,
+       "demandServedPct": 95.56,
+       "notServedAtCostGBPperYear": 2774900
+      },
+      "currentRunDown": {
+       "stockGBP": 12168968,
+       "excessGBP": 5404130,
+       "stockoutsPerYear": 844.3,
+       "demandServedPct": 95.278,
+       "notServedAtCostGBPperYear": 2933705
+      },
+      "c24": {
+       "stockGBP": 13180660,
+       "excessGBP": 6349315,
+       "stockoutsPerYear": 755.3,
+       "demandServedPct": 95.775,
+       "notServedAtCostGBPperYear": 2632746
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 964441,
+       "dExcessGBP": 919195,
+       "dStockoutsPerYear": -32.0,
+       "dServedPts": 0.215,
+       "dNotServedAtCostGBPperYear": -142154,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 96444,
+         "breakEvenPerAvoidedStockoutGBP": 3014
+        },
+        "r15": {
+         "annualCarryingCostGBP": 144666,
+         "breakEvenPerAvoidedStockoutGBP": 4521
+        },
+        "r25": {
+         "annualCarryingCostGBP": 241110,
+         "breakEvenPerAvoidedStockoutGBP": 7535
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1011691,
+       "dExcessGBP": 945185,
+       "dStockoutsPerYear": -89.0,
+       "dServedPts": 0.497,
+       "dNotServedAtCostGBPperYear": -300959,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 101169,
+         "breakEvenPerAvoidedStockoutGBP": 1137
+        },
+        "r15": {
+         "annualCarryingCostGBP": 151754,
+         "breakEvenPerAvoidedStockoutGBP": 1705
+        },
+        "r25": {
+         "annualCarryingCostGBP": 252923,
+         "breakEvenPerAvoidedStockoutGBP": 2842
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2165710,
+       "dExcessGBP": 1881915,
+       "dStockoutsPerYear": -246.8,
+       "dServedPts": 1.354,
+       "dNotServedAtCostGBPperYear": -845833,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 216571,
+         "breakEvenPerAvoidedStockoutGBP": 877
+        },
+        "r15": {
+         "annualCarryingCostGBP": 324857,
+         "breakEvenPerAvoidedStockoutGBP": 1316
+        },
+        "r25": {
+         "annualCarryingCostGBP": 541428,
+         "breakEvenPerAvoidedStockoutGBP": 2193
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "D many paused, moderate discontinued",
+     "counts": {
+      "paused": 75,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 305
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 11939810,
+       "excessGBP": 5573377,
+       "stockoutsPerYear": 1024.3,
+       "demandServedPct": 92.378,
+       "notServedAtCostGBPperYear": 4213640
+      },
+      "current": {
+       "stockGBP": 12663035,
+       "excessGBP": 6176322,
+       "stockoutsPerYear": 759.5,
+       "demandServedPct": 93.663,
+       "notServedAtCostGBPperYear": 3591272
+      },
+      "currentRunDown": {
+       "stockGBP": 12503648,
+       "excessGBP": 6106169,
+       "stockoutsPerYear": 860.5,
+       "demandServedPct": 92.868,
+       "notServedAtCostGBPperYear": 4063888
+      },
+      "c24": {
+       "stockGBP": 15195285,
+       "excessGBP": 8583457,
+       "stockoutsPerYear": 648.5,
+       "demandServedPct": 94.302,
+       "notServedAtCostGBPperYear": 3170124
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 2532251,
+       "dExcessGBP": 2407134,
+       "dStockoutsPerYear": -111.0,
+       "dServedPts": 0.639,
+       "dNotServedAtCostGBPperYear": -421149,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 253225,
+         "breakEvenPerAvoidedStockoutGBP": 2281
+        },
+        "r15": {
+         "annualCarryingCostGBP": 379838,
+         "breakEvenPerAvoidedStockoutGBP": 3422
+        },
+        "r25": {
+         "annualCarryingCostGBP": 633063,
+         "breakEvenPerAvoidedStockoutGBP": 5703
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 2691638,
+       "dExcessGBP": 2477288,
+       "dStockoutsPerYear": -212.0,
+       "dServedPts": 1.434,
+       "dNotServedAtCostGBPperYear": -893764,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 269164,
+         "breakEvenPerAvoidedStockoutGBP": 1270
+        },
+        "r15": {
+         "annualCarryingCostGBP": 403746,
+         "breakEvenPerAvoidedStockoutGBP": 1904
+        },
+        "r25": {
+         "annualCarryingCostGBP": 672909,
+         "breakEvenPerAvoidedStockoutGBP": 3174
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 3255475,
+       "dExcessGBP": 3010080,
+       "dStockoutsPerYear": -375.8,
+       "dServedPts": 1.923,
+       "dNotServedAtCostGBPperYear": -1043516,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 325547,
+         "breakEvenPerAvoidedStockoutGBP": 866
+        },
+        "r15": {
+         "annualCarryingCostGBP": 488321,
+         "breakEvenPerAvoidedStockoutGBP": 1299
+        },
+        "r25": {
+         "annualCarryingCostGBP": 813869,
+         "breakEvenPerAvoidedStockoutGBP": 2165
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "E many paused, few discontinued",
+     "counts": {
+      "paused": 75,
+      "longFade": 5,
+      "genuine": 5,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 335
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 10897419,
+       "excessGBP": 4311294,
+       "stockoutsPerYear": 1120.7,
+       "demandServedPct": 93.095,
+       "notServedAtCostGBPperYear": 4069098
+      },
+      "current": {
+       "stockGBP": 11958451,
+       "excessGBP": 5180551,
+       "stockoutsPerYear": 855.6,
+       "demandServedPct": 94.599,
+       "notServedAtCostGBPperYear": 3259456
+      },
+      "currentRunDown": {
+       "stockGBP": 11799791,
+       "excessGBP": 5110426,
+       "stockoutsPerYear": 904.6,
+       "demandServedPct": 93.849,
+       "notServedAtCostGBPperYear": 3720918
+      },
+      "c24": {
+       "stockGBP": 13862262,
+       "excessGBP": 6964269,
+       "stockoutsPerYear": 760.6,
+       "demandServedPct": 95.206,
+       "notServedAtCostGBPperYear": 2845654
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 1903810,
+       "dExcessGBP": 1783718,
+       "dStockoutsPerYear": -95.0,
+       "dServedPts": 0.607,
+       "dNotServedAtCostGBPperYear": -413802,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 190381,
+         "breakEvenPerAvoidedStockoutGBP": 2004
+        },
+        "r15": {
+         "annualCarryingCostGBP": 285572,
+         "breakEvenPerAvoidedStockoutGBP": 3006
+        },
+        "r25": {
+         "annualCarryingCostGBP": 475953,
+         "breakEvenPerAvoidedStockoutGBP": 5010
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 2062470,
+       "dExcessGBP": 1853843,
+       "dStockoutsPerYear": -144.0,
+       "dServedPts": 1.357,
+       "dNotServedAtCostGBPperYear": -875264,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 206247,
+         "breakEvenPerAvoidedStockoutGBP": 1432
+        },
+        "r15": {
+         "annualCarryingCostGBP": 309371,
+         "breakEvenPerAvoidedStockoutGBP": 2148
+        },
+        "r25": {
+         "annualCarryingCostGBP": 515618,
+         "breakEvenPerAvoidedStockoutGBP": 3581
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2964842,
+       "dExcessGBP": 2652975,
+       "dStockoutsPerYear": -360.1,
+       "dServedPts": 2.111,
+       "dNotServedAtCostGBPperYear": -1223444,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 296484,
+         "breakEvenPerAvoidedStockoutGBP": 823
+        },
+        "r15": {
+         "annualCarryingCostGBP": 444726,
+         "breakEvenPerAvoidedStockoutGBP": 1235
+        },
+        "r25": {
+         "annualCarryingCostGBP": 741211,
+         "breakEvenPerAvoidedStockoutGBP": 2059
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "F many discontinued, few paused",
+     "counts": {
+      "paused": 5,
+      "longFade": 75,
+      "genuine": 25,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 315
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 12460075,
+       "excessGBP": 6553773,
+       "stockoutsPerYear": 860.3,
+       "demandServedPct": 95.088,
+       "notServedAtCostGBPperYear": 2684794
+      },
+      "current": {
+       "stockGBP": 12937712,
+       "excessGBP": 6960525,
+       "stockoutsPerYear": 716.1,
+       "demandServedPct": 95.873,
+       "notServedAtCostGBPperYear": 2275626
+      },
+      "currentRunDown": {
+       "stockGBP": 12937051,
+       "excessGBP": 6962332,
+       "stockoutsPerYear": 864.1,
+       "demandServedPct": 95.812,
+       "notServedAtCostGBPperYear": 2312751
+      },
+      "c24": {
+       "stockGBP": 15639302,
+       "excessGBP": 9639078,
+       "stockoutsPerYear": 661.1,
+       "demandServedPct": 95.949,
+       "notServedAtCostGBPperYear": 2220628
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 2701591,
+       "dExcessGBP": 2678553,
+       "dStockoutsPerYear": -55.0,
+       "dServedPts": 0.076,
+       "dNotServedAtCostGBPperYear": -54998,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 270159,
+         "breakEvenPerAvoidedStockoutGBP": 4912
+        },
+        "r15": {
+         "annualCarryingCostGBP": 405239,
+         "breakEvenPerAvoidedStockoutGBP": 7368
+        },
+        "r25": {
+         "annualCarryingCostGBP": 675398,
+         "breakEvenPerAvoidedStockoutGBP": 12280
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 2702252,
+       "dExcessGBP": 2676746,
+       "dStockoutsPerYear": -203.0,
+       "dServedPts": 0.136,
+       "dNotServedAtCostGBPperYear": -92122,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 270225,
+         "breakEvenPerAvoidedStockoutGBP": 1331
+        },
+        "r15": {
+         "annualCarryingCostGBP": 405338,
+         "breakEvenPerAvoidedStockoutGBP": 1997
+        },
+        "r25": {
+         "annualCarryingCostGBP": 675563,
+         "breakEvenPerAvoidedStockoutGBP": 3328
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 3179227,
+       "dExcessGBP": 3085305,
+       "dStockoutsPerYear": -199.2,
+       "dServedPts": 0.861,
+       "dNotServedAtCostGBPperYear": -464166,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 317923,
+         "breakEvenPerAvoidedStockoutGBP": 1596
+        },
+        "r15": {
+         "annualCarryingCostGBP": 476884,
+         "breakEvenPerAvoidedStockoutGBP": 2394
+        },
+        "r25": {
+         "annualCarryingCostGBP": 794807,
+         "breakEvenPerAvoidedStockoutGBP": 3989
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "G many discontinued, many paused",
+     "counts": {
+      "paused": 75,
+      "longFade": 75,
+      "genuine": 25,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 245
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 13517556,
+       "excessGBP": 8141685,
+       "stockoutsPerYear": 835.9,
+       "demandServedPct": 93.313,
+       "notServedAtCostGBPperYear": 2897388
+      },
+      "current": {
+       "stockGBP": 13639396,
+       "excessGBP": 8230088,
+       "stockoutsPerYear": 652.4,
+       "demandServedPct": 94.275,
+       "notServedAtCostGBPperYear": 2524399
+      },
+      "currentRunDown": {
+       "stockGBP": 13479935,
+       "excessGBP": 8161630,
+       "stockoutsPerYear": 849.4,
+       "demandServedPct": 93.206,
+       "notServedAtCostGBPperYear": 3022137
+      },
+      "c24": {
+       "stockGBP": 18157159,
+       "excessGBP": 12607732,
+       "stockoutsPerYear": 501.4,
+       "demandServedPct": 95.143,
+       "notServedAtCostGBPperYear": 2075460
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 4517764,
+       "dExcessGBP": 4377644,
+       "dStockoutsPerYear": -151.0,
+       "dServedPts": 0.868,
+       "dNotServedAtCostGBPperYear": -448940,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 451776,
+         "breakEvenPerAvoidedStockoutGBP": 2992
+        },
+        "r15": {
+         "annualCarryingCostGBP": 677665,
+         "breakEvenPerAvoidedStockoutGBP": 4488
+        },
+        "r25": {
+         "annualCarryingCostGBP": 1129441,
+         "breakEvenPerAvoidedStockoutGBP": 7480
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 4677225,
+       "dExcessGBP": 4446102,
+       "dStockoutsPerYear": -348.0,
+       "dServedPts": 1.937,
+       "dNotServedAtCostGBPperYear": -946677,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 467722,
+         "breakEvenPerAvoidedStockoutGBP": 1344
+        },
+        "r15": {
+         "annualCarryingCostGBP": 701584,
+         "breakEvenPerAvoidedStockoutGBP": 2016
+        },
+        "r25": {
+         "annualCarryingCostGBP": 1169306,
+         "breakEvenPerAvoidedStockoutGBP": 3360
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 4639603,
+       "dExcessGBP": 4466047,
+       "dStockoutsPerYear": -334.5,
+       "dServedPts": 1.83,
+       "dNotServedAtCostGBPperYear": -821928,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 463960,
+         "breakEvenPerAvoidedStockoutGBP": 1387
+        },
+        "r15": {
+         "annualCarryingCostGBP": 695941,
+         "breakEvenPerAvoidedStockoutGBP": 2081
+        },
+        "r25": {
+         "annualCarryingCostGBP": 1159901,
+         "breakEvenPerAvoidedStockoutGBP": 3468
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "H intermittent-heavy (moderate paused/discontinued)",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 120,
+      "lumpy": 30,
+      "regular": 285
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 9723685,
+       "excessGBP": 3952152,
+       "stockoutsPerYear": 926.3,
+       "demandServedPct": 94.703,
+       "notServedAtCostGBPperYear": 2750334
+      },
+      "current": {
+       "stockGBP": 10344327,
+       "excessGBP": 4482116,
+       "stockoutsPerYear": 687.3,
+       "demandServedPct": 95.751,
+       "notServedAtCostGBPperYear": 2290221
+      },
+      "currentRunDown": {
+       "stockGBP": 10297300,
+       "excessGBP": 4456313,
+       "stockoutsPerYear": 747.3,
+       "demandServedPct": 95.419,
+       "notServedAtCostGBPperYear": 2451022
+      },
+      "c24": {
+       "stockGBP": 11311610,
+       "excessGBP": 5402269,
+       "stockoutsPerYear": 626.3,
+       "demandServedPct": 96.014,
+       "notServedAtCostGBPperYear": 2139573
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 967283,
+       "dExcessGBP": 920153,
+       "dStockoutsPerYear": -61.0,
+       "dServedPts": 0.263,
+       "dNotServedAtCostGBPperYear": -150649,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 96728,
+         "breakEvenPerAvoidedStockoutGBP": 1586
+        },
+        "r15": {
+         "annualCarryingCostGBP": 145092,
+         "breakEvenPerAvoidedStockoutGBP": 2379
+        },
+        "r25": {
+         "annualCarryingCostGBP": 241821,
+         "breakEvenPerAvoidedStockoutGBP": 3964
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1014311,
+       "dExcessGBP": 945956,
+       "dStockoutsPerYear": -121.0,
+       "dServedPts": 0.595,
+       "dNotServedAtCostGBPperYear": -311449,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 101431,
+         "breakEvenPerAvoidedStockoutGBP": 838
+        },
+        "r15": {
+         "annualCarryingCostGBP": 152147,
+         "breakEvenPerAvoidedStockoutGBP": 1257
+        },
+        "r25": {
+         "annualCarryingCostGBP": 253578,
+         "breakEvenPerAvoidedStockoutGBP": 2096
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 1587926,
+       "dExcessGBP": 1450118,
+       "dStockoutsPerYear": -300.0,
+       "dServedPts": 1.31,
+       "dNotServedAtCostGBPperYear": -610761,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 158793,
+         "breakEvenPerAvoidedStockoutGBP": 529
+        },
+        "r15": {
+         "annualCarryingCostGBP": 238189,
+         "breakEvenPerAvoidedStockoutGBP": 794
+        },
+        "r25": {
+         "annualCarryingCostGBP": 396981,
+         "breakEvenPerAvoidedStockoutGBP": 1323
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "I lumpy-heavy (moderate paused/discontinued)",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 30,
+      "lumpy": 120,
+      "regular": 285
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 10287717,
+       "excessGBP": 4491771,
+       "stockoutsPerYear": 988.3,
+       "demandServedPct": 94.472,
+       "notServedAtCostGBPperYear": 2893532
+      },
+      "current": {
+       "stockGBP": 11750398,
+       "excessGBP": 5849033,
+       "stockoutsPerYear": 722.3,
+       "demandServedPct": 95.625,
+       "notServedAtCostGBPperYear": 2368972
+      },
+      "currentRunDown": {
+       "stockGBP": 11703443,
+       "excessGBP": 5823302,
+       "stockoutsPerYear": 782.3,
+       "demandServedPct": 95.294,
+       "notServedAtCostGBPperYear": 2529772
+      },
+      "c24": {
+       "stockGBP": 12717388,
+       "excessGBP": 6769221,
+       "stockoutsPerYear": 670.3,
+       "demandServedPct": 95.884,
+       "notServedAtCostGBPperYear": 2220607
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 966990,
+       "dExcessGBP": 920188,
+       "dStockoutsPerYear": -52.0,
+       "dServedPts": 0.259,
+       "dNotServedAtCostGBPperYear": -148365,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 96699,
+         "breakEvenPerAvoidedStockoutGBP": 1860
+        },
+        "r15": {
+         "annualCarryingCostGBP": 145049,
+         "breakEvenPerAvoidedStockoutGBP": 2789
+        },
+        "r25": {
+         "annualCarryingCostGBP": 241748,
+         "breakEvenPerAvoidedStockoutGBP": 4649
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1013946,
+       "dExcessGBP": 945918,
+       "dStockoutsPerYear": -112.0,
+       "dServedPts": 0.591,
+       "dNotServedAtCostGBPperYear": -309165,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 101395,
+         "breakEvenPerAvoidedStockoutGBP": 905
+        },
+        "r15": {
+         "annualCarryingCostGBP": 152092,
+         "breakEvenPerAvoidedStockoutGBP": 1358
+        },
+        "r25": {
+         "annualCarryingCostGBP": 253486,
+         "breakEvenPerAvoidedStockoutGBP": 2263
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2429671,
+       "dExcessGBP": 2277450,
+       "dStockoutsPerYear": -318.0,
+       "dServedPts": 1.412,
+       "dNotServedAtCostGBPperYear": -672925,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 242967,
+         "breakEvenPerAvoidedStockoutGBP": 764
+        },
+        "r15": {
+         "annualCarryingCostGBP": 364451,
+         "breakEvenPerAvoidedStockoutGBP": 1146
+        },
+        "r25": {
+         "annualCarryingCostGBP": 607418,
+         "breakEvenPerAvoidedStockoutGBP": 1910
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "J mostly regular (moderate paused/discontinued)",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "intermittent": 5,
+      "lumpy": 5,
+      "regular": 425
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 12068702,
+       "excessGBP": 4430956,
+       "stockoutsPerYear": 1049.9,
+       "demandServedPct": 94.508,
+       "notServedAtCostGBPperYear": 4250185
+      },
+      "current": {
+       "stockGBP": 13127085,
+       "excessGBP": 5305159,
+       "stockoutsPerYear": 892.1,
+       "demandServedPct": 95.396,
+       "notServedAtCostGBPperYear": 3544529
+      },
+      "currentRunDown": {
+       "stockGBP": 13079835,
+       "excessGBP": 5279169,
+       "stockoutsPerYear": 949.1,
+       "demandServedPct": 95.158,
+       "notServedAtCostGBPperYear": 3703334
+      },
+      "c24": {
+       "stockGBP": 14091442,
+       "excessGBP": 6224341,
+       "stockoutsPerYear": 860.1,
+       "demandServedPct": 95.577,
+       "notServedAtCostGBPperYear": 3402375
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 964357,
+       "dExcessGBP": 919182,
+       "dStockoutsPerYear": -32.0,
+       "dServedPts": 0.182,
+       "dNotServedAtCostGBPperYear": -142154,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 96436,
+         "breakEvenPerAvoidedStockoutGBP": 3014
+        },
+        "r15": {
+         "annualCarryingCostGBP": 144654,
+         "breakEvenPerAvoidedStockoutGBP": 4520
+        },
+        "r25": {
+         "annualCarryingCostGBP": 241089,
+         "breakEvenPerAvoidedStockoutGBP": 7534
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1011607,
+       "dExcessGBP": 945173,
+       "dStockoutsPerYear": -89.0,
+       "dServedPts": 0.419,
+       "dNotServedAtCostGBPperYear": -300959,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 101161,
+         "breakEvenPerAvoidedStockoutGBP": 1137
+        },
+        "r15": {
+         "annualCarryingCostGBP": 151741,
+         "breakEvenPerAvoidedStockoutGBP": 1705
+        },
+        "r25": {
+         "annualCarryingCostGBP": 252902,
+         "breakEvenPerAvoidedStockoutGBP": 2842
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2022740,
+       "dExcessGBP": 1793385,
+       "dStockoutsPerYear": -189.8,
+       "dServedPts": 1.069,
+       "dNotServedAtCostGBPperYear": -847810,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 202274,
+         "breakEvenPerAvoidedStockoutGBP": 1065
+        },
+        "r15": {
+         "annualCarryingCostGBP": 303411,
+         "breakEvenPerAvoidedStockoutGBP": 1598
+        },
+        "r25": {
+         "annualCarryingCostGBP": 505685,
+         "breakEvenPerAvoidedStockoutGBP": 2664
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "K repeated-gap heavy",
+     "counts": {
+      "paused": 25,
+      "longFade": 25,
+      "genuine": 15,
+      "repeat4": 75,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 280
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 12176703,
+       "excessGBP": 6436752,
+       "stockoutsPerYear": 822.6,
+       "demandServedPct": 94.738,
+       "notServedAtCostGBPperYear": 2919483
+      },
+      "current": {
+       "stockGBP": 15026166,
+       "excessGBP": 9097023,
+       "stockoutsPerYear": 625.2,
+       "demandServedPct": 96.068,
+       "notServedAtCostGBPperYear": 2206456
+      },
+      "currentRunDown": {
+       "stockGBP": 14978916,
+       "excessGBP": 9071032,
+       "stockoutsPerYear": 682.2,
+       "demandServedPct": 95.742,
+       "notServedAtCostGBPperYear": 2365261
+      },
+      "c24": {
+       "stockGBP": 16272066,
+       "excessGBP": 10297676,
+       "stockoutsPerYear": 593.2,
+       "demandServedPct": 96.317,
+       "notServedAtCostGBPperYear": 2064302
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 1245900,
+       "dExcessGBP": 1200653,
+       "dStockoutsPerYear": -32.0,
+       "dServedPts": 0.249,
+       "dNotServedAtCostGBPperYear": -142154,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 124590,
+         "breakEvenPerAvoidedStockoutGBP": 3893
+        },
+        "r15": {
+         "annualCarryingCostGBP": 186885,
+         "breakEvenPerAvoidedStockoutGBP": 5840
+        },
+        "r25": {
+         "annualCarryingCostGBP": 311475,
+         "breakEvenPerAvoidedStockoutGBP": 9734
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 1293150,
+       "dExcessGBP": 1226644,
+       "dStockoutsPerYear": -89.0,
+       "dServedPts": 0.575,
+       "dNotServedAtCostGBPperYear": -300959,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 129315,
+         "breakEvenPerAvoidedStockoutGBP": 1453
+        },
+        "r15": {
+         "annualCarryingCostGBP": 193972,
+         "breakEvenPerAvoidedStockoutGBP": 2179
+        },
+        "r25": {
+         "annualCarryingCostGBP": 323287,
+         "breakEvenPerAvoidedStockoutGBP": 3632
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 4095363,
+       "dExcessGBP": 3860924,
+       "dStockoutsPerYear": -229.4,
+       "dServedPts": 1.579,
+       "dNotServedAtCostGBPperYear": -855181,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 409536,
+         "breakEvenPerAvoidedStockoutGBP": 1785
+        },
+        "r15": {
+         "annualCarryingCostGBP": 614304,
+         "breakEvenPerAvoidedStockoutGBP": 2678
+        },
+        "r25": {
+         "annualCarryingCostGBP": 1023841,
+         "breakEvenPerAvoidedStockoutGBP": 4463
+        }
+       }
+      }
+     }
+    },
+    {
+     "mix": "L last round's 500-product customer shape",
+     "counts": {
+      "longFade": 25,
+      "repeat4": 25,
+      "genuine": 10,
+      "intermittent": 40,
+      "lumpy": 40,
+      "regular": 360
+     },
+     "totals": {
+      "approved": {
+       "stockGBP": 10788091,
+       "excessGBP": 4116251,
+       "stockoutsPerYear": 935.9,
+       "demandServedPct": 95.079,
+       "notServedAtCostGBPperYear": 3165414
+      },
+      "current": {
+       "stockGBP": 12091752,
+       "excessGBP": 5291453,
+       "stockoutsPerYear": 767.5,
+       "demandServedPct": 95.839,
+       "notServedAtCostGBPperYear": 2636556
+      },
+      "currentRunDown": {
+       "stockGBP": 12091165,
+       "excessGBP": 5291565,
+       "stockoutsPerYear": 819.5,
+       "demandServedPct": 95.822,
+       "notServedAtCostGBPperYear": 2648559
+      },
+      "c24": {
+       "stockGBP": 12798073,
+       "excessGBP": 5991290,
+       "stockoutsPerYear": 753.5,
+       "demandServedPct": 95.85,
+       "notServedAtCostGBPperYear": 2626891
+      }
+     },
+     "stage1Minus": {
+      "current": {
+       "dStockGBP": 706321,
+       "dExcessGBP": 699837,
+       "dStockoutsPerYear": -14.0,
+       "dServedPts": 0.011,
+       "dNotServedAtCostGBPperYear": -9665,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 70632,
+         "breakEvenPerAvoidedStockoutGBP": 5045
+        },
+        "r15": {
+         "annualCarryingCostGBP": 105948,
+         "breakEvenPerAvoidedStockoutGBP": 7568
+        },
+        "r25": {
+         "annualCarryingCostGBP": 176580,
+         "breakEvenPerAvoidedStockoutGBP": 12613
+        }
+       }
+      },
+      "currentRunDown": {
+       "dStockGBP": 706908,
+       "dExcessGBP": 699725,
+       "dStockoutsPerYear": -66.0,
+       "dServedPts": 0.028,
+       "dNotServedAtCostGBPperYear": -21667,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 70691,
+         "breakEvenPerAvoidedStockoutGBP": 1071
+        },
+        "r15": {
+         "annualCarryingCostGBP": 106036,
+         "breakEvenPerAvoidedStockoutGBP": 1607
+        },
+        "r25": {
+         "annualCarryingCostGBP": 176727,
+         "breakEvenPerAvoidedStockoutGBP": 2678
+        }
+       }
+      },
+      "approved": {
+       "dStockGBP": 2009982,
+       "dExcessGBP": 1875039,
+       "dStockoutsPerYear": -182.5,
+       "dServedPts": 0.771,
+       "dNotServedAtCostGBPperYear": -538523,
+       "estimate": {
+        "r10": {
+         "annualCarryingCostGBP": 200998,
+         "breakEvenPerAvoidedStockoutGBP": 1102
+        },
+        "r15": {
+         "annualCarryingCostGBP": 301497,
+         "breakEvenPerAvoidedStockoutGBP": 1652
+        },
+        "r25": {
+         "annualCarryingCostGBP": 502495,
+         "breakEvenPerAvoidedStockoutGBP": 2754
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "source": "fading-stage1/impl-replay-lt%d.json",
+ "rankingByBreakEven_r15_vsShadow": {
+  "30": [
+   [
+    "H intermittent-heavy (moderate paused/discontinued)",
+    987
+   ],
+   [
+    "E many paused, few discontinued",
+    1096
+   ],
+   [
+    "I lumpy-heavy (moderate paused/discontinued)",
+    1126
+   ],
+   [
+    "C moderate paused, moderate discontinued",
+    1347
+   ],
+   [
+    "D many paused, moderate discontinued",
+    1406
+   ],
+   [
+    "J mostly regular (moderate paused/discontinued)",
+    1412
+   ],
+   [
+    "K repeated-gap heavy",
+    1561
+   ],
+   [
+    "A very few paused, few discontinued",
+    2100
+   ],
+   [
+    "G many discontinued, many paused",
+    2198
+   ],
+   [
+    "B very few paused, moderate discontinued",
+    2310
+   ],
+   [
+    "L last round's 500-product customer shape",
+    3179
+   ],
+   [
+    "F many discontinued, few paused",
+    4167
+   ]
+  ],
+  "60": [
+   [
+    "H intermittent-heavy (moderate paused/discontinued)",
+    2379
+   ],
+   [
+    "I lumpy-heavy (moderate paused/discontinued)",
+    2789
+   ],
+   [
+    "E many paused, few discontinued",
+    3006
+   ],
+   [
+    "D many paused, moderate discontinued",
+    3422
+   ],
+   [
+    "G many discontinued, many paused",
+    4488
+   ],
+   [
+    "J mostly regular (moderate paused/discontinued)",
+    4520
+   ],
+   [
+    "C moderate paused, moderate discontinued",
+    4521
+   ],
+   [
+    "K repeated-gap heavy",
+    5840
+   ],
+   [
+    "B very few paused, moderate discontinued",
+    7161
+   ],
+   [
+    "F many discontinued, few paused",
+    7368
+   ],
+   [
+    "A very few paused, few discontinued",
+    7485
+   ],
+   [
+    "L last round's 500-product customer shape",
+    7568
+   ]
+  ]
+ }
+}

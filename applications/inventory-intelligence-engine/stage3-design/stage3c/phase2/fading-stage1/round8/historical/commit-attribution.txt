@@ -1,0 +1,31 @@
+# Commit attribution (30 Nov 2026). DIAGNOSTIC runs in throwaway copies: the CURRENT test file, its original (Tag-4) fixture set,
+# and the js/ folder of each engine version. Historical trees from the owner's ZIPs (fingerprints in zip-fingerprints.txt).
+
+test-uom with P1_TREE (Phase 1 final):
+  Tag-5 (v0.7-tests-approved-5) .... 164 passed, 0 failed
+  0d71aab Stage 3 work 16-19 Nov ... 163 passed, 1 failed  (Willow data-quality findings: F-A2 over-production warning; DR-4 "19 -> 11 POs received short", no "Inconsistent PO dates")
+  a4e05e8 X1 numeric integrity ..... 145 passed, 19 failed (+ ENG_FG/ENG_RM columns Assessment, AssessmentReason; Willow 12 raw materials: X1 issue 20 calendar alignment)
+  d3baf89 Tag-6 B1 ................. 145 passed, 19 failed (+ ENG_FG/ENG_RM columns Usable, Uncommitted)
+  e9ee139 .. Tag-8 .. working tree . 145 passed, 19 failed (unchanged)
+
+test-fglt-note with PHASE2 (Phase 2):
+  Tag-5 ............................ 105 passed, 0 failed
+  0d71aab .......................... 69 passed, 36 failed  (screens: Production feasibility wording N1 "No delay if ordered today (arrives ~N d before start)" replaces "Likely: ~-N d"; Excess & dead stock four stock quantities, Stage 3 Round 2)
+  a4e05e8 .......................... 35 passed, 70 failed  (C1: new result fields only, see values-phase2-vs-now-17-fixtures.txt; MRP: markup whitespace only, visible text identical; Willow: X1 issue 20)
+  every later commit to Tag-8 ...... 35 passed, 70 failed  (unchanged)
+  With ALL current fixtures the test stops at fixtures/import-v1/faults/F19-corrupt-xlsx/items.xlsx (deliberately corrupt, added at Tag-5).
+
+test-forecast-conf with P3_TREE (Phase 3):
+  Tag-4 fixture set, current engine . 206 passed, 0 failed
+  All current fixtures .............. 1 FAIL (forecast-gaps fixture, added 24 Nov in 6a112cd: 2 products with missing months; gap-aware forecasting, X1 WP6 and later gap rules), then stops at F19-corrupt-xlsx
+
+test-supplier-eligibility with the Phase 3 tree: 301 passed, 0 failed (UTC and Europe/London), every fixture.
+
+test-phase1 with C3_TREE (candidate 3 ZIP, SHA-256 0630f061d20f4f9b947e858679d088e7b464ba24899275f4c503214eaaadf3a4), each baseline's OWN complete tree:
+  v0.6, Tag-1, Tag-4, Tag-5 ....... 101 passed, 0 failed  (without C3_TREE: 57)
+  Tag-6, Tag-8, working tree ....... 89 passed, 12 failed (UTC and Europe/London identical)
+  12 = 4 workbooks x 3 screens: Production feasibility (N1 wording, Stage 3 0d71aab), Excess & dead stock (four stock quantities, Stage 3 Round 2),
+       MRP (markup only from a4e05e8; visible text identical).
+  Full count is 101, not 125: 125 was the Phase 3 figure; Phase 3B excluded 6 supplier-related screens by design (comment in the test);
+  the v0.6 final TEST-RECORD already shows "test-phase1: 101 passed, 0 failed"; test-phase1.js is byte-identical to the candidate-4-final ZIP.
+  The v0.7 registry (eb3111f, T1, 11 Nov) copied the outdated 125.

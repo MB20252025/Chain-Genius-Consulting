@@ -1,0 +1,36 @@
+v0.6 test-uom: test-uom: 164 passed, 0 failed | FAIL lines 0
+v0.6 test-forecast-conf: test-forecast-conf: 206 passed, 0 failed | FAIL lines 0
+v0.6 test-fglt-note: test-fglt-note: 105 passed, 0 failed | FAIL lines 0
+v0.6 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-1 test-uom: test-uom: 164 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-1 test-forecast-conf: test-forecast-conf: 206 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-1 test-fglt-note: test-fglt-note: 105 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-1 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-2 test-uom: test-uom: 164 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-2 test-forecast-conf: test-forecast-conf: 206 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-2 test-fglt-note: test-fglt-note: 105 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-2 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-3 test-uom: test-uom: 164 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-3 test-forecast-conf: test-forecast-conf: 206 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-3 test-fglt-note: test-fglt-note: 105 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-3 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-4 test-uom: test-uom: 164 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-4 test-forecast-conf: test-forecast-conf: 206 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-4 test-fglt-note: test-fglt-note: 105 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-4 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-5 test-uom: test-uom: 164 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-5 test-forecast-conf: Node.js v22.23.4 | FAIL lines 0
+v0.7-tests-approved-5 test-fglt-note: Node.js v22.23.4 | FAIL lines 0
+v0.7-tests-approved-5 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-6 test-uom: test-uom: 145 passed, 19 failed | FAIL lines 19
+v0.7-tests-approved-6 test-forecast-conf: Node.js v22.23.4 | FAIL lines 0
+v0.7-tests-approved-6 test-fglt-note: Node.js v22.23.4 | FAIL lines 36
+v0.7-tests-approved-6 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-7 test-uom: test-uom: 145 passed, 19 failed | FAIL lines 19
+v0.7-tests-approved-7 test-forecast-conf: Node.js v22.23.4 | FAIL lines 1
+v0.7-tests-approved-7 test-fglt-note: Node.js v22.23.4 | FAIL lines 42
+v0.7-tests-approved-7 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0
+v0.7-tests-approved-8 test-uom: test-uom: 145 passed, 19 failed | FAIL lines 19
+v0.7-tests-approved-8 test-forecast-conf: Node.js v22.23.4 | FAIL lines 1
+v0.7-tests-approved-8 test-fglt-note: Node.js v22.23.4 | FAIL lines 42
+v0.7-tests-approved-8 test-supplier-eligibility: test-supplier-eligibility: 301 passed, 0 failed | FAIL lines 0

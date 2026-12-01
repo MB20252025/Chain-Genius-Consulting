@@ -1,0 +1,208 @@
+[
+ {
+  "mode": "desktop",
+  "label": "unknown",
+  "info": {
+   "table": true,
+   "rows": 2,
+   "heading": "Data review: products with no recent data (preview)",
+   "note": "2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent. / Months after a product's last recorded month are treated as not known, never as zero sales. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.",
+   "cells": [
+    [
+     "NOD-STOP6",
+     "6",
+     "2026-04"
+    ],
+    [
+     "NOD-STOP2",
+     "2",
+     "2026-08"
+    ]
+   ],
+   "pageYOfTable": 1698,
+   "pageYOfPanel": 1508,
+   "pageHeight": 2977,
+   "viewport": [
+    1280,
+    800
+   ],
+   "tableWidth": 984,
+   "wrapperWidth": 984,
+   "wrapperScrolls": false,
+   "pageOverflow": 0,
+   "noteFontPx": 13.6,
+   "blockText": "Data review: products with no recent data (preview)\n\n2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent.\n\nMonths after a product's last recorded month are treated as not known, never as zero sales. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.\n\nProduct\tMonths missing\tLast data\nNOD-STOP6\t6\t2026-04\nNOD-STOP2\t2\t2026-08",
+   "blockTopFromPanelTop": 81,
+   "blockTopOnPage": 1590,
+   "blockHeight": 219,
+   "insideDetails": false,
+   "detailsOpen": null
+  }
+ },
+ {
+  "mode": "desktop",
+  "label": "blank question",
+  "questionText": "What does a blank month mean? (preview)\n\n3 product(s) have 12 blank month(s) after their first recorded month. Does a blank month in your workbook mean the product sold nothing that month, or that the figure is not known?\n\nYour answer is used only by the new demand profiles being tested (a preview), and only for blank months between months that have figures. Months after a product's last recorded month (rows that stopped arriving) are always treated as not known, whatever you answer. Every figure on these screens still treats a blank month as unknown, and nothing is filled in. You can give a different answer for single products below.\n\nBlank means no sales (zero) Blank means not known\n\nNot answered yet: blank months are treated as unknown. Saved in this browser.\n\nProduct\tBlank months inside\tBlank months at the end\tAnswer used\tThis product only\nNOD-STOP6\t0\t6\tnot answered: unknown\tZero Not known\nNOD-STOP2\t0\t2\tnot answered: unknown\tZero Not known\nNOD-GAP\t4\t0\tnot answered: unknown\tZero Not known",
+  "profilesAfterZero": {
+   "NOD-STOP6": {
+    "seg": "Fast & steady",
+    "zero": 0
+   },
+   "NOD-STOP2": {
+    "seg": "Fast & steady",
+    "zero": 0
+   },
+   "NOD-GAP": {
+    "seg": "Fast & steady",
+    "zero": 4
+   }
+  }
+ },
+ {
+  "mode": "desktop",
+  "label": "zero",
+  "info": {
+   "table": true,
+   "rows": 2,
+   "heading": "Data review: products with no recent data (preview)",
+   "note": "2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent. / Months after a product's last recorded month are treated as not known, never as zero sales, even where you answered that blank months mean zero: that answer covers only gaps between months that have figures. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.",
+   "cells": [
+    [
+     "NOD-STOP6",
+     "6",
+     "2026-04"
+    ],
+    [
+     "NOD-STOP2",
+     "2",
+     "2026-08"
+    ]
+   ],
+   "pageYOfTable": 1718,
+   "pageYOfPanel": 1508,
+   "pageHeight": 2997,
+   "viewport": [
+    1280,
+    800
+   ],
+   "tableWidth": 984,
+   "wrapperWidth": 984,
+   "wrapperScrolls": false,
+   "pageOverflow": 0,
+   "noteFontPx": 13.6,
+   "blockText": "Data review: products with no recent data (preview)\n\n2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent.\n\nMonths after a product's last recorded month are treated as not known, never as zero sales, even where you answered that blank months mean zero: that answer covers only gaps between months that have figures. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.\n\nProduct\tMonths missing\tLast data\nNOD-STOP6\t6\t2026-04\nNOD-STOP2\t2\t2026-08",
+   "blockTopFromPanelTop": 81,
+   "blockTopOnPage": 1590,
+   "blockHeight": 238,
+   "insideDetails": false,
+   "detailsOpen": null
+  }
+ },
+ {
+  "mode": "desktop",
+  "errors": []
+ },
+ {
+  "mode": "mobile",
+  "label": "unknown",
+  "info": {
+   "table": true,
+   "rows": 2,
+   "heading": "Data review: products with no recent data (preview)",
+   "note": "2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent. / Months after a product's last recorded month are treated as not known, never as zero sales. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.",
+   "cells": [
+    [
+     "NOD-STOP6",
+     "6",
+     "2026-04"
+    ],
+    [
+     "NOD-STOP2",
+     "2",
+     "2026-08"
+    ]
+   ],
+   "pageYOfTable": 2425,
+   "pageYOfPanel": 2076,
+   "pageHeight": 3853,
+   "viewport": [
+    393,
+    851
+   ],
+   "tableWidth": 369,
+   "wrapperWidth": 369,
+   "wrapperScrolls": false,
+   "pageOverflow": 0,
+   "noteFontPx": 13.6,
+   "blockText": "Data review: products with no recent data (preview)\n\n2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent.\n\nMonths after a product's last recorded month are treated as not known, never as zero sales. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.\n\nProduct\tMonths missing\tLast data\nNOD-STOP6\t6\t2026-04\nNOD-STOP2\t2\t2026-08",
+   "blockTopFromPanelTop": 141,
+   "blockTopOnPage": 2217,
+   "blockHeight": 318,
+   "insideDetails": false,
+   "detailsOpen": null
+  }
+ },
+ {
+  "mode": "mobile",
+  "label": "blank question",
+  "questionText": "What does a blank month mean? (preview)\n\n3 product(s) have 12 blank month(s) after their first recorded month. Does a blank month in your workbook mean the product sold nothing that month, or that the figure is not known?\n\nYour answer is used only by the new demand profiles being tested (a preview), and only for blank months between months that have figures. Months after a product's last recorded month (rows that stopped arriving) are always treated as not known, whatever you answer. Every figure on these screens still treats a blank month as unknown, and nothing is filled in. You can give a different answer for single products below.\n\nBlank means no sales (zero) Blank means not known\n\nNot answered yet: blank months are treated as unknown. Saved in this browser.\n\nProduct\tBlank months inside\tBlank months at the end\tAnswer used\tThis product only\nNOD-STOP6\t0\t6\tnot answered: unknown\tZero Not known\nNOD-STOP2\t0\t2\tnot answered: unknown\tZero Not known\nNOD-GAP\t4\t0\tnot answered: unknown\tZero Not known",
+  "profilesAfterZero": {
+   "NOD-STOP6": {
+    "seg": "Fast & steady",
+    "zero": 0
+   },
+   "NOD-STOP2": {
+    "seg": "Fast & steady",
+    "zero": 0
+   },
+   "NOD-GAP": {
+    "seg": "Fast & steady",
+    "zero": 4
+   }
+  }
+ },
+ {
+  "mode": "mobile",
+  "label": "zero",
+  "info": {
+   "table": true,
+   "rows": 2,
+   "heading": "Data review: products with no recent data (preview)",
+   "note": "2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent. / Months after a product's last recorded month are treated as not known, never as zero sales, even where you answered that blank months mean zero: that answer covers only gaps between months that have figures. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.",
+   "cells": [
+    [
+     "NOD-STOP6",
+     "6",
+     "2026-04"
+    ],
+    [
+     "NOD-STOP2",
+     "2",
+     "2026-08"
+    ]
+   ],
+   "pageYOfTable": 2465,
+   "pageYOfPanel": 2076,
+   "pageHeight": 3892,
+   "viewport": [
+    393,
+    851
+   ],
+   "tableWidth": 369,
+   "wrapperWidth": 369,
+   "wrapperScrolls": false,
+   "pageOverflow": 0,
+   "noteFontPx": 13.6,
+   "blockText": "Data review: products with no recent data (preview)\n\n2 product(s) have had no rows in the latest month(s) of the workbook. Please check whether they are still being sent.\n\nMonths after a product's last recorded month are treated as not known, never as zero sales, even where you answered that blank months mean zero: that answer covers only gaps between months that have figures. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.\n\nProduct\tMonths missing\tLast data\nNOD-STOP6\t6\t2026-04\nNOD-STOP2\t2\t2026-08",
+   "blockTopFromPanelTop": 141,
+   "blockTopOnPage": 2217,
+   "blockHeight": 358,
+   "insideDetails": false,
+   "detailsOpen": null
+  }
+ },
+ {
+  "mode": "mobile",
+  "errors": []
+ }
+]

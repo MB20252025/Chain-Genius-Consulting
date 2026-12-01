@@ -1785,3 +1785,39 @@ passed against the new tag. Route A was used.
   ERROR. CI run 46197816890: guard "couldn't find remote ref refs/tags/v0.7-tests-approved-8", as expected.
 - **After Tag-8:** the Phase 2 commit follows. Against Tag-8 it shows 22 PENDING items and 1 FAIL (8 changed approved
   protected lines, listed in `checksums.txt`), for acceptance at the Phase 2 exit (Tag-9).
+
+## Round 8 recovery — outstanding issues (30 Nov 2026; working tree on `deff1c5`; nothing committed or tagged)
+
+Full report: `stage3-design/stage3c/phase2/ROUND8-RECOVERY-REPORT.md`. Full tier (throwaway copy, `NODE_PATH=/home/claude/pindeps/node_modules:/opt/node-tools/node_modules`): **76 tests passed (+ pre-flight) of 83; FAIL 1, BLOCKED 4, REDUCED 2, ERROR 0**; check-protection 494/494.
+
+| Item | Status | Note |
+|---|---|---|
+| check-control | FAIL (explained) | 5 changed Tag-8 lines, each an owner-approved behaviour change (Tag-8 versions run on current code: `fading-stage1/round8/recovery-tag8-versions-on-current-code.txt`). Clears only at Tag-9; switching patch prepared, not applied (`ROUND8-RECOVERY-TAG9-SWITCHING.patch`). |
+| test-paging-chrome | PASS 59/59 (PENDING: status improved) | Environmental blocker resolved: Playwright 1.63.0 in `/opt/node-tools/node_modules` matches Chrome for Testing 153 in `/opt/pw-browsers`. Registry entry NORMAL, accepted 59; `blocker` key kept for the Tag-8 guard. Headless Chrome with phone viewports, **not** a physical Android test. The full tier must now include that module path, otherwise this test FAILS (deliberately not skipped). |
+| test-fglt-note, test-forecast-conf, test-supplier-eligibility, phase2-comparison | BLOCKED (unchanged) | v0.6 source trees and tags not on GitHub nor on this machine; owner's ZIPs or repositories needed. |
+| test-phase1, test-uom | REDUCED (unchanged) | 68 and 54 checks need C3_TREE / P1_TREE from the same historical trees. |
+
+### Round 8 recovery, part 2 — historical trees supplied by the owner (30 Nov 2026)
+
+Details: `stage3-design/stage3c/phase2/ROUND8-RECOVERY-HISTORICAL-TREES.md`. Verified ZIPs (SHA-256 matches): Phase 1 final, Phase 2 and Phase 3. They are unpacked outside the repository (`/home/claude/hist/`; `/home/claude/p3tree.txt`). Candidate 3 was not supplied. Full tier with `PHASE2`, `P1_TREE` and `P3_TREE` set: **77 tests passed (+ pre-flight) of 83; FAIL 2, ERROR 2, BLOCKED 1, REDUCED 1**.
+
+| Item | Status | Note |
+|---|---|---|
+| test-supplier-eligibility | PASS 301/301 (PENDING: status improved) | registry NORMAL, accepted 301; `blocker` key kept |
+| test-uom | FAIL 145/164 with P1_TREE | all 19 failures trace to approved changes: X1 (`a4e05e8`), Tag-6 B1, Stage 3 F-A2 and DR-4. REDUCED (110) when P1_TREE is unset; registry unchanged |
+| test-fglt-note, test-forecast-conf | ERROR with the trees set | they read every fixture and stop on the deliberately corrupt `import-v1/faults/F19-corrupt-xlsx` fixture (Tag-5). Their remaining differences are approved changes (X1, Stage 3, Tag-6). forecast-conf passes 206/206 on its original fixture set (diagnostic). Registry unchanged (BLOCKED when the trees are absent) |
+| test-phase1, phase2-comparison | REDUCED / BLOCKED (unchanged) | need the candidate 3 ZIP; phase2-comparison also needs git tags (owner decision) |
+
+All four comparisons pass in full at v0.6 and Tags 1–4 with the same trees. No test file was changed. Fixing the scope of these tests (option (a) in the report) needs the owner's approval.
+- **Candidate 3 (supplied later on 30 Nov):** the SHA-256 matches. `test-phase1` with `C3_TREE` gives FAIL 89/101 in 2 zones. At v0.6 and Tags 1–5 it gives 101/0. The 12 failures are approved Tag-6 screen changes: N1 wording, the four stock quantities, and MRP markup only. **Registry `full: 125` is a recording error (the Phase 3 figure); the real full count is 101 (v0.6 final record). Correction proposed, not applied.**
+
+### Round 8 — final historical recovery and registry corrections (30 Nov 2026; owner authorisation "Round 8 – Final Historical Test Recovery and Registry Corrections")
+
+Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`. Nothing committed or tagged.
+
+- **Correction (item 1, owner-approved):** `test-phase1` full count **101, not 125**. 125 was the Phase 3 figure; Phase 3B excluded 6 supplier screens (24 checks); the v0.6 final record shows 101. Every earlier entry in this record saying "57 of 125", "68 need C3_TREE" or "122 checks are not running" should read 57 of 101, 44 and 98. The earlier entries are left unchanged as evidence. No status or accepted count was ever affected.
+- **Historical tests (item 2):** they name the 17 v0.6 fixtures they were written for, and apply the approved v0.7 differences listed exactly in `tests/historical-approved-differences.js`. All 19 test-uom failures and all 12 test-phase1 differences were traced to approved changes; there was no defect. With the verified trees, all of these pass: test-phase1 101/101, test-uom 164/164, test-fglt-note 105/105, test-forecast-conf 206/206, test-supplier-eligibility 301/301. Fault injection (5 engine faults) is caught. F19 stays covered by test-import-mapping.
+- **Subset tests:** H1/H2 subset tests re-pinned; the two edited files keep their original line layout; the subsets still give 3, 5 and 12 checks.
+- **Phase 2 comparison (item 3):** run in a separate scratch repository with labelled reconstructed tags. 45/45 runs exit 0. The only difference from Phase 2 is the N1 wording (3 `feas` rows, 5 zones). The registry status stays BLOCKED.
+- **Runner (item 4):** registered full counts are validated (complete versus incomplete runs; missing or unexpectedly added checks named; never lowered). New tests: test-runner-fullcount (19) and test-historical-approved-differences (37). check-protection 494 → 497.
+- **Registry:** test-supplier-eligibility and test-paging-chrome are back to their Tag-8 BLOCKED entries, with full counts added. They pass as complete runs where the prerequisite exists, and stay BLOCKED elsewhere.

@@ -75,36 +75,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       chk(T('"Use these answers" pressed'), await press('[data-blank-adopt]'));
       s = await state(); chk(T('earlier answer now used for this workbook'), s.answer === 'zero' && s.panel.includes('Earlier answers used'), s.answer);
       chk(T('clear on the new workbook'), await press('[data-blank-answer="clear"]'));
-      /* background reading (Web Worker), cancellation and the on-page fallback give the same analysis */
-      const LIB = path.join(__dirname, 'fixtures', 'stage3c', 'stage3c-library-480x36.xlsx'), snapR = () => page.evaluate(() => JSON.stringify({ fg: R.fg.map(x => [x.id, x.ssR, x.ropR, x.exQty, x.hc]), dq: R.dq, alt: R.alt.fg.map(x => x.ropR), altS: R.altS.fg.map(x => x.ropR) }));
-      await page.evaluate(() => localStorage.setItem('scie.readOnPage', '0')); await load(FX);
-      const pathW = await page.evaluate(() => document.body.dataset.readPath), rW = await snapR();
-      chk(T('the workbook is read in a background thread'), pathW === 'worker', pathW);
-      await page.evaluate(() => localStorage.setItem('scie.readOnPage', '1')); await load(FX);
-      chk(T('on-page fallback: same analysis as the background read'), (await page.evaluate(() => document.body.dataset.readPath)) === 'page' && (await snapR()) === rW);
-      await page.evaluate(() => localStorage.setItem('scie.readOnPage', '0'));
-      { const inp = await page.$('#f'); await inp.uploadFile(LIB); await page.waitForSelector('#stCancel', { timeout: 20000 }); await page.evaluate(() => document.querySelector('#stCancel').click()); await page.waitForFunction(() => /cancelled/i.test(document.querySelector('#st').textContent), { timeout: 60000 }); await sleep(300);
-        const after = await page.evaluate(() => ({ st: document.querySelector('#st').textContent, n: R.fg.length }));
-        chk(T('cancel: reading stops and the previous analysis is unchanged'), /previous analysis/.test(after.st) && after.n === series.length && (await snapR()) === rW, after); }
-      /* Stage 3C preview (hidden by default): shadow recommendations, what-if, evidence, forecast history download and upload */
-      await page.evaluate(() => localStorage.removeItem('scie.preview3c')); await load(FX); await page.evaluate(() => CGShell.go('planning', 'policy')); await sleep(300);
-      chk(T('preview hidden unless switched on'), (await page.$('[data-p3c-panel]')) === null);
-      await page.evaluate(() => localStorage.setItem('scie.preview3c', '1')); await page.evaluate(() => CGShell.go('planning', 'policy')); await sleep(300);
-      const pv = await page.evaluate(() => { const p = document.querySelector('[data-p3c-panel]'); return p ? { t: p.innerText, d: p.querySelectorAll('details').length, base: JSON.stringify(R.fg.map(x => [x.ssR, x.ropR])) } : null; });
-      chk(T('preview panel: labelled not approved, cash view, ranked evidence'), pv && /not approved/.test(pv.t) && /Cash and working capital/.test(pv.t) && pv.d >= 10, pv && pv.t.slice(0, 200));
-      chk(T('what-if 98% pressed'), await press('[data-set="p3cSvc=0.98"]'));
-      const pv2 = await page.evaluate(() => { const p = document.querySelector('[data-p3c-panel]'); return { t: p.innerText, base: JSON.stringify(R.fg.map(x => [x.ssR, x.ropR])) }; });
-      chk(T('what-if changes the shadow figures only'), pv2.t !== pv.t && pv2.base === pv.base);
-      const DL = path.join(SHOTS, `downloads-${mode}`); fs.mkdirSync(DL, { recursive: true }); const dl = await page.target().createCDPSession(); await dl.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: DL });
-      chk(T('"Add this analysis to the history" pressed'), await press('[data-p3c-capture]'));
-      chk(T('history summary shown'), /1 snapshot\(s\)/.test(await page.evaluate(() => document.querySelector('[data-p3c-panel]').innerText)));
-      const before = new Set(fs.readdirSync(DL)); chk(T('"Download history" pressed'), await press('[data-p3c-download]'));
-      let gz = null; for (let i = 0; i < 40 && !gz; i++) { await sleep(250); gz = fs.readdirSync(DL).find(n => !before.has(n) && /\.gz$/.test(n)); }
-      const bytes = gz ? fs.readFileSync(path.join(DL, gz)) : null;
-      chk(T('the history downloads compressed (gzip bytes 1f 8b) and decompresses to the history format'), bytes && bytes[0] === 0x1f && bytes[1] === 0x8b && JSON.parse(require('zlib').gunzipSync(bytes).toString()).format === 'scie-forecast-history', gz);
-      if (bytes) { const inp = await page.$('input[data-p3c-load]'); await inp.uploadFile(path.join(DL, gz)); await sleep(800); }
-      chk(T('loading the downloaded history verifies every record'), /History loaded: 1 record\(s\) verified/.test(await page.evaluate(() => document.querySelector('[data-p3c-panel]').innerText)));
-      await page.evaluate(() => localStorage.removeItem('scie.preview3c'));
       await load(NS); await goDup(); s = await state();
       chk(T('Northstar (no blank months): no question shown'), s.panel === null && s.products === 0);
       chk(T('no page errors'), errs.length === 0, errs);

@@ -1,0 +1,59 @@
+--- js/forecasting.js	2026-11-29 05:04:27.538860132 +0000
++++ js/forecasting.js	2026-11-29 17:18:09.934951356 +0000
+@@ -197,7 +197,18 @@
+   const ix={};(r.months||[]).forEach((t,i)=>{ix[+t]=i});const exc={};(r.dups||[]).forEach(g=>{if(g.status==='excluded'&&ix[+g.month]!==undefined)(exc[g.sku]||(exc[g.sku]=[])).push(ix[+g.month])});
+   const products={},seg={},rel={};r.fg.forEach(x=>{const hc=Array.isArray(x.hc)?x.hc:[];const p=profile(hc,{excluded:exc[x.id],blank:pol?pol(x.id):'unknown'});products[x.id]=p;seg[p.segment]=(seg[p.segment]||0)+1;rel[p.reliability]=(rel[p.reliability]||0)+1});
+   const out=Object.freeze({alg:ALG,policy:key,products,segments:seg,reliability:rel,count:r.fg.length});if(memo)memo.set(r,{key,out});return out}
+- return Object.freeze({ALG,TH,profile,forResult,fP})
++ /* noData(hc, o) (owner decision 4, Round 5, 29 Nov 2026: missing-data review warning; review wording only). How many consecutive
++    months at the end of the workbook have no data at all for this product. A month "has data" when a quantity arrived (0 included) or
++    when its rows arrived and were excluded as duplicates (o.excluded). Read from the raw history, before any blank-month answer, so the
++    count is the same whatever the answer. It is a review prompt only: it changes no profile, segment, forecast or replenishment figure,
++    and the missing months are never counted as zero demand. The count clears as soon as a month with data arrives. */
++ function noData(hc,o){o=o||{};const M=Array.isArray(hc)?hc.length:0,ex=new Set((Array.isArray(o.excluded)?o.excluded:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<M)),
++   has=i=>ex.has(i)||(typeof hc[i]==='number'&&hc[i]>=0&&hc[i]!==Infinity);let n=0;for(let i=M-1;i>=0&&!has(i);i--)n++;
++  return {months:n,lastWithData:n===M?null:M-1-n,active:n>0,never:M>0&&n===M}}
++ /* noData for every finished good of an analysed result, with each product's excluded duplicate months (as forResult) */
++ function noDataForResult(r){if(!r||!Array.isArray(r.fg))return null;const ix={};(r.months||[]).forEach((t,i)=>{ix[+t]=i});const exc={};(r.dups||[]).forEach(g=>{if(g.status==='excluded'&&ix[+g.month]!==undefined)(exc[g.sku]||(exc[g.sku]=[])).push(ix[+g.month])});
++  const out={};r.fg.forEach(x=>{out[x.id]=noData(Array.isArray(x.hc)?x.hc:[],{excluded:exc[x.id]})});return out}
++ return Object.freeze({ALG,TH,profile,forResult,fP,noData,noDataForResult})
+ })();
+ 
+ /* Stage 3C Phase 2 M1 (ROADMAP.md Phase 2 scope, frozen 28 Nov 2026): SHADOW inventory recommendations for finished goods.
+--- js/engine/engine-api.js	2026-11-28 22:50:16.708865200 +0000
++++ js/engine/engine-api.js	2026-11-29 17:20:03.275005700 +0000
+@@ -299,7 +299,20 @@
+     out.key=sha256(canon(out.inputs)).slice(0,12)}catch(e){}if(inMemo)inMemo.set(r,out);return out}
+   function shadow(service,opt){const r=need();if(typeof service==='string'&&service.trim()!=='')service=+service;if(service!==undefined&&!(service>=0.5&&service<0.9995))throw fail('BAD_ARGS','service level must be between 0.5 and 0.999');const si=shadowInputs(r);
+    const res=CGShadow.forResult(r,fcAll(),profiles(),Object.assign({service:service||0.95,inputs:si.inputs,inputsKey:si.key,ltObs:si.ltObs,stated:si.stated},opt||{}));
+-   if(!Object.isFrozen(res))return Object.assign(res,{inputIssues:si.issues.slice()});if(wrapMemo&&wrapMemo.has(res))return wrapMemo.get(res);
+-   const w=Object.freeze(Object.assign({},res,{inputIssues:Object.freeze(si.issues.slice())}));if(wrapMemo)wrapMemo.set(res,w);return w}
++   if(!Object.isFrozen(res))return Object.assign(res,{inputIssues:si.issues.slice(),dataReview:dataReview(r)});if(wrapMemo&&wrapMemo.has(res))return wrapMemo.get(res);
++   const w=Object.freeze(Object.assign({},res,{inputIssues:Object.freeze(si.issues.slice()),dataReview:dataReview(r)}));if(wrapMemo)wrapMemo.set(res,w);return w}
++  /* dataReview(r) (owner decision 4, Round 5, 29 Nov 2026): products whose data has not arrived for one or more consecutive months at
++     the end of the workbook. A review warning only, beside the shadow results: nothing in res (profiles, segments, forecasts, reorder
++     points, safety stock, orders) is changed by it, and the missing months are never treated as zero demand. */
++  /* Where the customer has answered that blank months mean zero sales for a product (Stage 3C Phase 1 D, preview profiles only), the
++     preview profile counts these months as zero; the wording then says so instead of saying they are not zero (an open conflict with
++     owner decision 4, reported for a decision; the blank-month answer itself is unchanged). */
++  function dataReview(r){const nd=CGProfile.noDataForResult(r)||{},ym=t=>new Date(t).toISOString().slice(0,7),list=[],bp=blankPol(r);
++   r.fg.forEach(x=>{const d=nd[x.id];if(!d||!d.active)return;const since=r.months[r.months.length-d.months],zero=bp.fn(x.id)==='zero';
++    list.push(Object.freeze({id:x.id,months:d.months,since:ym(since),lastWithData:d.lastWithData===null?null:ym(r.months[d.lastWithData]),blankAnswer:zero?'zero':'unknown',
++     text:zero&&!d.never?`No data received for ${d.months} consecutive month(s), since ${ym(since)} (last month with data: ${ym(r.months[d.lastWithData])}). Please check whether this product's rows are still being sent. Your answer that blank months mean zero sales applies to this product, so the preview demand profile counts these months as zero (this can mark it as fading in the preview); the approved figures still treat them as unknown.`
++     :d.never?`No data received for this product in any of the ${d.months} month(s) of the workbook. Please check whether its rows are being sent. Missing months are not treated as zero demand and do not change any replenishment figure.`
++      :`No data received for ${d.months} consecutive month(s), since ${ym(since)} (last month with data: ${ym(r.months[d.lastWithData])}). Please check whether this product's rows are still being sent. Missing months are not treated as zero demand, do not mark the product as fading and do not change any replenishment figure.`}))});
++   list.sort((a,b)=>(b.months-a.months)||String(a.id).localeCompare(String(b.id)));return Object.freeze({count:list.length,list:Object.freeze(list)})}
+   return Object.freeze({runEngine,current,currentResult,duplicates,blanks,profiles,shadow,history,isBusy:()=>busy,version:'v0.7-a1'});
+ })();
+--- js/ui/screens.js	2026-11-28 18:55:08.517894061 +0000
++++ js/ui/screens.js	2026-11-29 17:18:27.911781498 +0000
+@@ -203,6 +203,9 @@
+         <tr><td>Products at shortage risk (stock below lead-time demand)</td><td>–</td><td>${F.show(T.shortRisk, 'n0')}</td><td>–</td></tr></tbody></table></div>
+       <p class="scie-note">${F.show(T.policies, 'n0')} product policies (${F.show(T.estimated, 'n0')} estimated), ${F.show(T.rmPolicies, 'n0')} material policies. Ranked: shortage risks first, then the largest cash release.</p>
+       <div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Segment</th><th>Shortage risk</th><th>Cash released</th><th>Suggested order</th><th>Evidence</th></tr></thead><tbody>${top.map(card).join('')}</tbody></table></div>
++      ${S.dataReview && S.dataReview.count ? `<h4>Data review: products with no recent data <span class="scie-note">(preview)</span></h4>
++      <p class="scie-note">${F.show(S.dataReview.count, 'n0')} product(s) have no data in the latest month(s) of the workbook. This is a review prompt only: missing months are not treated as zero demand and no figure above is changed by it.</p>
++      <div class="w"><table class="scie-table" data-p3c-nodata><thead><tr><th>Product</th><th>Months without data</th><th>Since</th><th>Review note</th></tr></thead><tbody>${S.dataReview.list.slice(0, 50).map(d => `<tr><td>${esc(String(d.id))}</td><td>${F.show(d.months, 'n0')}</td><td>${esc(d.since)}</td><td>${esc(d.text)}</td></tr>`).join('')}</tbody></table></div>${S.dataReview.count > 50 ? `<p class="scie-note">Showing the 50 longest of ${F.show(S.dataReview.count, 'n0')}.</p>` : ''}` : ''}
+       <h4>Forecast history <span class="scie-note">(preview)</span></h4>
+       <p>${f.p3cMsg ? `<span class="scie-dup-msg" role="status">${esc(f.p3cMsg)}</span> ` : ''}${mon ? esc(mon.summary) : 'No history loaded: start one with this analysis, or load a saved history file.'}</p>
+       <p><button type="button" class="scie-btn" data-p3c-capture>Add this analysis to the history</button> <button type="button" class="scie-btn scie-ghost" data-p3c-download${mon ? '' : ' disabled'}>Download history (.json.gz)</button>

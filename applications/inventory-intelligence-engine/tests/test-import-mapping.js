@@ -668,7 +668,6 @@ console.log('\n--- S12A Part A: currency and non-currency code classification');
 // existing invalid value ("abc") in the same place: severities, partial-import results and permissions must be identical.
 console.log('\n--- S12B Part B: currency values in quantity and lead-time fields');
 {
-  // Stage 3C (owner approval 28 Nov 2026): + items.Launch_Expected_Monthly_Demand, an optional quantity (blanked when invalid).
   const QTY17 = ['items.Min_Order_Qty', 'items.Order_Multiple', 'items.Launch_Expected_Monthly_Demand', 'stock.On_Hand_Qty', 'stock.Allocated_Qty', 'stock.On_Order_Qty', 'stock.Reorder_Point_Qty', 'stock.Safety_Stock_Qty',
     'demand.Units', 'demand.Forecast_Units', 'sales_lines.Ordered_Qty', 'sales_lines.Shipped_Qty', 'supplier_items.Min_Order_Qty', 'po_lines.Ordered_Qty', 'po_lines.Received_Qty',
     'bom.Qty_Per', 'production_orders.Planned_Qty', 'production_orders.Completed_Qty'];

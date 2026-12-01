@@ -1,0 +1,91 @@
+# Tag-8 (v0.7-tests-approved-8, e1d78aa) versions of the 5 changed protected tests, run against the current working-tree code. Throwaway copy, UTC, 30 Nov 2026.
+=== test-import-stage1 (Tag-8 version)
+FAIL: policy items: 14 fields, 49 rules asserted, 21 not applicable (neg only for numbers, allowed values only for enums) — fields differ: extra [Launch_Month,Launch_Expected_Monthly_Demand,Launch_Ramp_Profile] missing []
+import-stage1: 122 passed, 1 failed
+FAIL: policy items: 14 fields, 49 rules asserted, 21 not applicable (neg only for numbers, allowed values only for enums) — fields differ: extra [Launch_Month,Launch_Expected_Monthly_Demand,Launch_Ramp_Profile] missing []
+import-stage1: 122 passed, 1 failed
+FAIL: policy items: 14 fields, 49 rules asserted, 21 not applicable (neg only for numbers, allowed values only for enums) — fields differ: extra [Launch_Month,Launch_Expected_Monthly_Demand,Launch_Ramp_Profile] missing []
+import-stage1: 122 passed, 1 failed
+FAIL: policy items: 14 fields, 49 rules asserted, 21 not applicable (neg only for numbers, allowed values only for enums) — fields differ: extra [Launch_Month,Launch_Expected_Monthly_Demand,Launch_Ramp_Profile] missing []
+import-stage1: 122 passed, 1 failed
+FAIL: policy items: 14 fields, 49 rules asserted, 21 not applicable (neg only for numbers, allowed values only for enums) — fields differ: extra [Launch_Month,Launch_Expected_Monthly_Demand,Launch_Ramp_Profile] missing []
+import-stage1: 122 passed, 1 failed
+import-stage1 all zones: 611 passed, 5 failed
+=== test-import-mapping (Tag-8 version)
+FAIL: field inventory: the schema has exactly 21 non-money number fields — 17 quantities and 4 lead times in days — and the 6 required ones are as expected (nothing omitted)
+import-mapping: 194 passed, 1 failed
+FAIL: field inventory: the schema has exactly 21 non-money number fields — 17 quantities and 4 lead times in days — and the 6 required ones are as expected (nothing omitted)
+import-mapping: 194 passed, 1 failed
+FAIL: field inventory: the schema has exactly 21 non-money number fields — 17 quantities and 4 lead times in days — and the 6 required ones are as expected (nothing omitted)
+import-mapping: 194 passed, 1 failed
+FAIL: field inventory: the schema has exactly 21 non-money number fields — 17 quantities and 4 lead times in days — and the 6 required ones are as expected (nothing omitted)
+import-mapping: 194 passed, 1 failed
+FAIL: field inventory: the schema has exactly 21 non-money number fields — 17 quantities and 4 lead times in days — and the 6 required ones are as expected (nothing omitted)
+import-mapping: 194 passed, 1 failed
+import-mapping all zones: 971 passed, 5 failed
+=== test-import-engine-map (Tag-8 version)
+FAIL: the map is frozen at every level, version EM2 (EM1 + the Stage 2 available-stock column), for canonical CDv1
+FAIL: apart from adapter-calculated extensions, every sheet lists exactly the Northstar workbook's columns, in the same order (60 columns) — differ: Products
+FAIL: each column is marked "name" exactly when the engine reads it by name, otherwise "generic" (whole-sheet checks and raw rows only)
+FAIL: 60 standard engine columns: 56 mapped, 4 not supplied (Customer_Orders, Item_Type, Location, Production_Line_ID), each with a reason and none read by name
+FAIL: one adapter-calculated extension column (Inventory Usable_On_Hand_Qty, read by name by the engine since Stage 2): no canonical field, reason given, last in its sheet
+FAIL: a canonical field feeds two sheets only for items shared by Products and Materials, whose selections are disjoint (Item_ID, Item_Name, Unit_of_Measure, Standard_Cost, Active, Min_Order_Qty)
+FAIL: all 99 canonical fields are accounted for exactly once: 55 mapped, 2 row selectors, 42 not consumed
+FAIL: 51 mapped, 2 selectors (Is_Sold, Replenishment), 43 not consumed; every selector and not-consumed entry has a reason
+FAIL: the engine's 9 date columns are fed by canonical date fields, and no other column is — wrong: Products.Launch_Month
+FAIL: the report is frozen and names the map version
+import-engine-map: 45 passed, 10 failed
+FAIL: the map is frozen at every level, version EM2 (EM1 + the Stage 2 available-stock column), for canonical CDv1
+FAIL: apart from adapter-calculated extensions, every sheet lists exactly the Northstar workbook's columns, in the same order (60 columns) — differ: Products
+FAIL: each column is marked "name" exactly when the engine reads it by name, otherwise "generic" (whole-sheet checks and raw rows only)
+FAIL: 60 standard engine columns: 56 mapped, 4 not supplied (Customer_Orders, Item_Type, Location, Production_Line_ID), each with a reason and none read by name
+FAIL: one adapter-calculated extension column (Inventory Usable_On_Hand_Qty, read by name by the engine since Stage 2): no canonical field, reason given, last in its sheet
+FAIL: a canonical field feeds two sheets only for items shared by Products and Materials, whose selections are disjoint (Item_ID, Item_Name, Unit_of_Measure, Standard_Cost, Active, Min_Order_Qty)
+FAIL: all 99 canonical fields are accounted for exactly once: 55 mapped, 2 row selectors, 42 not consumed
+FAIL: 51 mapped, 2 selectors (Is_Sold, Replenishment), 43 not consumed; every selector and not-consumed entry has a reason
+FAIL: the engine's 9 date columns are fed by canonical date fields, and no other column is — wrong: Products.Launch_Month
+FAIL: the report is frozen and names the map version
+import-engine-map: 45 passed, 10 failed
+FAIL: the map is frozen at every level, version EM2 (EM1 + the Stage 2 available-stock column), for canonical CDv1
+FAIL: apart from adapter-calculated extensions, every sheet lists exactly the Northstar workbook's columns, in the same order (60 columns) — differ: Products
+FAIL: each column is marked "name" exactly when the engine reads it by name, otherwise "generic" (whole-sheet checks and raw rows only)
+FAIL: 60 standard engine columns: 56 mapped, 4 not supplied (Customer_Orders, Item_Type, Location, Production_Line_ID), each with a reason and none read by name
+FAIL: one adapter-calculated extension column (Inventory Usable_On_Hand_Qty, read by name by the engine since Stage 2): no canonical field, reason given, last in its sheet
+FAIL: a canonical field feeds two sheets only for items shared by Products and Materials, whose selections are disjoint (Item_ID, Item_Name, Unit_of_Measure, Standard_Cost, Active, Min_Order_Qty)
+FAIL: all 99 canonical fields are accounted for exactly once: 55 mapped, 2 row selectors, 42 not consumed
+FAIL: 51 mapped, 2 selectors (Is_Sold, Replenishment), 43 not consumed; every selector and not-consumed entry has a reason
+FAIL: the engine's 9 date columns are fed by canonical date fields, and no other column is — wrong: Products.Launch_Month
+FAIL: the report is frozen and names the map version
+import-engine-map: 45 passed, 10 failed
+FAIL: the map is frozen at every level, version EM2 (EM1 + the Stage 2 available-stock column), for canonical CDv1
+FAIL: apart from adapter-calculated extensions, every sheet lists exactly the Northstar workbook's columns, in the same order (60 columns) — differ: Products
+FAIL: each column is marked "name" exactly when the engine reads it by name, otherwise "generic" (whole-sheet checks and raw rows only)
+FAIL: 60 standard engine columns: 56 mapped, 4 not supplied (Customer_Orders, Item_Type, Location, Production_Line_ID), each with a reason and none read by name
+FAIL: one adapter-calculated extension column (Inventory Usable_On_Hand_Qty, read by name by the engine since Stage 2): no canonical field, reason given, last in its sheet
+FAIL: a canonical field feeds two sheets only for items shared by Products and Materials, whose selections are disjoint (Item_ID, Item_Name, Unit_of_Measure, Standard_Cost, Active, Min_Order_Qty)
+FAIL: all 99 canonical fields are accounted for exactly once: 55 mapped, 2 row selectors, 42 not consumed
+FAIL: 51 mapped, 2 selectors (Is_Sold, Replenishment), 43 not consumed; every selector and not-consumed entry has a reason
+FAIL: the engine's 9 date columns are fed by canonical date fields, and no other column is — wrong: Products.Launch_Month
+FAIL: the report is frozen and names the map version
+import-engine-map: 45 passed, 10 failed
+FAIL: the map is frozen at every level, version EM2 (EM1 + the Stage 2 available-stock column), for canonical CDv1
+FAIL: apart from adapter-calculated extensions, every sheet lists exactly the Northstar workbook's columns, in the same order (60 columns) — differ: Products
+FAIL: each column is marked "name" exactly when the engine reads it by name, otherwise "generic" (whole-sheet checks and raw rows only)
+FAIL: 60 standard engine columns: 56 mapped, 4 not supplied (Customer_Orders, Item_Type, Location, Production_Line_ID), each with a reason and none read by name
+FAIL: one adapter-calculated extension column (Inventory Usable_On_Hand_Qty, read by name by the engine since Stage 2): no canonical field, reason given, last in its sheet
+FAIL: a canonical field feeds two sheets only for items shared by Products and Materials, whose selections are disjoint (Item_ID, Item_Name, Unit_of_Measure, Standard_Cost, Active, Min_Order_Qty)
+FAIL: all 99 canonical fields are accounted for exactly once: 55 mapped, 2 row selectors, 42 not consumed
+FAIL: 51 mapped, 2 selectors (Is_Sold, Replenishment), 43 not consumed; every selector and not-consumed entry has a reason
+FAIL: the engine's 9 date columns are fed by canonical date fields, and no other column is — wrong: Products.Launch_Month
+FAIL: the report is frozen and names the map version
+import-engine-map: 45 passed, 10 failed
+import-engine-map all zones: 226 passed, 50 failed
+=== test-stage3c-shadow (Tag-8 version)
+FAIL: occasional: rate from the selected method; ROP = 95th percentile of 35 two-month totals (11)
+FAIL: fading: no safety stock, no order suggestion
+FAIL: segment rules hold across the library
+test-stage3c-shadow: 21 passed, 3 failed
+=== test-stage3c-profile (Tag-8 version)
+FAIL: profile arithmetic equals the independent calculation on all 14400 series and answers (1064 differ)
+FAIL: hand: "blank means zero" counts the 3 blanks as recorded zeros (U 24, D 21)
+test-stage3c-profile: 52 passed, 2 failed

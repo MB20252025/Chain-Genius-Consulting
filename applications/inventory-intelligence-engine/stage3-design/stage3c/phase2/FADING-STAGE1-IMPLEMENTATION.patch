@@ -1,0 +1,149 @@
+diff --git a/applications/inventory-intelligence-engine/js/forecasting.js b/applications/inventory-intelligence-engine/js/forecasting.js
+index 3f7b46f..59f4f06 100644
+--- a/applications/inventory-intelligence-engine/js/forecasting.js
++++ b/applications/inventory-intelligence-engine/js/forecasting.js
+@@ -221,7 +221,11 @@ const CGProfile=(()=>{
+  * Suggested order (for a person to approve): when stock position <= reorder point, enough to reach reorder point + one month of
+  * forecast demand. Shortage risk: available stock below forecast lead-time demand. */
+ const CGShadow=(()=>{
+- const VER='stage3c-p2-v4',SBA_A=0.1,MAXO=8;
++ /* FADING STAGE 1 switch (owner authorisation 29 Nov 2026, "Fading Stage 1 - Execute the Approved Work"; FADING-STAGE1-SPEC-v3.md
++    section 8). true: suspected Fading products get the Stage 1 policy (shadow only). false: exactly stage3c-p2-v4 (the version string
++    follows the switch, so forecast-history method sets stay distinct). */
++ const FADING_S1=true;
++ const VER=FADING_S1?'stage3c-p2-v5-fading-s1':'stage3c-p2-v4',SBA_A=0.1,MAXO=8;
+  /* inverse standard normal (Acklam), for what-if service levels; 95% uses CFG.z so the comparison with approved figures is like for like */
+  const invN=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+   if(p<=0||p>=1)return NaN;const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+@@ -273,6 +277,22 @@ const CGShadow=(()=>{
+    out.basis='launch plan';out.estimated=true;why.push(`launch plan: ${lp.expected}/month${ramp.length>1?` with ramp-up ${ramp.map(r=>Math.round(r*100)+'%').join(', ')}`:''}${k?`, blended with ${k} month(s) of sales (weight ${Math.round(w*100)}% on sales)`:', no sales yet'}; no automatic safety stock`);
+    return fin(ltd,0,{month:mon,exNeed:mon*CFG.excess/DPM})}
+   if(seg==='Too little history'){out.basis='none';why.push('too little history for a shadow policy ('+P.why+'); the approved figures stand');return out}
++  /* FADING STAGE 1 (shadow only; spec v3 P1-P7). A suspected product (segment 'Fading', detection unchanged) is stocked with the
++     unchanged Occasional policy (24-month bootstrap), floored by the engine-calculated approved policy (x.ropR / x.ssR, never the
++     workbook's ropU / ssU): SS = max(occ.ss, ssR, ropR - occ.ltDemand), ROP = occ.ltDemand + SS, with the normal order suggestion.
++     o.fadingStage1 === false gives the stage3c-p2-v4 branch below (analysis and tests only). */
++  if(seg==='Fading'&&FADING_S1&&o.fadingStage1!==false){
++   const occ=policy(x,F,Object.assign({},P,{segment:'Occasional'}),lastMs,o);
++   if(occ.rop===undefined){out.basis='none';why.push('suspected fading, but no occasional policy could be calculated ('+occ.why.join('; ')+'); the approved figures stand');return out}
++   const ltd=occ.ltDemand,fr=isFinite(x.ropR),fs=isFinite(x.ssR),ss=Math.max(occ.ss,fs?x.ssR:-Infinity,fr?x.ropR-ltd:-Infinity),zm=/last (\d+) recorded months/.exec(P.why||''),cm=/averages (\d+)%/.exec(P.why||'');
++   out.basis='suspected fading';out.fadingStage1={occRop:occ.rop,occSs:occ.ss,ropR:fr?x.ropR:null,ssR:fs?x.ssR:null,floorBinds:ss>occ.ss+1e-9};
++   why.push(zm?`Demand may be fading: ${zm[1]} recorded months with no sales after regular demand`:`Demand may be fading: sales down to ${cm?cm[1]:'?'}% of the typical month`);
++   if(zm&&+zm[1]>=12)why.push('12 or more months without sales');
++   why.push('Stocked as an occasional seller, never below the approved reorder point; please review whether to keep stocking it');
++   if(!fr||!fs){out.floorMissing=true;why.push('the approved '+(!fr&&!fs?'reorder point and safety stock are':!fr?'reorder point is':'safety stock is')+' not calculable, so that floor is skipped: please check this product')}
++   else if(ss>occ.ss+1e-9)why.push(`safety stock raised from ${occ.ss.toFixed(1)} to ${ss.toFixed(1)} so neither the approved reorder point (${x.ropR.toFixed(1)}) nor the approved safety stock (${x.ssR.toFixed(1)}) is undercut`);
++   occ.why.forEach(w=>why.push('occasional policy: '+w));
++   return fin(ltd,ss,{month:occ.monthDemand,exNeed:occ.monthDemand*CFG.excess/DPM+ss})}
+   if(seg==='Fading'){out.basis='fading';why.push('demand is fading ('+P.why+'): no safety stock and no reorder suggestion; review whether to keep stocking it');
+    /* the approved forecast is kept: on the replay, TSB (alpha 0.1) decayed too slowly and was 18% worse for fading products */
+    const rec=F&&F.ok?F.f[0]:0;return fin(rec*L,0,{month:rec,exNeed:rec*CFG.excess/DPM,noOrder:true})}
+@@ -350,7 +370,7 @@ const CGShadow=(()=>{
+   out.ssVal=isFinite(x.cost)?ss*x.cost:null;out.exQty=isFinite(x.av)?Math.max(0,x.av-(mu*CFG.excess/DPM+ss)):null;out.exVal=out.exQty!==null&&isFinite(x.cost)?out.exQty*x.cost:null;out.shortRisk=isFinite(x.av)?x.av<ltd:null;return out}
+  const memo=typeof WeakMap!=='undefined'?new WeakMap():null;
+  /* all finished goods of an analysed result, with totals (the cash view). prof = CGProfile.forResult(...) */
+- function forResult(r,F,prof,o){o=o||{};const key=[o.service||0.95,o.reviewDays||0,o.pack||0,o.measure||'fill',o.inputsKey||'',o.ltObs?o.ltObs.length:0,prof?prof.policy:''].join('|');if(memo){const m=memo.get(r);if(m&&m.key===key&&m.prof===prof)return m.out}
++ function forResult(r,F,prof,o){o=o||{};const key=[o.service||0.95,o.reviewDays||0,o.pack||0,o.measure||'fill',o.inputsKey||'',o.ltObs?o.ltObs.length:0,prof?prof.policy:'',o.fadingStage1===false?'s1off':''].join('|');if(memo){const m=memo.get(r);if(m&&m.key===key&&m.prof===prof)return m.out}
+   const last=r.months[r.months.length-1],items={},tot={ss:0,ssApproved:0,ex:0,exApproved:0,order:0,shortRisk:0,policies:0,estimated:0};
+   const lb=o.ltObs?ltBlend(o.ltObs,o.stated):null,rm={};(r.rm||[]).forEach(x=>{rm[x.id]=rmPolicy(x,lb&&lb[x.id],o)});
+   r.fg.forEach(x=>{const p=policy(x,F[x.id],prof&&prof.products[x.id],last,o);items[x.id]=p;if(p.rop===undefined)return;tot.policies++;if(p.estimated)tot.estimated++;
+@@ -361,5 +381,5 @@ const CGShadow=(()=>{
+    return {id:p.id,shortRisk:!!p.shortRisk,cashRelease:cash,orderValue:p.orderValue,excessValue:p.exVal}}).sort((a,b)=>(b.shortRisk-a.shortRisk)||((b.cashRelease||0)-(a.cashRelease||0)));
+   tot.rmPolicies=Object.values(rm).filter(p=>p.rop!==undefined).length;tot.ssChange=tot.ss-tot.ssApproved;tot.exChange=tot.ex-tot.exApproved;tot.rmSs=Object.values(rm).reduce((a,p)=>a+(p.ssVal||0),0);tot.rmOrder=Object.values(rm).reduce((a,p)=>a+(p.orderValue||0),0);
+   const out=Object.freeze({ver:VER,service:o.service||0.95,items,rm,totals:tot,ranking:rank});if(memo)memo.set(r,{key,prof,out});return out}
+- return Object.freeze({VER,CAND,croston,ses,damped,policy,rmPolicy,ltBlend,forResult,sba,tsb,invN,quant,lossG,kFill,sEmp,boot})
++ return Object.freeze({VER,FADING_S1,CAND,croston,ses,damped,policy,rmPolicy,ltBlend,forResult,sba,tsb,invN,quant,lossG,kFill,sEmp,boot})
+ })();
+diff --git a/tests/test-stage3c-fading-stage1.js b/tests/test-stage3c-fading-stage1.js
+new file mode 100644
+index 0000000..14ac327
+--- /dev/null
++++ b/tests/test-stage3c-fading-stage1.js
+@@ -0,0 +1,87 @@
++// Fading Stage 1 (owner authorisation 29 Nov 2026, "Fading Stage 1 - Execute the Approved Work"; specification
++// stage3-design/stage3c/phase2/FADING-STAGE1-SPEC-v3.md section 8). SHADOW ONLY. SYNTHETIC DATA ONLY.
++// Proves: suspected Fading products receive the approved floors (SS = max(occ.ss, ssR, ropR - occ.ltDemand), ROP = occ.ltDemand + SS,
++// engine-calculated ropR / ssR) with a normal order suggestion; the stage3c-p2-v4 branch is kept behind {fadingStage1: false};
++// ordinary Occasional and every other segment are unchanged; detection and exits are unchanged; the shadow cannot change the
++// customer-facing analysis. Expected values are worked out here from the formula, not read back from the implementation.
++// NOT YET REGISTERED in tests/accepted-results.json (registration needs the owner's approval).
++const fs = require('fs'), path = require('path'), vm = require('vm');
++const XLSX = require('xlsx');
++const APP = path.join(__dirname, '..'), js = n => fs.readFileSync(path.join(APP, 'js', n), 'utf8');
++let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL: ' + m); } };
++const near = (a, b, e) => Math.abs(a - b) <= (e || 1e-9) * Math.max(1, Math.abs(b));
++const ctx = vm.createContext({ XLSX, console, Math, Date, JSON, Intl, WeakMap, Set, document: { querySelector: () => ({ textContent: '', innerHTML: '' }), addEventListener() {}, querySelectorAll: () => [] } });
++vm.runInContext([js('calculations.js'), js('forecasting.js'), js('app.js'), js('excel-import.js'), js('engine/engine-api.js')].join('\n;\n') + '\n;this.__go=wb=>{WB=wb;R=analyse();return R};this.__S=CGShadow;this.__P=CGProfile;this.__fc=fcast;this.__fcAll=()=>fcAll();this.__E=CGEngine;this.__CFG=CFG;', ctx);
++const S = ctx.__S, P = ctx.__P, DPM = 365 / 12, OFF = { fadingStage1: false };
++/* 1. identification and the switch */
++ok(S.FADING_S1 === true && S.VER === 'stage3c-p2-v5-fading-s1', 'Stage 1 is identifiable: FADING_S1 true, shadow version stage3c-p2-v5-fading-s1');
++/* 2. hand-made suspected product: 24 months of 50, then 8 zero months (lead time 2 months) */
++const last = Date.UTC(2026, 9, 1), base = (hc, o) => Object.assign({ id: 'T', hc, h: hc.filter(v => v !== null), lt: 2 * DPM, ltS: 0, cost: 10, av: 50, pos: 50, moq: 0 }, o || {});
++const hcF = new Array(24).fill(50).concat(new Array(8).fill(0)), pF = P.profile(hcF);
++ok(pF.segment === 'Fading' && /last 8 recorded months are all zero/.test(pF.why), 'detection (unchanged): 24 x 50 then 8 zeros is Fading through the zero route');
++const occOf = x => { const F = ctx.__fc(x, last); return { F, occ: S.policy(x, F, Object.assign({}, pF, { segment: 'Occasional' }), last) }; };
++const expect = (x, occ) => { const ss = Math.max(occ.ss, isFinite(x.ssR) ? x.ssR : -Infinity, isFinite(x.ropR) ? x.ropR - occ.ltDemand : -Infinity), rop = occ.ltDemand + ss;
++  return { ss, rop, order: x.pos <= rop ? Math.max(0, Math.ceil(rop + occ.monthDemand - x.pos)) : 0 }; };
++{ // (a) the Occasional policy governs (approved floors below it)
++  const x = base(hcF, { ropR: 1, ssR: 0.5 }), { F, occ } = occOf(x), s = S.policy(x, F, pF, last), e = expect(x, occ);
++  ok(occ.basis === 'occasional' && occ.ss > 0.5 && occ.rop > 1, 'case (a) set-up: the Occasional policy is above both approved floors');
++  ok(s.basis === 'suspected fading' && s.policy === 'reorder point' && near(s.ss, occ.ss) && near(s.rop, occ.rop) && near(s.ltDemand, occ.ltDemand) && !s.fadingStage1.floorBinds, `case (a): SS = occ.ss ${occ.ss.toFixed(3)}, ROP = occ.rop ${occ.rop.toFixed(3)}`);
++  ok(s.order === e.order && (x.pos > s.rop || s.order > 0), `case (a): normal order suggestion ${e.order} (position ${x.pos}, ROP ${s.rop.toFixed(2)})`);
++  ok(s.why.some(w => /Demand may be fading: 8 recorded months with no sales after regular demand/.test(w)) && s.why.some(w => /never below the approved reorder point/.test(w)), 'case (a): review wording (zero route, months-based)');
++}
++{ // (b) the approved ROP floor binds: SS = ropR - occ.ltDemand
++  const x0 = base(hcF), { occ } = occOf(x0), x = base(hcF, { ropR: occ.rop + 40, ssR: 0 }), F = ctx.__fc(x, last), s = S.policy(x, F, pF, last), e = expect(x, occ);
++  ok(near(s.ss, x.ropR - occ.ltDemand) && near(s.rop, x.ropR) && s.fadingStage1.floorBinds && s.rop >= x.ropR - 1e-9, `case (b): ROP raised to the approved ROP ${x.ropR.toFixed(2)}, SS = ropR - ltDemand`);
++  ok(s.order === e.order && s.order > 0, `case (b): order ${e.order} = ceil(ROP + month demand - position)`);
++  ok(s.why.some(w => /safety stock raised from/.test(w)), 'case (b): the floor is explained');
++}
++{ // (c) the approved SS floor binds: SS = ssR, ROP = ltDemand + ssR (above ropR)
++  const x0 = base(hcF), { occ } = occOf(x0), x = base(hcF, { ropR: 0, ssR: occ.ss + 25 }), F = ctx.__fc(x, last), s = S.policy(x, F, pF, last);
++  ok(near(s.ss, x.ssR) && near(s.rop, occ.ltDemand + x.ssR) && near(s.rop, s.ltDemand + s.ss), 'case (c): SS = approved SS; ROP = lead-time demand + SS (consistent)');
++}
++{ // (d) approved figures not calculable: those floors are skipped and flagged
++  const x = base(hcF, { ropR: NaN, ssR: NaN }), { F, occ } = occOf(x), s = S.policy(x, F, pF, last);
++  ok(s.floorMissing === true && near(s.ss, occ.ss) && s.why.some(w => /not calculable/.test(w)), 'case (d): ropR / ssR not finite -> floors skipped, product flagged for checking');
++}
++{ // (e) the workbook policy (ropU / ssU) is NOT the floor
++  const x = base(hcF, { ropR: 1, ssR: 0.5, ropU: 10000, ssU: 10000 }), { F, occ } = occOf(x), s = S.policy(x, F, pF, last);
++  ok(near(s.rop, occ.rop) && s.rop < 10000, 'case (e): a large workbook ROP / SS (ropU / ssU) does not raise the Stage 1 policy');
++}
++{ // (f) the switch: {fadingStage1: false} gives the stage3c-p2-v4 behaviour exactly
++  const x = base(hcF, { ropR: 1, ssR: 0.5 }), F = ctx.__fc(x, last), s = S.policy(x, F, pF, last, OFF), rec = F.ok ? F.f[0] : 0;
++  ok(s.basis === 'fading' && s.ss === 0 && s.order === 0 && s.policy === 'run down' && near(s.rop, rec * 2), 'switch off: no safety stock, no order suggestion, ROP = forecast x lead time (v4)');
++}
++{ // (g) collapse route wording; MOQ applied to the normal suggestion
++  const hc = new Array(18).fill(20).concat(new Array(6).fill(4)), p = P.profile(hc), x = base(hc, { ropR: 0, ssR: 0, pos: 0, moq: 500 }), F = ctx.__fc(x, last), s = S.policy(x, F, p, last);
++  ok(p.segment === 'Fading' && s.why.some(w => /sales down to 20% of the typical month/.test(w)), 'collapse route (unchanged detection): wording "sales down to 20%"');
++  ok(s.order === 500, 'order raised to the minimum order quantity, as for any reorder-point product');
++}
++{ // (h) 12+ zero months: Z12 wording (advisory only)
++  const hc = new Array(24).fill(10).concat(new Array(13).fill(0)), p = P.profile(hc), x = base(hc, { ropR: 0, ssR: 0 }), F = ctx.__fc(x, last), s = S.policy(x, F, p, last);
++  ok(p.segment === 'Fading' && s.why.includes('12 or more months without sales'), '13 zero months: "12 or more months without sales" wording');
++}
++/* 3. detection and exits unchanged (profiles are computed before, and independently of, the shadow policy) */
++{ const cases = [[new Array(24).fill(10).concat(new Array(4).fill(0)), 'Fast & steady'], [new Array(24).fill(10).concat(new Array(5).fill(0)), 'Fading'],
++    [new Array(24).fill(10).concat(new Array(5).fill(0), [10]), 'Fading'], [new Array(24).fill(10).concat(new Array(5).fill(0), [10, 10]), 'Fast & steady'],
++    [new Array(22).fill(10).concat(new Array(21).fill(0)), 'Too little history'], [new Array(20).fill(10).concat([0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0]), 'Occasional']];
++  cases.forEach(([hc, want], i) => { const p = P.profile(hc), before = JSON.stringify(p), x = base(hc, { ropR: 5, ssR: 2 }); S.policy(x, ctx.__fc(x, last), p, last);
++    ok(p.segment === want && JSON.stringify(p) === before, `detection case ${i + 1}: ${want}; the profile is not changed by the shadow policy`); }); }
++/* 4. the protected 480-product library workbook: unaffected products identical, suspected products floored, customer outputs untouched */
++{ const wb = XLSX.readFile(path.join(APP, 'tests/fixtures/stage3c/stage3c-library-480x36.xlsx'), { cellDates: true });
++  const R = ctx.__go(wb), fg0 = JSON.stringify({ fg: R.fg, rm: R.rm }), F = ctx.__fcAll(), prof = ctx.__E.profiles();
++  const on = S.forResult(R, F, prof, { service: 0.95 }), off = S.forResult(R, F, prof, { service: 0.95, fadingStage1: false });
++  ok(JSON.stringify({ fg: R.fg, rm: R.rm }) === fg0, 'customer-facing analysis rows (R.fg, R.rm) are unchanged after both shadow runs');
++  const ids = R.fg.map(x => x.id), seg = id => prof.products[id] && prof.products[id].segment, fad = ids.filter(id => seg(id) === 'Fading'), rest = ids.filter(id => seg(id) !== 'Fading');
++  ok(fad.length > 0 && rest.length + fad.length === 480, `library: ${fad.length} suspected Fading, ${rest.length} other products`);
++  ok(rest.every(id => JSON.stringify(on.items[id]) === JSON.stringify(off.items[id])), 'every non-Fading product (Fast & steady, Variable, Occasional, New, Too little history) is identical with Stage 1 on and off');
++  const occ = rest.filter(id => seg(id) === 'Occasional'); ok(occ.length > 0 && occ.every(id => on.items[id].basis === 'occasional'), `ordinary Occasional products (${occ.length}) keep their own Occasional policy`);
++  const byId = Object.fromEntries(R.fg.map(x => [x.id, x]));
++  ok(fad.every(id => { const s = on.items[id], x = byId[id]; return s.basis === 'suspected fading' && s.policy === 'reorder point' && s.rop >= x.ropR - 1e-9 && s.ss >= x.ssR - 1e-9 && near(s.rop, s.ltDemand + s.ss) && s.rop >= s.fadingStage1.occRop - 1e-9 && s.ss >= s.fadingStage1.occSs - 1e-9; }),
++    'every suspected product: ROP >= approved ROP and Occasional ROP, SS >= approved SS and Occasional SS, ROP = lead-time demand + SS');
++  ok(fad.every(id => { const s = on.items[id], x = byId[id]; return !(isFinite(x.pos) && x.pos <= s.rop) || s.order > 0; }), 'every suspected product at or below its ROP gets an order suggestion');
++  ok(fad.every(id => off.items[id].basis === 'fading' && off.items[id].order === 0), 'switch off: every suspected product is back on the v4 run-down policy');
++  ok(ctx.__E.profiles() === prof || JSON.stringify(ctx.__E.profiles()) === JSON.stringify(prof), 'profiles unchanged by the shadow runs');
++  ok(R.fg.every(x => on.items[x.id] && on.items[x.id].ver === S.VER), 'every shadow item carries the Stage 1 version');
++}
++console.log(`test-stage3c-fading-stage1: ${pass} passed, ${fail} failed`);
++process.exit(fail ? 1 : 0);

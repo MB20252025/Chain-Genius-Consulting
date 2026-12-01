@@ -1,0 +1,74 @@
+[
+ {
+  "check": "desktop: no \"copy for older versions\" button before a history exists",
+  "pass": true
+ },
+ {
+  "check": "desktop: capture pressed",
+  "pass": true
+ },
+ {
+  "check": "desktop: capture message says the status signals were recorded",
+  "pass": true
+ },
+ {
+  "check": "desktop: the panel shows history format 2 with 1 signal snapshot",
+  "pass": true
+ },
+ {
+  "check": "desktop: \"Download a copy for older SCIE versions\" gives a version-1 file with no V2 blocks",
+  "pass": true
+ },
+ {
+  "check": "desktop: the normal download is version 2 with its signal snapshot",
+  "pass": true
+ },
+ {
+  "check": "desktop: the message after the older-version copy says it holds the forecast history only",
+  "pass": true
+ },
+ {
+  "check": "desktop: loading the version-2 file verifies it, V1 and V2 parts",
+  "pass": true
+ },
+ {
+  "check": "desktop: no page errors",
+  "pass": true
+ },
+ {
+  "check": "mobile: no \"copy for older versions\" button before a history exists",
+  "pass": true
+ },
+ {
+  "check": "mobile: capture pressed",
+  "pass": true
+ },
+ {
+  "check": "mobile: capture message says the status signals were recorded",
+  "pass": true
+ },
+ {
+  "check": "mobile: the panel shows history format 2 with 1 signal snapshot",
+  "pass": true
+ },
+ {
+  "check": "mobile: \"Download a copy for older SCIE versions\" gives a version-1 file with no V2 blocks",
+  "pass": true
+ },
+ {
+  "check": "mobile: the normal download is version 2 with its signal snapshot",
+  "pass": true
+ },
+ {
+  "check": "mobile: the message after the older-version copy says it holds the forecast history only",
+  "pass": true
+ },
+ {
+  "check": "mobile: loading the version-2 file verifies it, V1 and V2 parts",
+  "pass": true
+ },
+ {
+  "check": "mobile: no page errors",
+  "pass": true
+ }
+]

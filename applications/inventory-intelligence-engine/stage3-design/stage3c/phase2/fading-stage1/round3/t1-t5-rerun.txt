@@ -1,0 +1,7 @@
+# Third-round reruns of T1-T5 on the current implementation (29 Nov 2026)
+run-impl.js 30: rerun output byte-identical to fading-stage1/impl-replay-lt30.json
+run-impl.js 60: rerun output byte-identical to fading-stage1/impl-replay-lt60.json
+compare-impl-v3.py on the rerun: exit 0 (pass), report byte-identical
+run-t5-detection.js: 21/21, byte-identical
+run-t5-repeat.js: byte-identical; t5-repeat-oracle.py 84/84
+check-impl-vs-v4.js: pass, 27 runs, identical to last round

@@ -47,6 +47,13 @@ Verified facts are marked (V); things not tested are marked (NT).
     - H6 `test-uom`: REDUCED, 110 of 164 checks. Missing: the tag `v0.6-candidate-4-phase1-final`, needed for the comparison
       with Phase 1 final.
     They can be revisited if the material becomes available or the owner makes a separate decision.
+    *(Correction, 30 Nov 2026, owner-approved (Round 8 final recovery, item 1); original text above unchanged as evidence:)* H5's full
+    count is **101, not 125**. 125 was the Phase 3 count; Phase 3B then excluded six supplier screens by design (24 checks), and the
+    v0.6 final test record shows "test-phase1: 101 passed". So H5 ran 57 of 101 (44 not run, not 68), and "122 checks not
+    running" was really 98. *(Update, 30 Nov 2026:)* the owner supplied the historical ZIPs (fingerprints verified). With them, H1,
+    H2, H3, H5 and H6 run completely and pass, with the approved v0.7 differences listed exactly in
+    `tests/historical-approved-differences.js`; H4 ran in a separate scratch repository with reconstructed tags. Without the trees
+    (for example in CI) they still report BLOCKED or REDUCED. See `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
     *(Amendment, 22 Nov 2026, Claude, Stage 3B readiness authorisation; original text above unchanged.)*
     - **Final disposition:** reconstruction failed. Searches covered the four recorded commits, all branches and tags, all of
       git history, the session filesystem and the uploads folder; the only zip found is the v0.5 original, whose hash

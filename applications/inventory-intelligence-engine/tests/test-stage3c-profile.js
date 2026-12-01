@@ -32,7 +32,9 @@ function indep(hc, out, o) {
   o = o || {}; const M = hc.length, ex = new Set(o.excluded || []), v = [];
   for (let i = 0; i < M; i++) v.push(ex.has(i) || hc[i] === null || hc[i] === undefined ? null : hc[i]);
   let first = -1; for (let i = 0; i < M; i++) if (v[i] !== null && v[i] > 0) { first = i; break; }
-  if (o.blank === 'zero' && first >= 0) for (let i = first + 1; i < M; i++) if (v[i] === null && !ex.has(i)) v[i] = 0;
+  // Round 6 (owner instruction 30 Nov 2026): the "zero" answer applies only between recorded months; blanks after the last one stay unknown
+  let last = -1; for (let i = M - 1; i >= 0; i--) if (v[i] !== null) { last = i; break; }
+  if (o.blank === 'zero' && first >= 0) for (let i = first + 1; i < last; i++) if (v[i] === null && !ex.has(i)) v[i] = 0;
   let w0 = first < 0 ? Math.max(0, M - 24) : Math.max(first, M - 24), U = 0, D = 0, nz = [], nzAll = [], gap = 0, longest = 0, miss6 = 0;
   for (let i = w0; i < M; i++) {
     if (v[i] === null) { gap += 1; if (gap > longest) longest = gap; } else { gap = 0; U += 1; if (v[i] > 0) { D += 1; nzAll.push(v[i]); if (out.indexOf(i) < 0) nz.push(v[i]); } }
@@ -82,7 +84,7 @@ const libB = L.build(L.SEEDS.evaluate), libA = L.build(L.SEEDS.tune);
   // blank months are unknown: not in U, never zero; the customer's "zero" answer counts them for profiles only
   const g = new Array(24).fill(10); g[5] = null; g[6] = null; g[23] = null;
   p = P.profile(g); ok(p.U === 21 && p.D === 21 && p.longestGap === 2 && p.missLast6 === 1 && p.trailingMissing === 1 && near(p.coverage, 21 / 24) && p.reliability === 'reliable', 'hand: 3 blank months: U 21, longest gap 2, 1 blank in the last 6, reliable');
-  p = P.profile(g, { blank: 'zero' }); ok(p.U === 24 && p.D === 21 && p.blankAsZero === 3 && p.adi === 24 / 21, 'hand: "blank means zero" counts the 3 blanks as recorded zeros (U 24, D 21)');
+  p = P.profile(g, { blank: 'zero' }); ok(p.U === 23 && p.D === 21 && p.blankAsZero === 2 && p.trailingMissing === 1 && p.adi === 23 / 21, 'hand: "blank means zero" counts the 2 blanks between recorded months as zeros; the blank after the last recorded month stays unknown (U 23, D 21; Round 6)');
   // an excluded duplicate month is never a zero, even under the "zero" answer
   p = P.profile(new Array(24).fill(10), { excluded: [4], blank: 'zero' }); ok(p.U === 23 && p.excluded === 1 && p.blankAsZero === 0, 'hand: an excluded month is not usable and never becomes zero');
   // reliability: 4 blanks in 24 (coverage 83%) but a 3-month gap -> caution

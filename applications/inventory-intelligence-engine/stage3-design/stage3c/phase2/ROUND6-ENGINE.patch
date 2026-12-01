@@ -1,0 +1,107 @@
+--- a/js/forecasting.js
++++ b/js/forecasting.js
+@@ -99,7 +99,8 @@
+  * them; they are computed only when asked for (CGEngine.profiles()), never inside analyse(). Version: CGProfile.ALG.
+  * Window: from the first month with demand above 0 to the global last month, at most the last 24. U = window months with a usable
+  * value (a recorded 0 counts; a blank or an excluded duplicate month does not; under the customer's "blanks mean zero" answer a
+- * blank after the first sale counts as 0 here only). D = months in U above 0. ADI = |U|/|D|; CV2 = (s/mean)^2 of the quantities
++ * blank after the first sale and before the last recorded month counts as 0 here only; blank months after the last recorded month
++ * always stay unknown: Round 6, 30 Nov 2026). D = months in U above 0. ADI = |U|/|D|; CV2 = (s/mean)^2 of the quantities
+  * above 0 (s with n-1), leaving out isolated outlier months (CV2 including them is kept as cv2raw). Labels need |U| >= 12 and
+  * |D| >= 4 (otherwise "Too little history": nothing is forced into a category). Thresholds 1.32 / 0.49 (Syntetos-Boylan) are for
+  * labels and explanation only. Outliers, level shifts and seasonality are judged on CALENDAR positions (never across a blank as if
+@@ -128,7 +129,11 @@
+   const ex={size:new Set(exl).size,has:i=>exA[i]===1};
+   const v=new Array(M);for(let i=0;i<M;i++){const x=hc[i];v[i]=typeof x!=='number'||!(x>=0)||x===Infinity||exA[i]?null:x}
+   let first=-1;for(let i=0;i<M;i++)if(v[i]!==null&&v[i]>0){first=i;break}
+-  let filled=0;if(o.blank==='zero'&&first>=0)for(let i=first+1;i<M;i++)if(v[i]===null&&!ex.has(i)){v[i]=0;filled++}
++  /* Round 6 (owner instruction 30 Nov 2026, "Resolve the blank-month conflict"): the customer's "blanks mean zero" answer applies only
++     to blank months BETWEEN recorded months (after the first sale and before the last recorded month). Months after the last recorded
++     month (product rows that stopped arriving) always stay unknown, whatever the answer: they are never zero and cannot trigger Fading. */
++  let last=-1;for(let i=M-1;i>=0;i--)if(v[i]!==null){last=i;break}
++  let filled=0;if(o.blank==='zero'&&first>=0)for(let i=first+1;i<last;i++)if(v[i]===null&&!ex.has(i)){v[i]=0;filled++}
+   const w0=first<0?Math.max(0,M-th.win):Math.max(first,M-th.win),W=M-w0;let U=0,D=0,gap=0,longest=0;
+   for(let i=w0;i<M;i++){if(v[i]===null){gap++;if(gap>longest)longest=gap}else{gap=0;U++;if(v[i]>0)D++}}
+   let missLast6=0;for(let i=Math.max(0,M-6);i<M;i++)if(v[i]===null)missLast6++;
+--- a/js/engine/engine-api.js
++++ b/js/engine/engine-api.js
+@@ -149,7 +149,7 @@
+      first and last recorded month, or after its last one, is blank (months before its first record are not asked about). */
+   function bStatus(){const r=need(),e=bset(r),rows=(r.fg||[]).map(x=>({id:x.id,interior:(x.gap&&x.gap.interior)||0,trailing:(x.gap&&x.gap.trailing)||0})).filter(x=>x.interior+x.trailing>0);
+    return {answer:e&&e.c?e.c:null,answeredAt:e&&e.c?e.at:null,overrides:Object.keys((e&&e.o)||{}).map(id=>({id,c:e.o[id].c,at:e.o[id].at})),products:rows.length,
+-    blankMonths:rows.reduce((q,x)=>q+x.interior+x.trailing,0),list:rows,storageOK:bOK,appliesTo:'demand profiles only (preview); approved figures still treat blank months as unknown'}}
++    blankMonths:rows.reduce((q,x)=>q+x.interior+x.trailing,0),list:rows,storageOK:bOK,appliesTo:'demand profiles only (preview), and only to blank months between recorded months; blank months after a product\'s last recorded month always stay unknown; approved figures still treat blank months as unknown'}}
+   /* answer(choice): 'zero' (a blank month means no sales), 'unknown' (the month is not known), or null (clear the answer). */
+   function bAnswer(c){const r=need();if(c!==null&&!CH.includes(c))throw fail('BAD_ARGS','answer must be zero, unknown or null');
+    const e=BLANK.sets[r.dsId]||(BLANK.sets[r.dsId]={c:null,at:'',label:'',o:{}});e.c=c;e.at=today();e.label=String(r.title||'').slice(0,120);
+@@ -218,7 +218,10 @@
+    const prev=all.filter(x=>x.identity.boundary===s.identity.boundary).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)))[0];if(prev){s.revisionOf=prev.snapshotId;s.contentHash=sha256(canon(shOf(s)))}
+    d.snapshots.push(s);return {file:f,added:true,snapshotId:s.snapshotId,revisionOf:s.revisionOf}}
+   /* evaluate (rules 6, 7, 10): score every recorded forecast whose month is now known, append-only. A blank month is not scored
+-     unless the customer's answer for that product says blanks mean zero. A corrected actual appends a new record that supersedes. */
++     unless the customer's answer for that product says blanks mean zero AND the month lies between recorded months (Round 6, 30 Nov
++     2026: a month after the product's last recorded month is always missing, never zero). A corrected actual appends a new record
++     that supersedes. */
++  const interiorBlank=(hc,i)=>{let a=false,b=false;for(let j=0;j<i;j++)if(typeof hc[j]==='number'&&hc[j]>0){a=true;break}if(!a)return false;for(let j=i+1;j<hc.length;j++)if(typeof hc[j]==='number'&&hc[j]>=0){b=true;break}return b};
+   function hEvaluate(f){const r=need(),d=f&&f.datasets&&f.datasets[r.dsId];if(!d)return {added:0,superseded:0};const E=d.evaluations,ix={},pol=blankPol(r),src=sha256(r.dsId+'|'+((hSnapshot().identity.inputFp||{})['Demand History']||'')).slice(0,16);
+    const mi={};r.months.forEach((t,i)=>{mi[ym(t)]=i});const fgi={};r.fg.forEach(x=>{fgi[x.id]=x});
+    E.evaluationId.forEach((id,i)=>{if(E.supersededBy[i]===null)ix[[E.snapshotId[i],E.product[i],E.month[i],E.horizon[i],E.series[i]].join('|')]=i});let added=0,sup=0;const now=new Date().toISOString();
+@@ -226,7 +229,7 @@
+    const srcs=d.snapshots.map(s=>({id:s.snapshotId,hash:s.contentHash,b:s.identity.boundary,products:s.products,series:s.series})).concat(d.archive.map(a=>({id:a.snapshotId,hash:a.originalHash,b:a.identity.boundary,products:a.kept.products,arch:a.kept.series})));
+    srcs.forEach(s=>{['current','shadow','customer'].forEach(k=>{s.products.forEach((p,j)=>{const x=fgi[p];if(!x)return;for(let h=1;h<=12;h++){const m=addM(s.b,h),i=mi[m];if(i===undefined)continue;
+      const fv=s.series?(s.series[k]&&s.series[k].values&&s.series[k].values[j]?s.series[k].values[j][h-1]:null):(s.arch[k]&&s.arch[k].evaluated&&s.arch[k].evaluated[m+'|'+h]?s.arch[k].evaluated[m+'|'+h][j]:null);if(fv===null||fv===undefined)continue;
+-     let a=x.hc[i],st='recorded',why=null;if(a===null){if(pol.fn(p)==='zero'){a=0;why='blank treated as zero by customer answer'}else st='missing'}
++     let a=x.hc[i],st='recorded',why=null;if(a===null){if(pol.fn(p)==='zero'&&interiorBlank(x.hc,i)){a=0;why='blank treated as zero by customer answer'}else st='missing'}
+      const key=[s.id,p,m,h,k].join('|'),old=ix[key],o={snapshotId:s.id,snapshotHash:s.hash,product:p,month:m,horizon:h,series:k,forecast:fv,actual:st==='missing'?null:a,status:st,actualSourceFp:src,evaluatedAt:now,evaluator:EVALV,supersedes:null,supersededBy:null,reason:why};
+      if(old===undefined){push(o);continue}if(E.actual[old]===o.actual&&E.status[old]===o.status)continue;o.supersedes=E.evaluationId[old];o.reason=(why?why+'; ':'')+'actual changed in a later upload';push(o,old)}})})});
+    return {added,superseded:sup}}
+@@ -304,13 +307,13 @@
+   /* dataReview(r) (owner decision 4, Round 5, 29 Nov 2026): products whose data has not arrived for one or more consecutive months at
+      the end of the workbook. A review warning only, beside the shadow results: nothing in res (profiles, segments, forecasts, reorder
+      points, safety stock, orders) is changed by it, and the missing months are never treated as zero demand. */
+-  /* Where the customer has answered that blank months mean zero sales for a product (Stage 3C Phase 1 D, preview profiles only), the
+-     preview profile counts these months as zero; the wording then says so instead of saying they are not zero (an open conflict with
+-     owner decision 4, reported for a decision; the blank-month answer itself is unchanged). */
++  /* Round 6 (30 Nov 2026): months after a product's last recorded month always stay unknown, whatever the blank-month answer (the
++     answer applies only between recorded months), so one wording holds for every product. Where the customer has answered "blanks
++     mean zero", the wording adds that the answer does not apply to these months. */
+   function dataReview(r){const nd=CGProfile.noDataForResult(r)||{},ym=t=>new Date(t).toISOString().slice(0,7),list=[],bp=blankPol(r);
+    r.fg.forEach(x=>{const d=nd[x.id];if(!d||!d.active)return;const since=r.months[r.months.length-d.months],zero=bp.fn(x.id)==='zero';
+     list.push(Object.freeze({id:x.id,months:d.months,since:ym(since),lastWithData:d.lastWithData===null?null:ym(r.months[d.lastWithData]),blankAnswer:zero?'zero':'unknown',
+-     text:zero&&!d.never?`No data received for ${d.months} consecutive month(s), since ${ym(since)} (last month with data: ${ym(r.months[d.lastWithData])}). Please check whether this product's rows are still being sent. Your answer that blank months mean zero sales applies to this product, so the preview demand profile counts these months as zero (this can mark it as fading in the preview); the approved figures still treat them as unknown.`
++     text:zero&&!d.never?`No data received for ${d.months} consecutive month(s), since ${ym(since)} (last month with data: ${ym(r.months[d.lastWithData])}). Please check whether this product's rows are still being sent. These months are treated as not known: your answer that blank months mean zero applies only to blank months between recorded months, not to months after the last one. They are not treated as zero demand, do not mark the product as fading and do not change any replenishment figure.`
+      :d.never?`No data received for this product in any of the ${d.months} month(s) of the workbook. Please check whether its rows are being sent. Missing months are not treated as zero demand and do not change any replenishment figure.`
+       :`No data received for ${d.months} consecutive month(s), since ${ym(since)} (last month with data: ${ym(r.months[d.lastWithData])}). Please check whether this product's rows are still being sent. Missing months are not treated as zero demand, do not mark the product as fading and do not change any replenishment figure.`}))});
+    list.sort((a,b)=>(b.months-a.months)||String(a.id).localeCompare(String(b.id)));return Object.freeze({count:list.length,list:Object.freeze(list)})}
+--- a/js/ui/screens.js
++++ b/js/ui/screens.js
+@@ -194,6 +194,10 @@
+       <td><details><summary>Why</summary><ul>${p.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p class="scie-note">Reorder point ${F.show(p.rop, 'n1')}, safety stock ${F.show(p.ss, 'n1')}, lead-time demand ${F.show(p.ltDemand, 'n1')} (${esc(p.measure || '')}${p.estimated ? '; estimated' : ''}).</p></details></td></tr>`; };
+     return `<div class="scie-dup-saved" data-p3c-panel><h4>Stage 3C preview: shadow recommendations <span class="scie-note">(not approved; for review only)</span></h4>
+       <p class="scie-note">These figures come from new methods still under test on synthetic data. They do not change any approved figure on this screen and must not be used for purchasing decisions yet.</p>
++      ${S.dataReview && S.dataReview.count ? `<div data-p3c-nodata-block><h4>Data review: products with no recent data <span class="scie-note">(preview)</span></h4>
++      <p><b>${F.show(S.dataReview.count, 'n0')} product(s) have had no rows in the latest month(s) of the workbook.</b> Please check whether they are still being sent.</p>
++      <p class="scie-note">Months after a product's last recorded month are treated as <b>not known</b>, never as zero sales${S.dataReview.list.some(d => d.blankAnswer === 'zero') ? ', even where you answered that blank months mean zero: that answer covers only gaps between months that have figures' : ''}. They do not mark a product as fading and do not change any figure on this screen. The warning clears when the product's rows arrive again.</p>
++      <div class="w"><table class="scie-table" data-p3c-nodata><thead><tr><th>Product</th><th>Months missing</th><th>Last data</th></tr></thead><tbody>${S.dataReview.list.slice(0, 50).map(d => `<tr title="${esc(d.text)}"><td>${esc(String(d.id))}</td><td>${F.show(d.months, 'n0')}</td><td>${d.lastWithData ? esc(d.lastWithData) : 'none'}</td></tr>`).join('')}</tbody></table></div>${S.dataReview.count > 50 ? `<p class="scie-note">Showing the 50 longest of ${F.show(S.dataReview.count, 'n0')}.</p>` : ''}</div>` : ''}
+       <p><span class="scie-seg" role="group" aria-label="Service level (what-if)">${P3C_LEVELS.map(l => `<button type="button" data-set="p3cSvc=${l[0]}" aria-pressed="${l[0] === lv}">${esc(l[1])}</button>`).join('')}</span> <span class="scie-note">what-if share of demand served; 95% is the level under evaluation</span></p>
+       <div class="w"><table class="scie-table"><thead><tr><th>Cash and working capital (preview)</th><th>Approved</th><th>Shadow</th><th>Difference</th></tr></thead><tbody>
+         <tr><td>Safety stock, products</td><td>${F.show(T.ssApproved, '£')}</td><td>${F.show(T.ss, '£')}</td><td>${F.show(T.ssChange, '£')}</td></tr>
+@@ -203,9 +207,6 @@
+         <tr><td>Products at shortage risk (stock below lead-time demand)</td><td>–</td><td>${F.show(T.shortRisk, 'n0')}</td><td>–</td></tr></tbody></table></div>
+       <p class="scie-note">${F.show(T.policies, 'n0')} product policies (${F.show(T.estimated, 'n0')} estimated), ${F.show(T.rmPolicies, 'n0')} material policies. Ranked: shortage risks first, then the largest cash release.</p>
+       <div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Segment</th><th>Shortage risk</th><th>Cash released</th><th>Suggested order</th><th>Evidence</th></tr></thead><tbody>${top.map(card).join('')}</tbody></table></div>
+-      ${S.dataReview && S.dataReview.count ? `<h4>Data review: products with no recent data <span class="scie-note">(preview)</span></h4>
+-      <p class="scie-note">${F.show(S.dataReview.count, 'n0')} product(s) have no data in the latest month(s) of the workbook. This is a review prompt only: missing months are not treated as zero demand and no figure above is changed by it.</p>
+-      <div class="w"><table class="scie-table" data-p3c-nodata><thead><tr><th>Product</th><th>Months without data</th><th>Since</th><th>Review note</th></tr></thead><tbody>${S.dataReview.list.slice(0, 50).map(d => `<tr><td>${esc(String(d.id))}</td><td>${F.show(d.months, 'n0')}</td><td>${esc(d.since)}</td><td>${esc(d.text)}</td></tr>`).join('')}</tbody></table></div>${S.dataReview.count > 50 ? `<p class="scie-note">Showing the 50 longest of ${F.show(S.dataReview.count, 'n0')}.</p>` : ''}` : ''}
+       <h4>Forecast history <span class="scie-note">(preview)</span></h4>
+       <p>${f.p3cMsg ? `<span class="scie-dup-msg" role="status">${esc(f.p3cMsg)}</span> ` : ''}${mon ? esc(mon.summary) : 'No history loaded: start one with this analysis, or load a saved history file.'}</p>
+       <p><button type="button" class="scie-btn" data-p3c-capture>Add this analysis to the history</button> <button type="button" class="scie-btn scie-ghost" data-p3c-download${mon ? '' : ' disabled'}>Download history (.json.gz)</button>
+@@ -296,7 +297,7 @@
+       ${f.blMsg ? `<p class="scie-dup-msg" role="status">${esc(f.blMsg)}</p>` : ''}
+       ${(() => { let rel = []; try { rel = B.related(); } catch (e) { rel = []; } return rel.map(x => `<p>Earlier answers${x.label ? ` for <b>${esc(x.label)}</b>` : ''}${x.at ? ` (${esc(x.at)})` : ''}: ${x.answer ? `blank means ${esc(BL_TXT[x.answer])}` : 'no general answer'}${x.matching ? `; ${esc(F.show(x.matching))} product answer(s) match this workbook` : ''}. That workbook's product list differs from this one, so they are not used until you choose. <button type="button" class="scie-btn scie-ghost" data-blank-adopt="${esc(x.dataset)}">Use these answers</button></p>`).join(''); })()}
+       <p>${esc(F.show(st0.products))} product(s) have ${esc(F.show(st0.blankMonths))} blank month(s) after their first recorded month. Does a blank month in your workbook mean the product sold nothing that month, or that the figure is not known?</p>
+-      <p>Your answer is used only by the new demand profiles being tested (a preview). Every figure on these screens still treats a blank month as unknown, and nothing is filled in. You can give a different answer for single products below.</p>
++      <p>Your answer is used only by the new demand profiles being tested (a preview), and only for blank months <b>between</b> months that have figures. Months after a product's last recorded month (rows that stopped arriving) are always treated as not known, whatever you answer. Every figure on these screens still treats a blank month as unknown, and nothing is filled in. You can give a different answer for single products below.</p>
+       <p>${btn('data-blank-answer', 'zero', 'Blank means no sales (zero)', st0.answer === 'zero')} ${btn('data-blank-answer', 'unknown', 'Blank means not known', st0.answer === 'unknown')}${st0.answer ? ` ${btn('data-blank-answer', 'clear', 'Clear my answer', false)}` : ''}</p>
+       <p class="scie-note">${st0.answer ? `Your answer (${esc(st0.answeredAt)}): blank means ${esc(BL_TXT[st0.answer])}.` : 'Not answered yet: blank months are treated as unknown.'} ${st0.storageOK ? 'Saved in this browser.' : 'This browser cannot save answers: they last until the page is closed.'}</p>
+       ${st0.list.length ? `<div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Blank months inside</th><th>Blank months at the end</th><th>Answer used</th><th>This product only</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>` : ''}

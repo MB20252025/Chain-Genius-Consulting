@@ -1,0 +1,309 @@
+{
+ "note": "SYNTHETIC; analysis of a proposed rule; T4 (a) passes at <= 1.05",
+ "results": {
+  "opening own (v3 method) | 30d | longFade": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.462,
+    "ratioMax": 1.607,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.335,
+    "ratioMax": 1.462,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.117,
+    "ratioMax": 1.365,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.08,
+    "ratioMax": 1.201,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.004,
+    "ratioMax": 1.116,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ],
+  "opening own (v3 method) | 30d | genuine": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.156,
+    "ratioMax": 1.253,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.068,
+    "ratioMax": 1.112,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.038,
+    "ratioMax": 1.051,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.012,
+    "ratioMax": 1.031,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.0,
+    "ratioMax": 1.002,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ],
+  "opening own (v3 method) | 60d | longFade": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.513,
+    "ratioMax": 1.655,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.333,
+    "ratioMax": 1.453,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.149,
+    "ratioMax": 1.346,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.113,
+    "ratioMax": 1.2,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.02,
+    "ratioMax": 1.106,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ],
+  "opening own (v3 method) | 60d | genuine": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.153,
+    "ratioMax": 1.186,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.041,
+    "ratioMax": 1.111,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.032,
+    "ratioMax": 1.078,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.024,
+    "ratioMax": 1.032,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.0,
+    "ratioMax": 1.002,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ],
+  "opening approved (common) | 30d | longFade": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.44,
+    "ratioMax": 1.571,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.321,
+    "ratioMax": 1.423,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.118,
+    "ratioMax": 1.332,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.08,
+    "ratioMax": 1.183,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.012,
+    "ratioMax": 1.106,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ],
+  "opening approved (common) | 30d | genuine": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.155,
+    "ratioMax": 1.249,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.07,
+    "ratioMax": 1.103,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.043,
+    "ratioMax": 1.052,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.012,
+    "ratioMax": 1.03,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.0,
+    "ratioMax": 1.002,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ],
+  "opening approved (common) | 60d | longFade": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.444,
+    "ratioMax": 1.564,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.289,
+    "ratioMax": 1.387,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.138,
+    "ratioMax": 1.3,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.105,
+    "ratioMax": 1.17,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.024,
+    "ratioMax": 1.092,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ],
+  "opening approved (common) | 60d | genuine": [
+   {
+    "coverage": 0,
+    "ratioMin": 1.15,
+    "ratioMax": 1.183,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.3,
+    "ratioMin": 1.043,
+    "ratioMax": 1.112,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.6,
+    "ratioMin": 1.034,
+    "ratioMax": 1.08,
+    "T4a_passAllSeeds": false
+   },
+   {
+    "coverage": 0.8,
+    "ratioMin": 1.019,
+    "ratioMax": 1.031,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 0.9,
+    "ratioMin": 1.0,
+    "ratioMax": 1.001,
+    "T4a_passAllSeeds": true
+   },
+   {
+    "coverage": 1.0,
+    "ratioMin": 1.0,
+    "ratioMax": 1.0,
+    "T4a_passAllSeeds": true
+   }
+  ]
+ }
+}

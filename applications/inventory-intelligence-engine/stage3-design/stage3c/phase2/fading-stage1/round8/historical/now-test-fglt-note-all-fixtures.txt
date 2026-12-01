@@ -1,0 +1,59 @@
+FAIL: C1 edge/scenario-combined.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-combined.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-combined.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-combined.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupexact.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupexact.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupexact.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupexact.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupkey.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupkey.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-dupkey.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-dupkey.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-multiline.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-multiline.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-multiline.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-multiline.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overrec.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overrec.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overrec.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overrec.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overshort.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overshort.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-overshort.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-overshort.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-partial.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-partial.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-partial.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-partial.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-posupconflict.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-posupconflict.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-posupconflict.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-posupconflict.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-splitline.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-splitline.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 edge/scenario-splitline.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C2 edge/scenario-splitline.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: MRP, Production feasibility, Excess & dead stock)
+FAIL: C1 forecast-gaps/forecast-gaps.xlsx policy 0: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C3 forecast-gaps/forecast-gaps.xlsx policy 0: Data Quality findings identical to Phase 2 except expected missing-value reclassification (item 2): +2 / -1
+FAIL: C2 forecast-gaps/forecast-gaps.xlsx policy 0: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: Health, Finished goods, Materials, MRP, Production feasibility, Excess & dead stock, Policy comparison, Reorder policy, Demand forecast)
+FAIL: C1 forecast-gaps/forecast-gaps.xlsx policy 1: items, safety stock, reorder points, risk classes and totals are identical to Phase 2
+FAIL: C3 forecast-gaps/forecast-gaps.xlsx policy 1: Data Quality findings identical to Phase 2 except expected missing-value reclassification (item 2): +2 / -1
+FAIL: C2 forecast-gaps/forecast-gaps.xlsx policy 1: all 16 screens other than Data quality are identical to Phase 2 once the new sentences are removed (differ: Health, Finished goods, Materials, MRP, Production feasibility, Excess & dead stock, Policy comparison, Reorder policy, Demand forecast)
+/home/claude/pindeps/node_modules/xlsx/xlsx.js:2664
+	if(flags & 0x2041) throw new Error("Unsupported ZIP encryption");
+	                   ^
+
+Error: Unsupported ZIP encryption
+    at parse_local_file (/home/claude/pindeps/node_modules/xlsx/xlsx.js:2664:27)
+    at parse_zip (/home/claude/pindeps/node_modules/xlsx/xlsx.js:2649:3)
+    at parse (/home/claude/pindeps/node_modules/xlsx/xlsx.js:1485:47)
+    at Object.read (/home/claude/pindeps/node_modules/xlsx/xlsx.js:1817:9)
+    at zip_read (/home/claude/pindeps/node_modules/xlsx/xlsx.js:3434:43)
+    at read_zip (/home/claude/pindeps/node_modules/xlsx/xlsx.js:23643:8)
+    at readSync (/home/claude/pindeps/node_modules/xlsx/xlsx.js:23715:69)
+    at Object.readFileSync (/home/claude/pindeps/node_modules/xlsx/xlsx.js:23738:9)
+    at Object.<anonymous> (/tmp/hv/applications/inventory-intelligence-engine/tests/test-fglt-note.js:12:35)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.23.4

@@ -1,0 +1,13 @@
+# Round 5 reruns of T1-T6 on the working-tree js/ with the missing-data warning (29 Nov 2026). Inputs and outputs in /tmp; compared byte-for-byte with the recorded files.
+run-impl 30: byte-identical
+run-impl 60: byte-identical
+run-impl 30 opening approved: byte-identical
+run-impl 60 opening approved: byte-identical
+t5 detection: byte-identical
+t5 repeat: byte-identical
+impl-vs-v4: byte-identical
+compare-impl-v3.py: exit 0, pass true
+t5-repeat-oracle.py: 84/84
+run-t5-detection.js: 21 passed, 0 failed
+T6 equivalence.js against Tag-7, RUN=1 mode: 25 of 25 workbooks identical (exit=0)
+T6 equivalence.js against Tag-7, emulation mode: 25 of 25 workbooks identical (exit=0)

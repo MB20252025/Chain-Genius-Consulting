@@ -1,0 +1,51 @@
+--- a/tests/stage3c/manual-20.js (before round 3)
++++ b/tests/stage3c/manual-20.js
+@@ -3,7 +3,7 @@
+ // (numerical integration, not the engine's formula), its own percentile, bootstrap, SBA, lead-time blend and order rounding.
+ // The approved forecast and the approved method's formula (FM) are taken from the engine as INPUTS (they are approved and unchanged).
+ // Items: 6 regular products (Northstar, the approved method kept), 3 variable, 4 occasional, 2 new, 2 fading (held-out library; v4 branch), 3 raw
+-// materials (Northstar); since Fading Stage 1 (29 Nov 2026) also the same 2 fading products under Stage 1 (22 rows). Writes a Markdown table with the working to stdout. Usage: node tests/stage3c/manual-20.js
++// materials (Northstar); since Fading Stage 1 (29 Nov 2026) also the same 2 fading products under Stage 1 and 1 Stage 1 product at or below its reorder point (23 rows). Writes a Markdown table with the working to stdout. Usage: node tests/stage3c/manual-20.js
+ 'use strict';
+ const fs = require('fs'), path = require('path'), vm = require('vm'), XLSX = require('xlsx');
+ const APP = path.join(__dirname, '..', '..'), js = n => fs.readFileSync(path.join(APP, 'js', n), 'utf8');
+@@ -74,14 +74,18 @@
+   const S4 = c.__E.shadow(0.95, { fadingStage1: false }), it4 = S4.items, fad = pick('Fading', 2);
+   fad.forEach(x => { const p = it4[x.id], L = x.lt / DPM, r = F[x.id].ok ? F[x.id].f[0] : 0;
+     add(x.id, 'fading (v4 branch, fadingStage1: false)', `approved forecast ${r.toFixed(3)}/month x L ${L.toFixed(4)}; no safety stock, no order`, { ltDemand: p.ltDemand, ss: p.ss, order: p.order }, { ltDemand: r * L, ss: 0, order: 0 }); });
+-  fad.forEach(x => { const p = it[x.id], f = F[x.id], L = x.lt / DPM, K = Math.max(1, Math.round(L)), P = c.__E.profiles().products[x.id], v = x.hc.slice(P.first).filter(q => q !== null), mean = frac(f.f, L), rate = f.f[0];
++  const stage1 = (x, kind) => { const p = it[x.id], f = F[x.id], L = x.lt / DPM, K = Math.max(1, Math.round(L)), P = c.__E.profiles().products[x.id], v = x.hc.slice(P.first).filter(q => q !== null), mean = frac(f.f, L), rate = f.f[0];
+     const bs = boot(v.slice(-24), K, x.id, 1000).map(t => t * L / K), q = Math.max(mean, sEmp(bs, Math.max(rate, 0)), pct(bs, B)), occSs = Math.max(0, q - mean);
+     const ss = Math.max(occSs, x.ssR, x.ropR - mean), rop = mean + ss, ord = order(rop, rate, x.pos, +x.moq || 0);
+-    add(x.id, 'fading, Stage 1 (default)', `occasional rule: mean lead-time demand ${mean.toFixed(3)}, bootstrap reorder point ${q.toFixed(3)}, occasional safety stock ${occSs.toFixed(3)}; approved ROP ${x.ropR.toFixed(3)}, approved SS ${x.ssR.toFixed(3)} -> SS = max(${occSs.toFixed(3)}, ${x.ssR.toFixed(3)}, ${(x.ropR - mean).toFixed(3)}) = ${ss.toFixed(3)}; position ${x.pos} -> order ${ord}`,
+-      { ltDemand: p.ltDemand, ss: p.ss, rop: p.rop, order: p.order }, { ltDemand: mean, ss, rop, order: ord }); });
++    add(x.id, kind, `occasional rule: mean lead-time demand ${mean.toFixed(3)}, bootstrap reorder point ${q.toFixed(3)}, occasional safety stock ${occSs.toFixed(3)}; approved ROP ${x.ropR.toFixed(3)}, approved SS ${x.ssR.toFixed(3)} -> SS = max(${occSs.toFixed(3)}, ${x.ssR.toFixed(3)}, ${(x.ropR - mean).toFixed(3)}) = ${ss.toFixed(3)}; position ${x.pos} ${x.pos <= rop ? '<=' : '>'} ROP ${rop.toFixed(3)} -> order ${ord}${ord > 0 ? ` = ceil(ROP + ${rate.toFixed(3)}/month - position)` : ''}`,
++      { ltDemand: p.ltDemand, ss: p.ss, rop: p.rop, order: p.order }, { ltDemand: mean, ss, rop, order: ord }); };
++  fad.forEach(x => stage1(x, 'fading, Stage 1 (default)'));
++  /* added 29 Nov 2026 (third integration round): a suspected product whose stock position is at or below its Stage 1 reorder point, so
++     the normal reorder suggestion is worked by hand as well (the first such Fading product after the two above, in workbook order) */
++  pick('Fading', 1, (x, p) => !fad.includes(x) && x.pos <= p.rop).forEach(x => stage1(x, 'fading, Stage 1 (default), at or below ROP: reorder'));
+ }
+ const n = rows.filter(r => r.ok).length;
+-console.log(`# 22 shadow figures reproduced by hand (the 20 original items, the 2 fading items on the v4 branch, plus the same 2 products under Fading Stage 1) (generated ${new Date().toISOString().slice(0, 10)})\n\nSynthetic and demonstration data only. Each row: the documented rule worked through with this script's own arithmetic, compared with CGEngine.shadow() (tolerance 1e-6 relative).\n\n**Result: ${n} of ${rows.length} items reproduced exactly.**\n\n| # | Item | Kind | Working | Engine | By hand | Match |\n|---|---|---|---|---|---|---|`);
++console.log(`# 23 shadow figures reproduced by hand (the 20 original items, the 2 fading items on the v4 branch, plus the same 2 products under Fading Stage 1, plus 1 Stage 1 product at or below its reorder point) (generated ${new Date().toISOString().slice(0, 10)})\n\nSynthetic and demonstration data only. Each row: the documented rule worked through with this script's own arithmetic, compared with CGEngine.shadow() (tolerance 1e-6 relative).\n\n**Result: ${n} of ${rows.length} items reproduced exactly.**\n\n| # | Item | Kind | Working | Engine | By hand | Match |\n|---|---|---|---|---|---|---|`);
+ const fmt = o => Object.entries(o).map(([k, v]) => `${k} ${typeof v === 'number' ? +v.toFixed(4) : v}`).join(', ');
+ rows.forEach((r, i) => console.log(`| ${i + 1} | ${r.id} | ${r.kind} | ${r.steps} | ${fmt(r.eng)} | ${fmt(r.man)} | ${r.ok ? 'yes' : '**NO**'} |`));
+-process.exitCode = n === rows.length && rows.length === 22 ? 0 : 1;
++process.exitCode = n === rows.length && rows.length === 23 ? 0 : 1;
+--- a/tests/checksums.txt (before round 3)
++++ b/tests/checksums.txt
+@@ -539,7 +539,7 @@
+ file 8d9f444075be0da259da7fa34af1e06dc9c9a4149d4073ce56bccf5f5cdf9492 tests/test-stage3c-performance.js
+ file 26f76416c30e04b9a88ee3b1c0f4915a608c4f5ad4f6b9881225eb696f42e4ed tests/characterisation/characterisation-lead-time-spread.js
+ file 2744c64357353d895436a521d699d15b96171cab8e1cbc58b27888a97f42356f tests/stage3c/history-perf.js
+-file 7896d23f5ce01ead2dbc42627e6f53bed67ccdd12d86b46b32d6f35ba5be480c tests/stage3c/manual-20.js
++file c6a417ec0d677024736bfa9a67fc238961415c6e65e4414c24d30e19713072aa tests/stage3c/manual-20.js
+ # Stage 3C Phase 2, re-hashed approved lines above (29 Nov 2026; owner decision "Phase 2: Owner decisions and instructions for the next round", item 2, reduced variant; each change to be approved individually before Tag-9). Against Tag-8 these show as CHANGED (FAIL) until then: tests/test-import-stage1.js (items spec: 3 optional launch fields), tests/test-import-mapping.js (number-field inventory 21 -> 22), tests/test-import-engine-map.js (EM3: version and field accounting; standard-column checks exclude the shadow columns), tests/test-stage3c-shadow.js (one line: the Occasional check uses the cycle measure). Restored byte-identical to Tag-8: tests/browser-stage3c-chrome.js, tests/stage3c/make-library-workbook.js, tests/stage3c/inventory-eval.js, tests/stage3c/method-eval.js.
+ # Stage 3C (29 Nov 2026; owner decisions "Phase 2: Owner decisions and instructions for the next round", item 1; PENDING, accepted at the Phase 2 exit): the Occasional shadow-revert test.
+ file 84b5cb955fbd24e8f079a6ff67f4080346fe0b59ad79f8cd103bdd6f3f867dfe tests/test-stage3c-occasional-revert.js
+@@ -552,3 +552,4 @@
+ file de7ee6bc1f0ee77a10dd667b4eb0e63c8a655289c3dae44eb71acfa037f07cb8 tests/stage3c/method-eval-seeds.js
+ # Fading Stage 1 test integration (29 Nov 2026; owner instruction "Continue the SCIE Stage 3C Phase 2 / Fading Stage 1 work", items 1 C1, C2 and registration; PENDING, accepted at the Phase 2 exit): the new Stage 1 test. Re-hashed in place above: tests/test-stage3c-shadow.js (previous cea59bdba7985f87: the 2 original Fading checks kept unchanged on the v4 branch, 3 checks added; 24 -> 27) and tests/stage3c/manual-20.js (previous 1be61df9635ece93: the 2 original fading items kept with their original expected results on the v4 branch, 2 Stage 1 items added; 20 -> 22 rows). No existing expected result was weakened or removed.
+ file 170ce7d665e097e3e6a3d4cc8c54efa5c551759cb7038adc8d12ef4a3f0ecf12 tests/test-stage3c-fading-stage1.js
++# Fading Stage 1, third integration round (29 Nov 2026; owner instruction "Continue from the current SCIE Stage 3C Phase 2 / Fading Stage 1 working tree", item 1.1; PENDING): tests/stage3c/manual-20.js re-hashed in place above (previous 7896d23f5ce01ead): 1 Stage 1 item added whose stock position is at or below its Stage 1 reorder point, so the normal reorder is worked by hand (22 -> 23 rows; rows 1-22 keep their values; rows 21-22 also print the position-against-ROP comparison).

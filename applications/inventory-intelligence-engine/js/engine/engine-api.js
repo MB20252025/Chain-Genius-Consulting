@@ -149,7 +149,7 @@ const CGEngine=(()=>{
      first and last recorded month, or after its last one, is blank (months before its first record are not asked about). */
   function bStatus(){const r=need(),e=bset(r),rows=(r.fg||[]).map(x=>({id:x.id,interior:(x.gap&&x.gap.interior)||0,trailing:(x.gap&&x.gap.trailing)||0})).filter(x=>x.interior+x.trailing>0);
    return {answer:e&&e.c?e.c:null,answeredAt:e&&e.c?e.at:null,overrides:Object.keys((e&&e.o)||{}).map(id=>({id,c:e.o[id].c,at:e.o[id].at})),products:rows.length,
-    blankMonths:rows.reduce((q,x)=>q+x.interior+x.trailing,0),list:rows,storageOK:bOK,appliesTo:'demand profiles only (preview); approved figures still treat blank months as unknown'}}
+    blankMonths:rows.reduce((q,x)=>q+x.interior+x.trailing,0),list:rows,storageOK:bOK,appliesTo:'demand profiles only (preview), and only to blank months between recorded months; blank months after a product\'s last recorded month always stay unknown; approved figures still treat blank months as unknown'}}
   /* answer(choice): 'zero' (a blank month means no sales), 'unknown' (the month is not known), or null (clear the answer). */
   function bAnswer(c){const r=need();if(c!==null&&!CH.includes(c))throw fail('BAD_ARGS','answer must be zero, unknown or null');
    const e=BLANK.sets[r.dsId]||(BLANK.sets[r.dsId]={c:null,at:'',label:'',o:{}});e.c=c;e.at=today();e.label=String(r.title||'').slice(0,120);
@@ -218,7 +218,10 @@ const CGEngine=(()=>{
    const prev=all.filter(x=>x.identity.boundary===s.identity.boundary).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)))[0];if(prev){s.revisionOf=prev.snapshotId;s.contentHash=sha256(canon(shOf(s)))}
    d.snapshots.push(s);return {file:f,added:true,snapshotId:s.snapshotId,revisionOf:s.revisionOf}}
   /* evaluate (rules 6, 7, 10): score every recorded forecast whose month is now known, append-only. A blank month is not scored
-     unless the customer's answer for that product says blanks mean zero. A corrected actual appends a new record that supersedes. */
+     unless the customer's answer for that product says blanks mean zero AND the month lies between recorded months (Round 6, 30 Nov
+     2026: a month after the product's last recorded month is always missing, never zero). A corrected actual appends a new record
+     that supersedes. */
+  const interiorBlank=(hc,i)=>{let a=false,b=false;for(let j=0;j<i;j++)if(typeof hc[j]==='number'&&hc[j]>0){a=true;break}if(!a)return false;for(let j=i+1;j<hc.length;j++)if(typeof hc[j]==='number'&&hc[j]>=0){b=true;break}return b};
   function hEvaluate(f){const r=need(),d=f&&f.datasets&&f.datasets[r.dsId];if(!d)return {added:0,superseded:0};const E=d.evaluations,ix={},pol=blankPol(r),src=sha256(r.dsId+'|'+((hSnapshot().identity.inputFp||{})['Demand History']||'')).slice(0,16);
    const mi={};r.months.forEach((t,i)=>{mi[ym(t)]=i});const fgi={};r.fg.forEach(x=>{fgi[x.id]=x});
    E.evaluationId.forEach((id,i)=>{if(E.supersededBy[i]===null)ix[[E.snapshotId[i],E.product[i],E.month[i],E.horizon[i],E.series[i]].join('|')]=i});let added=0,sup=0;const now=new Date().toISOString();
@@ -226,7 +229,7 @@ const CGEngine=(()=>{
    const srcs=d.snapshots.map(s=>({id:s.snapshotId,hash:s.contentHash,b:s.identity.boundary,products:s.products,series:s.series})).concat(d.archive.map(a=>({id:a.snapshotId,hash:a.originalHash,b:a.identity.boundary,products:a.kept.products,arch:a.kept.series})));
    srcs.forEach(s=>{['current','shadow','customer'].forEach(k=>{s.products.forEach((p,j)=>{const x=fgi[p];if(!x)return;for(let h=1;h<=12;h++){const m=addM(s.b,h),i=mi[m];if(i===undefined)continue;
      const fv=s.series?(s.series[k]&&s.series[k].values&&s.series[k].values[j]?s.series[k].values[j][h-1]:null):(s.arch[k]&&s.arch[k].evaluated&&s.arch[k].evaluated[m+'|'+h]?s.arch[k].evaluated[m+'|'+h][j]:null);if(fv===null||fv===undefined)continue;
-     let a=x.hc[i],st='recorded',why=null;if(a===null){if(pol.fn(p)==='zero'){a=0;why='blank treated as zero by customer answer'}else st='missing'}
+     let a=x.hc[i],st='recorded',why=null;if(a===null){if(pol.fn(p)==='zero'&&interiorBlank(x.hc,i)){a=0;why='blank treated as zero by customer answer'}else st='missing'}
      const key=[s.id,p,m,h,k].join('|'),old=ix[key],o={snapshotId:s.id,snapshotHash:s.hash,product:p,month:m,horizon:h,series:k,forecast:fv,actual:st==='missing'?null:a,status:st,actualSourceFp:src,evaluatedAt:now,evaluator:EVALV,supersedes:null,supersededBy:null,reason:why};
      if(old===undefined){push(o);continue}if(E.actual[old]===o.actual&&E.status[old]===o.status)continue;o.supersedes=E.evaluationId[old];o.reason=(why?why+'; ':'')+'actual changed in a later upload';push(o,old)}})})});
    return {added,superseded:sup}}
@@ -247,11 +250,17 @@ const CGEngine=(()=>{
   function hVerify(f){const out={verified:0,unverified:[]};Object.values(f.datasets||{}).forEach(d=>{(d.snapshots||[]).forEach(s=>{sha256(canon(shOf(s)))===s.contentHash?out.verified++:out.unverified.push(s.snapshotId)});
     (d.archive||[]).forEach(a=>{const c=Object.assign({},a);delete c.archiveHash;sha256(canon(c))===a.archiveHash?out.verified++:out.unverified.push(a.snapshotId)})});return out}
   function hImport(text){let f;try{f=JSON.parse(String(text))}catch(e){throw fail('BAD_ARGS','this is not a forecast history file (not valid JSON)')}
-   if(!isObj(f)||f.format!==HFMT||f.version!==HVER||!isObj(f.datasets))throw fail('BAD_ARGS','this is not a forecast history file made by this tool (format/version)');
+   /* History V2 (Round 8): version 1 and 2 are read; a higher version is refused with its number, and nothing is changed */
+   if(isObj(f)&&f.format===HFMT&&typeof f.version==='number'&&f.version>HVER2)throw fail('BAD_ARGS',`this history file was made by a newer SCIE version (history format ${f.version}; this version reads 1 and 2). It was not loaded and your current history is unchanged.`);
+   if(!isObj(f)||f.format!==HFMT||(f.version!==HVER&&f.version!==HVER2)||!isObj(f.datasets))throw fail('BAD_ARGS','this is not a forecast history file made by this tool (format/version)');
+   if(f.version===HVER2){if(!isObj(f.compat)||f.compat.format!==HVER2)throw fail('BAD_ARGS','damaged version-2 history file (compat header missing)');
+    Object.values(f.datasets).forEach(d=>{const v=d&&d.v2;if(!isObj(v)||!Array.isArray(v.signals)||!isObj(v.statusEvents)||!Array.isArray(v.log))throw fail('BAD_ARGS','damaged version-2 dataset entry');const n=(v.statusEvents.eventId||[]).length;
+     evCols2.forEach(c=>{if(!Array.isArray(v.statusEvents[c])||v.statusEvents[c].length!==n)throw fail('BAD_ARGS','damaged status columns')});
+     v.signals.forEach(g=>{const m=(g&&g.products||[]).length;if(!m||['activeYN','forecastLast','forecastNext','allocatedQty','openOrderQty','noDataMonths','unitCost'].some(k=>!Array.isArray(g[k])||g[k].length!==m))throw fail('BAD_ARGS','damaged signal snapshot')})})}
    Object.values(f.datasets).forEach(d=>{if(!isObj(d)||!Array.isArray(d.snapshots)||!Array.isArray(d.archive)||!isObj(d.evaluations))throw fail('BAD_ARGS','damaged dataset entry');const n=(d.evaluations.evaluationId||[]).length;
     evCols.forEach(c=>{if(!Array.isArray(d.evaluations[c])||d.evaluations[c].length!==n)throw fail('BAD_ARGS','damaged evaluation columns')});
     d.snapshots.forEach(s=>{const n=(s.products||[]).length;if(!s.identity||!s.series||['current','shadow'].some(k=>!s.series[k]||!Array.isArray(s.series[k].values)||s.series[k].values.length!==n))throw fail('BAD_ARGS','damaged snapshot '+String(s.snapshotId).slice(0,16))})});
-   return {file:f,verify:hVerify(f)}}
+   return {file:f,verify:hVerify(f),verify2:hVerify2(f)}}
   /* monitoring (Stage 3C Phase 2, owner instruction 28 Nov 2026; shadow): from the evaluation trail, per product and series, using
      one-month-ahead forecasts from the earliest snapshot of each boundary (rule 8):
        - bias alert: tracking signal |sum of errors / mean absolute error| > 4 with 6+ months (Brown's tracking signal);
@@ -269,8 +278,119 @@ const CGEngine=(()=>{
     out[p]=res});return {products:out,rules:'tracking signal > 4; last-3 error > 1.5 x earlier; alternative >= 10% lower error over 6+ shared months'}}
   /* summary(f): counts for the screen (no arithmetic on screens): snapshots, archived, evaluation records, advisory alerts */
   function hSummary(f){const ds=Object.values((f&&f.datasets)||{});let mo=null;try{mo=hMonitor(f)}catch(e){mo=null}const P=mo?Object.values(mo.products):[];
-   return {snapshots:ds.reduce((a,d)=>a+d.snapshots.length,0),archived:ds.reduce((a,d)=>a+d.archive.length,0),evaluations:ds.reduce((a,d)=>a+d.evaluations.evaluationId.length,0),biasAlerts:P.filter(p=>p.current&&p.current.biasAlert).length,deteriorating:P.filter(p=>p.current&&p.current.deteriorating).length}}
-  const history=Object.freeze({summary:hSummary,monitor:hMonitor,snapshot:hSnapshot,capture:hCapture,evaluate:hEvaluate,report:hReport,archive:hArchive,verify:hVerify,importText:hImport,exportText:f=>JSON.stringify(f),newFile,sha256,canon,format:HFMT,version:HVER});
+   return {snapshots:ds.reduce((a,d)=>a+d.snapshots.length,0),archived:ds.reduce((a,d)=>a+d.archive.length,0),evaluations:ds.reduce((a,d)=>a+d.evaluations.evaluationId.length,0),biasAlerts:P.filter(p=>p.current&&p.current.biasAlert).length,deteriorating:P.filter(p=>p.current&&p.current.deteriorating).length,
+    /* History V2 (Round 8): the format version and V2 counts, counted here so screens do no arithmetic */
+    version:f&&f.version===2?2:1,signalSnapshots:ds.reduce((a,d)=>a+(d.v2?d.v2.signals.length:0),0),statusStatements:ds.reduce((a,d)=>a+(d.v2?d.v2.statusEvents.eventId.length:0),0)}}
+  /* ---- History V2 (FORECAST_HISTORY_SPEC_V2.md; owner authority Round 8, 30 Nov 2026). ADDITIVE: every V1 field, rule and hash is
+     unchanged. A V2 file is a V1 file with version 2, a `compat` header, an optional `migration` record and, per dataset, a `v2`
+     block holding (A) signal snapshots per upload and (B) an append-only customer status log. The V2 blocks carry their own hashes,
+     so removing them (toV1) always gives a valid V1 file: that is the recovery path. No free text is stored in the status log:
+     sources are roles from a fixed list and reasons are codes, so the first version holds no personal names. Nothing here changes
+     any calculation; statuses are never used by any policy (owner decision 5). */
+  const HVER2=2,SIGV='hv2-signals-1',ROLES=['sales','customer-service','operations','planning','supply-chain','finance','management','product-management','customer-system','other-role'],
+   REASONS=['','end-of-life','replaced','seasonal','supply-issue','demand-pause','customer-request','correction','other'],STATUSES=['active','paused','discontinued','unknown'],
+   evCols2=['eventId','product','status','effectiveMonth','lastIntendedSaleMonth','pauseStartMonth','expectedReturnMonth','sourceRole','reasonCode','statedOn','recordedAt','method','inputFp','supersedes','supersededBy','eventHash','chain'];
+  const isYM=v=>typeof v==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v),isYMD=v=>typeof v==='string'&&/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
+  const newV2=()=>({signals:[],statusEvents:Object.fromEntries(evCols2.map(c=>[c,[]])),statusChainHead:null,log:[]});
+  /* upgrade a V1 file in place to V2 (only when V2 data is first written). The V1 content is untouched; its canonical hash is
+     recorded so the downgrade can be checked against it. */
+  function hUpgrade(f){if(!isObj(f)||f.format!==HFMT)throw fail('BAD_ARGS','not a forecast history file');if(f.version===HVER2)return f;if(f.version!==HVER)throw fail('BAD_ARGS','unknown history version '+f.version);
+   const v1Hash=sha256(canon(f));f.version=HVER2;f.compat={format:HVER2,readableBy:'SCIE v0.7 (History V2 build, 30 Nov 2026) or later',olderVersions:'refuse this file; use history.toV1 to make a copy they can read',v1Fields:'unchanged'};
+   f.migration={from:HVER,to:HVER2,at:new Date().toISOString(),v1CanonicalHash:v1Hash};Object.values(f.datasets).forEach(d=>{if(!d.v2)d.v2=newV2()});return f}
+  /* recovery: a V1 copy (V2 blocks, compat and migration removed). The original file is not changed. */
+  function hToV1(f){const c=JSON.parse(JSON.stringify(f));if(c.version===HVER)return c;delete c.compat;delete c.migration;c.version=HVER;Object.values(c.datasets||{}).forEach(d=>{delete d.v2});return c}
+  const sigHash=g=>{const c=Object.assign({},g);delete c.signalsHash;return sha256(canon(c))};
+  /* (A) record the status signals of the current upload for the snapshot that capture() made for it. One entry per snapshotId. */
+  function hSignals(f){const r=need(),d=f&&f.datasets&&f.datasets[r.dsId];if(!d)throw fail('BAD_ARGS','capture the analysis into the history first');hUpgrade(f);
+   const sid=hSnapshot().snapshotId,snap=d.snapshots.find(s=>s.snapshotId===sid)||d.archive.find(a=>a.snapshotId===sid);if(!snap)throw fail('BAD_ARGS','capture the analysis into the history first');
+   if(d.v2.signals.some(g=>g.snapshotId===sid))return {file:f,added:false,snapshotId:sid};
+   const sh=n=>{try{return typeof WB!=='undefined'&&WB&&WB.Sheets&&WB.Sheets[n]?XLSX.utils.sheet_to_json(WB.Sheets[n],{defval:null,raw:true}):null}catch(e){return null}},hdr=n=>{try{const ws=WB.Sheets[n];return ws?(XLSX.utils.sheet_to_json(ws,{header:1,raw:true})[0]||[]).map(x=>String(x).trim()):[]}catch(e){return []}};
+   const ids=r.fg.map(x=>x.id),last=ym(r.months[r.months.length-1]),next=addM(last,1),P=sh('Products')||[],pm={};P.forEach(p=>{if(p&&p.SKU!==null&&p.SKU!==undefined)pm[String(p.SKU)]=p});
+   /* month of a sheet date by the engine's own rule (calculations.js mk: +12 hours, then the UTC month), so every time zone agrees */
+   const mkY=v=>{const t=v instanceof Date?+v:typeof v==='number'?v:typeof v==='string'?Date.parse(v):NaN;if(!isFinite(t))return null;const q=new Date(t+43200000);return ym(Date.UTC(q.getUTCFullYear(),q.getUTCMonth(),1))};
+   const DH=sh('Demand History')||[],fcAt=(id,mo)=>{let v=null;DH.forEach(x=>{if(String(x.SKU)===String(id)&&mkY(x.Month_Start)===mo&&x.Forecast_Units!==null&&x.Forecast_Units!==''&&isFinite(+x.Forecast_Units))v=(v||0)+(+x.Forecast_Units)});return v};
+   const PO=sh('Production Orders'),open={};(PO||[]).forEach(x=>{const st=String(x.Order_Status||'').toLowerCase(),due=x.Planned_Finish_Date?mkY(x.Planned_Finish_Date):null;
+    if(x.SKU!==null&&x.SKU!==undefined&&!/complete|closed|cancel/.test(st)&&(!due||due>=last)&&isFinite(+x.Planned_Qty))open[String(x.SKU)]=(open[String(x.SKU)]||0)+(+x.Planned_Qty)});
+   const nd=CGProfile.noDataForResult(r)||{},cP=hdr('Products'),cD=hdr('Demand History'),cI=hdr('Inventory');
+   const g={snapshotId:sid,boundary:last,recordedAt:new Date().toISOString(),version:SIGV,products:ids.slice(),
+    columnsPresent:{Active_YN:cP.includes('Active_YN'),Forecast_Units:cD.includes('Forecast_Units'),Allocated_Qty:cI.includes('Allocated_Qty'),ProductionOrders:!!PO},
+    activeYN:ids.map(id=>{const v=pm[String(id)]?pm[String(id)].Active_YN:null;return v===null||v===undefined||String(v).trim()===''?null:String(v).trim().toUpperCase().slice(0,12)}),
+    forecastLast:ids.map(id=>r2(fcAt(id,last))),forecastNext:ids.map(id=>r2(fcAt(id,next))),
+    allocatedQty:ids.map(id=>{const x=r.fg.find(y=>y.id===id);return x&&typeof x.al==='number'&&isFinite(x.al)?r2(x.al):null}),
+    openOrderQty:ids.map(id=>PO?r2(open[String(id)]||0):null),noDataMonths:ids.map(id=>nd[id]?nd[id].months:null),
+    unitCost:ids.map(id=>{const x=r.fg.find(y=>y.id===id);return x&&typeof x.cost==='number'&&isFinite(x.cost)?r2(x.cost):null})};
+   g.signalsHash=sigHash(g);d.v2.signals.push(g);return {file:f,added:true,snapshotId:sid}}
+  /* (B) customer status statements: append-only. text = CSV with columns product,status,effective_month,stated_on,source_role
+     [,last_intended_sale_month,pause_start_month,expected_return_month,reason_code,supersedes]. Rows that fail are refused with
+     their row number; nothing is added unless every row is valid (all or nothing). */
+  const csvRows=t=>{const rows=[];let row=[],cell='',q=false;t=String(t).replace(/^﻿/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}else if(c==='"')q=true;else if(c===','){row.push(cell);cell=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=c}if(cell!==''||row.length){row.push(cell);rows.push(row)}
+   const h=(rows.shift()||[]).map(x=>x.trim().toLowerCase());return rows.filter(r=>r.some(x=>x.trim()!=='')).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()])))};
+  const evHash=(E,i)=>sha256(canon(Object.fromEntries(evCols2.filter(c=>!['eventHash','chain','supersededBy'].includes(c)).map(c=>[c,E[c][i]]))));
+  function hStatusImport(f,text){const r=need(),d=f&&f.datasets&&f.datasets[r.dsId];if(!d)throw fail('BAD_ARGS','capture the analysis into the history first');
+   const rows=csvRows(text),probs=[],known=new Set(r.fg.map(x=>String(x.id))),inFp=sha256(String(text)).slice(0,16),today=new Date().toISOString().slice(0,10);
+   if(!rows.length)throw fail('BAD_ARGS','no status rows');
+   const need5=['product','status','effective_month','stated_on','source_role'];const miss=need5.filter(c=>!(c in rows[0]));if(miss.length)throw fail('BAD_ARGS','missing column(s): '+miss.join(', '));
+   const allow=['product','status','effective_month','stated_on','source_role','last_intended_sale_month','pause_start_month','expected_return_month','reason_code','supersedes'],extra=Object.keys(rows[0]).filter(c=>!allow.includes(c));
+   if(extra.length)throw fail('BAD_ARGS','column(s) not accepted (free text is not stored, so no personal names can be): '+extra.join(', '));
+   hUpgrade(f);const E=d.v2.statusEvents,ids=new Set(E.eventId),pend=[];
+   rows.forEach((x,i)=>{const n=i+2,st=x.status.toLowerCase(),role=x.source_role.toLowerCase(),rc=(x.reason_code||'').toLowerCase();
+    if(!known.has(x.product))return probs.push(`row ${n}: product "${x.product.slice(0,40)}" is not in this workbook`);
+    if(!STATUSES.includes(st))return probs.push(`row ${n}: status must be one of ${STATUSES.join(', ')}`);
+    if(!isYM(x.effective_month))return probs.push(`row ${n}: effective_month must be YYYY-MM`);
+    if(!isYMD(x.stated_on)||x.stated_on>today)return probs.push(`row ${n}: stated_on must be a date YYYY-MM-DD, not in the future`);
+    if(!ROLES.includes(role))return probs.push(`row ${n}: source_role must be a role from the list (${ROLES.join(', ')}); names are not stored`);
+    if(!REASONS.includes(rc))return probs.push(`row ${n}: reason_code must be blank or one of ${REASONS.filter(Boolean).join(', ')}`);
+    for(const c of ['last_intended_sale_month','pause_start_month','expected_return_month'])if(x[c]&&!isYM(x[c]))return probs.push(`row ${n}: ${c} must be YYYY-MM`);
+    if(st==='discontinued'&&!x.last_intended_sale_month)return probs.push(`row ${n}: a discontinued product needs last_intended_sale_month`);
+    if(x.supersedes){const k=E.eventId.indexOf(x.supersedes);if(k<0)return probs.push(`row ${n}: supersedes ${x.supersedes.slice(0,20)}: no such event`);if(E.supersededBy[k]!==null||pend.some(p=>p.supersedes===x.supersedes))return probs.push(`row ${n}: event ${x.supersedes} is already superseded`);if(E.product[k]!==x.product)return probs.push(`row ${n}: supersedes an event of another product`)}
+    pend.push({product:x.product,status:st,effectiveMonth:x.effective_month,lastIntendedSaleMonth:x.last_intended_sale_month||null,pauseStartMonth:x.pause_start_month||null,expectedReturnMonth:x.expected_return_month||null,sourceRole:role,reasonCode:rc,statedOn:x.stated_on,supersedes:x.supersedes||null})});
+   if(probs.length)throw fail('BAD_ARGS','status file refused, nothing added:\n'+probs.slice(0,20).join('\n')+(probs.length>20?`\n... and ${probs.length-20} more`:''));
+   /* identical statements already in the log are not added again (re-importing the same file adds nothing) */
+   const live=i=>E.supersededBy[i]===null,same=(p,i)=>['product','status','effectiveMonth','lastIntendedSaleMonth','pauseStartMonth','expectedReturnMonth','sourceRole','reasonCode','statedOn'].every(c=>E[c][i]===p[c]);
+   let added=0,dup=0,sup=0;const now=new Date().toISOString();
+   pend.forEach(p=>{if(!p.supersedes&&E.eventId.some((_,i)=>live(i)&&same(p,i))){dup++;return}
+    const i=E.eventId.length;Object.assign(p,{recordedAt:now,method:'status-file',inputFp:inFp,supersededBy:null});evCols2.forEach(c=>{if(!['eventId','eventHash','chain'].includes(c))E[c].push(p[c]===undefined?null:p[c])});
+    E.eventId.push(null);E.eventHash.push(null);E.chain.push(null);E.eventId[i]=sha256(canon(p)+'|'+i).slice(0,16);E.eventHash[i]=evHash(E,i);E.chain[i]=sha256((i?E.chain[i-1]:'')+E.eventHash[i]);
+    if(p.supersedes){E.supersededBy[E.eventId.indexOf(p.supersedes)]=E.eventId[i];sup++}added++});
+   d.v2.statusChainHead=E.chain.length?E.chain[E.chain.length-1]:null;d.v2.log.push({at:now,action:'status-import',inputFp:inFp,rows:rows.length,added,duplicates:dup,superseded:sup});
+   return {file:f,added,duplicates:dup,superseded:sup}}
+  /* verification of the V2 blocks (V1 verification is unchanged and separate) */
+  function hVerify2(f){const out={signals:{verified:0,unverified:[]},events:{verified:0,unverified:[],chainOK:true}};if(!f||f.version!==HVER2)return out;
+   Object.values(f.datasets||{}).forEach(d=>{const v=d.v2;if(!v)return;(v.signals||[]).forEach(g=>{sigHash(g)===g.signalsHash?out.signals.verified++:out.signals.unverified.push(g.snapshotId)});
+    const E=v.statusEvents;let prev='';E.eventId.forEach((id,i)=>{if(evHash(E,i)===E.eventHash[i])out.events.verified++;else out.events.unverified.push(id);const ch=sha256(prev+E.eventHash[i]);if(ch!==E.chain[i])out.events.chainOK=false;prev=E.chain[i]});
+    if((E.chain.length?E.chain[E.chain.length-1]:null)!==v.statusChainHead)out.events.chainOK=false;
+    E.supersededBy.forEach((s,i)=>{if(s!==null){const k=E.eventId.indexOf(s);if(k<=i||E.supersedes[k]!==E.eventId[i])out.events.chainOK=false}})});return out}
+  const v2ok=(f,d)=>{const v=hVerify2({version:HVER2,datasets:{x:d}});return v.events.unverified.length===0&&v.events.chainOK};
+  /* status at a month: the latest effective, non-superseded statement. Two or more different statuses with the same effective month
+     are a CONFLICT and are reported as such: no status is guessed. No statement = unknown. Signals are compared, never used to decide. */
+  function hStatusAt(f,product,month){const r=need(),d=f&&f.datasets&&f.datasets[r.dsId];if(!d||!d.v2)return {status:'unknown',basis:'no statement'};if(!v2ok(f,d))throw fail('BAD_ARGS','the status log does not verify: statuses are not reported');
+   const E=d.v2.statusEvents,mo=month||ym(r.months[r.months.length-1]),c=[];E.eventId.forEach((id,i)=>{if(E.product[i]===String(product)&&E.supersededBy[i]===null&&E.effectiveMonth[i]<=mo)c.push(i)});
+   if(!c.length){const fut=E.eventId.some((id,i)=>E.product[i]===String(product)&&E.supersededBy[i]===null&&E.effectiveMonth[i]>mo);return {status:'unknown',basis:fut?'statement scheduled for a later month':'no statement'}}
+   const top=c.reduce((m,i)=>E.effectiveMonth[i]>m?E.effectiveMonth[i]:m,''),at=c.filter(i=>E.effectiveMonth[i]===top),sts=[...new Set(at.map(i=>E.status[i]))];
+   const ev=i=>({eventId:E.eventId[i],status:E.status[i],effectiveMonth:E.effectiveMonth[i],statedOn:E.statedOn[i],sourceRole:E.sourceRole[i]});
+   if(sts.length>1)return {status:'conflict',basis:'different statuses stated for the same effective month; not resolved automatically',statements:at.map(ev)};
+   const i=at.map(j=>j).sort((a,b)=>String(E.statedOn[b]).localeCompare(String(E.statedOn[a])))[0];return {status:sts[0],basis:'customer statement',statement:ev(i),competing:at.length>1?at.length:0}}
+  /* review list: every product's status with conflicts and outdated statements against the signals. Advisory only. */
+  function hStatusReview(f,month){const r=need(),d=f&&f.datasets&&f.datasets[r.dsId],mo=month||ym(r.months[r.months.length-1]),out=[];if(!d||!d.v2)return {month:mo,products:out};
+   const sigs=d.v2.signals.filter(g=>g.boundary<=mo&&sigHash(g)===g.signalsHash).sort((a,b)=>a.boundary<b.boundary?-1:1),lastSig=sigs[sigs.length-1]||null,addY=(m,k)=>addM(m,k);
+   r.fg.forEach(x=>{const s=hStatusAt(f,x.id,mo),flags=[];const j=lastSig?lastSig.products.indexOf(x.id):-1,yn=j>=0?lastSig.activeYN[j]:null,fwd=j>=0&&((lastSig.forecastNext[j]||0)>0||(lastSig.forecastLast[j]||0)>0||(lastSig.allocatedQty[j]||0)>0||(lastSig.openOrderQty[j]||0)>0),nd=j>=0?lastSig.noDataMonths[j]:null;
+    if(s.status==='conflict')flags.push('conflicting statements');
+    if(s.status==='discontinued'&&yn==='Y')flags.push('Active_YN is Y but the customer stated discontinued');
+    if((s.status==='active'||s.status==='paused')&&yn==='N')flags.push('Active_YN is N but the customer stated '+s.status);
+    if(s.status==='discontinued'&&fwd)flags.push('stated discontinued but a forward signal exists (forecast, allocation or open order)');
+    if(s.status==='active'&&nd>0)flags.push(`stated active but no data for ${nd} month(s)`);
+    if(s.statement&&s.statement.statedOn<addY(mo,-12)+'-01'){const changed=sigs.filter(g=>g.boundary>s.statement.statedOn.slice(0,7)).some((g,k,a)=>{const q=g.products.indexOf(x.id),p0=k?a[k-1].products.indexOf(x.id):-1;return k&&q>=0&&p0>=0&&a[k-1].activeYN[p0]!==g.activeYN[q]});flags.push('not re-confirmed for more than 12 months'+(changed?' and Active_YN has changed since':''))}
+    if(flags.length||s.status!=='unknown')out.push({product:x.id,status:s.status,basis:s.basis,flags})});return {month:mo,products:out,note:'advisory: statuses are never used by any calculation (owner decision 5); conflicts are reported, not resolved'}}
+  /* exports in the T7 formats (t7-evaluate.js --status-history and --truth). Unverified signal entries are left out; products with a
+     conflict or no statement are left out of the truth export and listed. */
+  function hExport(f,kind){const r=need(),d=f&&f.datasets&&f.datasets[r.dsId];if(!d||!d.v2)throw fail('BAD_ARGS','no V2 data for this workbook');const q=v=>{v=v===null||v===undefined?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+   if(kind==='status-history'){const L=['sku,month,active_yn,forecast_units,allocated_qty,open_po_qty'];d.v2.signals.filter(g=>sigHash(g)===g.signalsHash).sort((a,b)=>a.boundary<b.boundary?-1:1).forEach(g=>g.products.forEach((p,j)=>L.push([p,g.boundary,g.activeYN[j],g.forecastLast[j],g.allocatedQty[j],g.openOrderQty[j]].map(q).join(','))));return {text:L.join('\n')+'\n'}}
+   if(kind==='truth'){if(!v2ok(f,d))throw fail('BAD_ARGS','the status log does not verify: nothing exported');const L=['sku,class,last_intended_sale_month,pause_start_month,return_month,reason,source,recorded_on'],left=[];
+    r.fg.forEach(x=>{const s=hStatusAt(f,x.id);if(!s.statement){left.push({product:x.id,why:s.status==='conflict'?'conflict':s.basis});return}const E=d.v2.statusEvents,i=E.eventId.indexOf(s.statement.eventId);
+     L.push([x.id,s.status,E.lastIntendedSaleMonth[i],E.pauseStartMonth[i],E.expectedReturnMonth[i],E.reasonCode[i],'customer statement ('+E.sourceRole[i]+')',E.statedOn[i]].map(q).join(','))});return {text:L.join('\n')+'\n',leftOut:left}}
+   throw fail('BAD_ARGS','kind must be status-history or truth')}
+  const history=Object.freeze({summary:hSummary,monitor:hMonitor,snapshot:hSnapshot,capture:hCapture,evaluate:hEvaluate,report:hReport,archive:hArchive,verify:hVerify,importText:hImport,exportText:f=>JSON.stringify(f),newFile,sha256,canon,format:HFMT,version:HVER,
+   v2:Object.freeze({version:HVER2,upgrade:hUpgrade,toV1:hToV1,recordSignals:hSignals,importStatuses:hStatusImport,statusAt:hStatusAt,review:hStatusReview,verify:hVerify2,exportFor:hExport,roles:ROLES.slice(),reasons:REASONS.slice(),statuses:STATUSES.slice()})});
   /* shadow(service) (Stage 3C Phase 2, shadow): inventory recommendations from the profiles and approved forecasts (forecasting.js
      CGShadow). Calculated on request; changes nothing. service: 0.5-0.999, default 0.95 (what-if only). */
   /* optional shadow inputs read from the workbook (owner approval 28 Nov 2026; customer data format addition): Products columns
@@ -299,7 +419,20 @@ const CGEngine=(()=>{
     out.key=sha256(canon(out.inputs)).slice(0,12)}catch(e){}if(inMemo)inMemo.set(r,out);return out}
   function shadow(service,opt){const r=need();if(typeof service==='string'&&service.trim()!=='')service=+service;if(service!==undefined&&!(service>=0.5&&service<0.9995))throw fail('BAD_ARGS','service level must be between 0.5 and 0.999');const si=shadowInputs(r);
    const res=CGShadow.forResult(r,fcAll(),profiles(),Object.assign({service:service||0.95,inputs:si.inputs,inputsKey:si.key,ltObs:si.ltObs,stated:si.stated},opt||{}));
-   if(!Object.isFrozen(res))return Object.assign(res,{inputIssues:si.issues.slice()});if(wrapMemo&&wrapMemo.has(res))return wrapMemo.get(res);
-   const w=Object.freeze(Object.assign({},res,{inputIssues:Object.freeze(si.issues.slice())}));if(wrapMemo)wrapMemo.set(res,w);return w}
+   if(!Object.isFrozen(res))return Object.assign(res,{inputIssues:si.issues.slice(),dataReview:dataReview(r)});if(wrapMemo&&wrapMemo.has(res))return wrapMemo.get(res);
+   const w=Object.freeze(Object.assign({},res,{inputIssues:Object.freeze(si.issues.slice()),dataReview:dataReview(r)}));if(wrapMemo)wrapMemo.set(res,w);return w}
+  /* dataReview(r) (owner decision 4, Round 5, 29 Nov 2026): products whose data has not arrived for one or more consecutive months at
+     the end of the workbook. A review warning only, beside the shadow results: nothing in res (profiles, segments, forecasts, reorder
+     points, safety stock, orders) is changed by it, and the missing months are never treated as zero demand. */
+  /* Round 6 (30 Nov 2026): months after a product's last recorded month always stay unknown, whatever the blank-month answer (the
+     answer applies only between recorded months), so one wording holds for every product. Where the customer has answered "blanks
+     mean zero", the wording adds that the answer does not apply to these months. */
+  function dataReview(r){const nd=CGProfile.noDataForResult(r)||{},ym=t=>new Date(t).toISOString().slice(0,7),list=[],bp=blankPol(r);
+   r.fg.forEach(x=>{const d=nd[x.id];if(!d||!d.active)return;const since=r.months[r.months.length-d.months],zero=bp.fn(x.id)==='zero';
+    list.push(Object.freeze({id:x.id,months:d.months,since:ym(since),lastWithData:d.lastWithData===null?null:ym(r.months[d.lastWithData]),blankAnswer:zero?'zero':'unknown',
+     text:zero&&!d.never?`No data received for ${d.months} consecutive month(s), since ${ym(since)} (last month with data: ${ym(r.months[d.lastWithData])}). Please check whether this product's rows are still being sent. These months are treated as not known: your answer that blank months mean zero applies only to blank months between recorded months, not to months after the last one. They are not treated as zero demand, do not mark the product as fading and do not change any replenishment figure.`
+     :d.never?`No data received for this product in any of the ${d.months} month(s) of the workbook. Please check whether its rows are being sent. Missing months are not treated as zero demand and do not change any replenishment figure.`
+      :`No data received for ${d.months} consecutive month(s), since ${ym(since)} (last month with data: ${ym(r.months[d.lastWithData])}). Please check whether this product's rows are still being sent. Missing months are not treated as zero demand, do not mark the product as fading and do not change any replenishment figure.`}))});
+   list.sort((a,b)=>(b.months-a.months)||String(a.id).localeCompare(String(b.id)));return Object.freeze({count:list.length,list:Object.freeze(list)})}
   return Object.freeze({runEngine,current,currentResult,duplicates,blanks,profiles,shadow,history,isBusy:()=>busy,version:'v0.7-a1'});
 })();

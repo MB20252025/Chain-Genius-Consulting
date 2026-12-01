@@ -1,0 +1,13 @@
+FAIL: 1e Chain_Genius_Project_001_Northstar_Dataset_1.xlsx: tab "Excess & dead stock" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e Chain_Genius_Project_001_Northstar_Dataset_1.xlsx: tab "MRP" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e Chain_Genius_Project_001_Northstar_Dataset_1.xlsx: tab "Production feasibility" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-overshort.xlsx: tab "Excess & dead stock" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-overshort.xlsx: tab "MRP" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-overshort.xlsx: tab "Production feasibility" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-combined.xlsx: tab "Excess & dead stock" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-combined.xlsx: tab "MRP" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-combined.xlsx: tab "Production feasibility" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-multiline.xlsx: tab "Excess & dead stock" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-multiline.xlsx: tab "MRP" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+FAIL: 1e scenario-multiline.xlsx: tab "Production feasibility" renders identically to candidate 3 (apart from the Phase 3 finished-goods note)
+test-phase1: 89 passed, 12 failed
