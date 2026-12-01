@@ -25,7 +25,7 @@ jobs:
         shell: bash
     env:
       APP: applications/inventory-intelligence-engine
-      TAG: v0.7-tests-approved-9
+      TAG: v0.7-tests-approved-10
     steps:
       - name: "0. Check out the pushed commit"
         uses: actions/checkout@v4
@@ -70,6 +70,7 @@ jobs:
         run: |
           echo "runner started: $(date -u +%FT%TZ)" >> "$RUN_DIR/meta.txt"
           set +e
+          git fetch --no-tags --depth=1 origin "refs/tags/v0.7-tests-approved-8:refs/tags/v0.7-tests-approved-8"
           bash "$APP/tests/run-all.sh" --fast --log "$RUN_DIR/run.log" > "$RUN_DIR/summary.txt" 2>&1
           rc=$?
           set -e
