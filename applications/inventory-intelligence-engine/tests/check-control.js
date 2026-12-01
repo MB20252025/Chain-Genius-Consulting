@@ -11,7 +11,7 @@
 // Exit 0 = no weakening; 1 = weakening found; 2 = cannot check (remote or git failure, no summary printed); 3 = no approved tag.
 const fs=require('fs'),path=require('path'),{spawnSync}=require('child_process');
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:d};
-const DIR=path.resolve(arg('--dir',__dirname)),TAG=arg('--tag','v0.7-tests-approved-8'),REMOTE=arg('--remote','origin');
+const DIR=path.resolve(arg('--dir',__dirname)),TAG=arg('--tag','v0.7-tests-approved-9'),REMOTE=arg('--remote','origin');
 const git=(...a)=>spawnSync('git',a,{cwd:DIR,encoding:'utf8',timeout:120000,maxBuffer:256<<20});
 const die=(code,msg)=>{console.log((code===3?'NO APPROVED BASELINE: ':'ERROR: ')+msg);process.exit(code)};
 // 1. The tag: must exist on the remote; a local copy must match it.
@@ -56,5 +56,5 @@ for(const f of ['run-all.sh','check-protection.js','check-control.js','test-a1-w
  if(a===null||c===null)ok(false,'checksums.txt: missing in the baseline or working tree');
  else{const cs=new Set(lines(c)),as=new Set(lines(a)),gone=lines(a).filter(l=>!cs.has(l)),added=lines(c).filter(l=>!as.has(l));
   for(const l of added)pend('checksums.txt new protected line: '+l.slice(0,120));
-  ok(!gone.length,'checksums.txt: '+(gone.length?gone.length+' approved line(s) REMOVED or CHANGED: '+gone.slice(0,3).map(l=>l.split(' ').pop()).join(', '):'every approved line present'))}}
+  ok(!gone.length,'checksums.txt: '+(gone.length?gone.length+' approved line(s) REMOVED or CHANGED: '+gone.map(l=>l.split(' ').pop()).join(', '):'every approved line present'))}}
 console.log(`check-control: ${pass} passed, ${fail} failed (baseline ${TAG} = ${remoteSha.slice(0,7)})`);process.exit(fail?1:0);
