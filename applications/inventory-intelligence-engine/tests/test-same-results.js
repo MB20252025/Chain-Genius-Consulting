@@ -114,8 +114,10 @@ for (const f of fixtures) {
     // the Engine View writes them in the standard order, so two warnings swap places. Same warnings, different order.
     const sortDq = o => { const c = Object.assign({}, o, { result: Object.assign({}, o.result) }); for (const k of ['result', 'alt', 'altS'].map(x => x === 'result' ? c.result : (c.result[x] = Object.assign({}, c.result[x])))) k.dq = [...k.dq].sort((p, q) => norm(p) < norm(q) ? -1 : 1); return c; };
     const d3 = diff(sortDq(D2), sortDq(A));
-    ok(c.empties > 0 && c.dropped > 0 && d2.join() === 'result.alt,result.altS,result.dq' && d3.length === 0,
-      `${f}: DR-4/DR-5 explained: with empty-text cells read as missing and the unmapped Notes column removed, only the order of data-quality warnings differs (DR-7); with warnings sorted, no difference remains (${d3.join(', ') || 'none'})`);
+    // Stage 6 (owner approval 5 Dec 2026): the two warnings that swapped places (DR-7) were "Missing values" warnings for the
+    // receipt fields of OPEN purchase orders, which are no longer raised; so after the same adjustment no difference remains at all.
+    ok(c.empties > 0 && c.dropped > 0 && d2.length === 0 && d3.length === 0,
+      `${f}: DR-4/DR-5 explained: with empty-text cells read as missing and the unmapped Notes column removed, the two routes give identical results (since Stage 6 the warnings DR-7 reordered are no longer raised) (${d2.join(', ') || 'none'})`);
   } else {
     ok(d.length === 0, `${f}: identical results in every section after the register's normalisation (${d.join(', ') || 'no difference'})`);
   }

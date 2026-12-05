@@ -135,7 +135,7 @@ for (const [lab, al, why] of [['blank', undefined, /Allocated_Qty blank/], ['"ab
 // ---------- unchanged elsewhere: classes and warnings equal those of the parent candidate 43b6b55
 const sig = R => { const a = [...R.fg, ...R.rm]; return { h: crypto.createHash('sha256').update(a.map(x => x.id + ':' + x.cls).join('|')).digest('hex').slice(0, 16), dq: R.dq.map(d => d.sev + '|' + d.sheet + '|' + d.msg.slice(0, 60)) }; };
 const PARENT = {
-  northstar: { h: '9c17011b7a6fe7ba', n: 5 }, willow: { h: '25412ff58e5ab553', n: 12 }, faulty: { h: '6ad69b245cae4c55', n: 8 } };
+  northstar: { h: '9c17011b7a6fe7ba', n: 5 }, willow: { h: '25412ff58e5ab553', n: 10 /* Stage 6 (owner approval 5 Dec 2026): 12 -> 10; the two "Missing values" warnings for receipt fields of open POs are no longer raised. Stock classes (hash) unchanged. */ }, faulty: { h: '6ad69b245cae4c55', n: 8 } };
 for (const [k, f] of [['northstar', NSF], ['willow', path.join(FX, 'structure', 'scenario-willow.xlsx')], ['faulty', FAULTY]]) {
   const s = sig(E.runEngine({ workbook: load(f) }).result);
   ok(() => s.h === PARENT[k].h && s.dq.length === PARENT[k].n && !s.dq.some(d => /fully allocated|Usable on-hand exceeds/.test(d)),

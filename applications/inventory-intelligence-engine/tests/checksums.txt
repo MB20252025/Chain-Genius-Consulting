@@ -444,7 +444,7 @@ file 5af4dbb9a50224f1a492d0df769b5f701d5aba9dcd762a554e00779de0260da8 tests/fixt
 file 156728bf866f69799f51b94293cc25371e50839de4f373f4f030c916c5d96a88 tests/test-import-engine-map.js
 # Universal Data Import v1 Stage 2, K3-K5 (14 Nov 2026, owner condition 3): the adapter and result-gate test, the same-results proofs (A, B, C) and the test-only reverse converter. js/import/adapter.js and result-gate.js are protected by behaviour tests, not checksums (M1 policy). test-import-engine-map.js above was updated for the owner-approved EM2 extension (Usable_On_Hand_Qty).
 file 38ff08dcd743db4ec03bf91ea14bd374ca2a60b5c9d4366c04d7d5f9821d51f6 tests/test-import-adapter.js
-file 2c06aaed52ff22ed263263adeb695190fe77ab9df9e700909bde124e201c41d2 tests/test-same-results.js
+file ff3e2276e42e64550bb3836b60652703465bf1d6f054396f4b26190c9b822914 tests/test-same-results.js
 file 43ba6fd6235a4f46f21f6768feb46e1065b6302afa4cceec5aa03d2004136062 tests/tools/import-v1/reverse-eight-sheet.js
 # Universal Data Import v1 Stage 2, K7 (14 Nov 2026): integrity test for the adapter (AD2) and result gate (RG2). test-import-adapter.js above was updated in K7 (case 12 and the RG2 leak-test specification). Both lines were updated again for the K7 verification corrections (15 Nov 2026, owner Approval 1). test-import-integrity.js was updated again for E-1 (15 Nov 2026, owner approval).
 file 4b56ca43ed09f0ae95309079a8966694d6926bc05118b4a821a1023cce1ef34e tests/test-import-integrity.js
@@ -453,7 +453,7 @@ file 4b56ca43ed09f0ae95309079a8966694d6926bc05118b4a821a1023cce1ef34e tests/test
 # tests/test-same-results.js (Willow DR-4 checks restated as route equality: both routes 11), tests/snapshots/README.md (v0.7 confidence
 # snapshot versions). New: the 3A and DR-4 regression tests and the 16 Nov confidence snapshot. The 12 Nov snapshot line is unchanged.
 file 121a914bfb4f20a5e39536f45f97ec41c01a8355b58d1679515a34436adfb460 tests/test-allocated-usable.js
-file 66410a63795f66b227282be9e51e3d52ac6a2a763fed6881402037e8dbfd9f24 tests/test-empty-text.js
+file 235cb41b2495c21495e8181163314471b05db093f192397f7683b11ad304eec2 tests/test-empty-text.js
 file 8b3fdf2a7842a8ad34637f67d9cccef6ce501fadd730dd7ac01d61aa71ea8548 tests/snapshots/v0.7-confidence-20261116T034921Z.json
 # Stage 3 N1 (16 Nov 2026): the negative-shortage-delay regression test.
 file a54a1204535402eba1cd2cb7f35948f46ed443e0e4f2a9c70f5a9d29fba383ac tests/test-shortage-delay.js
@@ -486,7 +486,7 @@ file 888f0603fa8d0cdc18e1c96ccd771454f64b2faf64717a8dd404af6e5edd1df5 tests/test
 file 8981043384340809f42c7eb5f05395ddf8e2bceacf25d050c413230d297e807d tests/test-x1-acceptance-wording.js
 # Tag-6 B1 (22 Nov 2026; owner approval of the Tag-6 change plan, decision B1). Re-hashed in place: tests/test-stage3-round2.js (previous 643874226a483fb87cb2db66f8ed176a473bb90e7dc09ba755f6709f8a7cd980): the three R2-VIEW checks follow the new dead-stock view; originals kept as comments; count unchanged (35). No Tag-5 approved line changed.
 # Tag-6 (22 Nov 2026; owner approval of the Tag-6 change plan; stage3-design/tag6/OWNER-DECISIONS-TAG6.md). New: tests/test-tag6-changes.js. No Tag-5 approved line changed.
-file b4cb6621a6e84696a14368178aa9af2c8e0f79cfc8535710be440ab3d1ec1405 tests/test-tag6-changes.js
+file cd7e033de64b97984c7d532e39965aa7976ed5875f1b4b6d4757fef36f0698dc tests/test-tag6-changes.js
 # Tag-6 A3 stopped (22 Nov 2026). Re-hashed in place: tests/test-tag6-changes.js (previous ea821412b54eee3c16a4a73d1e621695c8f746133981aa12b20808d006dc7e3b): the A3 check now pins that NO usable-vs-physical warning is raised (Stage 2 B6). Count unchanged (23).
 # Tag-6 r4 (22 Nov 2026; owner authorisation of defect fixes A and B). Re-hashed in place: tests/test-tag6-changes.js (previous 76223dc53d6f405fff7b39bd33ad1e9b98efd0cdca107975949a57fb39a10bc9): 7 regression checks added for defects A and B; count 23 -> 30.
 # Stage 3B readiness (22 Nov 2026; owner authorisation "Stage 3B Readiness", section 3). New: tests/historical-subset.js, tests/test-h1-fglt-note-current.js, tests/test-h2-forecast-conf-current.js, tests/test-h2-level-shift-spec.js, tests/test-h3-supplier-eligibility-current.js (current-behaviour subsets of the BLOCKED H1, H2 and H3, and the H2 approval-spec replacement check; stage3-design/stage3b-readiness/HISTORICAL-TESTS-DISPOSITION.md). Additions: PENDING until the next baseline tag.

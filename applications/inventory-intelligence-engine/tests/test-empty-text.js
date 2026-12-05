@@ -60,13 +60,17 @@ const shortN = o => { const q = dq(o, /^\d+ POs received short$/); return q ? +q
 const B0 = run(build(NS, () => {}));
 ok(() => B0.result.dq.length === 5 && shortN(B0) === shortIds(build(NS, () => {})).length, () => `baseline: Northstar gives its 5 known warnings, and ${shortN(B0)} POs received short (independent count ${shortIds(build(NS, () => {})).length})`);
 
-// ---------- 2. Each field type: one open PO (sheet row 2) / one supplier (row 2) with the field blank in each representation.
-const PO = 'Purchase Orders', openPO = (w, f) => { const ws = w.Sheets[PO]; put(ws, 'PO_Status', 2, { t: 's', v: 'Open' }); f(ws); };
+// ---------- 2. Each field type: one RECEIVED PO (sheet row 2) / one supplier (row 2) with the field blank in each representation.
+// Stage 6 (owner approval 5 Dec 2026): a receipt date or quantity is not yet expected on an OPEN purchase order, so its blanks are no
+// longer reported as missing. The blank-representation checks therefore use a received PO, where the field is genuinely missing; the
+// open-PO checks further down keep using an open PO.
+const PO = 'Purchase Orders', setStatus = v => (w, f) => { const ws = w.Sheets[PO]; put(ws, 'PO_Status', 2, { t: 's', v }); f(ws); }, openPO = setStatus('Open'), recPO = setStatus('Received');
+const openQty = c => w => openPO(w, ws => { put(ws, 'Received_Date', 2, undefined); put(ws, 'Received_Qty', 2, c); }), openDate = c => w => openPO(w, ws => { put(ws, 'Received_Qty', 2, undefined); put(ws, 'Received_Date', 2, c); });
 const FIELDS = [
-  { type: 'number', where: 'Purchase Orders Received_Qty (open PO, row 2)', sheet: PO, col: 'Received_Qty',
-    edit: c => w => openPO(w, ws => { put(ws, 'Received_Date', 2, undefined); put(ws, 'Received_Qty', 2, c); }) },
-  { type: 'date', where: 'Purchase Orders Received_Date (open PO, row 2)', sheet: PO, col: 'Received_Date',
-    edit: c => w => openPO(w, ws => { put(ws, 'Received_Qty', 2, undefined); put(ws, 'Received_Date', 2, c); }) },
+  { type: 'number', where: 'Purchase Orders Received_Qty (received PO, row 2)', sheet: PO, col: 'Received_Qty',
+    edit: c => w => recPO(w, ws => { put(ws, 'Received_Date', 2, undefined); put(ws, 'Received_Qty', 2, c); }) },
+  { type: 'date', where: 'Purchase Orders Received_Date (received PO, row 2)', sheet: PO, col: 'Received_Date',
+    edit: c => w => recPO(w, ws => { put(ws, 'Received_Qty', 2, undefined); put(ws, 'Received_Date', 2, c); }) },
   { type: 'text', where: 'Suppliers Country (row 2)', sheet: 'Suppliers', col: 'Country',
     edit: c => w => put(w.Sheets.Suppliers, 'Country', 2, c) } ];
 for (const F of FIELDS) {
@@ -78,10 +82,10 @@ for (const F of FIELDS) {
     `${F.type}: ${BLANKS[i].name}: reported as "Missing values in ${F.col}" with row 2`));
 }
 // Number and date meaning: the open PO with no receipt is not "received short" and its dates are not "inconsistent".
-{ const w = build(NS, FIELDS[0].edit({ t: 's', v: '' })), o = run(w), want = shortIds(w), id = X.utils.sheet_to_json(w.Sheets[PO], { raw: true })[0].PO_ID;
+{ const w = build(NS, openQty({ t: 's', v: '' })), o = run(w), want = shortIds(w), id = X.utils.sheet_to_json(w.Sheets[PO], { raw: true })[0].PO_ID;
   ok(() => shortN(o) === want.length && !want.includes(id), () => `number: an open PO (${id}) with an empty-text Received_Qty is not counted received short (${shortN(o)} = independent ${want.length})`);
-  ok(() => !dq(run(build(NS, FIELDS[1].edit({ t: 's', v: '' }))), /^Inconsistent PO dates$/), 'date: an open PO with an empty-text Received_Date raises no "Inconsistent PO dates"');
-  ok(() => !dq(run(build(NS, FIELDS[1].edit({ t: 's', v: null }), true)), /^Inconsistent PO dates$/), 'date: an open PO with a null Received_Date (in memory) raises no "Inconsistent PO dates"'); }
+  ok(() => !dq(run(build(NS, openDate({ t: 's', v: '' }))), /^Inconsistent PO dates$/), 'date: an open PO with an empty-text Received_Date raises no "Inconsistent PO dates"');
+  ok(() => !dq(run(build(NS, openDate({ t: 's', v: null }), true)), /^Inconsistent PO dates$/), 'date: an open PO with a null Received_Date (in memory) raises no "Inconsistent PO dates"'); }
 // Deliberate change (owner condition 6): a whitespace-only date is "missing", not also an "invalid date".
 { const o = run(build(NS, FIELDS[1].edit(BLANKS[2].cell)));
   ok(() => !dq(o, /^Invalid or non-date values in date fields$/) && dq(o, /^Missing values in Received_Date$/),
