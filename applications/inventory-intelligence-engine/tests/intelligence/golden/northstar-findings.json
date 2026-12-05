@@ -1,0 +1,991 @@
+{
+ "about": "Intelligence Network Stage 1 golden findings for the Northstar fixture. A NEW accepted result: it takes effect only with the owner's approval; never regenerate it to make a test pass.",
+ "fixture": "northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx",
+ "version": "intel-s1-1",
+ "counts": {
+  "Critical": 16,
+  "High": 13,
+  "Medium": 17,
+  "Low": 11,
+  "Not assessed": 0
+ },
+ "deduplicated": 0,
+ "ranked": [
+  {
+   "id": "MAT-ORDER:material:RM022",
+   "severity": "Critical",
+   "when": "now (overdue 17d)",
+   "stake": 60997.05,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": true,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP007",
+   "impact": {
+    "quantity": 1640,
+    "valueAtCost": 13005.2
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM079",
+   "severity": "Critical",
+   "when": "now (overdue 22d)",
+   "stake": 48032.79,
+   "confidence": "Low / Low",
+   "role": "cause",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [
+    "PROD-STOCK:product:FG027"
+   ],
+   "supplier": "SUP004",
+   "impact": {
+    "quantity": 1750,
+    "valueAtCost": 52185
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM067",
+   "severity": "Critical",
+   "when": "now (overdue 28d)",
+   "stake": 44623,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP007",
+   "impact": {
+    "quantity": 2800,
+    "valueAtCost": 94724
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM003",
+   "severity": "Critical",
+   "when": "now (overdue 13d)",
+   "stake": 38843.52,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP003",
+   "impact": {
+    "quantity": 1550,
+    "valueAtCost": 4417.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM010",
+   "severity": "Critical",
+   "when": "now (overdue 15d)",
+   "stake": 38719.16,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP010",
+   "impact": {
+    "quantity": 1025,
+    "valueAtCost": 12658.75
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM027",
+   "severity": "Critical",
+   "when": "now (overdue 10d)",
+   "stake": 37561.83,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP012",
+   "impact": {
+    "quantity": 2300,
+    "valueAtCost": 16721
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM043",
+   "severity": "Critical",
+   "when": "now (overdue 22d)",
+   "stake": 32361.54,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP013",
+   "impact": {
+    "quantity": 1130,
+    "valueAtCost": 39482.2
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM045",
+   "severity": "Critical",
+   "when": "now (overdue 9d)",
+   "stake": 31263.49,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP015",
+   "impact": {
+    "quantity": 1100,
+    "valueAtCost": 15873
+   }
+  },
+  {
+   "id": "PROD-STOCK:product:FG003",
+   "severity": "Critical",
+   "when": "now",
+   "stake": 30988.68,
+   "confidence": "Medium / Medium",
+   "role": "symptom",
+   "action": "EXPEDITE_OR_ORDER",
+   "timingFlag": null,
+   "causes": [
+    "MAT-ORDER:material:RM018"
+   ],
+   "symptoms": [],
+   "supplier": null,
+   "impact": null
+  },
+  {
+   "id": "MAT-ORDER:material:RM049",
+   "severity": "Critical",
+   "when": "now (overdue 25d)",
+   "stake": 23089.97,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP004",
+   "impact": {
+    "quantity": 1700,
+    "valueAtCost": 13923
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM085",
+   "severity": "Critical",
+   "when": "now (overdue 21d)",
+   "stake": 23067.81,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP010",
+   "impact": {
+    "quantity": 1400,
+    "valueAtCost": 42966
+   }
+  },
+  {
+   "id": "PROD-STOCK:product:FG027",
+   "severity": "Critical",
+   "when": "now",
+   "stake": 19711.61,
+   "confidence": "Low / Low",
+   "role": "symptom",
+   "action": "EXPEDITE_OR_ORDER",
+   "timingFlag": null,
+   "causes": [
+    "MAT-ORDER:material:RM079"
+   ],
+   "symptoms": [],
+   "supplier": null,
+   "impact": null
+  },
+  {
+   "id": "MAT-ORDER:material:RM002",
+   "severity": "Critical",
+   "when": "now (overdue 3d)",
+   "stake": 17518.4,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP002",
+   "impact": {
+    "quantity": 1600,
+    "valueAtCost": 50816
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM001",
+   "severity": "Critical",
+   "when": "now (overdue 37d)",
+   "stake": 15538.1,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP001",
+   "impact": {
+    "quantity": 1275,
+    "valueAtCost": 8708.25
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM014",
+   "severity": "Critical",
+   "when": "now (overdue 10d)",
+   "stake": 15538.1,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP014",
+   "impact": {
+    "quantity": 1860,
+    "valueAtCost": 11550.6
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM035",
+   "severity": "Critical",
+   "when": "now (overdue 5d)",
+   "stake": 13747.33,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP005",
+   "impact": {
+    "quantity": 890,
+    "valueAtCost": 22517
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM038",
+   "severity": "High",
+   "when": "now (overdue 7d)",
+   "stake": 82995.41,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP008",
+   "impact": {
+    "quantity": 2400,
+    "valueAtCost": 59664
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM018",
+   "severity": "High",
+   "when": "now (overdue 0d)",
+   "stake": 59309.86,
+   "confidence": "Low / Low",
+   "role": "cause",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [
+    "PROD-STOCK:product:FG003"
+   ],
+   "supplier": "SUP003",
+   "impact": {
+    "quantity": 3540,
+    "valueAtCost": 56321.4
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM008",
+   "severity": "High",
+   "when": "now (overdue 16d)",
+   "stake": 41656.21,
+   "confidence": "Low / Low",
+   "role": "cause",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [
+    "PROD-STOCK:product:FG048"
+   ],
+   "supplier": "SUP008",
+   "impact": {
+    "quantity": 2500,
+    "valueAtCost": 54425
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM011",
+   "severity": "High",
+   "when": "now (overdue 4d)",
+   "stake": 39838.65,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP011",
+   "impact": {
+    "quantity": 1500,
+    "valueAtCost": 45855
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM007",
+   "severity": "High",
+   "when": "now (overdue 5d)",
+   "stake": 39233.21,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP007",
+   "impact": {
+    "quantity": 2300,
+    "valueAtCost": 31050
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM016",
+   "severity": "High",
+   "when": "now (overdue 15d)",
+   "stake": 38843.52,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP001",
+   "impact": {
+    "quantity": 1440,
+    "valueAtCost": 49968
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM041",
+   "severity": "High",
+   "when": "now (overdue 1d)",
+   "stake": 32027.65,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP011",
+   "impact": {
+    "quantity": 2250,
+    "valueAtCost": 19890
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM013",
+   "severity": "High",
+   "when": "now (overdue 7d)",
+   "stake": 30287.99,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP013",
+   "impact": {
+    "quantity": 1500,
+    "valueAtCost": 19680
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM076",
+   "severity": "High",
+   "when": "now (overdue 24d)",
+   "stake": 30238.13,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP001",
+   "impact": {
+    "quantity": 2500,
+    "valueAtCost": 58200
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM098",
+   "severity": "High",
+   "when": "now (overdue 18d)",
+   "stake": 23067.81,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP008",
+   "impact": {
+    "quantity": 880,
+    "valueAtCost": 24041.6
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM023",
+   "severity": "High",
+   "when": "now (overdue 19d)",
+   "stake": 22496.34,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP008",
+   "impact": {
+    "quantity": 1560,
+    "valueAtCost": 34819.2
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM015",
+   "severity": "High",
+   "when": "now (overdue 6d)",
+   "stake": 13874.47,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_NOW",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP015",
+   "impact": {
+    "quantity": 1480,
+    "valueAtCost": 52170
+   }
+  },
+  {
+   "id": "PROD-STOCK:product:FG048",
+   "severity": "High",
+   "when": "undated",
+   "stake": 7742.57,
+   "confidence": "Medium / Medium",
+   "role": "symptom",
+   "action": "REVIEW_STOCK_POSITION",
+   "timingFlag": null,
+   "causes": [
+    "MAT-ORDER:material:RM008",
+    "MAT-ORDER:material:RM034"
+   ],
+   "symptoms": [],
+   "supplier": null,
+   "impact": null
+  },
+  {
+   "id": "MAT-ORDER:material:RM025",
+   "severity": "Medium",
+   "when": "2026-10-31",
+   "stake": 82995.41,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP010",
+   "impact": {
+    "quantity": 2080,
+    "valueAtCost": 76772.8
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM051",
+   "severity": "Medium",
+   "when": "2026-11-01",
+   "stake": 88003.32,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP006",
+   "impact": {
+    "quantity": 1660,
+    "valueAtCost": 13180.4
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM012",
+   "severity": "Medium",
+   "when": "2026-11-01",
+   "stake": 78119.18,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP012",
+   "impact": {
+    "quantity": 2420,
+    "valueAtCost": 18779.2
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM093",
+   "severity": "Medium",
+   "when": "2026-11-01",
+   "stake": 40136.36,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP003",
+   "impact": {
+    "quantity": 2000,
+    "valueAtCost": 51400
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM097",
+   "severity": "Medium",
+   "when": "2026-11-01",
+   "stake": 38719.16,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP007",
+   "impact": {
+    "quantity": 1700,
+    "valueAtCost": 6868
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM042",
+   "severity": "Medium",
+   "when": "2026-11-03",
+   "stake": 34913.48,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP012",
+   "impact": {
+    "quantity": 2450,
+    "valueAtCost": 23838.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM077",
+   "severity": "Medium",
+   "when": "2026-11-04",
+   "stake": 77008.69,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP002",
+   "impact": {
+    "quantity": 2000,
+    "valueAtCost": 50280
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM054",
+   "severity": "Medium",
+   "when": "2026-11-05",
+   "stake": 32027.65,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP009",
+   "impact": {
+    "quantity": 1600,
+    "valueAtCost": 26640
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM040",
+   "severity": "Medium",
+   "when": "2026-11-06",
+   "stake": 37561.83,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP010",
+   "impact": {
+    "quantity": 1850,
+    "valueAtCost": 53335.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM062",
+   "severity": "Medium",
+   "when": "2026-11-07",
+   "stake": 23089.97,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP002",
+   "impact": {
+    "quantity": 2200,
+    "valueAtCost": 60544
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM029",
+   "severity": "Medium",
+   "when": "2026-11-08",
+   "stake": 34913.48,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP014",
+   "impact": {
+    "quantity": 1870,
+    "valueAtCost": 27900.4
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM057",
+   "severity": "Medium",
+   "when": "2026-11-09",
+   "stake": 47774.73,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP012",
+   "impact": {
+    "quantity": 1300,
+    "valueAtCost": 39182
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM087",
+   "severity": "Medium",
+   "when": "2026-11-09",
+   "stake": 46053.62,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP012",
+   "impact": {
+    "quantity": 2175,
+    "valueAtCost": 8199.75
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM084",
+   "severity": "Medium",
+   "when": "2026-11-09",
+   "stake": 43109.88,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP009",
+   "impact": {
+    "quantity": 2200,
+    "valueAtCost": 11770
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM032",
+   "severity": "Medium",
+   "when": "2026-11-09",
+   "stake": 30499.87,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP002",
+   "impact": {
+    "quantity": 1350,
+    "valueAtCost": 42376.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM081",
+   "severity": "Medium",
+   "when": "2026-11-11",
+   "stake": 16147.01,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP006",
+   "impact": {
+    "quantity": 2250,
+    "valueAtCost": 27855
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM072",
+   "severity": "Medium",
+   "when": "2026-11-12",
+   "stake": 15438.95,
+   "confidence": "Low / Low",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP012",
+   "impact": {
+    "quantity": 1100,
+    "valueAtCost": 41668
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM004",
+   "severity": "Low",
+   "when": "2026-11-02",
+   "stake": 64653.92,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP004",
+   "impact": {
+    "quantity": 2500,
+    "valueAtCost": 28425
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM091",
+   "severity": "Low",
+   "when": "2026-11-02",
+   "stake": 64653.92,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP001",
+   "impact": {
+    "quantity": 2300,
+    "valueAtCost": 65182
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM037",
+   "severity": "Low",
+   "when": "2026-11-02",
+   "stake": 39927.73,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP007",
+   "impact": {
+    "quantity": 1650,
+    "valueAtCost": 11599.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM034",
+   "severity": "Low",
+   "when": "2026-11-02",
+   "stake": 29027.99,
+   "confidence": "Medium / Medium",
+   "role": "cause",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [
+    "PROD-STOCK:product:FG048"
+   ],
+   "supplier": "SUP004",
+   "impact": {
+    "quantity": 1750,
+    "valueAtCost": 38482.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM046",
+   "severity": "Low",
+   "when": "2026-11-04",
+   "stake": 40330.15,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP001",
+   "impact": {
+    "quantity": 1150,
+    "valueAtCost": 39100
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM086",
+   "severity": "Low",
+   "when": "2026-11-09",
+   "stake": 36715,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP011",
+   "impact": {
+    "quantity": 2250,
+    "valueAtCost": 7222.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM083",
+   "severity": "Low",
+   "when": "2026-11-10",
+   "stake": 71227.65,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP008",
+   "impact": {
+    "quantity": 2560,
+    "valueAtCost": 3020.8
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM068",
+   "severity": "Low",
+   "when": "2026-11-10",
+   "stake": 25154.69,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP008",
+   "impact": {
+    "quantity": 500,
+    "valueAtCost": 15645
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM028",
+   "severity": "Low",
+   "when": "2026-11-10",
+   "stake": 13874.47,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP013",
+   "impact": {
+    "quantity": 1825,
+    "valueAtCost": 44493.5
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM088",
+   "severity": "Low",
+   "when": "2026-11-11",
+   "stake": 26768.49,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP013",
+   "impact": {
+    "quantity": 1500,
+    "valueAtCost": 56595
+   }
+  },
+  {
+   "id": "MAT-ORDER:material:RM078",
+   "severity": "Low",
+   "when": "2026-11-12",
+   "stake": 61157.05,
+   "confidence": "Medium / Medium",
+   "role": "standalone",
+   "action": "MRP_ORDER_SOON",
+   "timingFlag": false,
+   "causes": [],
+   "symptoms": [],
+   "supplier": "SUP003",
+   "impact": {
+    "quantity": 1875,
+    "valueAtCost": 66956.25
+   }
+  }
+ ],
+ "notAssessed": []
+}
