@@ -150,7 +150,8 @@ function analyse(){
   /* Stage 6 (owner approval 6 Dec 2026): the reconciliation counts what is still outstanding at the snapshot. An open PO that is partly
      received counts Ordered_Qty minus Received_Qty (previously the full Ordered_Qty, which overstated PO-supported on-order and raised a
      false High reconciliation warning). A PO with status Received but a receipt date after the snapshot stays fully outstanding. */
-  os[id]=(os[id]||0)+(fut?q:Math.max(0,q-(isN(r.Received_Qty)?r.Received_Qty:0)));(sched[id]=sched[id]||[]).push({d:+(isD(r.Promised_Date)?r.Promised_Date:snap),q,po:r.PO_ID});
+  const out=fut?q:Math.max(0,q-(isN(r.Received_Qty)?r.Received_Qty:0));/* Stage 6 (owner approval 6 Dec 2026): reconciliation and scheduled supply use the same outstanding quantity */
+  os[id]=(os[id]||0)+out;(sched[id]=sched[id]||[]).push({d:+(isD(r.Promised_Date)?r.Promised_Date:snap),q:out,po:r.PO_ID});
   if(!isRec(r.PO_Status))oc[id]=(oc[id]||0)+Math.max(0,q-(isN(r.Received_Qty)?r.Received_Qty:0))});
  const sv_=o=>Object.values(o).reduce((a,b)=>a+b,0),POR={invRM:I.filter(r=>mm[r.Item_ID]).reduce((s,r)=>s+(isN(r.On_Order_Qty)?r.On_Order_Qty:0),0),invFG:I.filter(r=>pm[r.Item_ID]).reduce((s,r)=>s+(isN(r.On_Order_Qty)?r.On_Order_Qty:0),0),snap:sv_(os),now:sv_(oc),PC},mis=I.filter(r=>mm[r.Item_ID]&&r.On_Order_Qty!==(os[r.Item_ID]||0)).length;
  POR.gap=POR.invRM-POR.snap;POR.explained=POR.invRM>0?Math.min(POR.snap,POR.invRM)/POR.invRM:null;POR.mis=mis;
