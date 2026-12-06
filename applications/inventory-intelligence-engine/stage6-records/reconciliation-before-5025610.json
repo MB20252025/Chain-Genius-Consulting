@@ -1,0 +1,164 @@
+{
+ "scenario-combined.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-dupexact.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 350 units outstanding at the snapshot date. 32,284 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 350
+ },
+ "scenario-dupkey.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 375 units outstanding at the snapshot date. 32,259 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 375
+ },
+ "scenario-multiline.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-overrec.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-overshort.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-partial.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-posupconflict.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-splitline.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "forecast-gaps.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "Chain_Genius_Project_001_Northstar_Dataset_1.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "phase3-duplicates.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "stage3c-library-480x36.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (22,829) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-willow.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 23,007 units, but purchase orders support 3,750 units outstanding at the snapshot date. 19,257 units (22 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (7,381) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 22,
+  "reconPoTotal": 3750
+ },
+ "scenario-allfuture.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 1,430 units outstanding at the snapshot date. 31,204 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 1430
+ },
+ "scenario-nohist.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 0 units outstanding at the snapshot date. 32,634 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 0
+ },
+ "scenario-nopo.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 275 units outstanding at the snapshot date. 32,359 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 275
+ },
+ "scenario-s0.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-three.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "scenario-unknown.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 32,634 units, but purchase orders support 300 units outstanding at the snapshot date. 32,334 units (100 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (2,378) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 100,
+  "reconPoTotal": 300
+ },
+ "DEV-W1-SP6.xlsx": {
+  "reconWarning": [
+   "A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 403,656 units, but purchase orders support 457,270 units outstanding at the snapshot date. -53,614 units (16 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (20,360) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+  ],
+  "reconRowsWithGap": 16,
+  "reconPoTotal": 457270
+ },
+ "DEV-W1-SP1.xlsx": {
+  "reconWarning": [],
+  "reconRowsWithGap": 0,
+  "reconPoTotal": 420831
+ },
+ "DEV-W1-SP2.xlsx": {
+  "reconWarning": [],
+  "reconRowsWithGap": 0,
+  "reconPoTotal": 349070
+ },
+ "DEV-W1-C5.xlsx": {
+  "reconWarning": [],
+  "reconRowsWithGap": 0,
+  "reconPoTotal": 384928
+ }
+}
