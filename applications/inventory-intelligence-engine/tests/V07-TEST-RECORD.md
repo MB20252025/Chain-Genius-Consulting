@@ -1821,3 +1821,27 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
 - **Phase 2 comparison (item 3):** run in a separate scratch repository with labelled reconstructed tags. 45/45 runs exit 0. The only difference from Phase 2 is the N1 wording (3 `feas` rows, 5 zones). The registry status stays BLOCKED.
 - **Runner (item 4):** registered full counts are validated (complete versus incomplete runs; missing or unexpectedly added checks named; never lowered). New tests: test-runner-fullcount (19) and test-historical-approved-differences (37). check-protection 494 → 497.
 - **Registry:** test-supplier-eligibility and test-paging-chrome are back to their Tag-8 BLOCKED entries, with full counts added. They pass as complete runs where the prerequisite exists, and stay BLOCKED elsewhere.
+
+## Tag-11 — Part A: switching commit (6 Dec 2026; owner instruction of 6 Dec 2026)
+
+- **Owner instruction, 6 Dec 2026:** approves the push needed to establish the updated baseline and delegates creating
+  `v0.7-tests-approved-11` on the pushed commit to Claude, for this baseline only (all later tags remain the owner's).
+  The three checksum changes previously approved for stage 6 are authorised.
+- **Route B** (candidate branch): branch `stage6/dq-warnings`, rebuilt on `b9dc3c8` (Tag-10, the tip of
+  `development/v0.7`) so the baseline holds Tag-10 plus the approved stage 6 changes only. The earlier local build on
+  `12e1522` (Intelligence Network Stage 1, not on `development/v0.7`) was never pushed; it would have added 23 unrelated
+  PENDING items, so it was not used.
+- **Stage 6 commits in this baseline:** misleading data-quality warnings (open and staggered orders); reconciliation and
+  scheduled supply count partly received open POs at the outstanding quantity (ordered minus received); before/after
+  figures in `stage6-records/` (only synthetic DEV-W1-SP6 changes; every test fixture identical in every engine section).
+- **This commit changes exactly the three references** from `v0.7-tests-approved-10` to `v0.7-tests-approved-11`:
+  `.github/workflows/v07-tests.yml` (`TAG:`), `tests/accepted-results.json` (`check-control` `"tag"`),
+  `tests/check-control.js` (default `--tag`), and adds this Part A. No guard rule, test, count or protected file changes.
+- **Accepted block:** the Tag-10 guard on the parent commit reported 3 PENDING and 1 FAIL, all the three owner-approved
+  test-record changes: `tests/test-same-results.js`, `tests/test-empty-text.js`, `tests/test-tag6-changes.js` (Willow
+  data-quality warnings 12 → 10 and the blank-representation checks moved to a received PO). On this commit it also
+  reports the two switching files as changed, as expected.
+- **Pre-tag evidence on the parent commit:** fast tier 57 passed (+ pre-flight) of 58; only FAIL check-control (the three
+  approved lines).
+- **Expected before the tag exists:** check-control cannot find `refs/tags/v0.7-tests-approved-11` (ERROR). Recorded,
+  not fixed.
