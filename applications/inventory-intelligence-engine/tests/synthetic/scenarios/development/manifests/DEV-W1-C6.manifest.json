@@ -1,0 +1,17 @@
+{
+ "format": "scie-synthetic-manifest",
+ "version": 1,
+ "id": "DEV-W1-C6",
+ "purpose": "development",
+ "generator": "scie-synth-0.1.0",
+ "seed": 61026,
+ "sha256": {
+  "definition": "98c44797823a64c97e25498bb81b51a31b9fa8d9e5088ddc0089ba63b6b88fcc",
+  "workbook": "25b70b2f6804ca3de91fbf550b093753e528fc45cc970a579c72d5dbcd8e92ac",
+  "truth": "2d8038423ef0336cef935105fdae22656d3dd225e2644a1c293598f33c50d194"
+ },
+ "files": {
+  "workbook": "DEV-W1-C6.xlsx",
+  "truth": "DEV-W1-C6.truth.json"
+ }
+}

@@ -1,0 +1,185 @@
+{
+ "label": "DUMMY DRY RUN - proves the held-out procedure works; never evidence about any method",
+ "generator": "scie-synth-0.1.0",
+ "steps": [
+  {
+   "step": "lodge dummy batch",
+   "outcome": "ok",
+   "detail": "lodged"
+  },
+  {
+   "step": "open before any freeze",
+   "outcome": "refused as required",
+   "detail": "no freeze named dummy-method: freeze the method before opening a batch"
+  },
+  {
+   "step": "freeze the dummy \"method\" (Stage 1 findings layer files)",
+   "outcome": "ok",
+   "detail": ""
+  },
+  {
+   "step": "open with a changed definition",
+   "outcome": "refused as required",
+   "detail": "definition hash 2e4fa728950c... does not match the hash lodged for DUMMY-1 (bafbd6cbf18b...): the definition was changed or is the wrong file"
+  },
+  {
+   "step": "open with the lodged definition",
+   "outcome": "ok",
+   "detail": "opened"
+  },
+  {
+   "step": "record the results",
+   "outcome": "ok",
+   "detail": "used"
+  },
+  {
+   "step": "open the same batch again",
+   "outcome": "refused as required",
+   "detail": "batch DUMMY-1 is used: it has already been opened or retired and cannot count as fresh held-out data"
+  },
+  {
+   "step": "retire the batch",
+   "outcome": "ok",
+   "detail": "retired"
+  },
+  {
+   "step": "lodge a second dummy batch after the freeze",
+   "outcome": "ok",
+   "detail": "lodged"
+  },
+  {
+   "step": "open it against the earlier freeze",
+   "outcome": "refused as required",
+   "detail": "freeze dummy-method (2026-12-05T10:00:03.000Z) is not after the lodge of DUMMY-2 (2026-12-05T10:00:09.000Z): the method must be frozen after the batch is lodged"
+  },
+  {
+   "step": "retire the second batch unopened (as if exposed)",
+   "outcome": "ok",
+   "detail": "retired"
+  }
+ ],
+ "counted": false,
+ "dummyResults": {
+  "label": "DUMMY - never validation evidence",
+  "batch": "DUMMY-1",
+  "counts": {
+   "Critical": 1,
+   "High": 1,
+   "Medium": 0,
+   "Low": 1,
+   "Not assessed": 0
+  },
+  "top3": [
+   "PROD-STOCK:product:FG0026",
+   "PROD-STOCK:product:FG0022",
+   "MAT-ORDER:material:RM0020"
+  ]
+ },
+ "manifest": {
+  "format": "scie-synthetic-manifest",
+  "version": 1,
+  "id": "DUMMY-DRYRUN-001",
+  "purpose": "dummy",
+  "generator": "scie-synth-0.1.0",
+  "seed": 777,
+  "sha256": {
+   "definition": "bafbd6cbf18b5cbb78178ada842498d98dc44eec21c75b1fdcb407ea81e20779",
+   "workbook": "ef53a6c70153ffa6f46ca37987d5d00cf97dac0f3920117d94a1e5890d8a5af9",
+   "truth": "c407b36455d3260ec7e69dcb57c547569b38034c404f31d2e6dc0cd7e1a627d2"
+  },
+  "files": {
+   "workbook": "DUMMY-DRYRUN-001.xlsx",
+   "truth": "DUMMY-DRYRUN-001.truth.json"
+  }
+ },
+ "register": {
+  "format": "scie-heldout-register",
+  "version": 1,
+  "note": "Hashes, states and dates only. Held-out definitions are kept outside the repository until used.",
+  "batches": [
+   {
+    "batch": "DUMMY-1",
+    "kind": "dummy",
+    "definitionSha256": "bafbd6cbf18b5cbb78178ada842498d98dc44eec21c75b1fdcb407ea81e20779",
+    "lodgedAt": "2026-12-05T10:00:01.000Z",
+    "state": "retired",
+    "history": [
+     {
+      "state": "lodged",
+      "at": "2026-12-05T10:00:01.000Z",
+      "note": ""
+     },
+     {
+      "state": "opened",
+      "at": "2026-12-05T10:00:05.000Z",
+      "note": "opened against freeze dummy-method"
+     },
+     {
+      "state": "used",
+      "at": "2026-12-05T10:00:06.000Z",
+      "note": ""
+     },
+     {
+      "state": "retired",
+      "at": "2026-12-05T10:00:08.000Z",
+      "note": "dry run complete"
+     }
+    ],
+    "freeze": {
+     "name": "dummy-method",
+     "methodSha256": "a0f6f1d2283824c74e4e7d7d87d882007f654084c31d3ace57dc9c532de93928"
+    },
+    "result": {
+     "resultsSha256": "5623d2f9f1ae03a032a5a2b2a3e3b4043b16961d6fdd5ace1f98069ed9ed9fee",
+     "evidence": "DUMMY - never validation evidence"
+    }
+   },
+   {
+    "batch": "DUMMY-2",
+    "kind": "dummy",
+    "definitionSha256": "3001e45a0f9bcff58155a7eacbfcc2e661d0aa4b48ef7090b689f89df9cb14b3",
+    "lodgedAt": "2026-12-05T10:00:09.000Z",
+    "state": "retired",
+    "history": [
+     {
+      "state": "lodged",
+      "at": "2026-12-05T10:00:09.000Z",
+      "note": ""
+     },
+     {
+      "state": "retired",
+      "at": "2026-12-05T10:00:11.000Z",
+      "note": "dry run: treated as exposed"
+     }
+    ],
+    "freeze": null,
+    "result": null
+   }
+  ],
+  "freezes": [
+   {
+    "name": "dummy-method",
+    "files": [
+     {
+      "path": "/home/claude/scie-git/applications/inventory-intelligence-engine/js/intelligence/finders/material-order.js",
+      "sha256": "e7413ee10861b199b9701be61072526bbec0e745b0bb2e01ffda8d1d1f1a7bf2"
+     },
+     {
+      "path": "/home/claude/scie-git/applications/inventory-intelligence-engine/js/intelligence/finders/product-stock-risk.js",
+      "sha256": "8d00842d84154e75dc6ed9952341f14bf269c5a532f0d1724250199f0f34d439"
+     },
+     {
+      "path": "/home/claude/scie-git/applications/inventory-intelligence-engine/js/intelligence/findings.js",
+      "sha256": "eeb9bfbadbb036eb913a6c52b54df270e2e9ebd7f86bb51d485cc5bc28292ee0"
+     },
+     {
+      "path": "/home/claude/scie-git/applications/inventory-intelligence-engine/js/intelligence/registry.js",
+      "sha256": "2ba2c2ebdd2d34c7856682bf01b7e067e57b3c6fc900993919636eaa622d3064"
+     }
+    ],
+    "methodSha256": "a0f6f1d2283824c74e4e7d7d87d882007f654084c31d3ace57dc9c532de93928",
+    "at": "2026-12-05T10:00:03.000Z"
+   }
+  ]
+ }
+}

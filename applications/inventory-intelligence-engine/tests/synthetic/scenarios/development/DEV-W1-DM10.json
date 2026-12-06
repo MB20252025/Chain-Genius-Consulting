@@ -1,0 +1,76 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-DM10",
+ "purpose": "development",
+ "seed": 61005,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "lostsales",
+   "count": 40,
+   "demand": {
+    "family": "DM1",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "cv": [
+      0.1,
+      0.4
+     ],
+     "noise": "normal"
+    }
+   },
+   "overlays": {
+    "DM10": {
+     "fgRopFactor": [
+      0.2,
+      0.6
+     ]
+    }
+   }
+  },
+  {
+   "name": "steady",
+   "count": 20,
+   "demand": {
+    "family": "DM1",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "cv": [
+      0.1,
+      0.4
+     ],
+     "noise": "normal"
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "notes": "DM10 hidden lost sales: low finished-goods reorder points."
+}

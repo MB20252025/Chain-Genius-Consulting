@@ -1,0 +1,68 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-C4",
+ "purpose": "development",
+ "seed": 61024,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "steady",
+   "count": 60,
+   "demand": {
+    "family": "DM1",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "cv": [
+      0.1,
+      0.4
+     ],
+     "noise": "normal"
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "options": {
+  "PM4": {
+   "releaseAheadDays": [
+    7,
+    60
+   ]
+  },
+  "PM3": {
+   "stated": [
+    0,
+    0.04
+   ],
+   "true": [
+    0.06,
+    0.2
+   ]
+  }
+ },
+ "notes": "C4 open production orders overlapping the forecast (PM4) with a scrap gap (PM3)."
+}

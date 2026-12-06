@@ -1,0 +1,17 @@
+{
+  "format": "scie-synthetic-definition", "version": 1, "generator": "scie-synth-0.1.0",
+  "id": "TEST-scale-C12", "purpose": "development", "seed": 5005,
+  "archetype": "manufacturer", "snapshot": "2026-10-31", "historyMonths": 36, "oracle": false,
+  "productGroups": [
+    {"name": "regular", "count": 3000, "demand": {"family": "DM1", "params": {"level": [20, 2000], "cv": [0.1, 0.4], "noise": "normal"}}},
+    {"name": "seasonal", "count": 1000, "demand": {"family": "DM3", "params": {"level": [20, 2000], "amplitude": [0.2, 0.6], "shape": ["single", "double"], "peakMonth": [1, 12], "peakDrift": 0, "ampChange": 0, "trend": [-0.005, 0.01], "cv": [0.05, 0.12]}}},
+    {"name": "intermittent", "count": 1000, "demand": {"family": "DM4", "params": {"pStart": [0.2, 0.6], "pEnd": [0.2, 0.6], "sizeMean": [5, 100], "sizeCv": [0.4, 1.0]}}}
+  ],
+  "supplierGroups": [
+    {"name": "reliable", "count": 30, "family": "SP1", "params": {"statedDays": [5, 60], "spread": [0.02, 0.05]}},
+    {"name": "late", "count": 10, "family": "SP2", "params": {"statedDays": [5, 60], "bias": [0.1, 0.4], "spread": [0.03, 0.08]}},
+    {"name": "tail", "count": 10, "family": "SP3", "params": {"statedDays": [5, 60], "qLate": [0.05, 0.1], "lateMult": [2, 3], "spread": [0.03, 0.08]}}
+  ],
+  "materials": {"perProduct": [3, 5], "costGBP": [0.5, 50]},
+  "notes": "C12 scale test definition: 5,000 products x 36 months, about 10,000 materials, 50 suppliers. Generated in a temporary folder by the scale test only."
+}

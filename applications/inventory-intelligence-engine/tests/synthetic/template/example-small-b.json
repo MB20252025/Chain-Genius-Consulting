@@ -1,0 +1,19 @@
+{
+  "format": "scie-synthetic-definition", "version": 1, "generator": "scie-synth-0.1.0",
+  "id": "TEST-small-002", "purpose": "development", "seed": 2002,
+  "archetype": "manufacturer", "snapshot": "2026-06-30", "historyMonths": 24, "oracle": true,
+  "productGroups": [
+    {"name": "lognormal", "count": 8, "demand": {"family": "DM1", "params": {"level": [30, 900], "cv": [0.15, 0.5], "noise": ["lognormal", "normal"]}}, "productionLeadDays": [3, 10], "ropFactor": [0.8, 1.4]},
+    {"name": "damped", "count": 6, "demand": {"family": "DM2", "params": {"level": [40, 500], "slope1": [0.02, 0.05], "dir1": "up", "kind": "damped", "slope2": [0.01, 0.02], "changeAt": [18, 30], "phi": [0.8, 0.9], "cv": [0.08, 0.2]}}},
+    {"name": "together", "count": 4, "demand": {"family": "DM3", "params": {"level": [100, 300], "amplitude": [0.3, 0.5], "shape": "single", "peakMonth": [6, 9], "peakDrift": 0, "ampChange": 0, "trend": 0, "cv": [0.05, 0.1]}}, "overlays": {"DM11": {"rho": 0.8, "driverCv": 0.25}}}
+  ],
+  "supplierGroups": [
+    {"name": "thin", "count": 1, "family": "SP5", "params": {"statedDays": [10, 20], "historyDeliveries": [1, 3], "spread": [0.03, 0.05]}},
+    {"name": "partial", "count": 1, "family": "SP6", "params": {"statedDays": [15, 30], "fill": [0.6, 0.9], "splits": [2, 3], "spread": [0.03, 0.05]}},
+    {"name": "overdue", "count": 1, "family": "SP8", "params": {"statedDays": [20, 40], "promiseShort": [0.2, 0.4], "spread": [0.03, 0.05]}},
+    {"name": "reliable", "count": 1, "family": "SP1", "params": {"statedDays": [5, 15], "spread": 0.03}}
+  ],
+  "materials": {"perProduct": [2, 5], "costGBP": [1, 20]},
+  "options": {"PM1": {"maxFanOut": 12}, "PM8": {"shortShare": 0.3}, "IN4": {"moqMonths": [1, 6], "pack": [6, 200]}},
+  "notes": "Second small definition used by the GS2 quality tests only (Variant-heavy: SP5, SP6, SP8, PM1, PM8, IN4); not Wave 1 development data."
+}

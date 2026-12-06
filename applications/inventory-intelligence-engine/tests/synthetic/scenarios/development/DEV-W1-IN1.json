@@ -1,0 +1,59 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-IN1",
+ "purpose": "development",
+ "seed": 61014,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "steady",
+   "count": 60,
+   "demand": {
+    "family": "DM1",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "cv": [
+      0.1,
+      0.4
+     ],
+     "noise": "normal"
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "options": {
+  "IN1": {
+   "share": 0.5,
+   "splits": [
+    2,
+    3
+   ]
+  }
+ },
+ "notes": "IN1 staggered receipts: orders near the snapshot split into parts a week apart."
+}

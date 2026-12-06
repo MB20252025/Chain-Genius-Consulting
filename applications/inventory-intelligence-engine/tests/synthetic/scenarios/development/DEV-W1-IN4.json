@@ -1,0 +1,62 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-IN4",
+ "purpose": "development",
+ "seed": 61015,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "steady",
+   "count": 60,
+   "demand": {
+    "family": "DM1",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "cv": [
+      0.1,
+      0.4
+     ],
+     "noise": "normal"
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "options": {
+  "IN4": {
+   "moqMonths": [
+    1,
+    12
+   ],
+   "pack": [
+    6,
+    1000
+   ]
+  }
+ },
+ "notes": "IN4 minimum order quantities and pack sizes."
+}

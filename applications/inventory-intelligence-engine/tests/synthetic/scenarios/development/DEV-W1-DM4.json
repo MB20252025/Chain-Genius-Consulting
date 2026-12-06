@@ -1,0 +1,57 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-DM4",
+ "purpose": "development",
+ "seed": 61004,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "intermittent",
+   "count": 60,
+   "demand": {
+    "family": "DM4",
+    "params": {
+     "pStart": [
+      0.125,
+      0.76
+     ],
+     "pEnd": [
+      0.125,
+      0.76
+     ],
+     "sizeMean": [
+      5,
+      200
+     ],
+     "sizeCv": [
+      0.32,
+      1.22
+     ]
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "notes": "DM4 drifting intermittent demand."
+}

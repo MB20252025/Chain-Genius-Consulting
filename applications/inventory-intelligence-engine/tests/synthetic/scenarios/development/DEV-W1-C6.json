@@ -1,0 +1,94 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-C6",
+ "purpose": "development",
+ "seed": 61026,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "growing",
+   "count": 40,
+   "demand": {
+    "family": "DM2",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "slope1": [
+      0.01,
+      0.05
+     ],
+     "dir1": "up",
+     "kind": [
+      "reversal",
+      "damped",
+      "piecewise"
+     ],
+     "slope2": [
+      0.01,
+      0.05
+     ],
+     "changeAt": [
+      12,
+      30
+     ],
+     "phi": [
+      0.8,
+      0.95
+     ],
+     "cv": [
+      0.05,
+      0.25
+     ]
+    }
+   }
+  },
+  {
+   "name": "steady",
+   "count": 20,
+   "demand": {
+    "family": "DM1",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "cv": [
+      0.1,
+      0.4
+     ],
+     "noise": "normal"
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "options": {
+  "PM1": {
+   "maxFanOut": 12
+  }
+ },
+ "notes": "C6 growing products (DM2) sharing materials (PM1). PARTIAL IN WAVE 1: the fading high-stock product (DM7) is a Wave 2 family and is added when Wave 2 is built."
+}

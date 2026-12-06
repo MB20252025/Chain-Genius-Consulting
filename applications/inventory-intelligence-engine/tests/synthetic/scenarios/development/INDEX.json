@@ -1,0 +1,1133 @@
+{
+ "format": "scie-synthetic-development-index",
+ "version": 1,
+ "wave": 1,
+ "environment": {
+  "generator": "scie-synth-0.1.0",
+  "generatorCodeSha256": "56f09debea3d0eeb0f31256212ac8873b4ec5114cb35abd036e16f10f2c7ec49",
+  "node": "v22.23.4",
+  "xlsx": "0.18.5",
+  "gitHead": "12e1522ac213dce466fadbbdb43e878483e3d527",
+  "gitTreeClean": false
+ },
+ "scenarios": [
+  {
+   "id": "DEV-W1-C1",
+   "definition": "DEV-W1-C1.json",
+   "seed": 61021,
+   "families": [
+    "DM3",
+    "SP2"
+   ],
+   "sha256": {
+    "definition": "a0f06026d80fe8b878cf1283ad4c94b9426a11f1125a15dbaebe7cb304b0a98b",
+    "workbook": "b6c7bfb343e19f7c83f3594d92fc9261d6a68ad82da5de4031ece0d2edb17c99",
+    "truth": "4f2442420ea71510d1df02b5f26efb9da237f071b6da9d6e982aa0c561a6b5ea"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM3": "PASS",
+     "SP2": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 50 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "C1 seasonal peak inside the lead time (DM3) with systematically late suppliers (SP2).",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C10",
+   "definition": "DEV-W1-C10.json",
+   "seed": 61028,
+   "families": [
+    "DM1",
+    "PM5",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "c6da5b40b71c9e687d35518450be8de378fde55ac8972b33cac42d9a34a83a7c",
+    "workbook": "d87a67a3d2466ca944831619e5944f3cca8fa253360cbbb5b060656fa38ea3e6",
+    "truth": "deb06d8e0f5298c9bd7ee4f181196ef87e16d848baf8f9e0e6ee787bc4348dfe"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "PM5": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 26 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 54,
+   "notes": "C10 steady product sales with batched production (PM5).",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C12",
+   "definition": "DEV-W1-C12.json",
+   "seed": 61029,
+   "families": [
+    "DM1",
+    "DM3",
+    "SP1",
+    "SP2"
+   ],
+   "sha256": {
+    "definition": "d32b0543619e512d973873cfc73c38b5d7eead8ed28bad99a18b178b0412262e",
+    "workbook": "191fc387ba3ce86682a6dfeb3ceb90359536cbb2a0015878d8898bcea8c76f8c",
+    "truth": "b98157bce2d14d4d94b8155f3ff1892c6a56d08be79182169e57320863683d48"
+   },
+   "products": 5000,
+   "materials": 9979,
+   "suppliers": 50,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "DM3": "PASS",
+     "SP1": "PASS",
+     "SP2": "PASS"
+    },
+    "pass": true,
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 8723 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ]
+   },
+   "seconds": 624,
+   "notes": "C12 scale: 5,000 products, about 10,000 materials, 50 suppliers (performance; Variant). Truth has no order-by oracle (oracle: false, the approved treatment for scale scenarios above 1,000 products).",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C14",
+   "definition": "DEV-W1-C14.json",
+   "seed": 61030,
+   "families": [
+    "DM1",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "07b3f525cff7445746a5beb2bec6a88bbf63e263785f5e0303065553023ff18b",
+    "workbook": "9fbca677f8ee1d0a69d045c798b65f9315872e96f74870b7524ce2a8f7403890",
+    "truth": "a20e855693504d4a8d7db9d5afb6cc5403ad88f8a2cd7fb12db92c9731ddd142"
+   },
+   "products": 1,
+   "materials": 2,
+   "suppliers": 1,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [],
+    "pass": true
+   },
+   "seconds": 1,
+   "notes": "C14 degenerate case the generator can express: a single product with a single supplier (Variant). Single-month, all-zero and unused-material cases are covered by the existing import edge fixtures.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C2",
+   "definition": "DEV-W1-C2.json",
+   "seed": 61022,
+   "families": [
+    "DM1",
+    "DM11",
+    "PM1",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "48f758f80948eccb74833eabb7a6f870994f378eae66ea0b9cbed0bd523a9b77",
+    "workbook": "8fb4536b03457fd663427230e0796920bf6067918dbeee2d2b3277513273be95",
+    "truth": "63c918cef206cbdc623a03e24279c79d5669b36460e77425e3d071d4f453c723"
+   },
+   "products": 40,
+   "materials": 9,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "DM11": "PASS",
+     "PM1": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 5 POs received short",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 23,
+   "notes": "C2 one material shared by products that move together (PM1 + DM11). PARTIAL IN WAVE 1: the launching product (DM6) is a Wave 2 family and is added when Wave 2 is built.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C3",
+   "definition": "DEV-W1-C3.json",
+   "seed": 61023,
+   "families": [
+    "DM1",
+    "DM10",
+    "IN4",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "98e92a1c8d04ad1f6768c714db2346d5b95387ff60a4f2134ffc72a151565a8a",
+    "workbook": "48b9a688488caa38760a938c3db76889b07be6204c58c6e6f276de5d274b6115",
+    "truth": "8260cf195ec3c51a18b91ea76b0ad33468389261f80e3e8d81185df9a6f5979c"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "3": [
+     "SP1 INSUFFICIENT (0/0)"
+    ],
+    "fidelity": {
+     "DM1": "PASS",
+     "DM10": "PASS",
+     "IN4": "PASS",
+     "SP1": "INSUFFICIENT"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 8 POs received short",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": false
+   },
+   "seconds": 57,
+   "notes": "C3 hidden lost sales (DM10) with large minimum orders (IN4).",
+   "status": "accepted with recorded exception",
+   "ownerDecision": {
+    "id": "DEV-W1-C3",
+    "decided": "2026-12-06",
+    "by": "owner",
+    "status": "accepted with recorded exception",
+    "criterion": 3,
+    "finding": "SP1 (reliable supplier) INSUFFICIENT evidence (0 evaluable items): large minimum orders give fewer than 8 orders per material.",
+    "decision": "Accepted as a valid Wave 1 development scenario. Insufficient evidence recorded for the reliable-supplier check; not counted as a pass; scenario design not reopened. SP1 is verified in other scenarios."
+   }
+  },
+  {
+   "id": "DEV-W1-C4",
+   "definition": "DEV-W1-C4.json",
+   "seed": 61024,
+   "families": [
+    "DM1",
+    "PM3",
+    "PM4",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "6df66382a075e8941f16d3bcb111114a3e8c78294f078a7316ab9257b007f17a",
+    "workbook": "1354d02600c362488f2f0423938b36fd9e4a8e1b73dad71177b103bf9d262d67",
+    "truth": "69b630940e77a67e5ccc12e0338a7f083a34dd17ac23f97775dc0b377c3d217c"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "PM3": "PASS",
+     "PM4": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 77 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 74,
+   "notes": "C4 open production orders overlapping the forecast (PM4) with a scrap gap (PM3).",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C5",
+   "definition": "DEV-W1-C5.json",
+   "seed": 61025,
+   "families": [
+    "DM1",
+    "SP4",
+    "SP5"
+   ],
+   "sha256": {
+    "definition": "573212ce4e6ee7af901cf3d3073e094f221539f519831c3549412ec1752bac79",
+    "workbook": "671e8bbabbe5eda6556242040150babecb647ffff7bae868f2c503726795fc4d",
+    "truth": "3cddf8942605414a112666c3f4bc75c085f730da78f9de069175af8cbab44e6c"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 12,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP5-window": "PASS",
+     "SP5": "PASS",
+     "SP4": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 57 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 69,
+   "notes": "C5 drifting suppliers (SP4) alongside thin delivery history (SP5). The generator gives each supplier one family, so drift and thin history are on different suppliers in the same scenario.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C6",
+   "definition": "DEV-W1-C6.json",
+   "seed": 61026,
+   "families": [
+    "DM1",
+    "DM2",
+    "PM1",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "98c44797823a64c97e25498bb81b51a31b9fa8d9e5088ddc0089ba63b6b88fcc",
+    "workbook": "25b70b2f6804ca3de91fbf550b093753e528fc45cc970a579c72d5dbcd8e92ac",
+    "truth": "2d8038423ef0336cef935105fdae22656d3dd225e2644a1c293598f33c50d194"
+   },
+   "products": 60,
+   "materials": 21,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "DM2": "PASS",
+     "PM1": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 13 POs received short",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 43,
+   "notes": "C6 growing products (DM2) sharing materials (PM1). PARTIAL IN WAVE 1: the fading high-stock product (DM7) is a Wave 2 family and is added when Wave 2 is built.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-C8",
+   "definition": "DEV-W1-C8.json",
+   "seed": 61027,
+   "families": [
+    "DM1",
+    "IN1",
+    "SP8"
+   ],
+   "sha256": {
+    "definition": "f26a0d26ccd8a77e8792e8b7473cc1ed83d235377f865e17b72f0919321d288d",
+    "workbook": "95b73c6581eb42f81b6270174dced131f58d092b93dbfebaceac59008cd7e451",
+    "truth": "4619240dbbb9a8ddbde3374ba507fb07455019e31c747966129cf7da4726e655"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "IN1": "PASS",
+     "SP8": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 101 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 70,
+   "notes": "C8 staggered receipts (IN1) with slipping promises (SP8).",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-DM1",
+   "definition": "DEV-W1-DM1.json",
+   "seed": 61001,
+   "families": [
+    "DM1",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "99826ab9c55b531cce622401188914f3bc354eec641adb969273c5c2e4945d30",
+    "workbook": "606e73c85c080b5c66ee32f07c2839cbe5f062097ff85be1e624c6328c68e4fb",
+    "truth": "bf6a1ec3312f33dbd49d2d47061c4a75425b0bbf5130663f1aac87cf9634f3bf"
+   },
+   "products": 60,
+   "materials": 72,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 54 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 72,
+   "notes": "DM1 stable demand: normal, lognormal and negative-binomial noise across the approved range.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-DM10",
+   "definition": "DEV-W1-DM10.json",
+   "seed": 61005,
+   "families": [
+    "DM1",
+    "DM10",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "3d3827041a58826e51b68e266c4f24484eac4844397377f79082749d4b185d11",
+    "workbook": "076052e0c692f1940e2639626314fef63df6acc25b1d31428868b3d6e7cb297d",
+    "truth": "bb73afee710fca1394ef952a411ca060d653f8cda2449b546f2136651dabb401"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "DM10": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 47 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "DM10 hidden lost sales: low finished-goods reorder points.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-DM11",
+   "definition": "DEV-W1-DM11.json",
+   "seed": 61006,
+   "families": [
+    "DM1",
+    "DM11",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "43e2f2716c108399a2bdd861dacc94c3425068f0a3d81a5b92af28b66e790494",
+    "workbook": "2feef84fe1742174fbc7813a23875054576714d2c3f1f8952fee985f3895603e",
+    "truth": "f1b9bb68d47a0fea6eb64900f6d7f7765e138e7e862ec7642a0e7d417367afb9"
+   },
+   "products": 60,
+   "materials": 74,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "DM11": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 56 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)"
+    ],
+    "pass": true
+   },
+   "seconds": 71,
+   "notes": "DM11 products that move together: groups across the approved correlation range.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-DM2",
+   "definition": "DEV-W1-DM2.json",
+   "seed": 61002,
+   "families": [
+    "DM2",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "1a6f4659786e8d5c4c3d3070dc4eda2234aeaabede38d6ef89262a3e15da0955",
+    "workbook": "7bba5727d1c9d46a1180cb2b83e6b7f3fe000c614baeb38a071dc946e9eae3cd",
+    "truth": "756ec313f2d3252f90fe14cce4c606126e2413e80faaf2aa45850a05165fd31c"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM2": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 65 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)"
+    ],
+    "pass": true
+   },
+   "seconds": 74,
+   "notes": "DM2 trend that changes: reversal, damped and piecewise.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-DM3",
+   "definition": "DEV-W1-DM3.json",
+   "seed": 61003,
+   "families": [
+    "DM3",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "f071c81e0641b5122ae80fd5f4d99282d11a59a07e68489d0e554c01a2550969",
+    "workbook": "c5d06752c36b1b5339d905d508897931393613dbf9cbb62c2e3d44a528d5e737",
+    "truth": "5cbba40c57d3e0de0989a98e4fb0073bc34b078dd3c8d7730243e3fbf5940a6f"
+   },
+   "products": 60,
+   "materials": 74,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM3": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 71 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)"
+    ],
+    "pass": true
+   },
+   "seconds": 72,
+   "notes": "DM3 complex seasonality: single, double and 6-month peaks, drifting peaks and changing amplitude.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-DM4",
+   "definition": "DEV-W1-DM4.json",
+   "seed": 61004,
+   "families": [
+    "DM4",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "0241ef9094cc709c3151fed259a7f527eca238ba507fa5bae4ea08ec76d85d90",
+    "workbook": "5b9886e9fb5ada155510aa696ae745dba89b0a90279cab002fe72b86ef2af64c",
+    "truth": "0a055206034edbd2fa228c899e86d88488ce2802bb3bcc536a81141e88c9b17f"
+   },
+   "products": 60,
+   "materials": 74,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM4": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 57 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months",
+     "Medium: Stock held with no demand"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "DM4 drifting intermittent demand.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-IN1",
+   "definition": "DEV-W1-IN1.json",
+   "seed": 61014,
+   "families": [
+    "DM1",
+    "IN1",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "96efd67e09b3af1c00ed633372a5fa8c6927f4b06b388eb7bd8817b6c0de3fbf",
+    "workbook": "7dc6d6c6b652958f04b468f871c80a9b1bc0bfd2ea775e63ab15c5c6db4db06c",
+    "truth": "d4f040bb1e0995b76cd21b2590ca4364baeecc93f889e6c0173509e0a9245101"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "IN1": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 116 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 71,
+   "notes": "IN1 staggered receipts: orders near the snapshot split into parts a week apart.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-IN4",
+   "definition": "DEV-W1-IN4.json",
+   "seed": 61015,
+   "families": [
+    "DM1",
+    "IN4",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "37a735dd0b5b5071230ec236256530566b0122dd6fe9c8e1465c64c60789fd5c",
+    "workbook": "9ccf26ca78ba16a7e41026d0ce2b330579d45f07f46833931c18d891301c77ae",
+    "truth": "b0615bc9419a8045b00d633681194f1fb1b49d83ac29b1dfba6ef91d9d0e3bfa"
+   },
+   "products": 60,
+   "materials": 73,
+   "suppliers": 4,
+   "criteria": {
+    "3": [
+     "SP1 INSUFFICIENT (0/0)"
+    ],
+    "fidelity": {
+     "DM1": "PASS",
+     "IN4": "PASS",
+     "SP1": "INSUFFICIENT"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 13 POs received short",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": false
+   },
+   "seconds": 59,
+   "notes": "IN4 minimum order quantities and pack sizes.",
+   "status": "accepted with recorded exception",
+   "ownerDecision": {
+    "id": "DEV-W1-IN4",
+    "decided": "2026-12-06",
+    "by": "owner",
+    "status": "accepted with recorded exception",
+    "criterion": 3,
+    "finding": "SP1 (reliable supplier) INSUFFICIENT evidence (0 evaluable items): large minimum orders give fewer than 8 orders per material.",
+    "decision": "Accepted as a valid Wave 1 development scenario. Insufficient evidence recorded for the reliable-supplier check; not counted as a pass; scenario design not reopened. SP1 is verified in other scenarios."
+   }
+  },
+  {
+   "id": "DEV-W1-PM1",
+   "definition": "DEV-W1-PM1.json",
+   "seed": 61016,
+   "families": [
+    "DM1",
+    "PM1",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "3521c605830180f00529579a618372eb63b5ec268fa90903046df8b8722b9bd5",
+    "workbook": "a147aeb857f064f0be8ede6a9408db5e1fd1c0690e2ce3a34bbf04037d7c12a5",
+    "truth": "37fe66bd18e3ba6201380ea7dbb820247917172cc2c56e27a4bc976b9bd43451"
+   },
+   "products": 60,
+   "materials": 14,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "PM1": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 7 POs received short",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 37,
+   "notes": "PM1 shared materials: high fan-out.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-PM3",
+   "definition": "DEV-W1-PM3.json",
+   "seed": 61017,
+   "families": [
+    "DM1",
+    "PM3",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "652c62e8504a76d0743fe53e9cdabe7ff4a71952cf6d87dca1b5a4fb14d17775",
+    "workbook": "8a9e8597dae26955ef40a65311bd8a12a1678646b59a746e8d7987472d4b5ec1",
+    "truth": "d90469af1299f60a47ce919355c1a45fa4c5426a9baf7a36827b62d65e1e730e"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "PM3": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 24 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "PM3 scrap gap: true scrap differs from the stated BOM scrap.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-PM4",
+   "definition": "DEV-W1-PM4.json",
+   "seed": 61018,
+   "families": [
+    "DM1",
+    "PM4",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "3aee30c77f0d72c9f16e84532beeb1bb484566f0cd470ec4bccd6d14e4261435",
+    "workbook": "bed904763145187a1b8688ae5cf835d5f6dc56765ccd90daed0a007415e976c8",
+    "truth": "1928e374472d95244becefe80545f663a9a46e3e424432d5256aa5f3092dd554"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "PM4": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 58 POs received short",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "PM4 production orders released ahead (open orders at the snapshot).",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-PM5",
+   "definition": "DEV-W1-PM5.json",
+   "seed": 61019,
+   "families": [
+    "DM1",
+    "PM5",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "9049d8b9d5d89f33d37b2dd397a7abdf111de414789f5fd0e0f841bf982b57f5",
+    "workbook": "67c40be5aa3f4002d2949726d0627e6fe04785e483caad6fb5aacf80f3137257",
+    "truth": "0ce743a76d868df0b7040516ec2b22deda9d982085d5dc2642e2c47dd315a600"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "PM5": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 83 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 59,
+   "notes": "PM5 batched production.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-PM8",
+   "definition": "DEV-W1-PM8.json",
+   "seed": 61020,
+   "families": [
+    "DM1",
+    "PM8",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "3b08aae176c7f2884b1c5561755edc6d82b56eeb1faaf34a663b6f7781e21c5a",
+    "workbook": "0a677382af6210df49b5bedb247be7b3ea523e31370f903b88e85d451e51f5b9",
+    "truth": "4565b5e9dbce9d22d3feac31666e984acca148964b37322c6aa3daabcbc3a5a4"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 4,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "PM8": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 76 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "PM8 production waiting for short materials.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-SP1",
+   "definition": "DEV-W1-SP1.json",
+   "seed": 61007,
+   "families": [
+    "DM1",
+    "SP1"
+   ],
+   "sha256": {
+    "definition": "da00c92fddd36650b3115d3aba635b3233375ab74b63c3e742ae3279db085519",
+    "workbook": "b6119770748f0e651dba708c3af1f55d8872c286e963cf025416a2146c0c8915",
+    "truth": "41536e540db13f948a99377f74b2411f3fa9b071142829dc0a7b297eb5b063a5"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP1": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 55 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "SP1 supplier behaviour: every material supplied by SP1 suppliers.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-SP2",
+   "definition": "DEV-W1-SP2.json",
+   "seed": 61008,
+   "families": [
+    "DM1",
+    "SP2"
+   ],
+   "sha256": {
+    "definition": "6fb0d655debbcc520cff7f77cb52293ea36c1c2042e160248cca7772a12fbb45",
+    "workbook": "3ab539d2c188a37f991a8630eb3f09109cca7a28d5d90ab1879dbc757a7df295",
+    "truth": "7c869c4ef796912fb659118e0e8287c61390069e0688cfb9d9ee5e4af0c2a265"
+   },
+   "products": 60,
+   "materials": 72,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP2": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 63 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 68,
+   "notes": "SP2 supplier behaviour: every material supplied by SP2 suppliers.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-SP3",
+   "definition": "DEV-W1-SP3.json",
+   "seed": 61009,
+   "families": [
+    "DM1",
+    "SP3"
+   ],
+   "sha256": {
+    "definition": "c63e5ba21a3a5b6be6e892f151b61bef6eb3e1dcd0e5dbaadfed5d55212fbe93",
+    "workbook": "d65f3cdab80e503644b517066661e77b9d71973f20cf40e322e5d01e3a55531b",
+    "truth": "4845f0d724a480bab79348e74af2a184b75a18c1ed7b204d87caa2faa32b8e4f"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP3": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 80 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 66,
+   "notes": "SP3 supplier behaviour: every material supplied by SP3 suppliers.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-SP4",
+   "definition": "DEV-W1-SP4.json",
+   "seed": 61010,
+   "families": [
+    "DM1",
+    "SP4"
+   ],
+   "sha256": {
+    "definition": "7ff0490828e8dde2d3f3ca886fc35df779a78f465db1dd551eaf72d623fe36e6",
+    "workbook": "fc0d33023f5bf2d815b3165666e78d895acd3fb5de24356288949027950010a0",
+    "truth": "1e354f5912bbef3bf1e1351fedb794ffb61e463b8efa71550dd792953786f03b"
+   },
+   "products": 60,
+   "materials": 71,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP4": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 46 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 65,
+   "notes": "SP4 supplier behaviour: every material supplied by SP4 suppliers.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-SP5",
+   "definition": "DEV-W1-SP5.json",
+   "seed": 61011,
+   "families": [
+    "DM1",
+    "SP5"
+   ],
+   "sha256": {
+    "definition": "10042ae36e0f1c0610a9307ca7067d0ea13487c65b8bb71570cd637580df0414",
+    "workbook": "c16dd74f984b61460a05c17282725a08a8cc0f68f7e53c616e2960c79d27685c",
+    "truth": "ade895b8c37eed6745b8b11d6e4cebbf1c038ff050275e48e5fc09b0f14632bc"
+   },
+   "products": 60,
+   "materials": 74,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP5-window": "PASS",
+     "SP5": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 47 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 66,
+   "notes": "SP5 supplier behaviour: every material supplied by SP5 suppliers.",
+   "status": "meets criteria 1-6"
+  },
+  {
+   "id": "DEV-W1-SP6",
+   "definition": "DEV-W1-SP6.json",
+   "seed": 61012,
+   "families": [
+    "DM1",
+    "SP6"
+   ],
+   "sha256": {
+    "definition": "636d53dd42c6543d5c2b79837109490f509a0f5a14ed693f2c6f2ec1501d1d35",
+    "workbook": "8e5f9d6be823dcc2331d6c5f568ecf3825b205cf3497a013d3916908102eeb5c",
+    "truth": "e59343cf6c81af46ea94c7e4ce7eb584cd218bb87a64765e30e7997414ee10b1"
+   },
+   "products": 60,
+   "materials": 75,
+   "suppliers": 8,
+   "criteria": {
+    "5": [
+     "High data-quality issue: A reconciliation difference was detected between two source records: inventory On_Order_Qty (raw materials) is 403,656 units, but purchase orders support 457,270 units outstanding at the snapshot date. -53,614 units (16 materials differ) cannot be explained from this workbook. This does not by itself show lost stock, mis-valued inventory or a purchasing error. Finished-goods On_Order_Qty (20,360) has no purchase-order source. On-order drives inventory position, so it should be confirmed before it is relied on."
+    ],
+    "fidelity": {
+     "DM1": "PASS",
+     "SP6": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 2052 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "High: A reconciliation difference was detected between two source records: inventory O",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": false
+   },
+   "seconds": 67,
+   "notes": "SP6 supplier behaviour: every material supplied by SP6 suppliers.",
+   "status": "valid scenario; criterion 5 failure caused by an SCIE defect",
+   "ownerDecision": {
+    "id": "DEV-W1-SP6",
+    "decided": "2026-12-06",
+    "by": "owner",
+    "status": "valid scenario; criterion 5 failure caused by an SCIE defect",
+    "criterion": 5,
+    "finding": "High reconciliation warning: SCIE counted partly received open POs at their full ordered quantity (457,270) instead of the outstanding balance (403,656, which equals the workbook's inventory On_Order).",
+    "decision": "The workbook is consistent. SCIE fixed on branch stage6/dq-warnings (commit 5025610): SP6 then reconciles exactly with no High warning. The recorded criteria result is against the engine in this branch, which does not contain the fix."
+   }
+  },
+  {
+   "id": "DEV-W1-SP8",
+   "definition": "DEV-W1-SP8.json",
+   "seed": 61013,
+   "families": [
+    "DM1",
+    "SP8"
+   ],
+   "sha256": {
+    "definition": "d53d2326b05c7d65c163152a5ea1c4f05e5c72a6a39a07e4423bb5fe1520f87f",
+    "workbook": "767311fa13a59e6f84a61f6a81a2f010f553aded889ffb37136ada16e75543bb",
+    "truth": "0c825310a4c8384d260b30b22c08f9f710d4f30cab191f751bac215e5edb93d5"
+   },
+   "products": 60,
+   "materials": 74,
+   "suppliers": 8,
+   "criteria": {
+    "fidelity": {
+     "DM1": "PASS",
+     "SP8": "PASS"
+    },
+    "dq": [
+     "Medium: Missing values in Received_Date",
+     "Medium: Missing values in Actual_Start_Date",
+     "Medium: Missing values in Actual_Finish_Date",
+     "Low: 76 POs received short",
+     "Medium: Possible duplicate POs (same supplier, material, date, qty)",
+     "Medium: Zero/negative demand months"
+    ],
+    "pass": true
+   },
+   "seconds": 66,
+   "notes": "SP8 supplier behaviour: every material supplied by SP8 suppliers.",
+   "status": "meets criteria 1-6"
+  }
+ ]
+}

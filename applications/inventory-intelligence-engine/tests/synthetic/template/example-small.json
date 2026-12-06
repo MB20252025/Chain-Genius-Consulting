@@ -1,0 +1,22 @@
+{
+  "format": "scie-synthetic-definition", "version": 1, "generator": "scie-synth-0.1.0",
+  "id": "TEST-small-001", "purpose": "development", "seed": 1001,
+  "archetype": "manufacturer", "snapshot": "2026-10-31", "historyMonths": 36, "oracle": true,
+  "productGroups": [
+    {"name": "regular", "count": 6, "demand": {"family": "DM1", "params": {"level": [50, 400], "cv": [0.3, 0.6], "noise": "negbin"}}},
+    {"name": "trend", "count": 4, "demand": {"family": "DM2", "params": {"level": [50, 300], "slope1": [0.015, 0.04], "dir1": ["up", "down"], "kind": ["reversal", "damped", "piecewise"], "slope2": [0.015, 0.04], "changeAt": [12, 24], "phi": [0.8, 0.95], "cv": [0.05, 0.15]}}},
+    {"name": "seasonal", "count": 4, "demand": {"family": "DM3", "params": {"level": [80, 400], "amplitude": [0.3, 0.6], "shape": ["double", "halfyear", "single"], "peakMonth": [1, 12], "peakDrift": [-1, 1], "ampChange": [-0.2, 0.2], "trend": [-0.005, 0.01], "cv": [0.05, 0.12]}}},
+    {"name": "intermittent", "count": 4, "demand": {"family": "DM4", "params": {"pStart": [0.2, 0.4], "pEnd": [0.5, 0.7], "sizeMean": [10, 60], "sizeCv": [0.4, 1.0]}}},
+    {"name": "together", "count": 5, "demand": {"family": "DM1", "params": {"level": [100, 300], "cv": [0.2, 0.3], "noise": "normal"}}, "overlays": {"DM11": {"rho": 0.6, "driverCv": 0.3}}},
+    {"name": "hidden", "count": 3, "demand": {"family": "DM1", "params": {"level": [100, 300], "cv": [0.2, 0.4], "noise": "normal"}}, "overlays": {"DM10": {"fgRopFactor": [0.2, 0.4]}}}
+  ],
+  "supplierGroups": [
+    {"name": "reliable", "count": 2, "family": "SP1", "params": {"statedDays": [10, 30], "spread": [0.02, 0.05]}},
+    {"name": "late", "count": 1, "family": "SP2", "params": {"statedDays": [10, 30], "bias": [0.2, 0.5], "spread": [0.03, 0.08]}},
+    {"name": "tail", "count": 1, "family": "SP3", "params": {"statedDays": [10, 30], "qLate": [0.1, 0.15], "lateMult": [2, 4], "spread": [0.03, 0.08]}},
+    {"name": "drift", "count": 1, "family": "SP4", "params": {"statedDays": [10, 30], "driftMonths": [6, 12], "change": [0.4, 0.8], "spread": [0.03, 0.08]}}
+  ],
+  "materials": {"perProduct": [1, 4], "costGBP": [0.5, 50]},
+  "options": {"PM3": {"stated": [0, 0.05], "true": [0.05, 0.15]}, "PM4": {"releaseAheadDays": [7, 30]}, "PM5": {"batchMonths": [1, 2]}, "IN1": {"share": 0.3, "splits": [2, 3]}},
+  "notes": "Small development-style definition used by the GS2 quality tests only; not Wave 1 development data."
+}

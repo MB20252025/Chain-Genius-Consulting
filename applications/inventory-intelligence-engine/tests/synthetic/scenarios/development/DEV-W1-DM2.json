@@ -1,0 +1,74 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-DM2",
+ "purpose": "development",
+ "seed": 61002,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "trend",
+   "count": 60,
+   "demand": {
+    "family": "DM2",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "slope1": [
+      0.01,
+      0.05
+     ],
+     "dir1": [
+      "up",
+      "down"
+     ],
+     "kind": [
+      "reversal",
+      "damped",
+      "piecewise"
+     ],
+     "slope2": [
+      0.01,
+      0.05
+     ],
+     "changeAt": [
+      12,
+      30
+     ],
+     "phi": [
+      0.8,
+      0.95
+     ],
+     "cv": [
+      0.05,
+      0.25
+     ]
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "notes": "DM2 trend that changes: reversal, damped and piecewise."
+}

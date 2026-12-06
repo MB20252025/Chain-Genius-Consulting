@@ -1,0 +1,16 @@
+{
+ "format": "scie-synthetic-development-decisions",
+ "version": 1,
+ "note": "Owner decisions on Wave 1 scenarios that do not meet every GS2-5 criterion. An accepted exception is NOT a pass: the criteria result stays as measured, and insufficient evidence is never counted as a pass.",
+ "decisions": [
+  {"id": "DEV-W1-C3", "decided": "2026-12-06", "by": "owner", "status": "accepted with recorded exception",
+   "criterion": 3, "finding": "SP1 (reliable supplier) INSUFFICIENT evidence (0 evaluable items): large minimum orders give fewer than 8 orders per material.",
+   "decision": "Accepted as a valid Wave 1 development scenario. Insufficient evidence recorded for the reliable-supplier check; not counted as a pass; scenario design not reopened. SP1 is verified in other scenarios."},
+  {"id": "DEV-W1-IN4", "decided": "2026-12-06", "by": "owner", "status": "accepted with recorded exception",
+   "criterion": 3, "finding": "SP1 (reliable supplier) INSUFFICIENT evidence (0 evaluable items): large minimum orders give fewer than 8 orders per material.",
+   "decision": "Accepted as a valid Wave 1 development scenario. Insufficient evidence recorded for the reliable-supplier check; not counted as a pass; scenario design not reopened. SP1 is verified in other scenarios."},
+  {"id": "DEV-W1-SP6", "decided": "2026-12-06", "by": "owner", "status": "valid scenario; criterion 5 failure caused by an SCIE defect",
+   "criterion": 5, "finding": "High reconciliation warning: SCIE counted partly received open POs at their full ordered quantity (457,270) instead of the outstanding balance (403,656, which equals the workbook's inventory On_Order).",
+   "decision": "The workbook is consistent. SCIE fixed on branch stage6/dq-warnings (commit 5025610): SP6 then reconciles exactly with no High warning. The recorded criteria result is against the engine in this branch, which does not contain the fix."}
+ ]
+}

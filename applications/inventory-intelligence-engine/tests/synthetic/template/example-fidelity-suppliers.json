@@ -1,0 +1,218 @@
+{
+  "format": "scie-synthetic-definition",
+  "version": 1,
+  "generator": "scie-synth-0.1.0",
+  "id": "TEST-fidelity-suppliers-001",
+  "purpose": "development",
+  "seed": 3013,
+  "archetype": "manufacturer",
+  "snapshot": "2026-10-31",
+  "historyMonths": 36,
+  "oracle": true,
+  "productGroups": [
+    {
+      "name": "base",
+      "count": 300,
+      "demand": {
+        "family": "DM1",
+        "params": {
+          "level": [
+            20,
+            2000
+          ],
+          "cv": [
+            0.1,
+            0.5
+          ],
+          "noise": "normal"
+        }
+      }
+    }
+  ],
+  "supplierGroups": [
+    {
+      "name": "sp1",
+      "count": 20,
+      "family": "SP1",
+      "params": {
+        "statedDays": [
+          5,
+          60
+        ],
+        "spread": [
+          0.02,
+          0.05
+        ]
+      }
+    },
+    {
+      "name": "sp2",
+      "count": 20,
+      "family": "SP2",
+      "params": {
+        "statedDays": [
+          5,
+          60
+        ],
+        "bias": [
+          0.1,
+          0.6
+        ],
+        "spread": [
+          0.03,
+          0.1
+        ]
+      }
+    },
+    {
+      "name": "sp3",
+      "count": 20,
+      "family": "SP3",
+      "params": {
+        "statedDays": [
+          5,
+          60
+        ],
+        "qLate": [
+          0.05,
+          0.15
+        ],
+        "lateMult": [
+          2,
+          4
+        ],
+        "spread": [
+          0.03,
+          0.08
+        ]
+      }
+    },
+    {
+      "name": "sp4up",
+      "count": 10,
+      "family": "SP4",
+      "params": {
+        "statedDays": [
+          5,
+          60
+        ],
+        "driftMonths": [
+          6,
+          12
+        ],
+        "change": [
+          0.2,
+          0.8
+        ],
+        "spread": [
+          0.03,
+          0.08
+        ]
+      }
+    },
+    {
+      "name": "sp4down",
+      "count": 10,
+      "family": "SP4",
+      "params": {
+        "statedDays": [
+          20,
+          60
+        ],
+        "driftMonths": [
+          6,
+          12
+        ],
+        "change": [
+          -0.8,
+          -0.2
+        ],
+        "spread": [
+          0.03,
+          0.08
+        ]
+      }
+    },
+    {
+      "name": "sp5",
+      "count": 20,
+      "family": "SP5",
+      "params": {
+        "statedDays": [
+          5,
+          60
+        ],
+        "historyDeliveries": [
+          0,
+          4
+        ],
+        "spread": [
+          0.03,
+          0.08
+        ]
+      }
+    },
+    {
+      "name": "sp6",
+      "count": 20,
+      "family": "SP6",
+      "params": {
+        "statedDays": [
+          5,
+          60
+        ],
+        "fill": [
+          0.6,
+          0.95
+        ],
+        "splits": [
+          2,
+          3
+        ],
+        "spread": [
+          0.03,
+          0.08
+        ]
+      }
+    },
+    {
+      "name": "sp8",
+      "count": 20,
+      "family": "SP8",
+      "params": {
+        "statedDays": [
+          5,
+          60
+        ],
+        "promiseShort": [
+          0.1,
+          0.4
+        ],
+        "spread": [
+          0.03,
+          0.08
+        ]
+      }
+    }
+  ],
+  "materials": {
+    "perProduct": [
+      6,
+      6
+    ],
+    "costGBP": [
+      0.5,
+      50
+    ]
+  },
+  "options": {
+    "IN1": {
+      "share": 0.5,
+      "splits": [
+        2,
+        3
+      ]
+    }
+  },
+  "notes": "FID-1R supplier fidelity: 20 suppliers per supplier family (SP4 10 rising, 10 falling), about 6 materials each."
+}

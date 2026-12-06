@@ -1,0 +1,74 @@
+{
+ "format": "scie-synthetic-definition",
+ "version": 1,
+ "generator": "scie-synth-0.1.0",
+ "id": "DEV-W1-DM3",
+ "purpose": "development",
+ "seed": 61003,
+ "archetype": "manufacturer",
+ "snapshot": "2026-10-31",
+ "historyMonths": 36,
+ "oracle": true,
+ "productGroups": [
+  {
+   "name": "seasonal",
+   "count": 60,
+   "demand": {
+    "family": "DM3",
+    "params": {
+     "level": [
+      20,
+      2000
+     ],
+     "amplitude": [
+      0.2,
+      0.6
+     ],
+     "shape": [
+      "single",
+      "double",
+      "halfyear"
+     ],
+     "peakMonth": [
+      1,
+      12
+     ],
+     "peakDrift": [
+      -1,
+      1
+     ],
+     "ampChange": [
+      -0.2,
+      0.2
+     ],
+     "trend": [
+      -0.01,
+      0.015
+     ],
+     "cv": [
+      0.05,
+      0.15
+     ]
+    }
+   }
+  }
+ ],
+ "supplierGroups": [
+  {
+   "name": "sp1",
+   "count": 4,
+   "family": "SP1",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   }
+  }
+ ],
+ "notes": "DM3 complex seasonality: single, double and 6-month peaks, drifting peaks and changing amplitude."
+}

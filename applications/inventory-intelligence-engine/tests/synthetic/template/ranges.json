@@ -1,0 +1,469 @@
+{
+ "format": "scie-synthetic-ranges",
+ "generator": "scie-synth-0.1.0",
+ "note": "Approved GS1 ranges (5 Dec 2026). A value may be one number inside the range or [low, high] inside it; a choice may be one option or a list.",
+ "demand": {
+  "DM1": {
+   "name": "Regular, realistic noise",
+   "status": "Narrowed",
+   "params": {
+    "level": [
+     20,
+     2000
+    ],
+    "cv": [
+     0.1,
+     0.8
+    ],
+    "noise": [
+     "normal",
+     "lognormal",
+     "negbin"
+    ]
+   },
+   "newPart": "negative-binomial noise with CV 0.3-0.8",
+   "implementationChoices": []
+  },
+  "DM2": {
+   "name": "Trend that changes",
+   "status": "New",
+   "params": {
+    "level": [
+     20,
+     2000
+    ],
+    "slope1": [
+     0.01,
+     0.05
+    ],
+    "dir1": [
+     "up",
+     "down"
+    ],
+    "kind": [
+     "reversal",
+     "damped",
+     "piecewise"
+    ],
+    "slope2": [
+     0.01,
+     0.05
+    ],
+    "changeAt": [
+     12,
+     30
+    ],
+    "phi": [
+     0.8,
+     0.95
+    ],
+    "cv": [
+     0.05,
+     0.25
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": [
+    "cv 0.05-0.25 (noise level not set by the catalogue)",
+    "phi 0.80-0.95 (damping factor per month)"
+   ]
+  },
+  "DM3": {
+   "name": "Complex seasonality",
+   "status": "Narrowed",
+   "params": {
+    "level": [
+     20,
+     2000
+    ],
+    "amplitude": [
+     0.1,
+     0.6
+    ],
+    "shape": [
+     "single",
+     "double",
+     "halfyear"
+    ],
+    "peakMonth": [
+     1,
+     12
+    ],
+    "peakDrift": [
+     -1,
+     1
+    ],
+    "ampChange": [
+     -0.2,
+     0.2
+    ],
+    "trend": [
+     -0.01,
+     0.015
+    ],
+    "cv": [
+     0.05,
+     0.15
+    ]
+   },
+   "newPart": "double peak, 6-month cycle, drifting peak or changing amplitude",
+   "implementationChoices": [
+    "cv 0.05-0.15 and cv <= 0.75 x amplitude (identifiability)"
+   ]
+  },
+  "DM4": {
+   "name": "Drifting intermittent",
+   "status": "Narrowed",
+   "params": {
+    "pStart": [
+     0.125,
+     0.76
+    ],
+    "pEnd": [
+     0.125,
+     0.76
+    ],
+    "sizeMean": [
+     5,
+     200
+    ],
+    "sizeCv": [
+     0.32,
+     1.22
+    ]
+   },
+   "newPart": "average gap between demands changing by at least 30% over the history",
+   "implementationChoices": [
+    "demand probability 0.125-0.76 per month = average gap 1.32-8 months; size CV 0.32-1.22 = squared variability 0.1-1.5",
+    "the future continues at pEnd"
+   ]
+  }
+ },
+ "overlays": {
+  "DM10": {
+   "name": "Hidden lost sales",
+   "status": "New",
+   "params": {
+    "fgRopFactor": [
+     0.2,
+     0.6
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": [
+    "the business keeps finished-goods reorder points at 20-60% of need, so stock-outs hide demand"
+   ]
+  },
+  "DM11": {
+   "name": "Products that move together",
+   "status": "New",
+   "params": {
+    "rho": [
+     0,
+     0.8
+    ],
+    "driverCv": [
+     0.2,
+     0.4
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": [
+    "common lognormal driver with CV 0.2-0.4; groups of 3-20 products"
+   ]
+  }
+ },
+ "suppliers": {
+  "SP1": {
+   "name": "Reliable",
+   "status": "Variant",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "spread": [
+     0.02,
+     0.05
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "SP2": {
+   "name": "Systematically late",
+   "status": "New",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "bias": [
+     0.1,
+     0.6
+    ],
+    "spread": [
+     0.03,
+     0.1
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "SP3": {
+   "name": "Heavy-tailed",
+   "status": "New",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "qLate": [
+     0.05,
+     0.15
+    ],
+    "lateMult": [
+     2,
+     4
+    ],
+    "spread": [
+     0.03,
+     0.08
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "SP4": {
+   "name": "Drifting",
+   "status": "New",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "driftMonths": [
+     6,
+     12
+    ],
+    "change": [
+     -0.8,
+     0.8
+    ],
+    "spread": [
+     0.03,
+     0.08
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "SP5": {
+   "name": "Thin history",
+   "status": "Variant",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "historyDeliveries": [
+     0,
+     4
+    ],
+    "spread": [
+     0.03,
+     0.08
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "SP6": {
+   "name": "Partial and split deliveries",
+   "status": "Variant",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "fill": [
+     0.6,
+     0.95
+    ],
+    "splits": [
+     2,
+     3
+    ],
+    "spread": [
+     0.03,
+     0.08
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "SP8": {
+   "name": "Overdue open POs",
+   "status": "Variant",
+   "params": {
+    "statedDays": [
+     5,
+     60
+    ],
+    "promiseShort": [
+     0.1,
+     0.4
+    ],
+    "spread": [
+     0.03,
+     0.08
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  }
+ },
+ "options": {
+  "PM1": {
+   "name": "Shared materials",
+   "status": "Variant",
+   "params": {
+    "maxFanOut": [
+     2,
+     20
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "PM3": {
+   "name": "Scrap gap",
+   "status": "New",
+   "params": {
+    "stated": [
+     0,
+     0.1
+    ],
+    "true": [
+     0,
+     0.2
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "PM4": {
+   "name": "Open production orders",
+   "status": "New",
+   "params": {
+    "releaseAheadDays": [
+     7,
+     60
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "PM5": {
+   "name": "Batched production",
+   "status": "New",
+   "params": {
+    "batchMonths": [
+     1,
+     3
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "PM8": {
+   "name": "Material-blocked production",
+   "status": "Variant",
+   "params": {
+    "shortShare": [
+     0,
+     0.5
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "IN1": {
+   "name": "Staggered receipts after run-out",
+   "status": "New",
+   "params": {
+    "share": [
+     0,
+     0.5
+    ],
+    "splits": [
+     2,
+     3
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  },
+  "IN4": {
+   "name": "Minimum order and pack size",
+   "status": "Variant",
+   "params": {
+    "moqMonths": [
+     1,
+     12
+    ],
+    "pack": [
+     6,
+     1000
+    ]
+   },
+   "newPart": null,
+   "implementationChoices": []
+  }
+ },
+ "groupFields": {
+  "productionLeadDays": [
+   2,
+   15
+  ],
+  "ropFactor": [
+   0.6,
+   1.5
+  ],
+  "perProduct": [
+   1,
+   6
+  ],
+  "costGBP": [
+   0.5,
+   50
+  ]
+ },
+ "notBuiltYet": [
+  "DM5",
+  "DM6",
+  "DM7",
+  "DM8",
+  "DM9",
+  "DM12",
+  "DM13",
+  "SP7",
+  "SP9",
+  "IN2",
+  "IN3",
+  "IN5",
+  "IN6",
+  "PM2",
+  "PM6",
+  "PM7",
+  "PM9",
+  "PM10",
+  "PM11",
+  "DQ1",
+  "DQ2",
+  "DQ3",
+  "DQ4",
+  "DQ5",
+  "DQ6"
+ ]
+}
