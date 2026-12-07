@@ -1939,3 +1939,9 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
 - `test-view-contract` accepted 762 → 771: the new "Priority findings" section is built and labelled with its home (Scenarios › Priority findings & recommendations). The approved subsection ids and tab mapping are unchanged; the subsection label is now "Priority findings & recommendations".
 - `check-protection` 502 → 503 (the new test's protected line).
 - No engine calculation, golden file or expected result changed. Browser checks (headless Chromium, 1280 px and 390 px emulation; not a physical device): welcome screen, demonstration loader, template download, Overview findings panel, findings screen and findings print to PDF, with no page errors.
+
+## Findings tiers, money verification and safety-stock labels (7 Dec 2026, second readiness pass; PENDING until the next baseline tag)
+
+- `test-findings.js` revised before any tag: 138 → 261 checks. It now checks tiers from MRP act-by days (today or passed / 1–7 / 8–14 days), every urgent material in exactly one supply finding, per-material and per-finding money recomputed (products' sales, quantity × unit cost, spend), no double counting within or across findings, the ranking rule, the Overview top five, totals and sales share, and the three Northstar headline figures (£1,010,247; £1,988,107; £106,934) rebuilt from the raw workbook rows with the test's own arithmetic. Mutation-checked in a throwaway copy: a moved tier boundary, double-counted sales, a dropped confidence rule and a wrong top five are each caught.
+- Wording only, no calculation changed: the MRP not-assessed reason for a blank customer safety stock now reads "customer-recorded safety stock is blank (not treated as zero)"; safety-stock columns are labelled customer-recorded or SCIE-calculated.
+- Fast tier on the working branch: 60 tests passed (+ pre-flight); the only FAIL is the Tag-11 guard (the approved changes awaiting Tag-12).

@@ -97,3 +97,131 @@ Recommendation: the second option. It is simpler, and the dated PO lines are the
 - **Forecasting claims beyond statistical baselines.**
 
 **Commercial position.** A credible diagnostic tool for a consultant-led engagement: the consultant loads the client's data, reviews the findings and presents them. It is not yet a product a business would buy and run alone.
+
+## 6. Second readiness pass (7 Dec 2026, branch `product/readiness-final`)
+
+### 6.1 Findings prioritisation (presentation only; no engine calculation changed)
+
+**Before.** There were 21 findings. Supply findings were grouped by supplier, so 14 of the 16 "Act now" items were separate supplier groups, and a long supplier list pushed everything else down.
+
+**Now.** There are 9 findings for the demo business, in three tiers. The tier comes only from the engine's own act-by days:
+
+| Tier | Rule |
+|---|---|
+| Act now | Act-by date today or already passed (MRP "ORDER NOW"); products at critical risk |
+| Act this week | Act-by date in 1–7 days; serious data issues and the on-order mismatch (fix before relying on the results) |
+| Monitor | Act-by date in 8–14 days; unreliable suppliers; excess stock; reorder-point review |
+
+**Supply findings.** There is one supply finding per tier, for example "42 materials need ordering now (15 suppliers)". Its detail table lists every material with:
+- supplier;
+- the products that use it;
+- action;
+- suggested quantity;
+- purchasing value;
+- act-by date;
+- the products' monthly sales;
+- confidence.
+
+The supplier → material → product link is kept for every material. No material is hidden: the summary names the three most important, and the table lists all of them.
+
+**Ranking within a tier:**
+1. High or Medium confidence before Low.
+2. Then the larger money figure. For supply, this is the sales of products using the single most important material, so a long list of small problems cannot outrank one serious problem.
+3. Then the most overdue.
+
+Each finding states why it sits where it does ("Why this position").
+
+**Overview.** Shows the first five findings. For the demo business these are:
+1. 42 materials to order now.
+2. 2 critical products.
+3. 1 serious data issue.
+4. Verify on-order quantities.
+5. 14 materials to order this week.
+
+### 6.2 The three headline figures, traced independently (fictional Northstar data)
+
+Each figure was rebuilt from the **raw workbook rows** with separate code (`tests/test-findings.js`, Northstar section, and the working script used to trace it). All three match to the penny.
+
+**1. £1,010,247 "Monthly sales of products affected"** (calculated; potential exposure)
+- **Basis:** average monthly units sold over the 12 calendar months to the snapshot (Nov 2025 – Oct 2026), × Products.Selling_Price_GBP.
+- **Products included:** every product that uses a material needing action within 2 weeks, plus products at critical risk. Each product is counted once.
+- **Note:** this is **all 50 of 50 products, 100% of monthly sales**, because every product depends on at least one such material. The screen now says so.
+- **Double counting avoided:** summing each finding separately would give £2,571,315.
+- **Status:** sales at risk if supply runs short. Not a loss, and not a forecast.
+
+**2. £1,988,107 "Suggested purchasing value"** (calculated)
+- **Basis:** for the 62 materials needing a new order within 2 weeks, SCIE's suggested quantity × Inventory.Unit_Cost_GBP. That cost equals Materials.Standard_Cost_GBP in this workbook.
+- **Quantities:** all are whole multiples of the minimum order quantity.
+- **Status:** purchasing value. Not a loss, not a saving, and not money already committed.
+- **Context:** it covers the planning horizon. Material consumption is about £1.17m a month, so this is roughly 1.7 months of materials.
+
+**3. £106,934 "Potential excess stock value"** (calculated; upper bound)
+- **Basis:** available stock above 90 days of 12-month average demand, × unit cost.
+- **Split:** finished goods £99,796; raw materials £7,138.
+- **Status:** an upper bound. Not a saving.
+
+**Agreement across screens.** The Overview, the findings screen, the printed findings report and the Reports area all show the same figures from the same function. The Reports "contents" list no longer repeats the findings figures in rounded form (£1m and £2m).
+
+**Corrections made.** Labels and descriptions only; no calculation changed:
+- "New orders suggested" → "Suggested purchasing value";
+- "Stock value above need" → "Potential excess stock value";
+- the sales-share statement was added;
+- the "standard cost" wording was corrected to "recorded unit cost".
+
+### 6.3 Safety-stock labels (wording only)
+
+- **Labels everywhere:** "Safety stock (customer-recorded)" and "Safety stock (SCIE-calculated)". This covers:
+  - Inventory, Planning, the reorder policy and the policy comparison, in both the new screens and the classic tabs;
+  - "Safety stock used (…)" in the MRP tables, which follows the policy setting.
+- **Settings banner:** reads "Safety stock used: customer-recorded".
+- **Blank values:** a blank customer value now reads "customer-recorded safety stock is blank (not treated as zero)", with status Not Assessed. Blanks are still never treated as zero.
+- **Service-level panel:** keeps its owner-approved wording, "Calculated raw-material safety buffer…".
+
+### 6.4 Column mapping: assessment and proposal (not implemented)
+
+**What exists.** A complete, tested import pipeline in `js/import/`, about 2,300 lines:
+- read, clean, mapping, validate, adapter, engine-workbook and result-gate;
+- 12 canonical tables (items, locations, stock, demand, sales_lines, suppliers, supplier_items, po_headers, po_lines, bom, production_orders, dataset);
+- an explicit JSON mapping format, `CG-IMPORT-MAPPING` v1;
+- strict cleaning that never guesses;
+- a currency rule that needs active confirmation;
+- an adapter that builds the engine's eight-sheet workbook and a gate that withholds unsafe outputs;
+- tests: test-import-mapping (981), test-import-adapter (346), test-import-engine-map (276) and others.
+
+**What stops a customer using it today:**
+1. `index.html` does not load these scripts.
+2. A mapping must be written by hand as JSON.
+3. There is no screen to choose columns, confirm currency, see the validation report or reuse a saved mapping.
+
+**Smallest useful improvement: a "Match my columns" screen.**
+- **When it appears:** only when a chosen workbook does not have the exact sheet and column names.
+- **For each required field:** a drop-down of the file's own headings. It is pre-selected only when a heading matches after ignoring case, spaces and underscores; nothing else is guessed. The customer confirms every choice, and confirms the currency.
+- **Processing:** the screen builds the mapping JSON and runs the existing pipeline.
+- **Results:** shown in plain English.
+- **Saving:** the mapping can be downloaded as a file to load next time. Nothing is stored online.
+
+**Effort:** about 3–5 working days, including tests and browser checks at desktop and phone width.
+
+**Risks:**
+- The canonical model differs from the eight engine sheets, for example sales lines and locations, so the first version should cover the eight-sheet layout only.
+- Error wording needs care.
+- It changes import behaviour, which needs your approval.
+
+**Recommendation:** essential before customers use SCIE alone. Not needed for a consultant-led demonstration, where the data guide and template are enough. The exact-name requirement stays stated in the data guide.
+
+### 6.5 Customer walk-through (browser emulation at 1280 px and 390 px; not a physical device)
+
+**What was checked.** All 22 screens of the new navigation were opened with the demo data, at desktop and phone width. On every screen:
+- no page errors;
+- no clipped money figures;
+- no page wider than the screen;
+- no "Unavailable" placeholders;
+- no development or internal terms (X1, WP, candidate, Stage, D-numbers, "golden", "owner") visible on screen.
+
+**Fixed:**
+- **Clipped figures:** long figures such as £1,988,107 overlapped the tile icon at desktop width. They are now sized to fit.
+- **"Development build" labels:** "development build · X1 candidate · not a release" became "v0.7 pre-release".
+- **Policy wording:** "Risk policy: workbook" became "Safety stock used: customer-recorded", and the comparison column now says which safety stock it uses.
+- **Missing icon:** the missing favicon caused a 404 console error.
+
+The Production area appears because Northstar has production data.

@@ -213,7 +213,7 @@ body.scie-on #scie-advhead b { color: var(--cg-text); font-size: var(--cg-fs-m);
   body.scie-print-findings #scie-view { display: block !important; } body.scie-print-findings #v { display: none !important; }
   body.scie-print-findings .scie-kpi { color: #000 !important; background: #fff !important; border: 1px solid #999; }
   body.scie-print-findings .scie-actions, body.scie-print-findings .scie-orig, body.scie-print-findings .scie-link, body.scie-print-findings .scie-btn { display: none !important; }
-  .scie-finding { break-inside: avoid; }
+  .scie-finding:not(:has(.scie-ftable)) { break-inside: avoid; } .scie-ftable tr { break-inside: avoid; }
 }
 
 /* Stage 3B Phase 3: Duplicates & gaps */
@@ -272,7 +272,7 @@ body:not(.scie-on) > header { background: var(--cg-navy-900); border-bottom: 4px
 .scie-ftable table { border-collapse: collapse; font-size: var(--cg-fs-s); min-width: 760px; width: 100%; }
 .scie-ftable caption { text-align: left; font-weight: 600; padding: 4px 0; }
 .scie-ftable th, .scie-ftable td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--cg-line); vertical-align: top; } .scie-ftable td.num { text-align: right; white-space: nowrap; }
-@media print { .scie-ftable { overflow: visible; } .scie-ftable table { min-width: 0; font-size: 9pt; } }
+@media print { .scie-ftable { overflow: visible; margin: 0 4px 8px; } .scie-ftable table { min-width: 0; font-size: 7.5pt; table-layout: auto; } .scie-ftable th, .scie-ftable td { padding: 2px 3px; overflow-wrap: anywhere; } .scie-finding summary { min-height: 0; } }
 /* 7 Dec 2026: long money figures (e.g. £1,988,107) must never be clipped or run under the icon: size the figure to its tile */
 .scie-kpi { container-type: inline-size; } .scie-kpi .scie-v { font-size: clamp(1.05rem, 12.5cqi, 1.75rem); overflow-wrap: anywhere; }
 .scie-findings, .scie-finding, .scie-finding details, .scie-fdl, .scie-grid > * { min-width: 0; }
