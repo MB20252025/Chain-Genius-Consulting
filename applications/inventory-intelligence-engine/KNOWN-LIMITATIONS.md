@@ -118,3 +118,13 @@ Verified facts are marked (V); things not tested are marked (NT).
     - *Likely cause:* unrecorded lost sales during stock-outs. Sales history alone cannot reveal them.
     - *Plan:* none approved. Correcting it would need stock-out dates or lost-order records. The forecasting research
       candidate stays on its own branch (`candidate/forecast-selection`) and is not integrated.
+
+25. **Ordering protects the workbook's safety stock unless the calculated policy is selected.** (Recorded 7 Dec 2026.)
+    - *What happens:* ordering v1 sets the act-by date so that projected stock stays above the safety stock SCIE uses for the
+      material. With "Policy driving risk" = 0 (the default) that is the business's own `Safety_Stock_Qty` from the workbook;
+      with 1 it is SCIE's calculated safety stock, which the service-level setting sizes.
+    - *Effect:* under the default, changing the service level changes SCIE's recommended safety stock and reorder points, not
+      order dates. The validation (VAL-AB) and the extra-stock estimates used the default, i.e. the workbooks' own safety stock.
+    - *Wording:* describe the buffer the new rule protects as "the safety stock you have set" unless the calculated policy is
+      selected. The service-level panel states which one drives order dates.
+

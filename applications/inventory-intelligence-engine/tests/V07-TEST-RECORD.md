@@ -1885,3 +1885,13 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
   `golden v0.6.0` (section mrp DIFFERENT) and `same-results` (10 checks: the same two golden comparisons in 5 zones). The
   golden files are never overwritten; accepting needs an owner decision on how to register the MRP differences (for example
   permitted differences, as D1 did for feasibility). check-control ERROR: Tag-11 not on the remote.
+- **Golden differences registered (owner approval 7 Dec 2026):** `snapshots/permitted-differences-ordering-v1.json`, separate
+  from the N1 file: 120 Northstar MRP cells (24 statuses: 16 Order soon -> ORDER NOW, 8 Plan -> Order soon; 96 act-by texts), each
+  with the old and new act-by in days and the reason. `compare-snapshots.js` now applies every `permitted-differences*.json` file
+  (rules unchanged); both golden files and the N1 file are byte-identical. With them: golden v0.5 and v0.6.0 ALL SECTIONS
+  IDENTICAL (120 + 20 applied); the development engine's output (order at zero) fails against them, so the check is not weakened.
+- **Fast tier after registration:** 58 tests passed (+ pre-flight) of 59; only check-control fails against Tag-11, with 2
+  failures that are the owner-approved changes (LT-1: confidence snapshot reference and three re-hashed lines; ordering v1:
+  compare-snapshots.js and snapshots/README.md re-hashed), plus PENDING additions. check-protection 499 -> 500.
+- **Combined with LT-1 on (VAL-AB, 384 materials; not a validation):** urgent caught 127/216 (LT-1 off 130), late act-by 253/384
+  (253), false urgent 34 (35) of which safe over 60 days 4/168 (4); 14 statuses differ from LT-1 off; median act-by shift 0.05 d.
