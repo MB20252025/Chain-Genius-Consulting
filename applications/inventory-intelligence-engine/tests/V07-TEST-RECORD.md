@@ -1926,3 +1926,7 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
   panel says finished-goods safety stock also changes but is not included.
 - **Tests:** new `mrp-action` (10, two zones); `service-level-panel` updated for the wording (12). check-globals 136,
   test-view-contract 762, test-a1-sync-path 95, test-a1-static 37 unchanged. check-protection 501 -> 502 (PENDING).
+- **Full-tier finding on `dc30e6e` (7 Dec 2026), fixed here:** `test9` failed "every setting used by the engine is documented (no
+  hidden configurable threshold)": LT-1 had put its fixed limits (`ltMatMin` 4, `ltMatWin` 365) in the settings object without a
+  settings-screen entry. They are now built-in values (unchanged, and already stated in the `ltMat` setting's description). No
+  output changes (21 workbooks incl. the four VAL-LT businesses: only the new action fields differ). test9 57/57, lt1-leadtime 57/57.
