@@ -225,3 +225,64 @@ Each figure was rebuilt from the **raw workbook rows** with separate code (`test
 - **Missing icon:** the missing favicon caused a 404 console error.
 
 The Production area appears because Northstar has production data.
+
+## 7. Tag-12 proposal, final (replaces section 1; not created)
+
+**Proposed commit.** The commit that adds this section, which is the tip of `development/v0.7` after the second pass. The exact SHA is given in the owner report.
+
+**What the guard reports.** Running the guard against Tag-11 (b1eabe9) gives 10 passed and 2 failed. Both failures are the approved changes awaiting Tag-12:
+- the new confidence snapshot (LT-1 and ordering v1, with 120 permitted golden differences);
+- 4 re-hashed protected lines: `compare-snapshots.js`, `snapshots/README.md`, `characterisation-lead-time-fallbacks.js` and `test-same-results.js`.
+
+**Calculation or business-rule changes since Tag-11.** Only the changes already approved:
+- LT-1;
+- ordering v1;
+- the service-level panel.
+
+No calculation has changed since then. These were wording and presentation only:
+- the findings;
+- the welcome screen;
+- the labels;
+- the not-assessed reason text.
+
+**Tests added:**
+
+| Test | Checks |
+|---|---|
+| test-lt1-leadtime | 57 |
+| test-service-level-panel | 12 |
+| test-mrp-action | 10 |
+| test-findings | 261 |
+
+**Tests changed:**
+- test-view-contract: 762 → 771 (new section checks; no existing check removed);
+- check-protection: 497 → 503;
+- characterisation-lead-time-fallbacks: LT-1 labels;
+- test-same-results: registry.
+
+**Full tier on the proposed code:** 83 tests passed (+ pre-flight) of 89.
+- FAIL: only the Tag-11 guard.
+- BLOCKED: test-fglt-note, phase2-comparison, test-paging-chrome. These are historical sources that are not available here.
+- REDUCED: test-phase1 (57 of 101) and test-uom (110 of 164).
+
+**What Tag-12 would do.** Tag-12 becomes the approved baseline the guard compares against. On the next GitHub run the guard should pass, so the fast functional tier runs on GitHub for the first time since Tag-11. Today the guard stops at step 1 and GitHub skips the functional tests.
+
+## 8. Demo publication proposal (not published)
+
+**What is published today.** The live demo page (artifact `e6f27b12…`) is the earlier "SCIE order recommendations" page. It was built from the candidate branch before ordering v1 was integrated. It still calls the ordering timing "experimental … not yet released", which is no longer true. It also has none of the following:
+- the welcome screen;
+- the findings;
+- the new labels.
+
+**It does not match the proposed commit.** It should be replaced, not refreshed.
+
+**Recommendation.** Publish the application itself at the proposed commit as the demo: 31 files, about 1.5 MB. It loads the bundled fictional Northstar workbook with one click and runs entirely in the browser.
+
+**Checked locally with a headless browser** (not a physical phone):
+- it loads with no errors;
+- the demo data is labelled "Demonstration data" on every screen and on the welcome card ("simulated data, not a real client");
+- the findings say "it suggests, you decide";
+- money figures are labelled as exposure, purchasing value or upper bound, never as losses or savings;
+- nothing places orders or sends data anywhere.
+
+**Wording to review before it goes out.** The header says "v0.7 pre-release". Republishing needs your approval.
