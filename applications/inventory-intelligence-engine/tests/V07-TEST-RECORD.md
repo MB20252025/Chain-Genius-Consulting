@@ -1845,3 +1845,27 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
   approved lines).
 - **Expected before the tag exists:** check-control cannot find `refs/tags/v0.7-tests-approved-11` (ERROR). Recorded,
   not fixed.
+
+## LT-1 lead time (7 Dec 2026; owner approval 6 Dec 2026, integration and acceptance of the pending test changes 7 Dec 2026)
+
+- **Engine change** (`js/calculations.js`): a material's lead time is the mean of its own actual order-to-receipt times over
+  deliveries received in the 12 months before the snapshot (0 to 365 days after the order) when there are at least 4;
+  otherwise the previous rule. Setting `ltMat` (settings screen, "Supply and lead times"; 1 on, the default; 0 off) restores
+  the previous rule exactly.
+- **Accepted pending changes (owner instruction 7 Dec 2026, item 1.1):** the three test groups that failed only because of the
+  intended change: `characterisation-lead-time` (H1, H2, H5 labels; values unchanged), `same-results` (registered
+  `confidence` differences for five fixtures), `confidence snapshot v0.7` (new reference
+  `snapshots/v0.7-confidence-20261207T003016Z.json`; the 21 Nov file is kept unchanged). New test `lt1-leadtime` (57).
+  `check-protection` 497 -> 499. All PENDING until the next baseline tag.
+- **Evidence before commit:** fast tier 58 passed (+ pre-flight) of 59; only ERROR check-control, because
+  `v0.7-tests-approved-11` does not exist on the remote yet (the tag push was refused by the session's network policy, HTTP
+  403). Browser check (headless Chromium, 390 px, not an Android device): on the settings screen, ltMat 0 changes RM029 on
+  edge/scenario-combined from 8 d to 10 d and removes every "material delivery history" label; ltMat 1 restores the first
+  result exactly; no page errors. Rollback: with ltMat 0 every engine output on 14 workbooks equals the Tag-11 engine apart
+  from the memo cache key; the confidence sections of all 17 fixtures equal the Tag-11 snapshot (tested in lt1-leadtime).
+- **Validation (frozen, 4 new synthetic businesses):** accurate lead times 56.9% -> 89.0%; overstated 104 -> 16; optimistic
+  7 -> 7; 3 of 266 materials worse by more than 5 days. The integrated engine matches the validated candidate for 1,095 of
+  1,221 lead times exactly; the other 126 differ by up to 0.017 day (24 minutes), from how dates are read.
+- **Limitations:** an erratic supplier can still mislead the mean (the three misses were one supplier); materials with 4-5
+  deliveries rest on a small sample; ordering under the previous order-at-zero rule was slightly worse in validation
+  (urgent caught 33 -> 28 of 171).

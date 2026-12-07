@@ -67,7 +67,10 @@ Verified facts are marked (V); things not tested are marked (NT).
       next baseline tag).
     - **Registry:** the six entries stay unchanged until the owner decides at the next tag.
     - **Details:** `stage3-design/stage3b-readiness/HISTORICAL-TESTS-DISPOSITION.md`.
-20. **Lead time, currency and display precision.** Raw-material lead time is Materials.Lead_Time_Days plus the
+20. **Lead time, currency and display precision.** *LT-1 (7 Dec 2026):* with setting `ltMat` = 1 (the default), a material
+    with at least 4 deliveries received in the 12 months before the snapshot uses the mean of its own order-to-receipt times;
+    an erratic supplier can still mislead that mean, and 4-5 deliveries are a small sample. The rule below applies otherwise,
+    and to every material when `ltMat` = 0. Raw-material lead time is Materials.Lead_Time_Days plus the
     default supplier's average lateness (received − promised, over lines received and ordered by the snapshot date,
     added only if positive). When no lead time is stated, the fallback order is: the supplier's standard lead time,
     then the supplier's average order-to-receipt time, then the default setting. Its variability (σLT) is the population s.d. of
@@ -104,3 +107,14 @@ Verified facts are marked (V); things not tested are marked (NT).
 
     The former second item (the single 6-month forecast gate) was resolved on 27 Nov 2026 by owner decision: each method
     now has its own minimum (`stage3-design/stage3b/phase3/README.md` §4).
+
+24. **Forecasts understate demand by about 8.5% after lost sales.** (Recorded 7 Dec 2026 at the owner's request.)
+    - *What happens:* forecasts are built from recorded sales. Sales lost while a product was out of stock are never
+      recorded, so the history, and the forecast built on it, understates demand.
+    - *Evidence (synthetic businesses only):* a bias of about -8.5% against true expected demand in independent validation
+      (6 businesses, 360 products, 7 Dec 2026). Recorded-to-true demand over 12 months was 0.97 for steady products, 0.91
+      for trending and 0.69 for intermittent ones (development, Wave 1). The research candidate that improved accuracy
+      did not change the bias.
+    - *Likely cause:* unrecorded lost sales during stock-outs. Sales history alone cannot reveal them.
+    - *Plan:* none approved. Correcting it would need stock-out dates or lost-order records. The forecasting research
+      candidate stays on its own branch (`candidate/forecast-selection`) and is not integrated.
