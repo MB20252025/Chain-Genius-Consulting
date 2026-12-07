@@ -1932,3 +1932,10 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
   output changes (21 workbooks incl. the four VAL-LT businesses: only the new action fields differ). test9 57/57, lt1-leadtime 57/57.
 - **Second full-tier finding, fixed here:** `test7` "suggested qty multiples of MOQ" reads the classic MRP table by column position;
   the Action column had been inserted after Status. It is now the last column, so no existing column moves; test7 120/120.
+
+## Priority findings and welcome screen (7 Dec 2026, product completion programme; PENDING until the next baseline tag)
+
+- New `test-findings.js` (138 checks on every fixture): building the findings changes no MRP result; every finding is fully explained; findings are ordered by urgency then money; each urgent material is in exactly one supply finding; sales exposure counts each product once (recomputed independently); new-order spend matches the MRP lines; every money figure states its kind; the retired supply-source wording is gone.
+- `test-view-contract` accepted 762 → 771: the new "Priority findings" section is built and labelled with its home (Scenarios › Priority findings & recommendations). The approved subsection ids and tab mapping are unchanged; the subsection label is now "Priority findings & recommendations".
+- `check-protection` 502 → 503 (the new test's protected line).
+- No engine calculation, golden file or expected result changed. Browser checks (headless Chromium, 1280 px and 390 px emulation; not a physical device): welcome screen, demonstration loader, template download, Overview findings panel, findings screen and findings print to PDF, with no page errors.
