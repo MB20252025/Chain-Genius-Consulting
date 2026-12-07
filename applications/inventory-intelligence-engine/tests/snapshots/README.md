@@ -30,3 +30,12 @@ give 11). This is a client-facing figure on the direct-upload route.
 files are unchanged on disk. A listed change that does not match exactly, a negative delay coming back, or any other difference
 still fails the comparison. Owner approval: D1 option A, 16 Nov 2026; implemented and technically verified by Claude; Stage 3 not
 yet formally accepted.
+
+## Permitted differences for ordering v1 (added 7 Dec 2026; owner approval 7 Dec 2026)
+
+`permitted-differences-ordering-v1.json` lists, one by one, the 120 Northstar MRP cells that the approved order-at-safety-stock rule
+(act-by candidate v1: safety-stock trigger, dated open POs, supplier slip, timing-aware Covered; even-rate usage unchanged) changes:
+24 statuses (16 Order soon -> ORDER NOW, 8 Plan -> Order soon) and 96 act-by texts, each with the old and new act-by in days and the
+reason. It is kept separate from `permitted-differences.json` (N1); `compare-snapshots.js` applies every `permitted-differences*.json`
+file to its in-memory copy of the expected file only, so both golden files stay unchanged on disk. Every other section must still
+be identical, and a change that does not match exactly still fails.

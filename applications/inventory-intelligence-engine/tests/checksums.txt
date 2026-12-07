@@ -33,7 +33,7 @@ file ba1ab8baead8aefc7c2bae1aee52779eb36f3bd49a2d1be13e5da1f765f7fa9e tests/audi
 file 8926dd239327e0fbce300936740d514bd3bc1ac184c1b1597221bb3c93380464 tests/browser-chrome.js
 file 1a51855a9727c5fb12a6b3648b1c1b807386d04bb27d0e477cd050d279a3708c tests/check-globals.js
 file b1d544ab1271538b2a40ff08f59349bdbd70b0799aff69c8c610c043163be358 tests/check-standalone.js
-file 923fc38da580e92cf0ff950a05b49aa288d2a9244c9c4a938810350a694019f1 tests/compare-snapshots.js
+file c01b75020eb47c1833d9b33ad623ef629c13bd27d4be214614544958074296b9 tests/compare-snapshots.js
 file dcc1d0ced72aa9cdde7aab7ad9ab5020258d0e96c4d295fa98272b2bf8cec380 tests/compare-trees.js
 file 2222a2c2986c4d09b69f45ebef407f3674a3bfa30178a75f076c7010aeaf71cf tests/domtest.js
 file 18ca95dc514ab595a4a26bb5126be8ec75e0fc4a26dfe9f51c1aad34e99f26bb tests/domtest2.js
@@ -92,7 +92,7 @@ file bcfba0fb13c2d98e7c0c614292a4342271177af6f8b5a39e0d716b275a0dfa9e tests/run-
 file 4f7837519943a99861a1ff8a6cbe5de9bb61df627208a7a667ace29ae15f1a42 tests/run-regression.sh
 file 689de2a0bafd7e85f53446deefb1bc52bf7f5189c95761fd67e21afb7dc674bb tests/run-supplier-scenarios.sh
 file c91bc07fea501374b90e755e74985ee70ab15fa7a86221c812c38e451d5f20ad tests/run-verbose.sh
-file d3bfedf363e1ae59b9bbb4629ea20b6b5cead6f4cef71d710ed2fe93687ce170 tests/snapshots/README.md
+file d4bc092ddeaa044312c194d1e819c8904a795b2aadfbf73a271161215b3c6f01 tests/snapshots/README.md
 file 7f38bc567da528f1606d71a8873aea29ceface42f7ad8fef45b1682b19fce00a tests/snapshots/v0.5-golden-20261105T101953Z.json
 file 7f38bc567da528f1606d71a8873aea29ceface42f7ad8fef45b1682b19fce00a tests/snapshots/v0.6.0-baseline-20261109T152050Z.json
 file 9d287907c33bd93142f7f8fd54f2868af183fed75fea7cdc942215abdd0f4928 tests/supfields.js
@@ -567,3 +567,5 @@ file 4d2195da6959c4e716fab4fc6a868345414c9c54772d85719ee72e41623ca58c tests/test
 # LT-1 (owner approval 6 Dec 2026, integration approved 7 Dec 2026; PENDING until the next baseline tag). Re-hashed in place above: tests/snapshots/README.md (new snapshot row), tests/test-same-results.js (registered confidence differences for five fixtures), tests/characterisation/characterisation-lead-time-fallbacks.js (H1, H2, H5 labels; values unchanged). New: the LT-1 regression test and the LT-1 confidence snapshot.
 file 4127ad80ece9b5aab9acfba15fe0222d6246eacf6bbbaa9d0b2a52053a6ad853 tests/test-lt1-leadtime.js
 file c45011cae90c05018e73210c568bb96e02aea7054f940bcf5efe3eac6271affb tests/snapshots/v0.7-confidence-20261207T003016Z.json
+# Ordering v1 (owner approval 7 Dec 2026, golden differences approved 7 Dec 2026; PENDING until the next baseline tag). Re-hashed in place above: tests/compare-snapshots.js (applies every snapshots/permitted-differences*.json file, rules unchanged), tests/snapshots/README.md. New: the ordering v1 permitted differences (120 Northstar MRP cells).
+file 5819bce3e2817c73d630d77126c357f35f8a0877e07b835809c33cea0d60d453 tests/snapshots/permitted-differences-ordering-v1.json

@@ -202,3 +202,23 @@ Dependencies and risks · Suggested stage · Status
 - **Stage:** 3C, as the owner scheduled.
 - **Status:** Proposed; scheduled for Stage 3C.
 
+
+### P-010 — Data-quality and false-alarm protection for ordering recommendations
+- **Recorded:** 7 Dec 2026 at the owner's request. Recorded for later; **not authorised for implementation**.
+- **Problem:** order-at-safety-stock (ordering v1) flags materials that later prove safe: 4 of 168 non-urgent materials safe for
+  over 60 days in VAL-AB (2.4%, owner-accepted against a 2% limit), 35 of 168 flagged in all. SCIE has no automatic safeguard:
+  it does not recheck data, lower confidence, or hold back a recommendation.
+- **Explore:** how weak or incomplete source data (unconfirmed PO dates, stale stock counts, thin usage history) could flag,
+  annotate or lower the confidence of a recommendation.
+
+### P-011 — Plain-English MRP explanation of act-by and status changes
+- **Recorded:** 7 Dec 2026 at the owner's request. Recorded for later; **not authorised for implementation**.
+- **Problem:** the MRP screen shows the act-by date and status but not why, or why they changed under ordering v1 (safety-stock
+  trigger, dated open POs, supplier slip).
+- **Explore:** a short reason per row, from values the engine already holds (`obDays`, `slipDays`, safety stock, lead time).
+
+### P-012 — Lead-time confidence should count the material's own deliveries
+- **Recorded:** 7 Dec 2026 at the owner's request. Recorded for later; **not authorised for implementation**.
+- **Problem:** with LT-1 a material's lead time can come from its own deliveries, but the confidence check still judges the
+  sample by the supplier's purchase-order count (`ltInfo.enough`, `ltMinSup`).
+- **Explore:** base the sample check on the material's own qualifying deliveries when LT-1 is used.
