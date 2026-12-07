@@ -1869,3 +1869,19 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
 - **Limitations:** an erratic supplier can still mislead the mean (the three misses were one supplier); materials with 4-5
   deliveries rest on a small sample; ordering under the previous order-at-zero rule was slightly worse in validation
   (urgent caught 33 -> 28 of 171).
+
+## Ordering policy: order at safety stock, v1 (7 Dec 2026; owner approval 7 Dec 2026) — branch integrate/actby-v1, not merged
+
+- **Engine change** (`js/calculations.js`, MRP only): the act-by candidate v1 ('approved') exactly as validated in VAL-AB
+  (safety-stock trigger; open POs on their dates; promised date + supplier's 182-day median slip, floored at 0; timing-aware
+  Covered). SCIE's even-rate usage, lead time, safety stock, quantities and run-out date are unchanged. No v2 refinement, no
+  planned-batch usage. New fields: `mrp[].obDays`, `mrp[].slipDays`, `result.slip`.
+- **Reproduction:** with `ltMat` 0 (the lead times VAL-AB used), all 384 VAL-AB materials give the frozen candidate's status and
+  act-by days bit-for-bit (maximum difference 0).
+- **Other outputs:** on 23 workbooks (17 fixtures + 6 VAL-AB) the only differences from development are `mrp[].by`,
+  `mrp[].st` (546 of 2,006 rows) and the three new fields. Northstar: ORDER NOW 26 -> 42, Order soon 28 -> 20, Plan 42 -> 34,
+  Covered 4 -> 4 (16 Order soon -> ORDER NOW, 8 Plan -> Order soon).
+- **Fast tier:** 3 FAIL, all the intended MRP change on Northstar, NOT yet accepted by the owner: `golden v0.5` and
+  `golden v0.6.0` (section mrp DIFFERENT) and `same-results` (10 checks: the same two golden comparisons in 5 zones). The
+  golden files are never overwritten; accepting needs an owner decision on how to register the MRP differences (for example
+  permitted differences, as D1 did for feasibility). check-control ERROR: Tag-11 not on the remote.
