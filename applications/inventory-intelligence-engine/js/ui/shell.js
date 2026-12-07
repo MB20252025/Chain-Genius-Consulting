@@ -56,7 +56,7 @@
     side.innerHTML = `<div class="scie-brand">${LOGO}<div><b>Chain Genius</b><span>SCIE</span></div></div>
       <ul class="scie-group">${V.primary(S).map(btn).join('')}</ul><div class="scie-sep" role="separator"></div>
       <ul class="scie-group">${V.NAV.utility.map(btn).join('')}<li><button type="button" class="scie-area" data-adv="1"${st.mode === 'adv' ? ' aria-current="page"' : ''}>${U.icon('advanced')}<span>Advanced view</span></button></li></ul>
-      <div class="scie-sidefoot"><b>SCIE v0.7 · development build</b>Chain Genius Consulting${WAVE}</div>`;
+      <div class="scie-sidefoot"><b>SCIE v0.7 · pre-release</b>Chain Genius Consulting${WAVE}</div>`;
   }
   function drawTop(S) {
     const demo = V.at(S, 'R.demo'), snap = V.at(S, 'R.snap');

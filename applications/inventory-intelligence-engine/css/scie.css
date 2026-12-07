@@ -265,3 +265,14 @@ body:not(.scie-on) > header { background: var(--cg-navy-900); border-bottom: 4px
 .scie-guide { margin-top: 12px; } .scie-guide summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .scie-guide table { border-collapse: collapse; width: 100%; font-size: var(--cg-fs-s); } .scie-guide th, .scie-guide td { text-align: left; vertical-align: top; padding: 6px; border-bottom: 1px solid var(--cg-line); }
 .scie-guide td:last-child { word-break: break-word; }
+.scie-ftierhead { list-style: none; margin: 10px 0 0; padding: 6px 0 2px; border-bottom: 2px solid var(--cg-line); }
+.scie-ftierhead h3 { margin: 0; font-size: 1.05rem; } .scie-ftierhead p { margin: 2px 0 0; font-size: var(--cg-fs-s); color: var(--cg-muted, #4b5a68); }
+.scie-ftierhead[data-tier="red"] { border-bottom-color: #c0392b; } .scie-ftierhead[data-tier="amber"] { border-bottom-color: #d4ac0d; } .scie-ftierhead[data-tier="blue"] { border-bottom-color: #4a78b0; }
+.scie-ftable { overflow-x: auto; margin: 0 12px 10px; -webkit-overflow-scrolling: touch; }
+.scie-ftable table { border-collapse: collapse; font-size: var(--cg-fs-s); min-width: 760px; width: 100%; }
+.scie-ftable caption { text-align: left; font-weight: 600; padding: 4px 0; }
+.scie-ftable th, .scie-ftable td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--cg-line); vertical-align: top; } .scie-ftable td.num { text-align: right; white-space: nowrap; }
+@media print { .scie-ftable { overflow: visible; } .scie-ftable table { min-width: 0; font-size: 9pt; } }
+/* 7 Dec 2026: long money figures (e.g. £1,988,107) must never be clipped or run under the icon: size the figure to its tile */
+.scie-kpi { container-type: inline-size; } .scie-kpi .scie-v { font-size: clamp(1.05rem, 12.5cqi, 1.75rem); overflow-wrap: anywhere; }
+.scie-findings, .scie-finding, .scie-finding details, .scie-fdl, .scie-grid > * { min-width: 0; }

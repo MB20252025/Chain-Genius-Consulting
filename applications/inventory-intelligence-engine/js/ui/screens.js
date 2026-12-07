@@ -335,22 +335,31 @@
   }
 
   /* Priority findings (7 Dec 2026): cards from the engine's findings list. Display only: every text and figure is the finding's own. */
-  const TIER_TONE = { 'Act now': 'red', 'Fix data first': 'orange', 'Within 2 weeks': 'amber', 'Review': 'blue' };
-  function findingCards(vm, open) {
+  const TIER_TONE = { 'Act now': 'red', 'Act this week': 'amber', 'Monitor': 'blue' };
+  const TIER_NOTE = { 'Act now': 'Act-by date today or already passed, or a product at critical risk.', 'Act this week': 'Act-by date within the next 7 days, and serious data problems to fix before relying on the results.', 'Monitor': 'Act-by date in 8 to 14 days, supplier reliability, excess stock and policy reviews.' };
+  function itemTable(x) {
+    if (!x.items || !x.items.length) return '';
+    return `<div class="scie-ftable"><table><caption>Every material in this finding, most important first (by the sales of the products that use it)</caption><thead><tr><th scope="col">Material</th><th scope="col">Supplier</th><th scope="col">Used in</th><th scope="col">Action</th><th scope="col">Suggested qty</th><th scope="col">Purchasing value</th><th scope="col">Act by</th><th scope="col">Products' monthly sales</th><th scope="col">Confidence</th></tr></thead><tbody>${x.items.map(i => `<tr><td>${esc(i.id)} ${esc(i.name)}</td><td>${esc(i.supName)}</td><td>${esc(i.products.join(', '))}</td><td>${esc(i.act)}</td><td class="num">${F.show(i.qty)}</td><td class="num">${F.show(i.valGBP, '£')}</td><td>${esc(i.by)}</td><td class="num">${F.show(i.salesGBP, '£')}</td><td>${esc(i.conf)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function findingCards(vm, open, sections) {
     if (!vm || !vm.rows.length) return '<p class="scie-note">No findings: nothing needs action from the loaded data.</p>';
+    let last = '';
     return `<ol class="scie-findings">${vm.rows.map((r, i) => { const x = r.ref;
       const row = (l, v) => (v ? `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>` : '');
-      return `<li class="scie-finding" data-tier="${esc(TIER_TONE[x.tier] || 'blue')}"><details${open && i < open ? ' open' : ''}><summary><span class="scie-frank">${esc(String(x.rank))}</span><span class="scie-ftier">${esc(x.tier)}</span><span class="scie-ftitle">${esc(x.title)}</span><span class="scie-fimpact">${esc(x.impact)}</span></summary>
-        <dl class="scie-fdl">${row('Affected', x.affected)}${row('Why it matters', x.why)}${row('Consider', x.action)}${row('Evidence', x.evidence)}${row('Confidence', x.confWhy ? `${x.confidence} – ${x.confWhy}` : x.confidence)}${row('Limitations', x.limits)}</dl>
+      const hd = sections && x.tier !== last ? `<li class="scie-ftierhead" data-tier="${esc(TIER_TONE[x.tier] || 'blue')}"><h3>${esc(x.tier)}</h3><p>${esc(TIER_NOTE[x.tier] || '')}</p></li>` : ''; last = x.tier;
+      return `${hd}<li class="scie-finding" data-tier="${esc(TIER_TONE[x.tier] || 'blue')}"><details${open && i < open ? ' open' : ''}><summary><span class="scie-frank">${esc(String(x.rank))}</span><span class="scie-ftier">${esc(x.tier)}</span><span class="scie-ftitle">${esc(x.title)}</span><span class="scie-fimpact">${esc(x.impact)}</span></summary>
+        <dl class="scie-fdl">${row('Affected', x.affected)}${row('Why it matters', x.why)}${row('Consider', x.action)}${row('Evidence', x.evidence)}${row('Confidence', x.confWhy ? `${x.confidence} – ${x.confWhy}` : x.confidence)}${row('Limitations', x.limits)}${row('Why this position', x.rankWhy)}</dl>
+        ${itemTable(x)}
         ${x.drillArea ? `<button type="button" class="scie-link" data-go="${esc(`${x.drillArea}/${x.drillView}`)}">See the detail →</button>` : ''}</details></li>`; }).join('')}</ol>`;
   }
   function findings(ctx) {
     const S = ctx.S, all = V.forSub(S, 'scenarios', 'recommendations'), vms = all.filter(m => m.id.startsWith('fi-')), v = id => pick(vms, id), demo = V.at(S, 'R.demo'), sum = all.filter(m => !m.id.startsWith('fi-'));
     return `${head('Priority findings', `This week's action list, most urgent first${demo ? ' (demonstration data: simulated, not a real client)' : ''}. Built only from results SCIE has already calculated; it suggests, you decide. Money figures of different kinds are never added together.`, ['Summary'])}
-      ${kpis([U.kpi(v('fi-actnow'), 'red', 'alert'), U.kpi(v('fi-sales'), 'orange', 'value', '£'), U.kpi(v('fi-spend'), 'blue', 'cart', '£'), U.kpi(v('fi-excess'), 'purple', 'box')])}
-      <p class="scie-note">Monthly sales figure: each affected product counted once across all urgent findings; it is sales at risk if supply runs short, not a forecast loss.</p>
+      ${kpis([U.kpi(v('fi-actnow'), 'red', 'alert'), U.kpi(v('fi-actweek'), 'orange', 'alert'), U.kpi(v('fi-sales'), 'orange', 'value', '£'), U.kpi(v('fi-spend'), 'blue', 'cart', '£'), U.kpi(v('fi-excess'), 'purple', 'box', '£')])}
+      <p class="scie-note">Three different money measures, never added together. <b>Monthly sales of products affected</b>: average monthly sales value over the last 12 months (recorded units × selling price) of ${F.show(V.at(S, 'findingsTotals.uniqueProducts'))} of ${F.show(V.at(S, 'findingsTotals.productsWithSales'))} products (${F.show(V.at(S, 'findingsTotals.salesSharePct'), 'n1')}% of monthly sales), each product counted once: sales at risk if supply runs short, not a loss. <b>Suggested purchasing value</b>: SCIE's suggested new-order quantities × recorded unit cost. <b>Potential excess stock value</b>: an upper bound, not a saving.</p>
+      <p class="scie-note"><b>How the list is ordered.</b> First by when to act (Act now, Act this week, Monitor; from MRP act-by dates). Within each group, findings with High or Medium confidence come before Low; then the larger money figure (for materials, the sales of products using the single most important material, so a long list of small problems does not outrank one serious problem); then the most overdue.</p>
       <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-findings">Print or save as PDF</button></div>
-      ${grid(U.panel({ id: 'fi-list', title: 'Findings', q: 'Select a finding to see affected items, evidence, confidence and limitations.', icon: 'bulb', body: findingCards(v('fi-list'), 3) }))}
+      ${grid(U.panel({ id: 'fi-list', title: 'Findings', q: 'Select a finding to see affected items, evidence, confidence and limitations.', icon: 'bulb', body: findingCards(v('fi-list'), 1, true) }))}
       <h3 class="scie-subhead">Management summary counts</h3>${kpis(sum.filter(m => m.kind === 'kpi').map((m, i) => U.kpi(m, TONES[i] || 'navy')))}
       ${sum.filter(m => m.kind === 'recommendation').map(m => grid(U.panel({ id: m.id, title: m.title, q: m.question, icon: 'bulb', body: U.recs(m) }))).join('')}`;
   }
