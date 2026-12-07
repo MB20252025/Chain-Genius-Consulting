@@ -209,8 +209,8 @@
     },
     'Policy comparison'(S) {
       return [
-        V.table(S, { id: 'pc-alt', area: 'Scenarios & Recommendations', title: 'Risk under the other policy', question: 'Does the policy choice change the risk picture?', unit: 'text', trace: { rows: 'R.alt.fg', where: [] }, columns: [{ field: 'id', label: 'Item' }, { field: 'sev', label: `Risk (${V.at(S, 'CFG.pol') ? 'workbook' : 'recommended'} policy)` }], provenance: calc('the same analysis re-run with the other safety-stock policy', ['R.alt']) }),
-        V.table(S, { id: 'pc-alt-rm', area: 'Scenarios & Recommendations', title: 'Risk under the other policy: materials', question: 'Does the policy choice change the risk picture?', unit: 'text', trace: { rows: 'R.alt.rm', where: [] }, columns: [{ field: 'id', label: 'Item' }, { field: 'sev', label: `Risk (${V.at(S, 'CFG.pol') ? 'workbook' : 'recommended'} policy)` }], provenance: calc('the same analysis re-run with the other safety-stock policy', ['R.alt']) })
+        V.table(S, { id: 'pc-alt', area: 'Scenarios & Recommendations', title: 'Risk under the other policy', question: 'Does the policy choice change the risk picture?', unit: 'text', trace: { rows: 'R.alt.fg', where: [] }, columns: [{ field: 'id', label: 'Item' }, { field: 'sev', label: `Risk if ${V.at(S, 'CFG.pol') ? 'customer-recorded' : 'SCIE-calculated'} safety stock were used` }], provenance: calc('the same analysis re-run with the other safety-stock policy', ['R.alt']) }),
+        V.table(S, { id: 'pc-alt-rm', area: 'Scenarios & Recommendations', title: 'Risk under the other policy: materials', question: 'Does the policy choice change the risk picture?', unit: 'text', trace: { rows: 'R.alt.rm', where: [] }, columns: [{ field: 'id', label: 'Item' }, { field: 'sev', label: `Risk if ${V.at(S, 'CFG.pol') ? 'customer-recorded' : 'SCIE-calculated'} safety stock were used` }], provenance: calc('the same analysis re-run with the other safety-stock policy', ['R.alt']) })
       ];
     },
     'Reorder policy'(S) {
