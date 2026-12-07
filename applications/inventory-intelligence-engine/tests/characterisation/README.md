@@ -28,3 +28,8 @@ H1 was recorded as a defect (32 d) in Commit 3 and corrected in Commit 4 (`893e9
 - No baseline tag may be moved between Commit 3 and Commit 4. The guard would then treat Commit 3's checksum line as approved, and Commit 4's corrected checksum line would fail it.
 - The runner (`run-all.sh`) shows this test as an ordinary `PASS`. Its characterisation status is carried by its name, its `note` in `accepted-results.json`, its output, this README and `V07-TEST-RECORD.md`.
 - This test loads engine files via indirect eval; if a future refactor adds browser-only globals at load time, the test's loader must be revised.
+
+
+## LT-1 (owner approval 6 Dec 2026; integration approved 7 Dec 2026)
+
+H1, H2 and H5 each have 6 deliveries in the 12 months before the snapshot, so with LT-1 on (setting `ltMat` = 1, the default) the material's own mean order-to-receipt time is used. The lead-time values are unchanged (26 d, 26 d, 25 d); only the label changes to "Calculated (material delivery history)". The three label assertions are marked `CHANGED(LT-1)` with the previous label kept in a comment. With `ltMat` = 0 the previous labels return (tested in `tests/test-lt1-leadtime.js`).

@@ -92,7 +92,7 @@ file bcfba0fb13c2d98e7c0c614292a4342271177af6f8b5a39e0d716b275a0dfa9e tests/run-
 file 4f7837519943a99861a1ff8a6cbe5de9bb61df627208a7a667ace29ae15f1a42 tests/run-regression.sh
 file 689de2a0bafd7e85f53446deefb1bc52bf7f5189c95761fd67e21afb7dc674bb tests/run-supplier-scenarios.sh
 file c91bc07fea501374b90e755e74985ee70ab15fa7a86221c812c38e451d5f20ad tests/run-verbose.sh
-file ee3ce5fe1e3fb848b188fd94041d42a82a1b50ec60b53169eecf9e4d8dd9ac19 tests/snapshots/README.md
+file d3bfedf363e1ae59b9bbb4629ea20b6b5cead6f4cef71d710ed2fe93687ce170 tests/snapshots/README.md
 file 7f38bc567da528f1606d71a8873aea29ceface42f7ad8fef45b1682b19fce00a tests/snapshots/v0.5-golden-20261105T101953Z.json
 file 7f38bc567da528f1606d71a8873aea29ceface42f7ad8fef45b1682b19fce00a tests/snapshots/v0.6.0-baseline-20261109T152050Z.json
 file 9d287907c33bd93142f7f8fd54f2868af183fed75fea7cdc942215abdd0f4928 tests/supfields.js
@@ -346,7 +346,7 @@ file 196935822dfdcd7b661b0a41225c72561a991a596813c52e4bc465aa1003badb tests/tool
 file 4619ef0ece6041af738ea00b9597a0c804833d530cb9fe2888bea559e8ef6cff tests/tools/library/model.py
 file be698a42f25394f1454e080dd8ab3bf9bcb85f0b099687f0978860dfd1767a15 tests/tools/library/refcalc.py
 # M1 pre-tag Commit 3 (12 Nov 2026): CHARACTERISATION test (records current behaviour, including known defects; not approved rules). See tests/characterisation/README.md. The README is not protected.
-file 7c8eff4a2322a4805bf33bc3fd3745a0b6fba23a7b36030f9c0c4f8a24784ea5 tests/characterisation/characterisation-lead-time-fallbacks.js
+file db24b43d36fac5782057ad7fc49110f43194383560099e287fe0babc6350bc9d tests/characterisation/characterisation-lead-time-fallbacks.js
 # M1 pre-tag Commit 9 (12 Nov 2026): M1 Stage 1 import test (A1-A3), protected for the Tag-4 review.
 file d6e0ebf145d058ed23ee44b10445d267970a29b900b6abaabba1203a40d155ae tests/test-import-stage1.js
 # Universal Data Import v1 Stage 1 (13 Nov 2026, owner condition 3: new fixtures protected from the moment they are introduced): the Stage 1 test, the fixture generator (tests/tools/import-v1), the hand-written Package 02 mapping and the generated synthetic layouts and fault cases (tests/fixtures/import-v1). js/import/mapping.js and validate.js are protected by behaviour tests, not checksums (M1 policy).
@@ -444,7 +444,7 @@ file 5af4dbb9a50224f1a492d0df769b5f701d5aba9dcd762a554e00779de0260da8 tests/fixt
 file 156728bf866f69799f51b94293cc25371e50839de4f373f4f030c916c5d96a88 tests/test-import-engine-map.js
 # Universal Data Import v1 Stage 2, K3-K5 (14 Nov 2026, owner condition 3): the adapter and result-gate test, the same-results proofs (A, B, C) and the test-only reverse converter. js/import/adapter.js and result-gate.js are protected by behaviour tests, not checksums (M1 policy). test-import-engine-map.js above was updated for the owner-approved EM2 extension (Usable_On_Hand_Qty).
 file 38ff08dcd743db4ec03bf91ea14bd374ca2a60b5c9d4366c04d7d5f9821d51f6 tests/test-import-adapter.js
-file ff3e2276e42e64550bb3836b60652703465bf1d6f054396f4b26190c9b822914 tests/test-same-results.js
+file 50107b155272bfff111779bbe18f25d47315b6efbd31e9e99b11223ced8595fd tests/test-same-results.js
 file 43ba6fd6235a4f46f21f6768feb46e1065b6302afa4cceec5aa03d2004136062 tests/tools/import-v1/reverse-eight-sheet.js
 # Universal Data Import v1 Stage 2, K7 (14 Nov 2026): integrity test for the adapter (AD2) and result gate (RG2). test-import-adapter.js above was updated in K7 (case 12 and the RG2 leak-test specification). Both lines were updated again for the K7 verification corrections (15 Nov 2026, owner Approval 1). test-import-integrity.js was updated again for E-1 (15 Nov 2026, owner approval).
 file 4b56ca43ed09f0ae95309079a8966694d6926bc05118b4a821a1023cce1ef34e tests/test-import-integrity.js
@@ -564,3 +564,6 @@ file 3894509a950db5800e86666a02a07bc5b4c04a272272ee6769e3d5bac7d09c09 tests/test
 file 109bad2a3cbf5fe5a13cb8e40e219eef7e724395c49d58923aebbb402ecd8c5f tests/historical-approved-differences.js
 file 645b146d3eacad24fc6fee3462354f33982c2764c19f40755ff444b770c8094a tests/test-historical-approved-differences.js
 file 4d2195da6959c4e716fab4fc6a868345414c9c54772d85719ee72e41623ca58c tests/test-runner-fullcount.js
+# LT-1 (owner approval 6 Dec 2026, integration approved 7 Dec 2026; PENDING until the next baseline tag). Re-hashed in place above: tests/snapshots/README.md (new snapshot row), tests/test-same-results.js (registered confidence differences for five fixtures), tests/characterisation/characterisation-lead-time-fallbacks.js (H1, H2, H5 labels; values unchanged). New: the LT-1 regression test and the LT-1 confidence snapshot.
+file 4127ad80ece9b5aab9acfba15fe0222d6246eacf6bbbaa9d0b2a52053a6ad853 tests/test-lt1-leadtime.js
+file c45011cae90c05018e73210c568bb96e02aea7054f940bcf5efe3eac6271affb tests/snapshots/v0.7-confidence-20261207T003016Z.json

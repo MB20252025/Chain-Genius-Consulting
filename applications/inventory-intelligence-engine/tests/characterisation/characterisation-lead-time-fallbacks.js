@@ -67,7 +67,9 @@ for (const [id] of CASES) ok(!!rm(id), `${id}: material M${id} present in the re
 // H2 (stated supplier standard + lateness) and every other pathway are unchanged.
 near('H1', 'lt0 (base)', rm('L1').lt0, 26);
 near('H1', 'lt (used)', rm('L1').lt, 26);
-eq('H1', 'ltInfo.label', rm('L1').ltInfo.label, 'Calculated (supplier PO history)');
+// CHANGED(LT-1, owner approval 6-7 Dec 2026): with 6 deliveries in the last 12 months the material's own mean order-to-receipt time is used
+// (setting ltMat=1); the value is unchanged here, only the label. Previous label: "Calculated (supplier PO history)".
+eq('H1', 'ltInfo.label', rm('L1').ltInfo.label, 'Calculated (material delivery history)');
 near('H1', 'supplier late (mean received - promised)', sup('L1').late, 6);
 
 // H2 (ML2). Records: stated supplier standard 20 d + 6 d lateness = 26 d. Current and intended: a promised (stated) lead
@@ -75,7 +77,9 @@ near('H1', 'supplier late (mean received - promised)', sup('L1').late, 6);
 // Not necessarily final: lateness for bought-in items is open (decision A4). No change planned in Commit 3 or 4.
 near('H2', 'lt0 (base)', rm('L2').lt0, 20);
 near('H2', 'lt (used)', rm('L2').lt, 26);
-eq('H2', 'ltInfo.label', rm('L2').ltInfo.label, 'Supplied (supplier standard) + calculated lateness');
+// CHANGED(LT-1, owner approval 6-7 Dec 2026): with 6 deliveries in the last 12 months the material's own mean order-to-receipt time is used
+// (setting ltMat=1); the value is unchanged here, only the label. Previous label: "Supplied (supplier standard) + calculated lateness".
+eq('H2', 'ltInfo.label', rm('L2').ltInfo.label, 'Calculated (material delivery history)');
 
 // H3 (ML3). Records: a lead time from ONE purchase order (40 d) is labelled "Calculated" like one from many, with a
 // standard deviation of 0. Current because line 132 accepts any observed average (n >= 1) and sd() of one value is 0.
@@ -103,7 +107,9 @@ eq('H4', 'ltInfo.enough', rm('L4').ltInfo.enough, false);
 // wrong, but the lateness rule for bought-in items is open (decision A4). No change planned in Commit 3 or 4.
 near('H5', 'lt (used)', rm('L5').lt, 25);
 near('H5', 'supplier late (mean received - promised)', sup('L5').late, -5);
-eq('H5', 'ltInfo.label', rm('L5').ltInfo.label, 'Calculated (supplier PO history)');
+// CHANGED(LT-1, owner approval 6-7 Dec 2026): with 6 deliveries in the last 12 months the material's own mean order-to-receipt time is used
+// (setting ltMat=1); the value is unchanged here, only the label. Previous label: "Calculated (supplier PO history)".
+eq('H5', 'ltInfo.label', rm('L5').ltInfo.label, 'Calculated (material delivery history)');
 
 // F7 (ML6). Records: a purchased item with no stated lead time, no supplier standard and no delivery history is given the
 // 7-day production default (CFG.fgLT), labelled "Assumed (default setting)". Current because line 132 falls back to

@@ -175,7 +175,10 @@ console.log('\n--- Proof C: approved snapshots (read only)');
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   const conf = JSON.parse(fs.readFileSync(path.join(__dirname, 'snapshots', 'v0.7-confidence-20261112T011814Z.json'), 'utf8'));
-  const REG = { 'structure/scenario-willow.xlsx': 'clientQuestions' };   // Stage 3 (D3): dupexact no longer differs (was 'confidence,clientQuestions', DR-3)
+  // LT-1 (owner approval 6-7 Dec 2026): with ltMat=1 the lead-time confidence area counts materials using their own delivery history
+  // as calculated, so these five fixtures now differ from the 12 Nov snapshot in 'confidence' (Willow also in a client-question figure).
+  // Previous line: const REG = { 'structure/scenario-willow.xlsx': 'clientQuestions' };   // Stage 3 (D3) ...
+  const REG = { 'structure/scenario-willow.xlsx': 'confidence,clientQuestions', 'edge/scenario-combined.xlsx': 'confidence', 'edge/scenario-dupexact.xlsx': 'confidence', 'edge/scenario-dupkey.xlsx': 'confidence', 'edge/scenario-splitline.xlsx': 'confidence' };
   for (const f of fixtures.filter(x => !REFUSED.includes(x))) {
     const o = viaAdapter(fs.readFileSync(path.join(FIX, f))).out, want = conf.fixtures[f];
     const d = conf.sections.filter(s => norm(JSON.parse(JSON.stringify(o[s]))) !== norm(want[s]));
