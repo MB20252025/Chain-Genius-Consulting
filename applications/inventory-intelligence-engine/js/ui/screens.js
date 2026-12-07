@@ -123,6 +123,7 @@
     const vms = V.forSub(ctx.S, 'scenarios', 'recommendations');
     return `${head('Management report', 'Prints the management summary exactly as the Summary produces it (one source of truth). Links are not printed; the print uses the browser\'s "Save as PDF".', ['Summary'])}
       ${grid(U.panel({ title: 'Print or save as PDF', icon: 'reports', body: '<p class="scie-note">Reporting rule: the printed report is the Summary in full (figures, recommendations, limitations). Nothing is recalculated or omitted.</p><button type="button" class="scie-btn" data-act="print">Print management report</button>' }))}
+      ${grid(U.panel({ title: 'Priority findings report', icon: 'bulb', body: '<p class="scie-note">The weekly action list: each finding with affected items, why it matters, impact, action, evidence, confidence and limitations. Open it, then use "Print or save as PDF" there; every finding is printed in full.</p><button type="button" class="scie-btn" data-go="scenarios/recommendations">Open priority findings</button>' }))}
       ${generic(Object.assign({}, ctx, { sub: { label: 'Contents of the report', original: [] } }), vms.filter(x => x.kind !== 'table'), '')}`;
   }
   function workbookScreen(ctx) {
