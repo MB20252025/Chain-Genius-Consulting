@@ -1908,3 +1908,21 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
   test-a1-sync-path 95. Browser check (headless Chromium 390 px, not an Android device; Northstar): lowering to 1.28 is not
   applied on Recalculate until confirmed; Cancel leaves 1.65; Confirm applies 1.28; raising to 2.05 applies directly; Reset from
   2.05 asks first; no page errors. New test and checksum line PENDING; check-protection 499 -> 500.
+
+## MRP action wording and panel wording (7 Dec 2026; owner approval 7 Dec 2026) — branch fix/ordering-wording
+
+- **Engine** (`js/calculations.js`, MRP only): each MRP line gains `act` and `actWhy`, derived from the status, the suggested
+  quantity and the dated open orders. "Place a new order" (urgent with a quantity); "Bring forward an existing order" (urgent, no
+  new quantity, an open order expected after stock reaches the safety buffer; the order is named, and the text says a bridging
+  quantity is not calculated); "Review: no new quantity calculated" (urgent, no new quantity, no late open order); "Existing supply
+  sufficient" (Covered); "No action yet" (Plan); "Not Assessed". No status, act-by, quantity, value or other output changes: on 27
+  workbooks (17 fixtures, 6 VAL-AB, 4 Wave 1 showcases; 2,306 lines) the only differences are the two new fields. In VAL-AB and
+  the showcases, all 34 urgent lines with no new quantity had an open order due after the buffer date.
+- **Screens:** classic MRP tab: Action column, the order-now card states how many need a new order and how many an existing order
+  brought forward (the count is unchanged), and the method note now describes the safety-stock act-by rule (it still described
+  order-at-zero). Area screens: "Materials to order now/soon" become "Materials needing action now/soon" with questions that cover
+  bringing an order forward (counts unchanged); the "Order now" and "What to buy" tables gain Action and Why columns, and "Suggested
+  qty" in the action-now table reads "Suggested new order qty". Service-level panel: totals are labelled raw materials and the
+  panel says finished-goods safety stock also changes but is not included.
+- **Tests:** new `mrp-action` (10, two zones); `service-level-panel` updated for the wording (12). check-globals 136,
+  test-view-contract 762, test-a1-sync-path 95, test-a1-static 37 unchanged. check-protection 501 -> 502 (PENDING).

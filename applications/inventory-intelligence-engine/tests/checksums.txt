@@ -570,4 +570,6 @@ file c45011cae90c05018e73210c568bb96e02aea7054f940bcf5efe3eac6271affb tests/snap
 # Ordering v1 (owner approval 7 Dec 2026, golden differences approved 7 Dec 2026; PENDING until the next baseline tag). Re-hashed in place above: tests/compare-snapshots.js (applies every snapshots/permitted-differences*.json file, rules unchanged), tests/snapshots/README.md. New: the ordering v1 permitted differences (120 Northstar MRP cells).
 file 5819bce3e2817c73d630d77126c357f35f8a0877e07b835809c33cea0d60d453 tests/snapshots/permitted-differences-ordering-v1.json
 # Service-level decision panel (owner approval 7 Dec 2026; PENDING until the next baseline tag). New: the panel figures test.
-file 9fb4ded7f7f4741bdf4d4918b1d96e7647dd906792875fc9c91f123061afe282 tests/test-service-level-panel.js
+file 5003ca67d42410cd23ed641160f28fce22cdc381a10103a541d2f9bc5b58d5e3 tests/test-service-level-panel.js
+# MRP action wording and panel raw-material wording (owner approval 7 Dec 2026; PENDING until the next baseline tag). Re-hashed in place above: tests/test-service-level-panel.js (raw-material wording). New: the MRP action test.
+file db7ed204af6181974f6e75ebf9f320bb5ef35d42eea6b98c9cffc3679460a9c1 tests/test-mrp-action.js

@@ -31,9 +31,9 @@ ok(gbp(b95) === '£319,252' && gbp(b90) === '£247,663' && gbp(b98) === '£396,6
 ctx.__setR(E.runEngine({ workbook: wb() }).result);
 const low = plain(V.Settings.panel(1.28)), lowPend = plain(V.Settings.panel(1.28, 'rc')), high = plain(V.Settings.panel(2.05)), same = V.Settings.panel(1.65);
 ok(low.includes('z 1.65 (about 95%) → z 1.28 (about 90%)'), 'lowering: current and proposed setting shown with approximate %');
-ok(low.includes('Calculated safety buffer now £319,252') && low.includes('at the proposed setting £247,663'), 'lowering: current and new buffer equal the recalculated values');
+ok(low.includes('Calculated raw-material safety buffer now £319,252') && low.includes('at the proposed setting £247,663'), 'lowering: current and new buffer equal the recalculated values');
 ok(low.includes('Difference −£71,590 (−22%)'), 'lowering: difference in £ and %');
-ok(low.includes('Materials included 100') && low.includes('buffer cannot be calculated 0'), 'lowering: materials included and not calculable');
+ok(low.includes('Raw materials included 100') && low.includes('buffer cannot be calculated 0'), 'lowering: raw materials included and not calculable (wording corrected 7 Dec 2026: totals are raw materials only)');
 ok(/less protection/.test(low) && /does not guarantee/.test(low) && /not savings/.test(low), 'lowering: trade-off, no guarantee, not savings');
 ok(/Where you would have less protection/.test(low) && /RM\d+ .*-day lead time/.test(low), 'lowering: real materials from the data with lead times');
 ok(/workbook/.test(low) && /Policy driving risk/.test(low), 'policy 0: says order timing uses the workbook safety stock');
