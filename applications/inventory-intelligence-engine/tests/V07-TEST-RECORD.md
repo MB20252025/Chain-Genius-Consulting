@@ -1869,3 +1869,17 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
 - **Limitations:** an erratic supplier can still mislead the mean (the three misses were one supplier); materials with 4-5
   deliveries rest on a small sample; ordering under the previous order-at-zero rule was slightly worse in validation
   (urgent caught 33 -> 28 of 171).
+
+## Service-level decision panel (7 Dec 2026; owner approval 7 Dec 2026) — branch feature/service-level-panel, not merged
+
+- **What it does** (`js/app.js`, settings screen only; no calculation changes): when the service-level (z) field changes, a panel
+  under it shows the current and proposed setting (with the approximate %), SCIE's calculated safety buffer at unit cost now and
+  at the proposed setting, the difference in £ and %, materials included and not calculable, the trade-off in plain English,
+  and, when lowering, up to three real materials with lead times at or above the median, ranked by the sales of the products
+  that use them. It states that the percentage sizes the buffer statistically and is not a guarantee, and which safety stock
+  drives order dates ("Policy driving risk" 0 = the workbook's own safety stock). A lower setting, from Recalculate or from
+  Reset to defaults, is applied only after "Confirm lower service level"; Cancel restores the field.
+- **Evidence:** `test-service-level-panel` 12 passed (UTC and Pacific/Auckland); check-globals 136 (no new global names);
+  test-a1-sync-path 95. Browser check (headless Chromium 390 px, not an Android device; Northstar): lowering to 1.28 is not
+  applied on Recalculate until confirmed; Cancel leaves 1.65; Confirm applies 1.28; raising to 2.05 applies directly; Reset from
+  2.05 asks first; no page errors. New test and checksum line PENDING; check-protection 499 -> 500.
