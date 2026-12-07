@@ -573,3 +573,5 @@ file 5819bce3e2817c73d630d77126c357f35f8a0877e07b835809c33cea0d60d453 tests/snap
 file 5003ca67d42410cd23ed641160f28fce22cdc381a10103a541d2f9bc5b58d5e3 tests/test-service-level-panel.js
 # MRP action wording and panel raw-material wording (owner approval 7 Dec 2026; PENDING until the next baseline tag). Re-hashed in place above: tests/test-service-level-panel.js (raw-material wording). New: the MRP action test.
 file db7ed204af6181974f6e75ebf9f320bb5ef35d42eea6b98c9cffc3679460a9c1 tests/test-mrp-action.js
+# Priority findings (product completion programme, owner instruction 7 Dec 2026; PENDING until the next baseline tag). New: the findings test (engine-side findings list, no calculation change).
+file 92c2772cb5b77bccd69a6bab5417326ed3fcac8fe0fc8606a7684fe212f4bdb7 tests/test-findings.js

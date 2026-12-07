@@ -209,6 +209,11 @@ body.scie-on #scie-advhead b { color: var(--cg-text); font-size: var(--cg-fs-m);
   body.scie-on main { display: block; }
   #scie-side, #scie-top, #scie-view, #scie-advhead, #scie-item { display: none !important; }
   body.scie-on #v { display: block !important; }
+  /* Priority findings report: prints the findings screen itself (all findings opened) */
+  body.scie-print-findings #scie-view { display: block !important; } body.scie-print-findings #v { display: none !important; }
+  body.scie-print-findings .scie-kpi { color: #000 !important; background: #fff !important; border: 1px solid #999; }
+  body.scie-print-findings .scie-actions, body.scie-print-findings .scie-orig, body.scie-print-findings .scie-link, body.scie-print-findings .scie-btn { display: none !important; }
+  .scie-finding { break-inside: avoid; }
 }
 
 /* Stage 3B Phase 3: Duplicates & gaps */
@@ -225,3 +230,38 @@ body.scie-on #scie-advhead b { color: var(--cg-text); font-size: var(--cg-fs-m);
 .scie-dup-saved h4 { margin: 0 0 6px; }
 .scie-dup-msg { background: var(--cg-green-100); padding: 8px 10px; border-radius: 6px; }
 .scie-file { display: inline-flex; align-items: center; cursor: pointer; }
+
+/* Priority findings (7 Dec 2026) */
+.scie-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.scie-finding { border: 1px solid var(--cg-line); border-left: 6px solid #4a78b0; border-radius: 8px; background: #fff; }
+.scie-finding[data-tier="red"] { border-left-color: #c0392b; } .scie-finding[data-tier="orange"] { border-left-color: #d9822b; }
+.scie-finding[data-tier="amber"] { border-left-color: #d4ac0d; } .scie-finding[data-tier="blue"] { border-left-color: #4a78b0; }
+.scie-finding summary { cursor: pointer; padding: 10px 12px; display: grid; grid-template-columns: auto auto 1fr; gap: 4px 10px; align-items: baseline; list-style: none; min-height: 44px; }
+.scie-finding summary::-webkit-details-marker { display: none; }
+.scie-frank { font-weight: 700; color: var(--cg-navy-900, #13293d); }
+.scie-ftier { justify-self: start; font-size: var(--cg-fs-s); font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--cg-bg); white-space: nowrap; }
+.scie-finding[data-tier="red"] .scie-ftier { background: #fbe3e0; color: #8a1f14; } .scie-finding[data-tier="orange"] .scie-ftier { background: #fdecd2; color: #6b3d00; }
+.scie-finding[data-tier="amber"] .scie-ftier { background: #fbf1c7; color: #5c4a00; }
+.scie-ftitle { font-weight: 600; } .scie-fimpact { grid-column: 3; color: var(--cg-muted, #4b5a68); font-size: var(--cg-fs-s); }
+.scie-fdl { margin: 0; padding: 0 12px 8px; display: grid; gap: 6px; } .scie-fdl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; }
+.scie-fdl dt { font-weight: 600; color: var(--cg-muted, #4b5a68); } .scie-fdl dd { margin: 0; }
+.scie-finding details > .scie-link { margin: 0 12px 10px; }
+.scie-actions { margin: 0 0 12px; }
+@media (max-width: 600px) {
+  .scie-finding summary { grid-template-columns: auto 1fr; } .scie-ftitle, .scie-fimpact { grid-column: 1 / -1; }
+  .scie-fdl div { grid-template-columns: 1fr; gap: 0; }
+}
+
+/* Welcome screen (7 Dec 2026). Before a workbook is loaded the new interface's frame is hidden (it used to show as an empty navy block). */
+body:not(.scie-on) #scie-side, body:not(.scie-on) #scie-top, body:not(.scie-on) #scie-view, body:not(.scie-on) #scie-item { display: none !important; }
+body:not(.scie-on) > header { background: var(--cg-navy-900); border-bottom: 4px solid var(--cg-green-500); }
+.scie-welcome h2 { margin: 4px 0 8px; font-size: 1.5rem; color: var(--cg-navy-900); }
+.scie-welcome > p { max-width: 60em; }
+.scie-wopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.scie-wopts section { border: 1px solid var(--cg-line); border-radius: 8px; padding: 12px 14px; background: var(--cg-bg); }
+.scie-wopts h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.scie-welcome #demo { min-height: 44px; background: var(--cg-green-700); color: #fff; border-color: var(--cg-green-700); }
+.scie-welcome input[type=file] { min-height: 44px; max-width: 100%; }
+.scie-guide { margin-top: 12px; } .scie-guide summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.scie-guide table { border-collapse: collapse; width: 100%; font-size: var(--cg-fs-s); } .scie-guide th, .scie-guide td { text-align: left; vertical-align: top; padding: 6px; border-bottom: 1px solid var(--cg-line); }
+.scie-guide td:last-child { word-break: break-word; }

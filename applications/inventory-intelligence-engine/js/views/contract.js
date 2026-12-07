@@ -46,6 +46,8 @@
     return Object.freeze({
       R: c.result, CFG: c.settings, SETDEF: c.settingDefs,
       mrp: c.mrp, feas: c.feas, fc: fc, cred: cred,
+      /* Priority findings (7 Dec 2026): CGShared.findingsModel(), engine-side; rows keep the finding object as `ref` */
+      get findings() { return lazy('findings', () => c.shared.findingsModel()).rows; }, get findingsTotals() { return lazy('findings', () => c.shared.findingsModel()).totals; },
       qs: c.clientQuestions, conf: c.confidence, x1Sum: c.x1Sum, shared: c.shared, coverBands: c.coverBands,
       /* the same keyed results as rows (id first), so tables can list them; the objects themselves are not altered */
       /* S13 (proven 24 Nov 2026): bias £ at cost per product, CGShared.biasValue, the function the Forecast accuracy tab calls */

@@ -57,6 +57,7 @@
     const demo = V.at(S, 'R.demo');
     return `${head('Executive dashboard', `Snapshot analysis of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}. Every figure is calculated by the engine; select a card to see the detail behind it.`, ['Overview'])}
       ${kpis([U.kpi(v('ov-value'), 'navy', 'value'), U.kpi(v('ov-high-risk'), 'orange', 'alert'), U.kpi(v('ov-excess'), 'purple', 'box'), U.kpi(v('ov-order-now'), 'blue', 'cart'), U.kpi(v('ov-sup-high'), 'red', 'handshake'), U.kpi(v('ov-dq-high'), 'teal', 'db')])}
+      ${grid(U.panel({ id: 'ov-findings', title: 'What needs attention first', q: 'The top five priority findings, most urgent first.', icon: 'bulb', body: `${findingCards(v('ov-findings'), 0)}<button type="button" class="scie-btn" data-go="scenarios/recommendations">All priority findings</button>` }))}
       ${grid(
         U.panel({ id: 'ov-health', title: 'Overall stock health', q: v('ov-health').question, icon: 'heart', span: 'scie-span-4', body: `${U.ring(v('ov-health'), 'health score')}<p class="scie-note">${esc(v('ov-health').provenance.basis)}</p><button type="button" class="scie-link" data-go="inventory/health">Stock health &amp; ABC →</button>`, badges: U.badges(v('ov-health')) }),
         U.panel({ id: 'ov-risk-mix', title: 'Items by risk class', q: v('ov-risk-mix').question, icon: 'alert', span: 'scie-span-4', body: U.chart(v('ov-risk-mix'), { type: 'doughnut', riskColours: true }) }),
@@ -332,7 +333,27 @@
       ${blankPanel(f)}`;
   }
 
-  const BESPOKE = { 'data/duplicates': duplicates, 'planning/forecast': forecast, 'planning/accuracy': accuracy, 'planning/policy': policy, 'procurement/buy': buy, 'procurement/suppliers': suppliers, 'procurement/reconciliation': reconciliation, 'overview/dashboard': overview, 'inventory/stock': stock, 'inventory/health': health, 'inventory/excess': excess, 'reports/report': reportScreen, 'reports/workbook': workbookScreen, 'data/load': loadScreen };
+  /* Priority findings (7 Dec 2026): cards from the engine's findings list. Display only: every text and figure is the finding's own. */
+  const TIER_TONE = { 'Act now': 'red', 'Fix data first': 'orange', 'Within 2 weeks': 'amber', 'Review': 'blue' };
+  function findingCards(vm, open) {
+    if (!vm || !vm.rows.length) return '<p class="scie-note">No findings: nothing needs action from the loaded data.</p>';
+    return `<ol class="scie-findings">${vm.rows.map((r, i) => { const x = r.ref;
+      const row = (l, v) => (v ? `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>` : '');
+      return `<li class="scie-finding" data-tier="${esc(TIER_TONE[x.tier] || 'blue')}"><details${open && i < open ? ' open' : ''}><summary><span class="scie-frank">${esc(String(x.rank))}</span><span class="scie-ftier">${esc(x.tier)}</span><span class="scie-ftitle">${esc(x.title)}</span><span class="scie-fimpact">${esc(x.impact)}</span></summary>
+        <dl class="scie-fdl">${row('Affected', x.affected)}${row('Why it matters', x.why)}${row('Consider', x.action)}${row('Evidence', x.evidence)}${row('Confidence', x.confWhy ? `${x.confidence} – ${x.confWhy}` : x.confidence)}${row('Limitations', x.limits)}</dl>
+        ${x.drillArea ? `<button type="button" class="scie-link" data-go="${esc(`${x.drillArea}/${x.drillView}`)}">See the detail →</button>` : ''}</details></li>`; }).join('')}</ol>`;
+  }
+  function findings(ctx) {
+    const S = ctx.S, all = V.forSub(S, 'scenarios', 'recommendations'), vms = all.filter(m => m.id.startsWith('fi-')), v = id => pick(vms, id), demo = V.at(S, 'R.demo'), sum = all.filter(m => !m.id.startsWith('fi-'));
+    return `${head('Priority findings', `This week's action list, most urgent first${demo ? ' (demonstration data: simulated, not a real client)' : ''}. Built only from results SCIE has already calculated; it suggests, you decide. Money figures of different kinds are never added together.`, ['Summary'])}
+      ${kpis([U.kpi(v('fi-actnow'), 'red', 'alert'), U.kpi(v('fi-sales'), 'orange', 'value', '£'), U.kpi(v('fi-spend'), 'blue', 'cart', '£'), U.kpi(v('fi-excess'), 'purple', 'box')])}
+      <p class="scie-note">Monthly sales figure: each affected product counted once across all urgent findings; it is sales at risk if supply runs short, not a forecast loss.</p>
+      <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-findings">Print or save as PDF</button></div>
+      ${grid(U.panel({ id: 'fi-list', title: 'Findings', q: 'Select a finding to see affected items, evidence, confidence and limitations.', icon: 'bulb', body: findingCards(v('fi-list'), 3) }))}
+      <h3 class="scie-subhead">Management summary counts</h3>${kpis(sum.filter(m => m.kind === 'kpi').map((m, i) => U.kpi(m, TONES[i] || 'navy')))}
+      ${sum.filter(m => m.kind === 'recommendation').map(m => grid(U.panel({ id: m.id, title: m.title, q: m.question, icon: 'bulb', body: U.recs(m) }))).join('')}`;
+  }
+  const BESPOKE = { 'data/duplicates': duplicates, 'planning/forecast': forecast, 'planning/accuracy': accuracy, 'planning/policy': policy, 'procurement/buy': buy, 'procurement/suppliers': suppliers, 'procurement/reconciliation': reconciliation, 'scenarios/recommendations': findings, 'overview/dashboard': overview, 'inventory/stock': stock, 'inventory/health': health, 'inventory/excess': excess, 'reports/report': reportScreen, 'reports/workbook': workbookScreen, 'data/load': loadScreen };
   function render(ctx) {
     U.begin();
     const key = `${ctx.area.id}/${ctx.sub.id}`;

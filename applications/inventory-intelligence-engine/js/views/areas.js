@@ -49,6 +49,18 @@
 
   /* Builders for the two sections moved out of their tabs (N-3). Original source tabs: Data quality, Suppliers. */
   const SECTIONS = {
+    /* Priority findings (product completion, 7 Dec 2026): the engine's findings list (CGShared.findingsModel), selection only */
+    'Priority findings'(S) {
+      const basis = 'built only from results already calculated (MRP status, action and act-by; supplier scores; finished-goods risk; excess; data checks). Each finding states one money measure and its kind; measures of different kinds are never added, and sales exposure counts each product once';
+      const calcF = (b, f) => ({ source: 'calculated', basis: b, fields: f });
+      return [
+        V.table(S, { id: 'fi-list', area: 'Scenarios & Recommendations', title: 'Priority findings', question: 'What needs attention first, and why?', unit: 'text', trace: { rows: 'findings', where: [] }, columns: [{ field: 'rank', label: '#' }, { field: 'tier', label: 'When' }, { field: 'title', label: 'Finding' }, { field: 'affected', label: 'Affected' }, { field: 'why', label: 'Why it matters' }, { field: 'impact', label: 'Impact' }, { field: 'action', label: 'Consider' }, { field: 'evidence', label: 'Evidence' }, { field: 'confidence', label: 'Confidence' }, { field: 'limits', label: 'Limitations' }], provenance: calcF(basis, ['findings']) }),
+        V.kpi(S, { id: 'fi-actnow', area: 'Scenarios & Recommendations', title: 'Findings to act on now', question: 'How many findings need action now?', unit: 'items', trace: { count: ['findings'], where: [['tier', '==', 'Act now']] }, provenance: calcF(basis, ['findings[].tier']) }),
+        V.kpi(S, { id: 'fi-sales', area: 'Scenarios & Recommendations', title: 'Monthly sales of products affected by urgent findings', question: 'How much monthly sales depends on what needs action now or within 2 weeks?', unit: '£', trace: { field: 'findingsTotals.uniqueSalesGBP' }, provenance: { source: 'estimated', basis: 'each affected product counted once; exposure if supply runs short, not a loss', fields: ['findingsTotals.uniqueSalesGBP'] } }),
+        V.kpi(S, { id: 'fi-spend', area: 'Scenarios & Recommendations', title: 'New orders suggested', question: 'What would the suggested new orders cost?', unit: '£', trace: { field: 'findingsTotals.newOrderSpendGBP' }, provenance: calcF('SCIE suggested order quantities × standard cost, for materials needing a new order now or within 2 weeks (spend, not a loss)', ['findingsTotals.newOrderSpendGBP']) }),
+        V.kpi(S, { id: 'fi-excess', area: 'Scenarios & Recommendations', title: 'Stock value above need', question: 'How much cash is tied up in stock above need?', unit: '£', trace: { field: 'findingsTotals.excessGBP' }, provenance: { source: 'estimated', basis: 'upper bound, not a saving; above the excess threshold setting', fields: ['findingsTotals.excessGBP'] } })
+      ];
+    },
     /* Stage 3B Phase 3 (owner rules A–F, 25 Nov 2026): duplicate product-months awaiting the customer's decision, and missing
        months. Groups come from the one shared demand preparation (R.dups, calculations.js prepDemand); gaps from R.fg[].gap. */
     'Duplicates & gaps'(S) {
@@ -111,6 +123,7 @@
         V.table(S, { id: 'ov-top-rm', area: 'Overview', title: 'Highest-risk materials', question: 'Which materials are most urgent?', unit: 'text', trace: { rows: 'R.rm', where: [], order: topOrder, take: 8 }, columns: [{ field: 'id', label: 'Item' }, { field: 'sev', label: 'Risk' }, { field: 'cover', label: 'Cover d' }, { field: 'why', label: 'Why' }], provenance: calc('the Overview tab\'s ranking: risk, then lowest cover', ['R.rm']), drill: { area: 'Inventory', view: 'stock' } }),
         V.table(S, { id: 'ov-sup-risk', area: 'Overview', title: 'Supplier risk', question: 'Which suppliers affect the most at-risk materials?', unit: 'text', trace: { rows: 'R.supRisk', where: [] }, columns: [{ field: 'id', label: 'Supplier' }, { field: 'name', label: 'Name' }, { field: 'cat', label: 'Risk class' }, { field: 'score', label: 'Score' }, { field: 'risk', label: 'At-risk materials' }, { field: 'mats', label: 'Materials supplied' }], provenance: calc('suppliers ranked by at-risk materials, then score', ['R.supRisk']), drill: { area: 'Procurement & Suppliers', view: 'suppliers' } }),
         V.table(S, { id: 'ov-confidence', area: 'Overview', title: 'How much can you rely on these results?', question: 'How much weight can each result bear?', unit: 'text', trace: { rows: 'conf', where: [] }, columns: [{ field: 'area', label: 'Area' }, { field: 'rating', label: 'Confidence' }], provenance: calc('evidence behind each area of the analysis', ['conf']), drill: { area: 'Data Management', view: 'confidence' } }),
+        V.table(S, { id: 'ov-findings', area: 'Overview', title: 'What needs attention first', question: 'Which findings come first?', unit: 'text', trace: { rows: 'findings', where: [], take: 5 }, columns: [{ field: 'rank', label: '#' }, { field: 'tier', label: 'When' }, { field: 'title', label: 'Finding' }, { field: 'affected', label: 'Affected' }, { field: 'why', label: 'Why it matters' }, { field: 'impact', label: 'Impact' }, { field: 'action', label: 'Consider' }, { field: 'evidence', label: 'Evidence' }, { field: 'confidence', label: 'Confidence' }, { field: 'limits', label: 'Limitations' }], provenance: calc('the first five priority findings (Scenarios & Recommendations → Priority findings)', ['findings']) }),
         V.recommendations(S, { id: 'ov-recs', area: 'Overview', title: 'Recommended actions', question: 'What should management do first?', take: 3, provenance: calc('the management summary\'s prioritised recommendations, exactly as on the Summary tab', ['summaryModel().rec']), drill: { area: 'Scenarios & Recommendations', view: 'recommendations' } })
       ];
     },
@@ -339,7 +352,7 @@
         { id: 'feasibility', label: 'Production feasibility', tabs: ['Production feasibility'], original: ['Production feasibility'] },
         { id: 'attainment', label: 'Schedule attainment', tabs: [], section: 'Production schedule adherence and attainment (by SKU)', original: ['Suppliers'] }] },
       { id: 'scenarios', area: 'Scenarios & Recommendations', subs: [
-        { id: 'recommendations', label: 'Recommendations & management summary', tabs: ['Summary'], original: ['Summary'] },
+        { id: 'recommendations', label: 'Priority findings & recommendations', tabs: ['Summary'], section: 'Priority findings', original: ['Summary'] },
         { id: 'comparison', label: 'Policy & supply-source comparison', tabs: ['Policy comparison'], original: ['Policy comparison'] }] }
     ],
     utility: [

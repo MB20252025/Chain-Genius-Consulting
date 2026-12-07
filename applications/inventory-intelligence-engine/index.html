@@ -7,8 +7,30 @@
 <header><h1>Chain Genius – Inventory Intelligence Engine <small>v0.7 development build · X1 candidate · not a release</small></h1><small>Runs in your browser. Your file never leaves your device. All figures are calculated, not AI-generated.</small></header>
 <main>
 <noscript><p class="warn">This tool needs JavaScript enabled in your browser.</p></noscript>
-<div class="card" id="up"><b>1. Load a workbook (.xlsx)</b><p class="note">Needs sheets: Products, Materials, BOM, Demand History, Inventory, Suppliers, Purchase Orders, Production Orders.</p>
-<input type="file" id="f" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"> <span id="st" class="note"></span></div>
+<div class="card" id="up"><div class="scie-welcome">
+<h2>See what your stock data is telling you</h2>
+<p>SCIE reads an Excel workbook of your products, materials, stock, demand, suppliers and orders, and shows where stock is at risk, where cash is tied up and what to act on first. It runs in your browser: your file never leaves your device.</p>
+<div class="scie-wopts">
+<section><h3>Try it first</h3><p class="note">A fictional manufacturer (Northstar Manufacturing): simulated data, not a real client.</p><button type="button" class="scie-btn" id="demo">Explore the demonstration business</button></section>
+<section><h3>Load your own workbook (.xlsx)</h3><p class="note">Needs sheets: Products, Materials, BOM, Demand History, Inventory, Suppliers, Purchase Orders, Production Orders.</p>
+<input type="file" id="f" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></section>
+</div>
+<span id="st" class="note"></span>
+<details class="scie-guide"><summary>What data do I need?</summary>
+<p>One workbook with these sheets. Sheet and column names must match (the template below has them all). Dates as Excel dates; money in GBP.</p>
+<table><thead><tr><th scope="col">Sheet</th><th scope="col">One row per</th><th scope="col">Columns</th></tr></thead><tbody>
+<tr><td>Products</td><td>finished product</td><td>SKU, Product_Name, Product_Family, Unit_of_Measure, Standard_Cost_GBP, Selling_Price_GBP, Active_YN</td></tr>
+<tr><td>Materials</td><td>raw material</td><td>Material_ID, Material_Name, Unit_of_Measure, Standard_Cost_GBP, Default_Supplier_ID, Lead_Time_Days, Minimum_Order_Qty, Active_YN</td></tr>
+<tr><td>BOM</td><td>material used in a product</td><td>SKU, Material_ID, Qty_Per_Finished_Unit, Scrap_Factor_Pct</td></tr>
+<tr><td>Demand History</td><td>product per month</td><td>Month_Start, SKU, Units_Sold, Customer_Orders, Forecast_Units</td></tr>
+<tr><td>Inventory</td><td>stock item at the snapshot date</td><td>Snapshot_Date, Item_Type, Item_ID, On_Hand_Qty, Allocated_Qty, On_Order_Qty, Reorder_Point_Qty, Safety_Stock_Qty, Unit_Cost_GBP, Location</td></tr>
+<tr><td>Suppliers</td><td>supplier</td><td>Supplier_ID, Supplier_Name, Country, Standard_Lead_Time_Days, Payment_Terms, Active_YN</td></tr>
+<tr><td>Purchase Orders</td><td>purchase-order line</td><td>PO_ID, Supplier_ID, Material_ID, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty, Unit_Cost_GBP, PO_Status</td></tr>
+<tr><td>Production Orders</td><td>production order</td><td>Production_Order_ID, SKU, Planned_Start_Date, Planned_Finish_Date, Actual_Start_Date, Actual_Finish_Date, Planned_Qty, Completed_Qty, Production_Line_ID, Order_Status</td></tr>
+</tbody></table>
+<p class="note">Missing or doubtful values are reported under Data quality rather than guessed. A blank safety stock means SCIE does not assess that item's ordering; a zero means order when stock reaches zero.</p>
+<button type="button" class="scie-btn scie-ghost" id="tpl">Download a blank template</button></details>
+</div></div>
 <div id="app" hidden><nav id="nav"></nav><div id="v"></div></div>
 </main>
 <script src="assets/xlsx.mini.min.js?v=0.6"></script>

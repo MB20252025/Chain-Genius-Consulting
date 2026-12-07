@@ -153,6 +153,7 @@
     if (t.closest('[data-close-item]')) { closeItem(); return; }
     const tr = t.closest('#scie-view tr[data-item]'); if (tr) { openItem(tr.dataset.item); return; }
     const act = t.closest('[data-act]');
+    if (act && act.dataset.act === 'print-findings') { view.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); d.body.classList.add('scie-print-findings'); const done = () => { d.body.classList.remove('scie-print-findings'); G.removeEventListener('afterprint', done); }; G.addEventListener('afterprint', done); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'print') { openOriginal('Summary'); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'export') { if (typeof G.exportWorkbook === 'function') { G.exportWorkbook(); const s = view.querySelector('[data-export-status]'), m = d.getElementById('st'); if (s && m) s.textContent = m.textContent; } return; }
   }
@@ -201,7 +202,27 @@
     if (!d.body.classList.contains('scie-on')) { build(); d.body.classList.add('scie-on'); draw(); return; }
     if (r !== st.last) draw();
   }
+  /* Welcome screen (7 Dec 2026): the demonstration workbook (fictional, bundled with the app) goes through the same import path
+     as a chosen file; the blank template is written here with SheetJS from the column list on the page. Nothing leaves the device. */
+  const TPL = { 'Products': 'SKU,Product_Name,Product_Family,Unit_of_Measure,Standard_Cost_GBP,Selling_Price_GBP,Active_YN', 'Materials': 'Material_ID,Material_Name,Unit_of_Measure,Standard_Cost_GBP,Default_Supplier_ID,Lead_Time_Days,Minimum_Order_Qty,Active_YN', 'BOM': 'SKU,Material_ID,Qty_Per_Finished_Unit,Scrap_Factor_Pct', 'Demand History': 'Month_Start,SKU,Units_Sold,Customer_Orders,Forecast_Units', 'Inventory': 'Snapshot_Date,Item_Type,Item_ID,On_Hand_Qty,Allocated_Qty,On_Order_Qty,Reorder_Point_Qty,Safety_Stock_Qty,Unit_Cost_GBP,Location', 'Suppliers': 'Supplier_ID,Supplier_Name,Country,Standard_Lead_Time_Days,Payment_Terms,Active_YN', 'Purchase Orders': 'PO_ID,Supplier_ID,Material_ID,Order_Date,Promised_Date,Received_Date,Ordered_Qty,Received_Qty,Unit_Cost_GBP,PO_Status', 'Production Orders': 'Production_Order_ID,SKU,Planned_Start_Date,Planned_Finish_Date,Actual_Start_Date,Actual_Finish_Date,Planned_Qty,Completed_Qty,Production_Line_ID,Order_Status' };
+  function welcome() {
+    const demo = d.getElementById('demo'), tpl = d.getElementById('tpl'), inp = d.getElementById('f'), msg = d.getElementById('st');
+    if (demo && inp) demo.addEventListener('click', () => {
+      if (G.location && G.location.protocol === 'file:') { if (msg) msg.textContent = 'The demonstration needs the app to be opened from a web address. Choose the file assets/demo/northstar-demonstration-fictional.xlsx with "Load a workbook" instead.'; return; }
+      if (msg) msg.textContent = 'Loading the demonstration business…'; demo.disabled = true;
+      G.fetch('assets/demo/northstar-demonstration-fictional.xlsx').then(r => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+        .then(b => { const file = new G.File([b], 'Northstar demonstration (fictional).xlsx'); return inp.onchange({ target: { files: [file] } }); })
+        .catch(() => { if (msg) msg.textContent = 'The demonstration workbook could not be loaded. Choose it with "Load a workbook" instead (assets/demo).'; })
+        .then(() => { demo.disabled = false; });
+    });
+    if (tpl) tpl.addEventListener('click', () => {
+      const X = G.XLSX; if (!X) return; const wb = X.utils.book_new();
+      Object.entries(TPL).forEach(([n, h]) => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([h.split(',')]), n));
+      X.writeFile(wb, 'SCIE-data-template.xlsx');
+    });
+  }
   function start() {
+    welcome();
     build();
     const app = d.getElementById('app');
     const nav = d.getElementById('nav');
