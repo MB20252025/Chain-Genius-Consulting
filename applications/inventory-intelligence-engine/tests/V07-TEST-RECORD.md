@@ -1930,3 +1930,5 @@ Full report: `stage3-design/stage3c/phase2/ROUND8-FINAL-HISTORICAL-RECOVERY.md`.
   hidden configurable threshold)": LT-1 had put its fixed limits (`ltMatMin` 4, `ltMatWin` 365) in the settings object without a
   settings-screen entry. They are now built-in values (unchanged, and already stated in the `ltMat` setting's description). No
   output changes (21 workbooks incl. the four VAL-LT businesses: only the new action fields differ). test9 57/57, lt1-leadtime 57/57.
+- **Second full-tier finding, fixed here:** `test7` "suggested qty multiples of MOQ" reads the classic MRP table by column position;
+  the Action column had been inserted after Status. It is now the last column, so no existing column moves; test7 120/120.
