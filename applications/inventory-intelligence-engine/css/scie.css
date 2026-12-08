@@ -276,3 +276,31 @@ body:not(.scie-on) > header { background: var(--cg-navy-900); border-bottom: 4px
 /* 7 Dec 2026: long money figures (e.g. £1,988,107) must never be clipped or run under the icon: size the figure to its tile */
 .scie-kpi { container-type: inline-size; } .scie-kpi .scie-v { font-size: clamp(1.05rem, 12.5cqi, 1.75rem); overflow-wrap: anywhere; }
 .scie-findings, .scie-finding, .scie-finding details, .scie-fdl, .scie-grid > * { min-width: 0; }
+
+/* 8 Dec 2026: data confidence shown on collapsed finding cards, styled neutrally (outline, no urgency colours) so it never reads as urgency */
+.scie-fconf { font-size: var(--cg-fs-s); padding: 1px 8px; border-radius: 10px; border: 1px solid #8a97a3; color: #33414e; background: #fff; white-space: nowrap; justify-self: start; }
+.scie-fconf[data-conf="high"]::before { content: '●●● '; letter-spacing: -1px; } .scie-fconf[data-conf="medium"]::before { content: '●●○ '; letter-spacing: -1px; }
+.scie-fconf[data-conf="low"]::before { content: '●○○ '; letter-spacing: -1px; } .scie-fconf[data-conf="na"]::before { content: '○○○ '; letter-spacing: -1px; }
+.scie-finding summary { grid-template-columns: auto auto auto 1fr; } .scie-fimpact { grid-column: 4; }
+@media (max-width: 600px) { .scie-finding summary { grid-template-columns: auto auto 1fr; } .scie-fconf { grid-column: 2 / -1; } .scie-ftitle, .scie-fimpact { grid-column: 1 / -1; } }
+@media print { .scie-fconf::before { content: none !important; } }
+
+/* Column matching screen (8 Dec 2026) */
+body.scie-mapping-open { overflow: hidden; }
+#scie-map { position: fixed; inset: 0; z-index: 1000; background: rgba(19, 41, 61, .55); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 8px; }
+.scie-mbox { background: #fff; max-width: 980px; margin: 0 auto; border-radius: 10px; padding: 16px 18px 0; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.scie-mhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .scie-mbox h2 { margin: 0; font-size: 1.3rem; color: var(--cg-navy-900); }
+.scie-msheet { border-top: 1px solid var(--cg-line); padding: 10px 0; } .scie-msheet h3 { margin: 4px 0; font-size: 1.05rem; }
+.scie-mrow { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(180px, 1fr) auto; gap: 6px 10px; align-items: center; padding: 4px 0; }
+.scie-mrow select { min-height: 40px; width: 100%; font-size: 1rem; } .scie-mrow.need select { border: 2px solid #c0392b; }
+.scie-mlabel { font-weight: 600; } .scie-mneed { font-size: var(--cg-fs-s); padding: 1px 6px; border-radius: 8px; background: var(--cg-bg); }
+.scie-mneed.required { background: #fbe3e0; color: #8a1f14; } .scie-mneed.recommended { background: #fbf1c7; color: #5c4a00; }
+.scie-mtag { font-size: var(--cg-fs-s); padding: 1px 6px; border-radius: 8px; border: 1px solid var(--cg-line); white-space: nowrap; }
+.scie-mtag.ok { border-color: #3f7d5a; color: #2c5e43; } .scie-mtag.sug { border-color: #b07d00; color: #6b4d00; white-space: normal; }
+.scie-mcols { padding-left: 8px; border-left: 3px solid var(--cg-line); }
+.scie-mbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; } .scie-mbar .scie-btn { min-height: 44px; }
+.scie-mbar.sticky { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--cg-line); padding: 10px 0 12px; }
+.scie-mbar .scie-btn[disabled] { opacity: .5; cursor: not-allowed; } .scie-msave { font-size: var(--cg-fs-s); }
+.scie-mresult { border: 1px solid var(--cg-line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; background: var(--cg-bg); }
+.scie-mresult h3, .scie-mresult h4 { margin: 4px 0; } .scie-mresult ul { margin: 4px 0 8px; padding-left: 20px; } .scie-mresult ul.err li { color: #8a1f14; }
+@media (max-width: 640px) { .scie-mrow { grid-template-columns: 1fr; } .scie-mcols { padding-left: 4px; } .scie-mbox { padding: 12px 10px 0; } }

@@ -13,12 +13,12 @@
 <p>SCIE reads an Excel workbook of your products, materials, stock, demand, suppliers and orders, and shows where stock is at risk, where cash is tied up and what to act on first. It runs in your browser: your file never leaves your device.</p>
 <div class="scie-wopts">
 <section><h3>Try it first</h3><p class="note">A fictional manufacturer (Northstar Manufacturing): simulated data, not a real client.</p><button type="button" class="scie-btn" id="demo">Explore the demonstration business</button></section>
-<section><h3>Load your own workbook (.xlsx)</h3><p class="note">Needs sheets: Products, Materials, BOM, Demand History, Inventory, Suppliers, Purchase Orders, Production Orders.</p>
+<section><h3>Load your own workbook (.xlsx)</h3><p class="note">Products, materials, bill of materials, monthly sales, stock, suppliers and purchase orders (production orders if you make products). Your own column names are fine: you will be asked to match them.</p>
 <input type="file" id="f" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></section>
 </div>
 <span id="st" class="note"></span>
 <details class="scie-guide"><summary>What data do I need?</summary>
-<p>One workbook with these sheets. Sheet and column names must match (the template below has them all). Dates as Excel dates; money in GBP.</p>
+<p>One workbook with these sheets. Using these exact sheet and column names (as in the template below) is quickest. If your own spreadsheet uses different names, SCIE shows a matching screen when you load it: same-named columns are matched for you, likely ones are suggested, and you confirm the rest. Dates as Excel dates; money in GBP. Item_Type is Finished_Good or Raw_Material.</p>
 <table><thead><tr><th scope="col">Sheet</th><th scope="col">One row per</th><th scope="col">Columns</th></tr></thead><tbody>
 <tr><td>Products</td><td>finished product</td><td>SKU, Product_Name, Product_Family, Unit_of_Measure, Standard_Cost_GBP, Selling_Price_GBP, Active_YN</td></tr>
 <tr><td>Materials</td><td>raw material</td><td>Material_ID, Material_Name, Unit_of_Measure, Standard_Cost_GBP, Default_Supplier_ID, Lead_Time_Days, Minimum_Order_Qty, Active_YN</td></tr>
