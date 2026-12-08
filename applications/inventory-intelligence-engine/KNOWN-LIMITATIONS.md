@@ -128,3 +128,24 @@ Verified facts are marked (V); things not tested are marked (NT).
     - *Wording:* describe the buffer the new rule protects as "the safety stock you have set" unless the calculated policy is
       selected. The service-level panel states which one drives order dates.
 
+
+26. **Order quantities use the minimum order quantity only; there is no economic order quantity or material pack size.** (Recorded 8 Dec 2026.)
+    - *What happens:* a suggested material order is the net need rounded up to a whole multiple of the material's
+      `Minimum_Order_Qty`. There is no EOQ (ordering-cost against holding-cost trade-off) and no separate pack or case size for
+      materials. Product `Minimum_Order_Qty` and `Pack_Size` are read as optional planning details only.
+    - *Effect:* where suppliers sell in packs that differ from the minimum order, the buyer must round the quantity.
+
+27. **For finished products, a blank safety stock skips the "below safety stock" check.** (Recorded 8 Dec 2026.)
+    - *What happens:* materials with a blank customer-recorded safety stock get no ordering advice (Not Assessed). For finished
+      products the risk class is still set from stock, cover and the reorder point, and the "below safety stock" test is skipped.
+      The blank is never treated as zero and is listed under Data quality.
+
+28. **The column-matching screen covers SCIE's eight-sheet layout.** (Recorded 8 Dec 2026.)
+    - *What happens:* a customer's own sheet and column names can be matched to SCIE's fields, but each SCIE sheet must come from
+      one customer sheet: data spread over several sheets, or held in a different structure (for example one row per sale rather
+      than units per month), must be arranged first. Suggestions come from a fixed list of common names; anything else is
+      chosen by the customer. Item_Type values are expected as Finished_Good or Raw_Material.
+
+29. **The hosted online demonstration cannot print or download.** (Recorded 8 Dec 2026.)
+    - *What happens:* the Claude artifact viewer blocks printing and downloads, so in that copy the print, PDF, Excel export and
+      template buttons are hidden with a note. They work when SCIE is opened from its own address or folder.

@@ -222,3 +222,18 @@ Dependencies and risks · Suggested stage · Status
 - **Problem:** with LT-1 a material's lead time can come from its own deliveries, but the confidence check still judges the
   sample by the supplier's purchase-order count (`ltInfo.enough`, `ltMinSup`).
 - **Explore:** base the sample check on the material's own qualifying deliveries when LT-1 is used.
+
+### P-013 — Show data confidence on collapsed finding cards
+- **Status:** COMPLETED 8 Dec 2026 (owner priority, 7 Dec 2026). Collapsed cards show "Data confidence: High/Medium/Low" beside
+  the urgency label, styled neutrally so a Low rating never reads as less urgent; the findings screen explains the two labels.
+- **Tests:** browser-journey-chrome.js (Overview shows urgency and data confidence).
+
+### P-014 — Economic order quantity and material pack sizes
+- **Status:** PROPOSAL (not approved). See KNOWN-LIMITATIONS 26. Needs ordering and holding cost inputs; changes ordering
+  quantities, so it needs the owner's approval and regression evidence.
+
+### P-015 — Customer column matching: values and multi-sheet sources
+- **Status:** PROPOSAL. The first release matches sheets and columns (KNOWN-LIMITATIONS 28). Next steps if customers need them:
+  matching Item_Type values, building monthly demand from sales lines (the js/import canonical pipeline already models
+  sales_lines), and combining several customer sheets into one SCIE sheet.
+

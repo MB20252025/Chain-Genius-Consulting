@@ -115,7 +115,11 @@ let r5 = null; ok(() => (r5 = run(X.read(X.write(out5, { type: 'buffer', bookTyp
   ok(() => (r = run(w)) && r.e.result.rm.length === 100 && r.e.result.dq.some(x => /Missing values in Material_Name/.test(x.msg)), 'blank or numeric material names no longer stop the analysis; the blank is reported under Data quality');
   const w2 = load(), rows2 = X.utils.sheet_to_json(w2.Sheets.Materials, { defval: null, raw: true }).map(r => { const o = { ...r }; delete o.Material_Name; return o; });
   w2.Sheets.Materials = X.utils.json_to_sheet(rows2); ok(() => run(w2).e.result.rm.length === 100, 'a Materials sheet with no name column at all is analysed'); }
-// 9. other fixtures in SCIE format still go straight through
+// 9. a workbook with SCIE's sheet names keeps the original route even when a column is missing (X1 integrity reports it)
+{ const w = load(), rows = X.utils.sheet_to_json(w.Sheets.Inventory, { defval: null, raw: true }).map(r => { const o = { ...r }; delete o.Allocated_Qty; return o; }); w.Sheets.Inventory = X.utils.json_to_sheet(rows);
+  ok(L.exactMatch(w), 'SCIE-named sheets with a missing column take the original route (handled by the established import checks)'); }
+ok(L.isExcel(fs.readFileSync(NS).buffer.slice(fs.readFileSync(NS).byteOffset)) && !L.isExcel(new TextEncoder().encode('a,b\n1,2').buffer), 'only real Excel files are offered the matching screen; text and corrupted files keep the original error messages');
+// 10. other fixtures in SCIE format still go straight through
 const fx = fs.readdirSync(path.join(FIX, 'suppliers')).filter(f => /\.xlsx$/.test(f)).slice(0, 5);
 ok(fx.every(f => L.exactMatch(X.read(fs.readFileSync(path.join(FIX, 'suppliers', f)), { cellDates: true }))), `SCIE-format fixtures are recognised (${fx.length} checked)`);
 console.log(`\nmapping: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

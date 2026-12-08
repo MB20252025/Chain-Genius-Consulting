@@ -304,3 +304,7 @@ body.scie-mapping-open { overflow: hidden; }
 .scie-mresult { border: 1px solid var(--cg-line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; background: var(--cg-bg); }
 .scie-mresult h3, .scie-mresult h4 { margin: 4px 0; } .scie-mresult ul { margin: 4px 0 8px; padding-left: 20px; } .scie-mresult ul.err li { color: #8a1f14; }
 @media (max-width: 640px) { .scie-mrow { grid-template-columns: 1fr; } .scie-mcols { padding-left: 4px; } .scie-mbox { padding: 12px 10px 0; } }
+
+/* Hosted demonstration (8 Dec 2026): print and download controls hidden where the viewer blocks them */
+.scie-hosted-note { display: none; } body.scie-hosted .scie-hosted-note { display: block; font-size: var(--cg-fs-s); color: var(--cg-muted, #4b5a68); }
+body.scie-hosted [data-act="print"], body.scie-hosted [data-act="print-findings"], body.scie-hosted [data-act="export"], body.scie-hosted #tpl, body.scie-hosted #ex, body.scie-hosted button[onclick="print()"] { display: none !important; }

@@ -223,7 +223,11 @@
   }
   /* Customer column matching (8 Dec 2026) lives with the import code: js/import/customer-matching.js, loaded here after the page */
   function loadMatching() { if (G.CGMap) return; const e = d.createElement('script'); e.src = 'js/import/customer-matching.js?v=3b-1'; e.async = false; d.head.appendChild(e); }
+  /* Hosted demonstration (8 Dec 2026): a copy published inside the Claude artifact viewer carries <meta name="scie-hosted-demo">.
+     That viewer blocks printing and downloads, so those buttons are hidden there and a note says why. Nothing else changes. */
+  function hosted() { if (d.querySelector('meta[name="scie-hosted-demo"]')) d.body.classList.add('scie-hosted'); }
   function start() {
+    hosted();
     loadMatching();
     welcome();
     build();

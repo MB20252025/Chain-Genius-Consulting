@@ -101,9 +101,12 @@
     const row = X.utils.sheet_to_json(ws, { header: 1, range: 0, blankrows: false, defval: null })[0] || [];
     return row.map(h => (h == null ? '' : String(h).trim())).filter(Boolean);
   }
-  function exactMatch(wb) { // workbook already in SCIE's format: every sheet present and every required column present
-    return SPEC.every(s => wb.Sheets[s.sheet] && s.cols.filter(c => c.need === 'required').every(c => headersOf(wb.Sheets[s.sheet]).includes(c.name)));
-  }
+  /* A workbook that already has SCIE's eight sheet names takes the original route unchanged: missing or blank columns in it are
+     handled and reported by the established import checks (X1 integrity), exactly as before this screen existed. */
+  function exactMatch(wb) { return SPEC.every(s => !!wb.Sheets[s.sheet]); }
+  /* Only real Excel files are offered the matching screen (.xlsx is a zip: "PK"; .xls is OLE2: D0 CF 11 E0). Anything else goes to
+     the original import, which gives its established messages for wrong or corrupted files. */
+  function isExcel(buf) { const b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength)); return (b[0] === 0x50 && b[1] === 0x4b) || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0); }
   function suggestSheet(spec, names) {
     const ex = names.find(n => norm(n) === norm(spec.sheet));
     if (ex) return { pick: ex, how: 'exact' };
@@ -247,9 +250,10 @@
       const fl = e && e.target && e.target.files && e.target.files[0];
       if (!fl || !/\.xlsx?$/i.test(fl.name)) return orig.call(this, e);
       let wb = null;
-      try { const buf = await fl.arrayBuffer(); wb = X.read(buf, { cellDates: true }); } catch (err) { wb = null; }
+      try { const buf = await fl.arrayBuffer(); wb = isExcel(buf) ? X.read(buf, { cellDates: true }) : null; } catch (err) { wb = null; }
       if (!wb || exactMatch(wb)) return orig.call(this, e); // unreadable files keep the original error messages
-      const st = d.getElementById('st'); if (st) st.textContent = 'Match your sheets and columns to continue.';
+      const st = d.getElementById('st'), miss = SPEC.filter(q => !wb.Sheets[q.sheet]).map(q => q.sheet), prev = typeof G.WBNAME === 'string' && G.WBNAME ? G.WBNAME : (typeof WBNAME !== 'undefined' && WBNAME ? WBNAME : '');
+      if (st) st.textContent = `Missing sheet(s) under SCIE's names: ${miss.join(', ')}. Match your sheets and columns to continue.${prev ? ` Your previous analysis (${prev}) is unchanged.` : ''}`;
       open(wb, fl.name, out => {
         const bytes = X.write(out, { type: 'array', bookType: 'xlsx' });
         const file = new G.File([bytes], fl.name.replace(/\.xlsx?$/i, '') + ' (matched).xlsx');
@@ -259,6 +263,6 @@
     wrapped.__scieMap = true;
     inp.onchange = wrapped;
   }
-  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ norm, headersOf, exactMatch, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
+  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ norm, headersOf, exactMatch, isExcel, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', hook); else hook();
 })(typeof globalThis !== 'undefined' ? globalThis : this);
