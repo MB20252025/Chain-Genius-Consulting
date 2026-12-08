@@ -384,7 +384,7 @@ views['Data confidence']=()=>{const a=confAreas(),cl={High:'s0',Medium:'s1',Low:
  * the protected check-globals test until the next baseline tag, so the new files are added here, in order, in the browser
  * only (test harnesses without a DOM skip this). tests/test-view-contract.js gives these files the equivalent checks:
  * every file exists, the order, one namespace each, and no clash with the names declared in the original files. */
-const SCIE_UI=['assets/vendor/chartjs-4.6.1/chart.umd.min.js','js/views/contract.js','js/views/areas.js','js/ui/format.js','js/ui/components.js','js/ui/screens.js','js/ui/shell.js','js/ui/mapping.js'];
+const SCIE_UI=['assets/vendor/chartjs-4.6.1/chart.umd.min.js','js/views/contract.js','js/views/areas.js','js/ui/format.js','js/ui/components.js','js/ui/screens.js','js/ui/shell.js'];
 (function(){const D=typeof document!=='undefined'?document:null;if(!D||typeof D.createElement!=='function'||!D.head)return;
  const l=D.createElement('link');l.rel='stylesheet';l.href='css/scie.css?v=3b-1';D.head.appendChild(l);
  SCIE_UI.forEach(src=>{const e=D.createElement('script');e.src=src+'?v=3b-1';e.async=false;D.head.appendChild(e)})})();

@@ -1,4 +1,4 @@
-/* SCIE customer upload and column matching (first customer release, 8 Dec 2026).
+/* SCIE customer upload and column matching (first customer release, 8 Dec 2026). Loaded by js/ui/shell.js after the page.
  *
  * What it does: when a chosen workbook does not already use SCIE's exact sheet and column names, this screen lets the customer
  * match their own sheets and columns to the fields SCIE needs, checks the data, explains what is missing, and then passes a

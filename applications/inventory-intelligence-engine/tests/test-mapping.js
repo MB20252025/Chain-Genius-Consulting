@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Customer column matching (first customer release, 8 Dec 2026): js/ui/mapping.js.
+/* Customer column matching (first customer release, 8 Dec 2026): js/import/customer-matching.js.
  * A customer-style copy of the fictional Northstar workbook is made with different sheet names, different column names, an extra
  * column and its columns in a different order. The checks prove that:
  *  - a workbook already in SCIE's format is recognised and goes straight through (the original import path);
@@ -25,7 +25,7 @@ vm.runInContext(read('assets/xlsx.mini.min.js'), ctx);
 vm.runInContext(['calculations', 'forecasting', 'app', 'excel-import', 'engine/engine-api'].map(n => read('js/' + n + '.js')).join('\n') +
   ';globalThis.__E=CGEngine;globalThis.__S=CGShared;globalThis.__setR=r=>{R=r};globalThis.__mrp=()=>mrp();', ctx, { filename: 'engine' });
 ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} }; // the screen module needs a document; no #f input here, so it does not hook
-vm.runInContext(read('js/ui/mapping.js'), ctx, { filename: 'mapping.js' });
+vm.runInContext(read('js/import/customer-matching.js'), ctx, { filename: 'mapping.js' });
 const X = ctx.XLSX, E = ctx.__E, SH = ctx.__S, M = ctx.CGMap, L = M.logic;
 const NS = path.join(FIX, 'northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx');
 const load = () => X.read(fs.readFileSync(NS), { cellDates: true });

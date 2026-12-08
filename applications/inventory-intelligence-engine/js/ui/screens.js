@@ -57,7 +57,7 @@
     const demo = V.at(S, 'R.demo');
     return `${head('Executive dashboard', `Snapshot analysis of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}. Every figure is calculated by the engine; select a card to see the detail behind it.`, ['Overview'])}
       ${kpis([U.kpi(v('ov-value'), 'navy', 'value'), U.kpi(v('ov-high-risk'), 'orange', 'alert'), U.kpi(v('ov-excess'), 'purple', 'box'), U.kpi(v('ov-order-now'), 'blue', 'cart'), U.kpi(v('ov-sup-high'), 'red', 'handshake'), U.kpi(v('ov-dq-high'), 'teal', 'db')])}
-      ${grid(U.panel({ id: 'ov-findings', title: 'What needs attention first', q: 'The top five priority findings, most urgent first.', icon: 'bulb', body: `${findingCards(v('ov-findings'), 0)}<button type="button" class="scie-btn" data-go="scenarios/recommendations">All priority findings</button>` }))}
+      ${grid(U.panel({ id: 'ov-findings', title: 'What needs attention first', q: 'The top five priority findings, most urgent first.', icon: 'bulb', body: `${findingCards(v('ov-findings'), 0, false, true)}<button type="button" class="scie-btn" data-go="scenarios/recommendations">All priority findings</button>` }))}
       ${grid(
         U.panel({ id: 'ov-health', title: 'Overall stock health', q: v('ov-health').question, icon: 'heart', span: 'scie-span-4', body: `${U.ring(v('ov-health'), 'health score')}<p class="scie-note">${esc(v('ov-health').provenance.basis)}</p><button type="button" class="scie-link" data-go="inventory/health">Stock health &amp; ABC →</button>`, badges: U.badges(v('ov-health')) }),
         U.panel({ id: 'ov-risk-mix', title: 'Items by risk class', q: v('ov-risk-mix').question, icon: 'alert', span: 'scie-span-4', body: U.chart(v('ov-risk-mix'), { type: 'doughnut', riskColours: true }) }),
@@ -342,7 +342,7 @@
     if (!x.items || !x.items.length) return '';
     return `<div class="scie-ftable"><table><caption>Every material in this finding, most important first (by the sales of the products that use it)</caption><thead><tr><th scope="col">Material</th><th scope="col">Supplier</th><th scope="col">Used in</th><th scope="col">Action</th><th scope="col">Suggested qty</th><th scope="col">Purchasing value</th><th scope="col">Act by</th><th scope="col">Products' monthly sales</th><th scope="col">Confidence</th></tr></thead><tbody>${x.items.map(i => `<tr><td>${esc(i.id)} ${esc(i.name)}</td><td>${esc(i.supName)}</td><td>${esc(i.products.join(', '))}</td><td>${esc(i.act)}</td><td class="num">${F.show(i.qty)}</td><td class="num">${F.show(i.valGBP, '£')}</td><td>${esc(i.by)}</td><td class="num">${F.show(i.salesGBP, '£')}</td><td>${esc(i.conf)}</td></tr>`).join('')}</tbody></table></div>`;
   }
-  function findingCards(vm, open, sections) {
+  function findingCards(vm, open, sections, brief) {
     if (!vm || !vm.rows.length) return '<p class="scie-note">No findings: nothing needs action from the loaded data.</p>';
     let last = '';
     return `<ol class="scie-findings">${vm.rows.map((r, i) => { const x = r.ref;
@@ -350,7 +350,7 @@
       const hd = sections && x.tier !== last ? `<li class="scie-ftierhead" data-tier="${esc(TIER_TONE[x.tier] || 'blue')}"><h3>${esc(x.tier)}</h3><p>${esc(TIER_NOTE[x.tier] || '')}</p></li>` : ''; last = x.tier;
       return `${hd}<li class="scie-finding" data-tier="${esc(TIER_TONE[x.tier] || 'blue')}"><details${open && i < open ? ' open' : ''}><summary><span class="scie-frank">${esc(String(x.rank))}</span><span class="scie-ftier">${esc(x.tier)}</span><span class="scie-fconf" data-conf="${esc(CONF_KEY[x.confidence] || 'na')}" title="How complete the underlying data is. It does not change how urgent the finding is.">Data confidence: ${esc(x.confidence)}</span><span class="scie-ftitle">${esc(x.title)}</span><span class="scie-fimpact">${esc(x.impact)}</span></summary>
         <dl class="scie-fdl">${row('Affected', x.affected)}${row('Why it matters', x.why)}${row('Consider', x.action)}${row('Evidence', x.evidence)}${row('Confidence', x.confWhy ? `${x.confidence} – ${x.confWhy}` : x.confidence)}${row('Limitations', x.limits)}${row('Why this position', x.rankWhy)}</dl>
-        ${itemTable(x)}
+        ${brief ? (x.items && x.items.length ? `<p class="scie-note">The full list of ${esc(String(x.items.length))} materials is on the Priority findings screen.</p>` : '') : itemTable(x)}
         ${x.drillArea ? `<button type="button" class="scie-link" data-go="${esc(`${x.drillArea}/${x.drillView}`)}">See the detail →</button>` : ''}</details></li>`; }).join('')}</ol>`;
   }
   function findings(ctx) {

@@ -221,7 +221,10 @@
       X.writeFile(wb, 'SCIE-data-template.xlsx');
     });
   }
+  /* Customer column matching (8 Dec 2026) lives with the import code: js/import/customer-matching.js, loaded here after the page */
+  function loadMatching() { if (G.CGMap) return; const e = d.createElement('script'); e.src = 'js/import/customer-matching.js?v=3b-1'; e.async = false; d.head.appendChild(e); }
   function start() {
+    loadMatching();
     welcome();
     build();
     const app = d.getElementById('app');
