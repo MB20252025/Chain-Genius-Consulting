@@ -66,7 +66,7 @@
   function draw() {
     const S = source();
     if (!S) return;
-    if (S.R !== st.last) keepRecord(S);
+    if (S.R !== st.last) { st.actions = {}; keepRecord(S); }
     st.last = S.R;
     if (!findArea(S, st.area)) { st.area = 'overview'; st.sub = 'dashboard'; }
     const a = findArea(S, st.area), s = a.subs.find(x => x.id === st.sub) || a.subs[0];
@@ -75,7 +75,7 @@
     drawSide(S); drawTop(S);
     if (st.mode !== 'new') return;
     const f = st.filters[a.id] || (st.filters[a.id] = {});
-    if (a.id === 'reports') f.records = Rec.list();
+    if (a.id === 'reports') { f.records = Rec.list(); f.actions = st.actions || {}; }
     const tabs = a.direct ? '' : `<ul class="scie-tabs" aria-label="${esc(a.area)} sections">${a.subs.map(x => `<li><button type="button" data-go="${a.id}/${x.id}"${x.id === s.id ? ' aria-current="true"' : ''}>${esc(x.label)}</button></li>`).join('')}</ul>`;
     let html;
     try { html = G.CGScreens.render({ S, area: a, sub: s, filters: f }); }
@@ -99,13 +99,17 @@
       list: () => read().map(r => Object.assign({ key: keyOf(r) }, r)),
       get: k => read().find(r => keyOf(r) === k) || null,
       keep(r) { const a = read().filter(x => !(x.title === r.title && x.snapshot === r.snapshot)); a.unshift(r); write(a); },
-      download(S) { if (!S) return; const r = S.shared.recheckRecord(), b = new G.Blob([JSON.stringify(r, null, 1)], { type: 'application/json' }), u = G.URL.createObjectURL(b), x = d.createElement('a');
+      download(S) { if (!S) return; const r = withActions(S), b = new G.Blob([JSON.stringify(r, null, 1)], { type: 'application/json' }), u = G.URL.createObjectURL(b), x = d.createElement('a');
         x.href = u; x.download = `scie-analysis-record-${String(r.title).replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 40)}-${r.snapshot || 'undated'}.json`; d.body.appendChild(x); x.click(); x.remove(); G.setTimeout(() => G.URL.revokeObjectURL(u), 1000); },
       load(file, S, ok, bad) { const rd = new G.FileReader(); rd.onload = () => { let r = null; try { r = JSON.parse(String(rd.result)); } catch (e) { r = null; }
         if (!S || !S.shared.recheckValid(r)) { bad('This file is not a SCIE analysis record (or it is damaged), so nothing was compared.'); return; } ok(r); }; rd.onerror = () => bad('The file could not be read.'); rd.readAsText(file); }
     };
   })();
-  function keepRecord(S) { try { if (S.shared && S.shared.recheckRecord) Rec.keep(S.shared.recheckRecord()); } catch (e) { if (G.console) G.console.error(e); } }
+  /* the record of this analysis, with the actions agreed at the review meeting (consultant entries, kept as typed) */
+  function withActions(S) { const r = S.shared.recheckRecord(), acts = st.actions || {};
+    r.actions = S.shared.findingsModel().rows.filter(f => acts[f.id] && (acts[f.id].action || acts[f.id].owner || acts[f.id].due)).map(f => ({ findingId: f.id, title: f.title, tier: f.tier, action: acts[f.id].action || '', owner: acts[f.id].owner || '', due: acts[f.id].due || '' }));
+    return r; }
+  function keepRecord(S) { try { if (S.shared && S.shared.recheckRecord) Rec.keep(withActions(S)); } catch (e) { if (G.console) G.console.error(e); } }
   /* Sector wording (11 Dec 2026): a business that buys and sells finished products (no materials) reads "products", not the
      manufacturing term "finished goods". Visible text only: never attributes, ids or data values such as Finished_Good. */
   const SECTOR = [[/\bFinished goods\b/g, 'Products'], [/\bfinished goods\b/g, 'products'], [/\bFinished good\b/g, 'Product'], [/\bfinished good\b/g, 'product']];
@@ -113,6 +117,12 @@
     const w = d.createTreeWalker(root, 4); // text nodes
     for (let n = w.nextNode(); n; n = w.nextNode()) { let t = n.nodeValue; for (const [re, s] of SECTOR) t = t.replace(re, s); if (t !== n.nodeValue) n.nodeValue = t; }
   }
+  /* agreed actions: typed into the Reports screen; kept in memory for this analysis and saved with its record shortly after
+     typing stops (no redraw, so typing is not interrupted) */
+  let agreeTimer = null;
+  d.addEventListener('input', e => { const el = e.target; if (!el || !el.matches || !el.matches('input[data-agree]')) return;
+    const id = el.dataset.agree, k = el.dataset.field; st.actions = st.actions || {}; (st.actions[id] || (st.actions[id] = {}))[k] = String(el.value || '').slice(0, 300);
+    G.clearTimeout(agreeTimer); agreeTimer = G.setTimeout(() => { const S = source(); if (S) keepRecord(S); const m = d.querySelector('[data-agree-status]'); if (m) m.textContent = 'Saved with this analysis.'; }, 400); });
   function go(areaId, subId) {
     if (areaId === 'settings') { st.area = 'settings'; st.sub = 'thresholds'; openOriginal('Settings', true); return; }
     if (areaId !== st.area) { st.filters = {}; U.resetRows(); } // filters and 'show all rows' reset between areas (never global)
@@ -186,7 +196,7 @@
     if (act && act.dataset.act === 'recheck') { const r = Rec.get(act.dataset.rec), f = st.filters[st.area] || (st.filters[st.area] = {}); if (r) { f.recheck = r; f.doc = 'compare'; f.recMsg = ''; } else f.recMsg = 'That record is no longer stored in this browser.'; draw(); G.scrollTo && G.scrollTo(0, 0); return; }
     if (act && act.dataset.act === 'recheck-demo') { const f = st.filters[st.area] || (st.filters[st.area] = {}), S0 = source(); G.fetch('assets/demo/northstar-earlier-record-fictional.json').then(r => r.json()).then(r => { if (!S0 || !S0.shared.recheckValid(r)) throw new Error('bad'); f.recheck = r; f.doc = 'compare'; f.recMsg = ''; draw(); G.scrollTo && G.scrollTo(0, 0); }).catch(() => { f.recMsg = 'The demonstration record could not be loaded.'; draw(); }); return; }
     if (act && act.dataset.act === 'record-save') { Rec.download(source()); return; }
-    if (act && (act.dataset.act === 'doc-diagnostic' || act.dataset.act === 'doc-close')) { (st.filters[st.area] || (st.filters[st.area] = {})).doc = act.dataset.act === 'doc-diagnostic' ? 'diagnostic' : ''; draw(); G.scrollTo && G.scrollTo(0, 0); return; }
+    if (act && (act.dataset.act === 'doc-diagnostic' || act.dataset.act === 'doc-close')) { const f0 = st.filters[st.area] || (st.filters[st.area] = {}); if (act.dataset.keep !== '1') f0.recheck = null; /* a comparison applies only when the report is opened from it */ f0.doc = act.dataset.act === 'doc-diagnostic' ? 'diagnostic' : ''; draw(); G.scrollTo && G.scrollTo(0, 0); return; }
     if (act && act.dataset.act === 'print-diagnostic') { view.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); d.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); const done = () => { d.body.classList.remove('scie-print-findings', 'scie-print-diagnostic'); G.removeEventListener('afterprint', done); }; G.addEventListener('afterprint', done); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'print-findings') { view.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); d.body.classList.add('scie-print-findings'); const done = () => { d.body.classList.remove('scie-print-findings'); G.removeEventListener('afterprint', done); }; G.addEventListener('afterprint', done); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'print') { openOriginal('Summary'); G.setTimeout(() => G.print(), 50); return; }

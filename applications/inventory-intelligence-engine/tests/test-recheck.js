@@ -58,6 +58,13 @@ const rec = o => Object.assign({ format: 'scie-analysis-record', version: 1, tit
   ok(r.notes.some(n => /1 item appears only in this analysis and 0 only in the earlier one/.test(n)), 'items in only one analysis are reported', r.notes); }
 { const p = rec({}), r = C(p, rec({})), r2 = C(rec({ snapshot: '2027-01-31' }), rec({}));
   ok(r.notes.some(n => /same stock date/.test(n)) && r2.notes.some(n => /later stock date/.test(n)), 'same or reversed stock dates are warned about'); }
+// agreed actions (owner request 11 Dec 2026): recorded last time, checked against this analysis
+{ const p = rec({ actions: [{ findingId: 'FG-CRITICAL', title: '1 product critical', tier: 'Act now', action: 'Expedite PO 123', owner: 'Sam', due: '2026-10-15' }, { findingId: 'EXCESS', title: 'excess', tier: 'Monitor', action: 'Run a clearance offer', owner: '', due: '' }, { findingId: 'DATA-HIGH', title: 'x', tier: 'Act this week', action: '', owner: '', due: '' }] });
+  const c = rec({ snapshot: '2026-12-31', findings: [{ id: 'FG-CRITICAL', tier: 'Act this week', title: '1 product critical' }] }), r = C(p, c), a = id => r.actions.find(x => x.findingId === id);
+  ok(r.actions.length === 2 && !a('DATA-HIGH'), 'agreed actions: blank entries are left out; two actions carried forward', r.actions.length);
+  ok(a('EXCESS').resolved && a('EXCESS').evidence === 'Finding no longer raised' && a('EXCESS').action === 'Run a clearance offer', 'agreed actions: the finding behind an action is no longer raised', a('EXCESS'));
+  ok(!a('FG-CRITICAL').resolved && a('FG-CRITICAL').evidence === 'Still raised: Act this week (less urgent)' && a('FG-CRITICAL').owner === 'Sam' && a('FG-CRITICAL').due === '2026-10-15', 'agreed actions: a finding still raised shows its urgency now and the change', a('FG-CRITICAL'));
+  ok(C(rec({}), c).actions.length === 0 && V_(p) && !V_(Object.assign(rec({}), { actions: 'x' })), 'agreed actions: records without actions still compare; a damaged actions list is refused'); }
 ok(V_(rec({})) && !V_({ format: 'other' }) && !V_(null) && !V_(Object.assign(rec({}), { version: 2 })), 'only SCIE analysis records (format and version) are accepted');
 
 // 2. real engine runs: Northstar, and a fictional copy three months later

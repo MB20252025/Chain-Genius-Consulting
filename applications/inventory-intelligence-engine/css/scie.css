@@ -352,3 +352,10 @@ body.scie-hosted [data-act="print-diagnostic"] { display: none !important; }
 .scie-recheck-sum { font-size: 1.05rem; margin: 10px 0; }
 .scie-dir[data-dir="better"] { color: #1d6b3a; font-weight: 600; } .scie-dir[data-dir="worse"] { color: #8a1f14; font-weight: 600; } .scie-dir[data-dir="same"] { color: var(--cg-muted, #4b5a68); }
 body.scie-hosted [data-act="record-save"] { display: none !important; }
+
+/* Agreed actions (11 Dec 2026) */
+.scie-agree-row { border: 1px solid var(--cg-line); border-radius: 8px; margin: 8px 0; padding: 8px 10px; display: grid; grid-template-columns: 1fr; gap: 6px; }
+.scie-agree-row legend { font-weight: 600; padding: 0 4px; } .scie-agree-row label { display: grid; gap: 2px; font-size: var(--cg-fs-s); }
+.scie-agree-row input { font: inherit; padding: 6px 8px; border: 1px solid var(--cg-line); border-radius: 6px; min-width: 0; }
+@media (min-width: 760px) { .scie-agree-row { grid-template-columns: 3fr 1fr 1fr; } .scie-agree-row legend { grid-column: 1 / -1; } }
+@media print { .scie-agree { display: none; } }

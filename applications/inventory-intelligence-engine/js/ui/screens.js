@@ -137,6 +137,7 @@
     return `${head('Reports', 'The Diagnostic report is the document for the customer. The older management summary remains available below for internal use.', ['Summary'])}
       ${grid(U.panel({ title: 'Diagnostic report (for the customer)', icon: 'reports', body: '<p class="scie-note">The paid SCIE analysis as one document for the customer: cover, headline figures, every priority finding in full, how far to rely on the results, questions for the business, and scope and method. Built from the same results as the screens.</p><button type="button" class="scie-btn" data-act="doc-diagnostic">Open the diagnostic report</button>' }))}
       ${grid(U.panel({ title: 'Quarterly re-check: compare with an earlier analysis', icon: 'reports', body: recheckPanel(ctx) }))}
+      ${grid(U.panel({ title: 'Agreed actions (recorded at the review meeting)', icon: 'reports', body: actionsPanel(ctx) }))}
       ${grid(U.panel({ title: 'Internal: older management summary', icon: 'reports', body: '<p class="scie-note"><b>For internal use, not for customers.</b> The older Summary printed in full, as before. Its counts and recommendations are worded differently from the priority findings, so give customers the Diagnostic report instead.</p><button type="button" class="scie-btn scie-ghost" data-act="print">Print internal management summary</button><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. Printing, PDF and Excel export work in SCIE itself.</p>' }))}
       ${grid(U.panel({ title: 'Priority findings report', icon: 'bulb', body: '<p class="scie-note">The weekly action list: each finding with affected items, why it matters, impact, action, evidence, confidence and limitations. Open it, then use "Print or save as PDF" there; every finding is printed in full.</p><button type="button" class="scie-btn" data-go="scenarios/recommendations">Open priority findings</button>' }))}
       ${generic(Object.assign({}, ctx, { sub: { label: 'Contents of the internal management summary', original: [] } }), vms.filter(x => x.kind !== 'table' && !x.id.startsWith('fi-')), '')}`;
@@ -150,7 +151,7 @@
     const ovv = id => pick(V.forSub(S, 'overview', 'dashboard'), id), sub = (area, id) => Object.assign({}, ctx, { sub: { id, label: '', original: [] }, area: { id: area } });
     const missing = [noMaterials(S) ? 'materials and bill of materials' : '', noPOs(S) ? 'purchase orders' : '', noProdOrders(S) && !noMaterials(S) ? 'production orders' : ''].filter(Boolean);
     const cmp = (ctx.filters || {}).recheck ? S.shared.recheckCompare(ctx.filters.recheck, S.shared.recheckRecord()) : null;
-    const NUM = cmp ? ['', '2', '3', '4', '5', '6'] : ['', '1', '2', '3', '4', '5'], n = k => NUM[k];
+    const NUM = cmp ? ['', '2', '3', '4', '5', '6', '7'] : ['', '1', '2', '3', '4', '5', '6'], n = k => NUM[k], agreed = agreedList(ctx);
     const sec = (n, t, body) => `<section class="scie-report-sec"><h2 class="scie-report-h">${n}. ${esc(t)}</h2>${body}</section>`;
     return `<div class="scie-report">
       <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-diagnostic">Print or save as PDF</button> <button type="button" class="scie-btn scie-ghost" data-act="doc-close">Back to reports</button></div><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing. The report prints from SCIE itself.</p>
@@ -158,7 +159,7 @@
         ${cmp ? `<p class="scie-report-for">Quarterly Stock Review · ${esc(cmp.prev.snapshot || '–')} to ${esc(cmp.cur.snapshot || '–')}</p>` : ''}<p class="scie-report-for">${esc(title)}${demo ? ' (demonstration data: simulated, not a real client)' : ''}</p>${snap ? `<p>Stock snapshot: ${esc(snap)}</p>` : ''}
         <p>This report shows where stock and supply need attention, how urgent each point is, and how far the data supports it. SCIE suggests; the business decides. It places no orders, and its money figures are exposure, purchasing value or an upper bound, never losses or savings.</p>
         ${cmp ? `<p><b>Since the last review:</b> ${F.show(cmp.items.riskResolved.length, 'n0')} items no longer at high or critical risk, ${F.show(cmp.items.newRisk.length, 'n0')} new, ${F.show(cmp.findings.resolved.length, 'n0')} findings resolved and ${F.show(cmp.findings.added.length, 'n0')} new.</p>` : ''}
-        <ol class="scie-report-toc">${cmp ? '<li>Changes since the last review</li>' : ''}<li>Headline figures</li><li>Priority findings</li><li>How far to rely on the results</li><li>Questions for the business</li><li>Scope and method</li></ol></section>
+        <ol class="scie-report-toc">${cmp ? '<li>Changes since the last review</li>' : ''}<li>Headline figures</li><li>Priority findings</li><li>How far to rely on the results</li><li>Questions for the business</li><li>Scope and method</li>${agreed ? '<li>Agreed actions</li>' : ''}</ol></section>
       ${cmp ? sec(1, 'Changes since the last review', compareBody(cmp)) : ''}
       ${sec(n(1), 'Headline figures', kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(ovv('ov-excess'), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(ovv('ov-order-now'), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')]))}
       ${sec(n(2), 'Priority findings', findings(sub('scenarios', 'recommendations')))}
@@ -170,6 +171,7 @@
         <li>Urgency (Act now, Act this week, Monitor) comes from act-by dates; data confidence (High, Medium, Low) from how complete the information is. They are separate.</li>
         <li>Monthly sales of products affected is exposure, not a loss. Suggested purchasing value is spend, not a saving. Potential excess stock value is an upper bound. They are never added together.</li>
         <li>The supporting detail for every figure is in SCIE's screens and in the engine output workbook (Reports › Engine output workbook).</li></ul></div>`)}
+      ${agreed ? sec(n(6), 'Agreed actions', agreed) : ''}
     </div>`;
   }
   /* ---- Quarterly re-check (owner approval 11 Dec 2026) --------------------------------------------------------------------
@@ -192,11 +194,27 @@
   const DIR = { better: 'Better', worse: 'Worse', same: 'No change' };
   const itemList = (a, empty) => (a.length ? `<div class="w"><table class="scie-table"><thead><tr><th>Item</th><th>Before</th><th>Now</th></tr></thead><tbody>${a.slice(0, 25).map(x => `<tr><td>${esc(x.id)}${x.name ? ` ${esc(x.name)}` : ''}</td><td>${esc(x.before)}</td><td>${esc(x.now)}</td></tr>`).join('')}</tbody></table></div>${a.slice(25).length ? `<p class="scie-note">${F.show(a.slice(25).length, 'n0')} more not shown.</p>` : ''}` : `<p class="scie-note">${esc(empty)}</p>`);
   const fList = (a, empty, f) => (a.length ? `<ul class="scie-report-list">${a.map(f).join('')}</ul>` : `<p class="scie-note">${esc(empty)}</p>`);
+  /* Agreed actions (owner request 11 Dec 2026): what the business agreed to do about each finding, recorded at the review
+     meeting, kept with the analysis record and checked at the next review. Inputs only: nothing is calculated here. */
+  function actionsPanel(ctx) {
+    const acts = (ctx.filters || {}).actions || {}, rows = ctx.S.shared.findingsModel().rows;
+    if (!rows.length) return '<p class="scie-note">No priority findings in this analysis.</p>';
+    return `<p class="scie-note">Record what the business agreed to do about each finding, who will do it and by when. It is kept with this analysis (in this browser and in the record file) and printed in the report, and the next Quarterly Stock Review shows whether each finding is still raised. Leave a finding blank if nothing was agreed.</p>
+      <div class="scie-agree">${rows.map(f => { const a = acts[f.id] || {}; return `<fieldset class="scie-agree-row"><legend>${esc(f.tier)}: ${esc(f.title)}</legend>
+        <label>Agreed action<input type="text" data-agree="${esc(f.id)}" data-field="action" value="${esc(a.action || '')}" maxlength="300"></label>
+        <label>Who<input type="text" data-agree="${esc(f.id)}" data-field="owner" value="${esc(a.owner || '')}" maxlength="80"></label>
+        <label>By when<input type="date" data-agree="${esc(f.id)}" data-field="due" value="${esc(a.due || '')}"></label></fieldset>`; }).join('')}</div>
+      <p class="scie-note" data-agree-status role="status"></p>`;
+  }
+  const agreedList = (ctx) => { const acts = (ctx.filters || {}).actions || {}, rows = ctx.S.shared.findingsModel().rows.filter(f => acts[f.id] && (acts[f.id].action || acts[f.id].owner || acts[f.id].due));
+    return rows.length ? `<div class="scie-panel scie-span-12"><div class="w"><table class="scie-table"><thead><tr><th>Finding</th><th>Agreed action</th><th>Who</th><th>By when</th></tr></thead><tbody>${rows.map(f => `<tr><td>${esc(f.tier)}: ${esc(f.title)}</td><td>${esc(acts[f.id].action || '')}</td><td>${esc(acts[f.id].owner || '')}</td><td>${esc(acts[f.id].due || '')}</td></tr>`).join('')}</tbody></table></div><p class="scie-note">The next Quarterly Stock Review shows whether each of these findings is still raised.</p></div>` : ''; };
+  const progressList = c => (c.actions.length ? `<h3 class="scie-subhead">Progress on the actions agreed last time</h3><div class="w"><table class="scie-table"><thead><tr><th>Finding last time</th><th>Agreed action</th><th>Who</th><th>By when</th><th>What this analysis shows</th></tr></thead><tbody>${c.actions.map(x => `<tr><td>${esc(x.title)}</td><td>${esc(x.action)}</td><td>${esc(x.owner)}</td><td>${esc(x.due)}</td><td><span class="scie-dir" data-dir="${x.resolved ? 'better' : 'same'}">${esc(x.evidence)}</span></td></tr>`).join('')}</tbody></table></div><p class="scie-note">This shows whether each finding is still raised, not whether the action itself was carried out: discuss each one at the meeting.</p>` : '');
   function compareBody(c) {
     const I = c.items, Fd = c.findings;
     return `<div class="scie-panel scie-span-12"><p class="scie-note">Earlier analysis: ${esc(c.prev.title)} (stock date ${esc(c.prev.snapshot || '–')}). This analysis: ${esc(c.cur.title)} (stock date ${esc(c.cur.snapshot || '–')}).${c.cur.demo ? ' Demonstration data: simulated, not a real client.' : ''}</p>
         ${c.notes.length ? `<div class="scie-warn" role="note">${c.notes.map(esc).join(' ')}</div>` : ''}
         <p class="scie-recheck-sum"><b>${F.show(I.riskResolved.length, 'n0')}</b> items no longer at high or critical risk · <b>${F.show(I.newRisk.length, 'n0')}</b> new items at high or critical risk · <b>${F.show(Fd.resolved.length, 'n0')}</b> findings resolved · <b>${F.show(Fd.added.length, 'n0')}</b> new findings</p>
+        ${progressList(c)}
         <h3 class="scie-subhead">Headline figures</h3>
         <div class="w"><table class="scie-table"><thead><tr><th>Measure</th><th>Earlier</th><th>Now</th><th>Change</th><th></th></tr></thead><tbody>${c.kpis.map(k => `<tr><td>${esc(k.label)}</td><td>${cell(k.prev, k.unit)}</td><td>${cell(k.cur, k.unit)}</td><td>${chg(k)}</td><td>${k.direction ? `<span class="scie-dir" data-dir="${esc(k.direction)}">${DIR[k.direction]}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>
         <p class="scie-note">Money figures keep their meaning: exposure is not a loss, purchasing value is spend, excess is an upper bound. A change is a difference between two analyses, not a saving.</p>
@@ -211,7 +229,7 @@
   function compareDoc(ctx) {
     const c = ctx.S.shared.recheckCompare(ctx.filters.recheck, ctx.S.shared.recheckRecord());
     return `<div class="scie-report">
-      <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-diagnostic">Print or save as PDF</button> <button type="button" class="scie-btn" data-act="doc-diagnostic">Quarterly Stock Review report</button> <button type="button" class="scie-btn scie-ghost" data-act="doc-close">Back to reports</button></div>
+      <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-diagnostic">Print or save as PDF</button> <button type="button" class="scie-btn" data-act="doc-diagnostic" data-keep="1">Quarterly Stock Review report</button> <button type="button" class="scie-btn scie-ghost" data-act="doc-close">Back to reports</button></div>
       <h2 class="scie-report-h">Re-check: what has changed since the last analysis</h2>${compareBody(c)}</div>`;
   }
   function workbookScreen(ctx) {

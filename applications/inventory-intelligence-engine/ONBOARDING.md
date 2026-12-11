@@ -133,6 +133,8 @@ products; say so if asked.
 
 ## 8. Hand over
 
+**Record the agreed actions** before printing: Reports › Agreed actions (what, who, by when, per finding).
+
 **Keep the analysis record.** Reports › Quarterly re-check › **Save this analysis as a record file**, and keep it with the
 customer's papers. At the next engagement, load the new workbook, then **Load a record file** to show what improved, what was
 resolved and what is new. Then open the **Quarterly Stock Review report**, which opens with those changes, and print it. The service is described in

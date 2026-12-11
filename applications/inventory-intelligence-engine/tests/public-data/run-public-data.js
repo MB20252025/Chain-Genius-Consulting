@@ -31,6 +31,7 @@ vm.runInContext(['calculations', 'forecasting', 'app', 'excel-import', 'engine/e
 ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
 vm.runInContext(read('js/import/customer-matching.js'), ctx, { filename: 'customer-matching.js' });
 vm.runInContext(read('js/shadow/fg-buyby-shadow.js'), ctx, { filename: 'fg-buyby-shadow.js' });
+vm.runInContext(read('js/shadow/ss-calc-shadow.js'), ctx, { filename: 'ss-calc-shadow.js' });
 const X = ctx.XLSX, E = ctx.__E, SH = ctx.__S, L = ctx.CGMap.logic, SHADOW = ctx.SCIE_SHADOW;
 const rt = wb => X.read(X.write(wb, { type: 'buffer', bookType: 'xlsx' }), { cellDates: true });
 const run = (wb, settings) => { const e = E.runEngine(settings ? { workbook: rt(wb), settings } : { workbook: rt(wb) }); ctx.__setR(e.result); return { e, mr: ctx.__mrp(), F: SH.findingsModel(), rec: SH.recheckRecord() }; };
@@ -119,6 +120,11 @@ function checkRun(label, r, exp) {
     // measurement for the safety-stock proposal (not customer-facing): the same data with SCIE-calculated safety stock
     { const rc = run(L.build(full.wb, plan, OPTS), { pol: 1 }), fg = rc.e.result.fg, sh1 = SHADOW.fgBuyByShadow(rc.e.result, { hor: 12, reviewMonths: 1 });
       ok(fg.every(x => x.sev != null || x.naWhy) && fg.filter(x => fin(x.ssU)).length >= fg.filter(x => fin(x.d) && x.d > 0).length, 'SupplyGraph with SCIE-calculated safety stock: every product with demand gets a safety stock; nothing crashes');
+      // option B shadow (owner approval 11 Dec 2026, shadow only): calculated only where the data supports it
+      const ob = SHADOW.ssCalcShadow(r.e.result, rc.e.result, r.mr, rc.mr), useN = k => ob.filter(x => x.use === k).length;
+      ok(ob.length === full.products && useN('recorded') === 0 && ob.every(x => x.use !== 'not calculated' || x.why), 'SupplyGraph option B shadow: no safety stock recorded; each product is calculated, or not calculated with its reason', { calculated: useN('calculated'), not: useN('not calculated') });
+      summary.push({ label: 'SupplyGraph option B shadow (calculate only where the data supports it)', calculated: useN('calculated'), notCalculated: useN('not calculated'), reasons: [...new Set(ob.filter(x => x.use === 'not calculated').map(x => x.why.replace(/\d+/g, 'N')))],
+        caps: ob.filter(x => x.cap).reduce((o, x) => (o[x.cap] = (o[x.cap] || 0) + 1, o), {}), criticalBefore: ob.filter(x => x.sevBefore === 3).length, criticalAfter: ob.filter(x => x.sevAfter === 3).length, highOrCriticalAfter: ob.filter(x => x.sevAfter >= 2).length });
       summary.push({ label: 'SupplyGraph with SCIE-calculated safety stock (measurement for the proposal)', critical: fg.filter(x => x.sev === 3).length, highOrCritical: fg.filter(x => x.sev >= 2).length, withSafetyStock: fg.filter(x => fin(x.ssU)).length,
         findings: rc.F.rows.map(x => `${x.tier}: ${x.title}`), shadowStatuses: sh1.reduce((o, x) => (o[x.status] = (o[x.status] || 0) + 1, o), {}) }); }
     summary.push({ label: 'SupplyGraph shadow buy-by (revision 2)', statuses: sh.reduce((o, x) => (o[x.status] = (o[x.status] || 0) + 1, o), {}), reasons: [...new Set(sh.filter(x => x.why).map(x => x.why))] });

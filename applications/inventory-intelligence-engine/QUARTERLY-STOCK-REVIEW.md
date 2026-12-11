@@ -13,10 +13,17 @@ come back.
    - then the full Diagnostic: headline figures, every priority finding, how far to rely on the results, questions for the
      business, and scope and method.
 2. **A 45–60 minute review meeting.** Walk through what improved, what is new, and the three actions for the next quarter.
-3. **The analysis record file** for their own folder. This is what makes next quarter's comparison possible, even on another
+3. **Agreed actions.** At the meeting, record what the business agreed to do about each finding, who will do it and by
+   when (Reports › Agreed actions). They print as the last section of the report and are saved in the record file. The next
+   review opens with **Progress on the actions agreed last time**: each action alongside whether its finding is still
+   raised, and how urgent it is now.
+4. **The analysis record file** for their own folder. This is what makes next quarter's comparison possible, even on another
    computer.
 
 ## What makes it worth paying for again
+
+- **Accountability without blame.** The next review shows each agreed action next to what the data now says. SCIE reports
+  whether the finding is still raised, not whether someone did their job, so the meeting stays constructive.
 
 - **Proof of progress, stated honestly.** "6 items are no longer at critical risk" is something an owner can take to their
   board or bank. SCIE never calls a change a saving, and that restraint is part of the credibility.
@@ -33,7 +40,7 @@ come back.
 | Week 0 | Send the same data request as last time (`DATA-REQUEST-PACK.md`). Ask for the same export, run on the last day of the quarter |
 | Week 1 | Load the workbook (the saved matching applies). Check, analyse, then load last quarter's record file and compare |
 | Week 1 | Review the changes yourself first. Any surprise (a big jump in value, many new risks) is usually a data change: check before the meeting |
-| Week 2 | Meeting. Hand over the report PDF and the new record file |
+| Week 2 | Meeting. Agree the actions and type them in (Reports › Agreed actions), then print the report so the actions are in it. Hand over the PDF and the new record file |
 
 ## Pricing structure (for the owner to set)
 

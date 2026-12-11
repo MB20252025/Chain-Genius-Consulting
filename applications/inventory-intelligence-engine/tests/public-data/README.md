@@ -53,6 +53,13 @@ These are on SupplyGraph, an export shaped like a typical ERP one: no costs, pri
    already has a "SCIE-calculated safety stock" setting. Offering it automatically when the customer has none is a
    recommendation for the owner.
 
+## Real manufacturing data with bills of materials
+
+A search on 11 Dec 2026 found no real, openly licensed dataset with bills of materials, production orders and stock together.
+The published "BOM datasets" are simulated, or are research examples generated from the literature. Real manufacturing data
+in this programme is therefore SupplyGraph's (real demand, production and issues, no BOM). The BOM and MRP side stays tested on
+the fictional Northstar and the synthetic scenarios. The first real customer workbook will be the first real BOM test.
+
 ## Running
 
 ```

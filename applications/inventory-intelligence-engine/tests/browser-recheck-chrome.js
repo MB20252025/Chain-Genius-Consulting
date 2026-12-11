@@ -43,6 +43,16 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-recheck-')), LATER = pat
       await act(page, 'recheck-demo'); await sleep(500); const dm = await text(page);
       chk(mode + ': the demonstration offers a fictional earlier analysis: the products then at risk are improved, the ones now critical are new risks', /analysis three months earlier \(fictional\)/.test(dm) && /stock date 2026-07-31/.test(dm) && /FG010/.test(dm.split('What has improved')[1].split('New risks')[0]) && /FG003/.test(dm.split('New risks')[1].split('Findings resolved')[0]), dm.slice(0, 400));
       await act(page, 'doc-close');
+      // agreed actions at the first review meeting
+      await go(page, 'reports/report');
+      const ids = await page.$$eval('input[data-agree][data-field="action"]', a => a.map(e => e.dataset.agree));
+      const type = async (id, field, v) => { const el = await page.$(`input[data-agree="${id}"][data-field="${field}"]`); if (field === 'due') await el.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); else await el.type(v); };
+      await type(ids[0], 'action', 'Place the urgent purchase orders today'); await type(ids[0], 'owner', 'Purchasing'); await type(ids[0], 'due', '2026-11-07');
+      await type(ids[1], 'action', 'Expedite the two critical products'); await sleep(800);
+      chk(mode + ': every finding can have an agreed action, who and by when', ids.length === 9 && /Saved with this analysis/.test(await text(page)), ids.length);
+      await act(page, 'doc-diagnostic'); const dA = await text(page);
+      chk(mode + ': the report lists the agreed actions as its last section', /6\. Agreed actions/.test(dA) && /Place the urgent purchase orders today/.test(dA.split('6. Agreed actions')[1] || '') && /Purchasing/.test(dA) && /2026-11-07/.test(dA), dA.slice(-500));
+      await act(page, 'doc-close');
       const B = await analyse(page, LATER);
       rep = await go(page, 'reports/report');
       chk(mode + ': after the second analysis Reports offers the earlier one, labelled', /Compare with Chain_Genius_Project_001_Northstar_Dataset_1\.xlsx \(stock date 2026-10-31\) · demonstration data/.test(rep), rep.slice(0, 600));
@@ -50,19 +60,22 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-recheck-')), LATER = pat
       const sb = new Map(A.fg.concat(A.rm)), all = B.fg.concat(B.rm), both = all.filter(([id]) => sb.has(id));
       const resolved = both.filter(([id, s]) => s != null && s < 2 && sb.get(id) != null && sb.get(id) >= 2).length, fresh = all.filter(([id, s]) => s != null && s >= 2 && !(sb.get(id) != null && sb.get(id) >= 2)).length;
       const sum = (c.match(/(\d+) items no longer at high or critical risk · (\d+) new items at high or critical risk · (\d+) findings resolved · (\d+) new findings/) || []).slice(1).map(Number);
+      chk(mode + ': the next review shows progress on the actions agreed last time, with what this analysis shows', /Progress on the actions agreed last time/.test(c) && /Place the urgent purchase orders today/.test(c) && /Expedite the two critical products/.test(c) && /Still raised|Finding no longer raised/.test(c), c.slice(0, 900));
       chk(mode + ': the comparison opens with what changed', /Re-check: what has changed since the last analysis/.test(c) && sum.length === 4, c.slice(0, 400));
       chk(mode + ': improved and new-risk counts equal an independent count from the two analyses', sum[0] === resolved && sum[1] === fresh && resolved >= 3 && fresh >= 5, { shown: sum, resolved, fresh });
       chk(mode + ': the products that received stock are listed as improved, the products that ran down as new risks', /FG003/.test(c.split('What has improved')[1].split('New risks')[0]) && /FG010/.test(c.split('New risks')[1].split('Findings resolved')[0]));
       chk(mode + ': headline figures show earlier, now and change, with better or worse', /Items at high or critical risk/.test(c) && /\b(Better|Worse|No change)\b/.test(c) && /Earlier\tNow\tChange|Earlier\nNow\nChange|Measure/.test(c));
       chk(mode + ': money changes are not called savings', /A change is a difference between two analyses, not a saving/.test(c));
       chk(mode + ': the comparison fits the screen width', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)));
-      await act(page, 'doc-diagnostic'); const d = await text(page);
+      await act(page, null, '[data-act="doc-diagnostic"][data-keep="1"]'); const d = await text(page);
       chk(mode + ': with an earlier analysis the report becomes a Quarterly Stock Review that opens with the changes', /Quarterly Stock Review/.test(d) && /Since the last review:/.test(d) && d.indexOf('1. Changes since the last review') < d.indexOf('2. Headline figures') && /6\. Scope and method/.test(d), d.slice(0, 300));
+      await act(page, 'doc-close'); await act(page, null, '.scie-panel [data-act="doc-diagnostic"]'); const dPlain = await text(page);
+      chk(mode + ': after a comparison, "Open the diagnostic report" opens the plain Diagnostic report (no stale comparison)', /Supply Chain Diagnostic/.test(dPlain) && !/Quarterly Stock Review\n/.test(dPlain.split('1. Headline figures')[0]) && /1\. Headline figures/.test(dPlain));
       await act(page, 'doc-close');
       if (mode === 'desktop') {
         await act(page, 'record-save'); for (let i = 0; i < 40 && !fs.readdirSync(dl).some(f => /\.json$/.test(f)); i++) await sleep(150);
         const rf = fs.readdirSync(dl).find(f => /^scie-analysis-record-.*\.json$/.test(f)), rj = rf && JSON.parse(fs.readFileSync(path.join(dl, rf), 'utf8'));
-        chk('desktop: the analysis saves as a record file holding figures, findings and risk classes only', !!rj && rj.format === 'scie-analysis-record' && rj.snapshot === '2027-01-31' && rj.items.length === all.length && !/On_Hand_Qty|Unit_Cost/.test(JSON.stringify(rj)), rf);
+        chk('desktop: the analysis saves as a record file holding figures, findings and risk classes only', !!rj && rj.format === 'scie-analysis-record' && rj.snapshot === '2027-01-31' && rj.items.length === all.length && !/On_Hand_Qty|Unit_Cost/.test(JSON.stringify(rj)) && Array.isArray(rj.actions), rf);
         await page.evaluate(() => localStorage.clear()); await go(page, 'overview/dashboard'); rep = await go(page, 'reports/report');
         chk('desktop: with browser storage cleared, the list is empty', /No earlier analysis is stored/.test(rep));
         const inp = await page.$('input[data-record-load]'); await inp.uploadFile(NOTREC); await sleep(600);

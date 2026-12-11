@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.7 agreed-actions and safety-stock shadow batch (11 Dec 2026; owner approvals: option B shadow only, agreed actions; NOT a release, no tag)
+- **Agreed actions** (Reports): per finding, record what the business agreed, who and by when.
+  - Saved with the analysis record (browser and file) and printed as the report's last section.
+  - The next Quarterly Stock Review opens with "Progress on the actions agreed last time": each action alongside whether its
+    finding is still raised, and how urgent it is now.
+- **Fix:** after viewing a comparison, "Open the diagnostic report" silently produced a Quarterly Stock Review against that
+  comparison. The plain report now opens plain; the review is opened from the comparison itself.
+- **Option B safety stock, shadow only** (`js/shadow/ss-calc-shadow.js`, not loaded by the app): calculated only where none is
+  recorded and the data supports it, labelled, confidence capped, irregular demand excluded. Results are in
+  SHADOW-SAFETY-STOCK.md, including real data: on SupplyGraph 31 calculated, 10 excluded, critical 18 → 34.
+- **Public data:** option B measured on SupplyGraph (19 checks). Recorded that no real, open dataset with bills of materials
+  exists.
+- **Tests:**
+  - new test-ss-calc-shadow (18);
+  - recheck 22 → 26;
+  - browser-recheck 26 → 34;
+  - test-a1-static 39 → 40 (one more file checked);
+  - check-protection 511 → 512.
+  - All PENDING.
+
 ## v0.7 Quarterly Stock Review batch (11 Dec 2026; owner instructions; NOT a release, no tag)
 - **Quarterly Stock Review report.** With an earlier analysis loaded, the Diagnostic report becomes a Quarterly Stock Review.
   The cover summarises the changes, and section 1 is "Changes since the last review". QUARTERLY-STOCK-REVIEW.md describes
