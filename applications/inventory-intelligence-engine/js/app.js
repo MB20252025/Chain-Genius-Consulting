@@ -157,18 +157,18 @@ const CGShared=Object.freeze({
     K=[['inventoryValue','Inventory value','£',null],['excessValue','Potential excess stock value (upper bound)','£',-1],['highOrCritical','Items at high or critical risk','n',-1],['critical','Items at critical risk','n',-1],
      ['materialsOrderNow','Materials to order now','n',-1],['highRiskSuppliers','High-risk suppliers','n',-1],['seriousDataIssues','Serious data issues','n',-1],['salesAtRisk','Monthly sales of products affected (exposure)','£',-1],['suggestedPurchasing','Suggested purchasing value','£',null]],
     kpis=K.map(([k,label,unit,good])=>{const p=prev.kpis[k],c=cur.kpis[k],ok=fin(p)&&fin(c),d=ok?c-p:null;return {key:k,label,unit,prev:fin(p)?p:null,cur:fin(c)?c:null,change:d,sign:fin(d)&&d>0?'+':'',direction:!ok||d===0||good===null?(ok&&d===0?'same':null):(d*good>0?'better':'worse')}}),
-    pf=new Map(prev.findings.map(x=>[x.id,x])),cf=new Map(cur.findings.map(x=>[x.id,x])),
-    resolved=prev.findings.filter(x=>!cf.has(x.id)),added=cur.findings.filter(x=>!pf.has(x.id)),
-    continuing=cur.findings.filter(x=>pf.has(x.id)).map(x=>{const p=pf.get(x.id),r=(RANK[x.tier]??9)-(RANK[p.tier]??9);return Object.assign({},x,{prevTier:p.tier,prevTitle:p.title,change:r<0?'more urgent':r>0?'less urgent':'same urgency'})}),
-    pi=new Map(prev.items.map(x=>[x.id,x])),ci=new Map(cur.items.map(x=>[x.id,x])),both=cur.items.filter(x=>pi.has(x.id)),
+    pFind=new Map(prev.findings.map(x=>[x.id,x])),cFind=new Map(cur.findings.map(x=>[x.id,x])),
+    resolved=prev.findings.filter(x=>!cFind.has(x.id)),added=cur.findings.filter(x=>!pFind.has(x.id)),
+    continuing=cur.findings.filter(x=>pFind.has(x.id)).map(x=>{const p=pFind.get(x.id),r=(RANK[x.tier]??9)-(RANK[p.tier]??9);return Object.assign({},x,{prevTier:p.tier,prevTitle:p.title,change:r<0?'more urgent':r>0?'less urgent':'same urgency'})}),
+    pItem=new Map(prev.items.map(x=>[x.id,x])),cItem=new Map(cur.items.map(x=>[x.id,x])),both=cur.items.filter(x=>pItem.has(x.id)),
     lab=v=>fin(v)?SEV[v]:'Not Assessed',row=(x,p)=>({id:x.id,name:x.name,type:x.type,before:lab(p.sev),now:lab(x.sev),coverBefore:p.cover,coverNow:x.cover}),
-    improved=both.filter(x=>fin(x.sev)&&fin(pi.get(x.id).sev)&&x.sev<pi.get(x.id).sev).map(x=>row(x,pi.get(x.id))),
-    worsened=both.filter(x=>fin(x.sev)&&fin(pi.get(x.id).sev)&&x.sev>pi.get(x.id).sev).map(x=>row(x,pi.get(x.id))),
-    newRisk=cur.items.filter(x=>fin(x.sev)&&x.sev>=2&&!(pi.has(x.id)&&fin(pi.get(x.id).sev)&&pi.get(x.id).sev>=2)).map(x=>row(x,pi.get(x.id)||{sev:null,cover:null})),
-    riskResolved=both.filter(x=>fin(x.sev)&&x.sev<2&&fin(pi.get(x.id).sev)&&pi.get(x.id).sev>=2).map(x=>row(x,pi.get(x.id))),
+    improved=both.filter(x=>fin(x.sev)&&fin(pItem.get(x.id).sev)&&x.sev<pItem.get(x.id).sev).map(x=>row(x,pItem.get(x.id))),
+    worsened=both.filter(x=>fin(x.sev)&&fin(pItem.get(x.id).sev)&&x.sev>pItem.get(x.id).sev).map(x=>row(x,pItem.get(x.id))),
+    newRisk=cur.items.filter(x=>fin(x.sev)&&x.sev>=2&&!(pItem.has(x.id)&&fin(pItem.get(x.id).sev)&&pItem.get(x.id).sev>=2)).map(x=>row(x,pItem.get(x.id)||{sev:null,cover:null})),
+    riskResolved=both.filter(x=>fin(x.sev)&&x.sev<2&&fin(pItem.get(x.id).sev)&&pItem.get(x.id).sev>=2).map(x=>row(x,pItem.get(x.id))),
     order=(p,q)=>(SEV.indexOf(q.now)-SEV.indexOf(p.now))||(p.id<q.id?-1:1),notes=[];
    if(prev.snapshot&&cur.snapshot&&prev.snapshot>=cur.snapshot)notes.push(prev.snapshot===cur.snapshot?'Both analyses have the same stock date, so this may be the same data analysed twice.':'The earlier record has a later stock date than this analysis: check that the records are the right way round.');
-   const gone=prev.items.filter(x=>!ci.has(x.id)).length,fresh=cur.items.filter(x=>!pi.has(x.id)).length;if(gone||fresh)notes.push(`${fresh} item${fresh===1?' appears':'s appear'} only in this analysis and ${gone} only in the earlier one; item comparisons cover the ${both.length} items in both.`);
+   const gone=prev.items.filter(x=>!cItem.has(x.id)).length,fresh=cur.items.filter(x=>!pItem.has(x.id)).length;if(gone||fresh)notes.push(`${fresh} item${fresh===1?' appears':'s appear'} only in this analysis and ${gone} only in the earlier one; item comparisons cover the ${both.length} items in both.`);
    if(prev.demo!==cur.demo)notes.push('One of the two analyses uses demonstration data.');
    return {prev:{title:prev.title,snapshot:prev.snapshot,made:prev.made,demo:prev.demo},cur:{title:cur.title,snapshot:cur.snapshot,made:cur.made,demo:cur.demo},kpis,
     findings:{resolved,added,continuing},items:{improved:improved.sort(order),worsened:worsened.sort(order),newRisk:newRisk.sort(order),riskResolved:riskResolved.sort(order),compared:both.length},notes}},
