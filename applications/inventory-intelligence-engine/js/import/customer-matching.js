@@ -130,7 +130,6 @@
   }
   const isBlank = v => v == null || (typeof v === 'string' && v.trim() === '');
   const asNum = v => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && isFinite(+v.replace(/[£,\s]/g, '')) ? +v.replace(/[£,\s]/g, '') : NaN);
-  const asDate = v => (v instanceof Date && !isNaN(v) ? v : typeof v === 'string' && v.trim() && !isNaN(Date.parse(v)) ? new Date(v) : null);
   function validate(wb, plan) { // returns {errors:[], warnings:[], ok, rowsBySheet}
     const errors = [], warnings = [], info = [], rowsBySheet = {};
     for (const p of plan) {
@@ -156,7 +155,9 @@
           if (neg.length) warnings.push(`${s.sheet}: ${neg.length} negative value${neg.length > 1 ? 's' : ''} in "${c.src}". SCIE reports these under Data quality.`);
           if (col.type === 'fraction') { const big = vals.filter(v => asNum(v) >= 1); if (big.length) errors.push(`${s.sheet}: "${c.src}" should be a fraction (0.02 for 2%), but ${big.length} value${big.length > 1 ? 's are' : ' is'} 1 or more. Convert percentages to fractions, or leave this column unmatched.`); }
         }
-        if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !asDate(v)); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} not a recognisable date (for example "${esc(String(bad[0]).slice(0, 30))}"). Use Excel dates.`); }
+        /* 11 Dec 2026 fix: only real Excel dates are accepted, as the analysis itself requires. Text such as "01/11/2025" used to pass
+           this check (read month-first by the browser) and was then rejected by the analysis, leaving demand empty. */
+        if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !(v instanceof Date && !isNaN(v))); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} text, not an Excel date (for example "${esc(String(bad[0]).slice(0, 30))}"). Text dates cannot be read safely (01/11/2025 could be 1 November or 11 January). In Excel, convert the column to dates (Data > Text to Columns > Date: DMY) and load the file again.${col.need === 'required' ? '' : ' Until then these dates are treated as missing.'}`); }
       }
     }
     return { errors, warnings, info, rowsBySheet, ok: errors.length === 0 };

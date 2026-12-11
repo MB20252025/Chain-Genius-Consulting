@@ -96,6 +96,10 @@ ok(inv3[2].On_Hand_Qty === 1200 && inv3[1].Safety_Stock_Qty === '' && inv3[3].Un
 const r3 = run(X.read(X.write(out3, { type: 'buffer', bookType: 'xlsx' }), { cellDates: true })), rmId = inv3.find(r => r.Item_Type === 'Raw_Material' && r.Safety_Stock_Qty === null).Item_ID, row0 = r3.mr.find(x => x.x.id === rmId);
 ok(inv3[0].Safety_Stock_Qty !== undefined && row0 && row0.st === 'Not Assessed' && /customer-recorded safety stock is blank \(not treated as zero\)/.test(JSON.stringify(row0)), `the material with blank safety stock (${rmId}) gets no ordering advice (Not Assessed), never an order based on zero`);
 ok(r3.e.result.dq.some(x => x.sheet === 'Inventory' && /Missing values in Safety_Stock_Qty/.test(x.msg)), 'blank safety stock is listed under Data quality');
+// 5b. text dates are refused with a plain explanation, as the analysis itself refuses them (fixed 11 Dec 2026: UK text dates passed this check)
+{ const cwd = customer((sn, rows) => { if (sn === 'Demand History') rows.forEach(r => { const d = r.Period; r.Period = String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear(); }); return rows; });
+  const vd = L.validate(cwd, JSON.parse(JSON.stringify(plan2)));
+  ok(!vd.ok && vd.errors.some(x => /Demand History: 600 values in "Period" are text, not an Excel date/.test(x) && /01\/11\/2025 could be 1 November or 11 January/.test(x)), 'text dates in a required date column are refused with a plain explanation (not read month-first)'); }
 // 6. scrap as whole-number percentages is refused
 const cw4 = customer((sn, rows) => { if (sn === 'BOM') rows[0].Scrap = 2; return rows; });
 ok(!L.validate(cw4, JSON.parse(JSON.stringify(plan2))).ok, 'a scrap value of 2 (meaning 2%) is refused with an explanation, not guessed');

@@ -576,5 +576,5 @@ file db7ed204af6181974f6e75ebf9f320bb5ef35d42eea6b98c9cffc3679460a9c1 tests/test
 # Priority findings (product completion programme, owner instruction 7 Dec 2026; PENDING until the next baseline tag). New: the findings test (engine-side findings list, no calculation change).
 file d1ff177b1f6b6504f04433090b3702f0b6abd8d649141a8eaff737e8c55917a7 tests/test-findings.js
 # Customer column matching (first customer release programme, owner instruction 8 Dec 2026; PENDING until the next baseline tag).
-file 7f4b65ffdbf3babcadf43047950598d339daa35cbeac205bb10430a4a2776810 tests/test-mapping.js
+file b5a1b2fd88a70e0f59f193b159c3bbe23c160da29acee32728cb8307b95549b1 tests/test-mapping.js
 file 78608105f3b96e57e855a0200fd672c7165dac7ea706b6eff10a7ae17eb4049d tests/browser-journey-chrome.js
