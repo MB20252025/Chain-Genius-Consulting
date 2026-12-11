@@ -1,0 +1,35 @@
+{
+  "purpose": "Public datasets used to test SCIE against realistic business data. The data itself is NEVER committed to this repository: run-public-data.js fetches each source at its pinned version into a cache folder outside the repository, converts it into a customer-style export, and runs it through SCIE.",
+  "sources": [
+    {
+      "id": "supplygraph",
+      "business": "manufacturer (FMCG), analysed as finished products only: the dataset has no bill of materials",
+      "name": "SupplyGraph: A Benchmark Dataset for Supply Chain Planning using Graph Neural Networks",
+      "publisher": "Wasi, Islam and Akib (2024), arXiv:2401.15299; data from a leading FMCG company in Bangladesh",
+      "repository": "https://github.com/CIOL-SUST/supplygraph",
+      "commit": "0e6d010e256ee08e34ab6bef5a111ef1c758b32d",
+      "licence": "GNU LGPL 2.1 (repository LICENSE file)",
+      "real": "daily sales-order, production and factory-issue quantities in units for 41 product columns, 1 Jan to 9 Aug 2023; product groups",
+      "derived_or_assumed": "stock on hand is DERIVED as cumulative production minus factory issues from a zero opening balance, floored at zero (the dataset records flows, not stock); no costs, prices, safety stock, reorder points, suppliers, purchase orders or lead times exist, so SCIE must report them as missing rather than estimate them",
+      "status": "available (GitHub is reachable from the development environment)"
+    },
+    {
+      "id": "online-retail-ii",
+      "business": "retailer and wholesaler (UK online gift retailer, many wholesale customers)",
+      "name": "Online Retail II (UCI Machine Learning Repository, dataset 502)",
+      "url": "https://archive.ics.uci.edu/dataset/502/online+retail+ii",
+      "licence": "CC BY 4.0",
+      "real": "about one million invoice lines, Dec 2009 to Dec 2011: invoice date, product code, description, quantity, unit price, customer, country",
+      "status": "BLOCKED: archive.ics.uci.edu is not on this environment's network allow-list. The owner can allow it (claude.ai Settings > Capabilities); nothing needs downloading by hand"
+    },
+    {
+      "id": "demand-prediction-retail",
+      "business": "e-commerce retailer (tech gadgets)",
+      "name": "Demand Prediction in Retail (Cohen, Gras, Pentecoste and Zhang, Springer 2022) book dataset",
+      "url": "https://demandprediction.github.io/dataset.html",
+      "licence": "no licence stated; the authors ask users to cite the book",
+      "real": "weekly sales of 44 SKUs over 100 weeks (Oct 2016 to Sep 2018), with price and vendor",
+      "status": "BLOCKED: demandprediction.github.io is not on the network allow-list. The owner can allow it; licence terms to be confirmed before use"
+    }
+  ]
+}

@@ -49,6 +49,11 @@ const CGShared=Object.freeze({
      new-order spend at standard cost; stock value above need = upper bound). Measures of different kinds are never added together,
      and the overall sales exposure counts each product once across all findings (totals.uniqueSalesGBP). */
   findingsModel:()=>{const M=mrp(),fgm=R.fgm||{},bom=R.bom||{},fin=v=>typeof v==='number'&&isFinite(v),sales=sku=>{const p=fgm[sku];return p&&fin(p.m)&&fin(p.price)?p.m*p.price:0},
+   /* P2 extended (owner rule 11 Dec 2026: unknown values never presented as zero): products without a selling price or demand have
+      no known sales value. A sentence that would say "£0 a month" says the value is not available; a partial total says how many
+      products it covers. Ranking still uses the known values. */
+   known=sku=>{const p=fgm[sku];return !!p&&fin(p.m)&&fin(p.price)},
+   salesSay=(ids,sal,who,tail)=>{const n=ids.filter(known).length;return !n?`${who} have no recorded selling price, so their sales value is not available.`:`${who} sell about ${gb(sal)} a month on average${n<ids.length?` (${n} of ${ids.length} products with a selling price)`:''} (${tail}).`},
    CR={High:0,Medium:1,Low:2},worst=xs=>{let w=null;for(const x of xs){const c=x&&x.conf;if(c in CR&&(w===null||CR[c]>CR[w.conf]))w=x}return w?{level:w.conf,why:w.confWhy||''}:{level:'Not rated',why:'no confidence rating for these items'}},
    list=(a,n)=>a.length<=n?a.join(', '):a.slice(0,n).join(', ')+` and ${a.length-n} more`,gb=v=>gbp(v),supName=id=>{const s=(R.sup||[]).find(q=>q.id===id);return s?s.name+' ('+id+')':id||'Unknown supplier'},
    out=[],urg=r=>r.st==='ORDER NOW'||r.st==='Order soon',prodsOf=id=>[...new Set((bom[id]||[]).map(b=>b.SKU))],
@@ -66,9 +71,9 @@ const CGShared=Object.freeze({
      sups=[...new Set(items.map(i=>i.sup))],prods=[...new Set(items.flatMap(i=>i.products))],sal=prods.reduce((q,k)=>q+sales(k),0),spend=nw.reduce((q,r)=>q+(fin(r.val)?r.val:0),0),c=worst(rows.map(r=>r.x)),top=items[0],
      od=Math.min(...rows.map(r=>r.obDays)),bySupN=sups.map(sid=>({sid,n:items.filter(i=>i.sup===sid).length,name:(items.find(i=>i.sup===sid)||{}).supName})).sort((p,q)=>q.n-p.n||(p.sid<q.sid?-1:1));
     out.push({id:'SUPPLY-'+tier.replace(/ /g,'').toUpperCase(),kind:'Supply',tier,title:tier==='Act now'?`${rows.length} material${rows.length>1?'s':''} need${rows.length>1?'':'s'} ordering now (${sups.length} supplier${sups.length>1?'s':''})`:tier==='Act this week'?`${rows.length} material${rows.length>1?'s':''} to order this week (${sups.length} supplier${sups.length>1?'s':''})`:`${rows.length} material${rows.length>1?'s':''} to order within 2 weeks (${sups.length} supplier${sups.length>1?'s':''})`,
-     affected:`Most important: ${items.slice(0,3).map(i=>`${i.id} ${i.name} (${i.supName}; used in ${list(i.products,3)})`).join('; ')}. By supplier: ${list(bySupN.map(x=>`${x.name} ${x.n}`),5)}.`,
+     affected:`Most important: ${items.slice(0,3).map(i=>`${i.id}${i.name?' '+i.name:''} (${i.supName}; used in ${list(i.products,3)})`).join('; ')}. By supplier: ${list(bySupN.map(x=>`${x.name} ${x.n}`),5)}.`,
      why:`Stock of ${rows.length>1?'these materials is':'this material is'} projected to fall to the ${SSL} before a new delivery could arrive.${tier==='Act now'?(od<0?` The act-by date has already passed for ${rows.filter(r=>r.obDays<0).length} of them (the earliest ${f(-od)} day${-od===1?'':'s'} ago).`:' The act-by date is today.'):''}${bf.length?` For ${bf.length} of them an order is already open but due too late.`:''}`,
-     impact:`Products using these materials sell about ${gb(sal)} a month on average (sales at risk if supply runs short, not a loss).${nw.length?(nwV=>!nwV?' Suggested new orders: value not available (no unit cost recorded for these materials).':nwV<nw.length?` Suggested new orders: ${gb(spend)} at recorded unit cost for ${nwV} of ${nw.length} materials (no unit cost recorded for the rest; purchasing value, not a loss).`:` Suggested new orders: ${gb(spend)} at recorded unit cost (purchasing value, not a loss).`)(nw.filter(r=>fin(r.val)).length):''}`,
+     impact:`${salesSay(prods,sal,'Products using these materials','sales at risk if supply runs short, not a loss')}${nw.length?(nwV=>!nwV?' Suggested new orders: value not available (no unit cost recorded for these materials).':nwV<nw.length?` Suggested new orders: ${gb(spend)} at recorded unit cost for ${nwV} of ${nw.length} materials (no unit cost recorded for the rest; purchasing value, not a loss).`:` Suggested new orders: ${gb(spend)} at recorded unit cost (purchasing value, not a loss).`)(nw.filter(r=>fin(r.val)).length):''}`,
      stakeGBP:sal,stakeKind:SALES,rankGBP:top.salesGBP,rankWhy:`ranked by ${top.id}, the material whose products sell most (${gb(top.salesGBP)} a month)`,spendGBP:nw.length?spend:null,
      action:[nw.length?`Place ${nw.length} new order${nw.length>1?'s':''}, starting with ${list(items.filter(i=>i.act==='Place a new order').slice(0,3).map(i=>`${i.id} (${f(i.qty)} units from ${i.supName})`),3)}. The table below lists every material, supplier, quantity and act-by date.`:'',bf.length?`Ask suppliers to deliver earlier: ${list(bf.map(r=>r.x.id),4)}.`:'',rv.length?`Review ${list(rv.map(r=>r.x.id),4)}: timing is due but no new quantity was calculated.`:''].filter(Boolean).join(' '),
      evidence:`MRP act-by dates (from usage, the ${SSL} and lead time); lead times from ${list([...new Set(items.map(i=>i.lt).filter(Boolean))],2)}; supplier on-time rates on the Suppliers screen.`,
@@ -76,8 +81,8 @@ const CGShared=Object.freeze({
      drillArea:'procurement',drillView:'buy',prodCount:prods.length,itemCount:rows.length,supCount:sups.length,products:prods,items})}
    // 2. finished goods that could run out (critical risk class)
    const crit=(R.fg||[]).filter(x=>x.sev===3);if(crit.length){const ids=crit.map(x=>x.id),sal=ids.reduce((q,k)=>q+sales(k),0),c=worst(crit);
-    out.push({id:'FG-CRITICAL',kind:'Stock',tier:'Act now',title:`${crit.length} finished product${crit.length>1?'s are':' is'} at critical risk of running out`,affected:`Products: ${list(crit.map(x=>x.id+' '+x.name),6)}.`,
-     why:`No available stock, stock below the ${SSL}, or not enough cover to last until replenishment arrives (the Health classification).`,impact:`These products sell about ${gb(sal)} a month on average (sales at risk, not a loss).`,stakeGBP:sal,stakeKind:SALES,rankGBP:Math.max(0,...ids.map(sales)),rankWhy:'ranked by the best-selling product at risk',
+    out.push({id:'FG-CRITICAL',kind:'Stock',tier:'Act now',title:`${crit.length} finished product${crit.length>1?'s are':' is'} at critical risk of running out`,affected:`Products: ${list(crit.map(x=>x.id+(x.name?' '+x.name:'')),6)}.`,
+     why:`No available stock, stock below the ${SSL}, or not enough cover to last until replenishment arrives (the Health classification).`,impact:salesSay(ids,sal,'These products','sales at risk, not a loss'),stakeGBP:sal,stakeKind:SALES,rankGBP:Math.max(0,...ids.map(sales)),rankWhy:'ranked by the best-selling product at risk',
      action:'Check the production or replenishment plan for these products and confirm material availability (material findings above).',evidence:list(crit.map(x=>x.id+': '+(x.why||'')),3),confidence:c.level,confWhy:c.why,
      limits:'Overlaps with material findings where the same products depend on short materials; the overall total counts each product once.',drillArea:'inventory',drillView:'health',prodCount:crit.length,itemCount:crit.length,products:ids})}
    // 3. data problems that could distort the results
@@ -95,7 +100,7 @@ const CGShared=Object.freeze({
    // 4. suppliers delivering unreliably
    const hr=(R.sup||[]).filter(q=>q.cat==='High risk');if(hr.length){const mats=M.filter(r=>hr.some(q=>q.id===r.x.sup)),prods=[...new Set(mats.flatMap(r=>prodsOf(r.x.id)))],sal=prods.reduce((q,k)=>q+sales(k),0);
     out.push({id:'SUP-RELIABILITY',kind:'Supplier',tier:'Monitor',title:`${hr.length} supplier${hr.length>1?'s deliver':' delivers'} unreliably`,affected:`${list(hr.map(q=>q.name+' ('+q.id+(fin(q.otd)?', '+f(q.otd)+'% on time':'')+')'),4)}. ${mats.length} materials, used in ${prods.length} products.`,
-     why:'Late or short deliveries make act-by dates less reliable and use up safety stock.',impact:`Products depending on these suppliers sell about ${gb(sal)} a month on average (sales at risk, not a loss).`,stakeGBP:sal,stakeKind:SALES,rankGBP:sal,rankWhy:'ranked by the sales of products depending on these suppliers',
+     why:'Late or short deliveries make act-by dates less reliable and use up safety stock.',impact:salesSay(prods,sal,'Products depending on these suppliers','sales at risk, not a loss'),stakeGBP:sal,stakeKind:SALES,rankGBP:sal,rankWhy:'ranked by the sales of products depending on these suppliers',
      action:'Agree delivery-performance targets, confirm open-order dates, and consider second sources for the most exposed materials.',evidence:'Supplier score from on-time rate, lead-time stability, fill rate and lateness (Supplier performance).',confidence:'Medium',confWhy:'based on purchase-order history; small histories are flagged on the supplier screen',
      limits:'Exposure is the sales of products that use any material from these suppliers; it overlaps with the supply findings.',drillArea:'procurement',drillView:'suppliers',prodCount:prods.length,itemCount:hr.length,products:prods})}
    // 5. cash in stock above need
@@ -115,7 +120,7 @@ const CGShared=Object.freeze({
    const supP=new Set(out.filter(x=>x.kind==='Supply'||x.kind==='Stock').flatMap(x=>x.products)),allP=Object.keys(fgm).filter(k=>sales(k)>0),allS=allP.reduce((q,k)=>q+sales(k),0),uS=[...supP].reduce((q,k)=>q+sales(k),0),
     tc=t=>out.filter(x=>x.tier===t).length,mc=t=>out.filter(x=>x.kind==='Supply'&&x.tier===t).reduce((q,x)=>q+x.itemCount,0);
    return {rows:out,top:top5,totals:{count:out.length,actNow:tc('Act now'),actWeek:tc('Act this week'),monitor:tc('Monitor'),matsNow:mc('Act now'),matsWeek:mc('Act this week'),matsMonitor:mc('Monitor'),
-    uniqueSalesGBP:uS,uniqueProducts:supP.size,productsWithSales:allP.length,totalSalesGBP:allS,salesSharePct:allS>0?100*uS/allS:null,
+    uniqueSalesGBP:[...supP].some(known)?uS:null,uniqueProducts:supP.size,productsWithSales:allP.length,totalSalesGBP:allP.length?allS:null,salesSharePct:allS>0?100*uS/allS:null,
     /* P2 (owner approval 11 Dec 2026): unknown values are never presented as zero. New orders without a recorded unit cost are
        counted, not valued at £0; when none of them has a cost the total is unknown (null). Unchanged when costs are present. */
     newOrderSpendGBP:(o=>o.length&&!o.some(r=>fin(r.val))?null:o.reduce((q,r)=>q+(fin(r.val)?r.val:0),0))(M.filter(r=>urg(r)&&r.act==='Place a new order')),
@@ -133,6 +138,42 @@ const CGShared=Object.freeze({
   /* S5 MRP: total replenishment over the horizon (withheld rows are counted separately by the caller) */
   mrpReplenishment:n=>n.reduce((q,r)=>q+(r.val==null?0:r.val),0),
   /* S6 Summary: the management-summary figures and prioritised recommendations (declaration block moved as one statement) */
+  /* Quarterly re-check (owner approval 11 Dec 2026). recheckRecord: a small record of THIS analysis, made only from figures
+     the engine and the priority findings have already calculated (no new calculation), for the customer to keep and compare
+     next time. recheckCompare: what changed between two records: headline figures (before, now, change), findings resolved,
+     new and continuing (with urgency changes), and items whose risk class improved, worsened, newly reached High/Critical or
+     dropped below it. Unknown values stay null and are never compared as zero. */
+  recheckRecord:()=>{const fin=v=>typeof v==='number'&&isFinite(v),F=CGShared.findingsModel(),a=[...R.fg,...R.rm],M=mrp(),
+    emptyS=new Set((R.dq||[]).filter(q=>q.sev==='High'&&q.msg==='Sheet is empty').map(q=>q.sheet)),
+    dqHigh=(R.dq||[]).filter(q=>q.sev==='High'&&!(q.msg==='Sheet is empty'||(q.sheet==='BOM'&&emptyS.has('BOM')&&/no BOM/i.test(q.msg)))).length,
+    sum=k=>a.some(x=>fin(x[k]))?a.reduce((q,x)=>q+(fin(x[k])?x[k]:0),0):null;
+   return {format:'scie-analysis-record',version:1,title:String(R.title||''),snapshot:R.snap instanceof Date&&!isNaN(R.snap)?R.snap.toISOString().slice(0,10):null,made:new Date().toISOString(),demo:!!R.demo,
+    kpis:{inventoryValue:fin(R.tot)?R.tot:sum('val'),excessValue:fin(R.exV)?R.exV:null,highOrCritical:a.filter(x=>x.sev>=2).length,critical:a.filter(x=>x.sev===3).length,
+     materialsOrderNow:M.filter(r=>r.st==='ORDER NOW').length,highRiskSuppliers:(R.sup||[]).filter(s=>s.cat==='High risk').length,seriousDataIssues:dqHigh,
+     salesAtRisk:fin(F.totals.uniqueSalesGBP)?F.totals.uniqueSalesGBP:null,suggestedPurchasing:fin(F.totals.newOrderSpendGBP)?F.totals.newOrderSpendGBP:null,items:a.length},
+    findings:F.rows.map(x=>({id:x.id,kind:x.kind,tier:x.tier,title:x.title,confidence:x.confidence||null,count:fin(x.itemCount)?x.itemCount:fin(x.prodCount)?x.prodCount:null})),
+    items:a.map(x=>({id:x.id,name:x.name||'',type:x.type||'',sev:fin(x.sev)?x.sev:null,cover:fin(x.cover)?Math.round(x.cover*10)/10:null}))}},
+  recheckCompare:(prev,cur)=>{const fin=v=>typeof v==='number'&&isFinite(v),RANK={'Act now':0,'Act this week':1,'Monitor':2},SEV=['Low','Medium','High','Critical'],
+    K=[['inventoryValue','Inventory value','£',null],['excessValue','Potential excess stock value (upper bound)','£',-1],['highOrCritical','Items at high or critical risk','n',-1],['critical','Items at critical risk','n',-1],
+     ['materialsOrderNow','Materials to order now','n',-1],['highRiskSuppliers','High-risk suppliers','n',-1],['seriousDataIssues','Serious data issues','n',-1],['salesAtRisk','Monthly sales of products affected (exposure)','£',-1],['suggestedPurchasing','Suggested purchasing value','£',null]],
+    kpis=K.map(([k,label,unit,good])=>{const p=prev.kpis[k],c=cur.kpis[k],ok=fin(p)&&fin(c),d=ok?c-p:null;return {key:k,label,unit,prev:fin(p)?p:null,cur:fin(c)?c:null,change:d,sign:fin(d)&&d>0?'+':'',direction:!ok||d===0||good===null?(ok&&d===0?'same':null):(d*good>0?'better':'worse')}}),
+    pf=new Map(prev.findings.map(x=>[x.id,x])),cf=new Map(cur.findings.map(x=>[x.id,x])),
+    resolved=prev.findings.filter(x=>!cf.has(x.id)),added=cur.findings.filter(x=>!pf.has(x.id)),
+    continuing=cur.findings.filter(x=>pf.has(x.id)).map(x=>{const p=pf.get(x.id),r=(RANK[x.tier]??9)-(RANK[p.tier]??9);return Object.assign({},x,{prevTier:p.tier,prevTitle:p.title,change:r<0?'more urgent':r>0?'less urgent':'same urgency'})}),
+    pi=new Map(prev.items.map(x=>[x.id,x])),ci=new Map(cur.items.map(x=>[x.id,x])),both=cur.items.filter(x=>pi.has(x.id)),
+    lab=v=>fin(v)?SEV[v]:'Not Assessed',row=(x,p)=>({id:x.id,name:x.name,type:x.type,before:lab(p.sev),now:lab(x.sev),coverBefore:p.cover,coverNow:x.cover}),
+    improved=both.filter(x=>fin(x.sev)&&fin(pi.get(x.id).sev)&&x.sev<pi.get(x.id).sev).map(x=>row(x,pi.get(x.id))),
+    worsened=both.filter(x=>fin(x.sev)&&fin(pi.get(x.id).sev)&&x.sev>pi.get(x.id).sev).map(x=>row(x,pi.get(x.id))),
+    newRisk=cur.items.filter(x=>fin(x.sev)&&x.sev>=2&&!(pi.has(x.id)&&fin(pi.get(x.id).sev)&&pi.get(x.id).sev>=2)).map(x=>row(x,pi.get(x.id)||{sev:null,cover:null})),
+    riskResolved=both.filter(x=>fin(x.sev)&&x.sev<2&&fin(pi.get(x.id).sev)&&pi.get(x.id).sev>=2).map(x=>row(x,pi.get(x.id))),
+    order=(p,q)=>(SEV.indexOf(q.now)-SEV.indexOf(p.now))||(p.id<q.id?-1:1),notes=[];
+   if(prev.snapshot&&cur.snapshot&&prev.snapshot>=cur.snapshot)notes.push(prev.snapshot===cur.snapshot?'Both analyses have the same stock date, so this may be the same data analysed twice.':'The earlier record has a later stock date than this analysis: check that the records are the right way round.');
+   const gone=prev.items.filter(x=>!ci.has(x.id)).length,fresh=cur.items.filter(x=>!pi.has(x.id)).length;if(gone||fresh)notes.push(`${fresh} item${fresh===1?' appears':'s appear'} only in this analysis and ${gone} only in the earlier one; item comparisons cover the ${both.length} items in both.`);
+   if(prev.demo!==cur.demo)notes.push('One of the two analyses uses demonstration data.');
+   return {prev:{title:prev.title,snapshot:prev.snapshot,made:prev.made,demo:prev.demo},cur:{title:cur.title,snapshot:cur.snapshot,made:cur.made,demo:cur.demo},kpis,
+    findings:{resolved,added,continuing},items:{improved:improved.sort(order),worsened:worsened.sort(order),newRisk:newRisk.sort(order),riskResolved:riskResolved.sort(order),compared:both.length},notes}},
+  /* a record from a file or the browser, checked before use: wrong or damaged files are refused with the reason */
+  recheckValid:r=>!!r&&typeof r==='object'&&r.format==='scie-analysis-record'&&r.version===1&&r.kpis&&typeof r.kpis==='object'&&Array.isArray(r.findings)&&Array.isArray(r.items),
   summaryModel:()=>{const a=[...R.fg,...R.rm],nA=a.filter(x=>x.sev==null),cr=a.filter(x=>x.sev===3),m=mrp(),on=m.filter(r=>r.st==='ORDER NOW').length,P=R.po,ws=R.sup.filter(s=>s.cat==='High risk'),ex=a.filter(x=>x.fEx),ins=a.filter(x=>x.verdict==='Existing ROP insufficient').length,expo=R.fg.filter(x=>x.sev===3).reduce((q,x)=>q+x.m*x.price,0),F=feas().rows,sn=Math.min(...R.sup.filter(s=>s.score!==null).map(s=>Math.min(s.nOtd,s.nLt,s.nFill)),Infinity),na=R.sup.filter(s=>s.score===null).length,
  nCk=a.filter(x=>['Existing ROP insufficient','Existing ROP possibly excessive','Broadly aligned'].includes(x.verdict)).length,nNoRop=a.filter(x=>x.verdict==='No reorder point configured').length,
  rec=[cr.length?['Secure supply for the '+cr.length+' critical items ('+cr.slice(0,6).map(x=>x.id).join(', ')+')','No available stock, or position cover below lead time. Finished goods affected carry about '+gbp(expo)+' of monthly sales value (exposure, not a loss).','Expedite or place orders for the listed items; confirm supplier dates.',minC(cr)]:['No critical items','No assessed item has zero available stock or position cover below its lead time'+(nA.length?' ('+nA.length+' item(s) are Not Assessed and not counted).':'.'),'No urgent supply action indicated.','Medium'],

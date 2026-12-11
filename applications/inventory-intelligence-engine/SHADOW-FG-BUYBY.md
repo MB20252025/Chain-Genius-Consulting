@@ -52,6 +52,36 @@ All 3 products the engine rates Critical are ORDER NOW in the shadow, so the two
 4. **On-order stock with no date is assumed to arrive one lead time away.** That's cautious, and it's stated on every row.
    It's worth keeping.
 
+## Revision 2 (owner approval 11 Dec 2026, shadow only)
+
+The owner approved recommendations 1 and 2 above for another shadow run. Recommendation 3 (wording) was added too.
+
+- **Quantity** is now one review period of demand (default 1 month), plus safety stock, minus what is on hand and on order.
+- **Lead time** comes from an optional "Lead time (days)" column on the product list when the customer supplies one.
+  Otherwise the engine's lead time is used. When that is an assumed default, the row says so and its confidence is at most
+  Medium.
+- **Wording.** A product that must be reordered while it is still Low or Medium risk is worded "Reorder now to stay above
+  safety stock". A product at high or critical risk is worded "At risk: order now".
+
+**Results on the same retailer data:**
+
+| | Revision 1 | Revision 2 |
+| --- | --- | --- |
+| ORDER NOW / Order soon / Plan / Covered | 8 / 2 / 40 / 0 | 8 / 2 / 5 / 35 |
+| Largest suggested order | FG033, £304,371 | FG033, £21,244 |
+| Total for the 10 urgent products | about £1.4m (a year of stock) | £83,538 (about a month) |
+
+- The act-by dates are unchanged, as intended: revision 2 changes how much to order, not when.
+- Every Critical product is still ORDER NOW.
+- Supplied product lead times are used, and blanks are marked "assumed" (checked in the test with 25 of 50 products
+  supplied).
+- **Not yet done:** the "Lead time (days)" column is not offered on the customer matching screen. Adding it there would show
+  customers a field SCIE does not use yet, so it ships with the rule when the rule is approved. The shadow reads the column
+  directly from the product list.
+
+**My recommendation for the next decision:** run revision 2 against the first real retail workbook, then decide whether it
+goes into What to buy and the priority findings.
+
 ## Approval needed (later, separately)
 
 Approval is needed for the rule above with changes 1 and 2, then a second shadow run on the first real retail workbook,

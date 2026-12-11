@@ -62,7 +62,7 @@
       ['Safety_Stock_Qty', 'Your safety stock', 'recommended', 'number', ['safety stock', 'buffer', 'buffer stock', 'ss']],
       ['Unit_Cost_GBP', 'Unit cost (£)', 'recommended', 'number', ['cost', 'unit cost', 'cost price', 'value per unit']],
       ['Location', 'Location or warehouse', 'optional', 'text', ['warehouse', 'site', 'store', 'bin']]] },
-    { sheet: 'Suppliers', what: 'Your suppliers: one row per supplier.', alt: ['vendors', 'supplier list', 'vendor list'], cols: [
+    { sheet: 'Suppliers', skippable: true, what: 'Your suppliers: one row per supplier.', alt: ['vendors', 'supplier list', 'vendor list'], cols: [
       ['Supplier_ID', 'Supplier code', 'recommended', 'id', ['supplier', 'supplier code', 'vendor', 'vendor id', 'vendor code', 'code']],
       ['Supplier_Name', 'Supplier name', 'recommended', 'text', ['name', 'vendor name', 'supplier']],
       ['Country', 'Country', 'optional', 'text', ['location', 'origin']],
@@ -193,7 +193,7 @@
   }
   function validate(wb, plan, opts) { // returns {errors:[], warnings:[], ok, rowsBySheet}
     const errors = [], warnings = [], info = [], rowsBySheet = {}, o = opts || {}, skippable = s => s.skippable || (o.productOnly && (s.sheet === 'Materials' || s.sheet === 'BOM'));
-    const NS = { 'Purchase Orders': 'Lead times will come from the Materials sheet, and supplier reliability cannot be measured.', 'Production Orders': 'Production timing and attainment will not be analysed.', Materials: 'Material shortages, ordering act-by dates and supplier-linked material findings are not available; product stock health, shortage risk, excess stock and forecasts are.', BOM: 'Material requirements cannot be worked out from products.' };
+    const NS = { 'Purchase Orders': 'Lead times will come from the Materials sheet, and supplier reliability cannot be measured.', 'Production Orders': 'Production timing and attainment will not be analysed.', Materials: 'Material shortages, ordering act-by dates and supplier-linked material findings are not available; product stock health, shortage risk, excess stock and forecasts are.', BOM: 'Material requirements cannot be worked out from products.', Suppliers: 'Supplier names will not be shown; supplier codes, where your other sheets have them, still are.' };
     if (opts && !o.gbp) warnings.push('Money values are treated as pounds sterling (GBP): SCIE shows all money in £ and does not convert currencies. Tick the GBP confirmation above, or convert other currencies to GBP first.');
     for (const p of plan) {
       const s = SPEC.find(q => q.sheet === p.sheet);

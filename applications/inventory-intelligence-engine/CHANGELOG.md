@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.7 re-check and public-data batch (11 Dec 2026; owner approvals: quarterly re-check, P1 revision 2 shadow, public-data testing; NOT a release, no tag)
+- **Quarterly re-check** (Reports): every analysis keeps a short record (headline figures, findings, risk class per item) in
+  the browser, and it can be saved and loaded as a file. Comparing with an earlier record shows:
+  - headline figures: earlier, now, change, better or worse;
+  - what improved and what the new risks are;
+  - findings resolved, new and still open.
+
+  Unknown values are never compared as zero, and changes are never called savings. The Diagnostic report gains section 6,
+  "Changes since the last analysis". The demonstration includes a fictional earlier analysis to show the feature.
+- **P1 revision 2 (shadow only):** one review period of demand, optional product lead times, and assumed lead times capping
+  confidence. Results are in SHADOW-FG-BUYBY.md.
+- **Public-data testing programme** (tests/public-data): SupplyGraph, a real FMCG manufacturer's data fetched at a pinned
+  version and never committed, passes 15 checks. The two retail sources are blocked by the network allow-list. Fixes it
+  led to:
+  - findings no longer print "undefined" for unnamed products;
+  - monthly sales at risk is "not available" rather than £0 without selling prices (owner rule);
+  - the Suppliers sheet may be left out.
+- **Tests:**
+  - new test-recheck (22) and browser-recheck (26);
+  - onboarding-prep 28 → 33;
+  - fg-buyby-shadow 19 → 25;
+  - check-protection 509 → 511.
+  - All PENDING.
+
 ## v0.7 owner-decisions batch (11 Dec 2026; owner approvals P1 shadow, P2, P3; NOT a release, no tag)
 - **P2: unknown values never shown as zero.**
   - When no material needing a new order has a unit cost, the suggested purchasing value is unknown, not £0.

@@ -346,3 +346,9 @@ body.scie-hosted [data-act="print-diagnostic"] { display: none !important; }
 
 /* P2: unknown money figures (11 Dec 2026) */
 .scie-v-na { font-size: 1rem; font-weight: 600; color: var(--cg-muted, #4b5a68); }
+
+/* Quarterly re-check (11 Dec 2026) */
+.scie-reclist { list-style: none; padding: 0; margin: 6px 0; } .scie-reclist li { margin: 4px 0; }
+.scie-recheck-sum { font-size: 1.05rem; margin: 10px 0; }
+.scie-dir[data-dir="better"] { color: #1d6b3a; font-weight: 600; } .scie-dir[data-dir="worse"] { color: #8a1f14; font-weight: 600; } .scie-dir[data-dir="same"] { color: var(--cg-muted, #4b5a68); }
+body.scie-hosted [data-act="record-save"] { display: none !important; }

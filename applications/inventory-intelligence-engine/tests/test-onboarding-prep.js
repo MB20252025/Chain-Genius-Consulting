@@ -117,4 +117,13 @@ ok(!NA.F.rows.some(x => x.id === 'DATA-NOTSUPPLIED') && NA.F.rows.filter(x => x.
   const r = run(wb), t = r.F.totals, sup = r.F.rows.filter(x => x.kind === 'Supply');
   ok(t.newOrderN > 0 && t.newOrderValuedN === 0 && t.newOrderSpendGBP === null, 'P2: with no unit costs the suggested purchasing value is unknown (null), not £0', [t.newOrderN, t.newOrderValuedN, t.newOrderSpendGBP]);
   ok(sup.length && sup.every(x => !/Suggested new orders: £0/.test(x.impact)) && sup.some(x => /Suggested new orders: value not available/.test(x.impact)), 'P2: supply findings say the order value is not available instead of £0'); }
+// 7. found by the public-data programme (11 Dec 2026): selling prices missing, product names missing, no supplier list
+{ const base = NA.F.totals.uniqueSalesGBP; ok(Math.round(base) === 1010247, 'Northstar monthly sales of products affected unchanged (£1,010,247)', base);
+  const wb = load(); setSheet(wb, 'Products', rows(wb, 'Products').map(r => Object.assign({}, r, { Selling_Price_GBP: null, Product_Name: null })));
+  const r = run(wb), t = r.F.totals, txt = JSON.stringify(r.F.rows);
+  ok(t.uniqueSalesGBP === null && t.totalSalesGBP === null, 'no selling prices: the sales value is unknown (null), not £0', [t.uniqueSalesGBP, t.totalSalesGBP]);
+  ok(/have no recorded selling price, so their sales value is not available/.test(txt) && !/sell about £0 /.test(txt), 'no selling prices: findings say the sales value is not available instead of £0');
+  ok(!/ undefined\b/.test(txt), 'no product names: findings never print "undefined"'); }
+{ const wb = load(), plan = planFor(wb); plan.find(p => p.sheet === 'Suppliers').src = L.SKIP; const v = L.validate(wb, plan, G);
+  ok(v.ok && v.info.some(x => /Suppliers: not supplied/.test(x)), 'a workbook without a supplier list can be analysed (Suppliers may be left out, with the consequence stated)', v.errors); }
 console.log(`\nonboarding-prep: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

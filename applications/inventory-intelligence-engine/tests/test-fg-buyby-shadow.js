@@ -52,6 +52,12 @@ ok(!/shadow/i.test(idx) && !/fgBuyByShadow|SCIE_SHADOW|js\/shadow/.test(uiSrc), 
 const retail = () => { const wb = load(); const keep = new Set(['Products', 'Demand History', 'Inventory', 'Suppliers']); wb.SheetNames.filter(n => !keep.has(n)).forEach(n => delete wb.Sheets[n]); wb.SheetNames = wb.SheetNames.filter(n => keep.has(n));
   setSheet(wb, 'Inventory', rows(wb, 'Inventory').filter(r => r.Item_Type === 'Finished_Good')); const plan = planFor(wb); ['Materials', 'BOM', 'Production Orders', 'Purchase Orders'].forEach(n => { plan.find(p => p.sheet === n).src = L.SKIP; });
   return L.build(wb, plan, Object.assign({}, G, { productOnly: true })); };
+// the optional product lead-time column: read from the customer's product list ('Lead time (days)'), never invented
+const leadTimesFrom = wb => { const o = {}; for (const r of rows(wb, 'Products')) { const v = r['Lead time (days)']; if (typeof v === 'number' && isFinite(v)) o[r.SKU] = v; } return o; };
+{ const wb = load(); setSheet(wb, 'Products', rows(wb, 'Products').map((r, i) => Object.assign({}, r, i % 2 ? {} : { 'Lead time (days)': 14 })));
+  const lt = leadTimesFrom(wb); ok(Object.keys(lt).length === 25 && lt.FG001 === 14 && !('FG002' in lt), 'product lead-time column: 25 products with a value are read; blanks are left to the engine', Object.keys(lt).length);
+  const r = run(retail()), rs = SH_.fgBuyByShadow(r.e.result, { hor: 12 }, { leadTimes: lt }), a = rs.find(x => x.id === 'FG001'), b = rs.find(x => x.id === 'FG002');
+  ok(a.lt === 14 && /Supplied/.test(a.ltSource) && !a.ltAssumed && b.ltAssumed && /Assumed/.test(b.ltSource), 'retailer: supplied lead times are used and the rest are marked as assumed'); }
 { const r = run(retail()), before = sig(r), rs = shadow(r);
   ok(rs.length === 50, 'retailer: all 50 bought-in products are covered', rs.length);
   ok(sig(r) === before && !r.F.rows.some(x => /BUYBY|SHADOW/i.test(x.id)), 'retailer: approved results and findings unchanged by the shadow');
@@ -64,13 +70,19 @@ const retail = () => { const wb = load(); const keep = new Set(['Products', 'Dem
 
 // 4. hand-worked examples (one product, daily demand 10, monthly 300, safety stock 20, lead time 5 days, horizon 12 months)
 const one = o => SH_.fgBuyByShadow({ snap: new CDate(Date.UTC(2026, 9, 31)), bom: o.bom || {}, sched: {}, slip: {}, fg: [Object.assign({ id: 'P1', name: 'Product', d: 10, m: 300, av: 100, ssU: 20, lt: 5, ooI: 0, cost: 2 }, o.x)] }, { hor: 12 })[0];
-{ const a = one({}); ok(a.actByDays === 3 && a.status === 'Order soon' && a.tier === 'Act this week' && a.qty === 3520 && a.valueGBP === 7040, 'example: 100 in stock reaches safety stock 20 in 8 days, minus 5 days lead time = act in 3 days; order 3,600 + 20 - 100 = 3,520 (£7,040)', a); }
+{ const a = one({}); ok(a.actByDays === 3 && a.status === 'Order soon' && a.tier === 'Act this week' && a.qty === 220 && a.valueGBP === 440 && a.reviewMonths === 1, 'example (revision 2): 100 in stock reaches safety stock 20 in 8 days, minus 5 days lead time = act in 3 days; order one month: 300 + 20 - 100 = 220 (£440)', a); }
+{ const a = SH_.fgBuyByShadow({ snap: new CDate(Date.UTC(2026, 9, 31)), bom: {}, sched: {}, slip: {}, fg: [{ id: 'P1', d: 10, m: 300, av: 100, ssU: 20, lt: 5, ooI: 0, cost: 2 }] }, { hor: 12, reviewMonths: 3 })[0]; ok(a.qty === 820, 'example: a 3-month review period orders 900 + 20 - 100 = 820', a); }
 { const a = one({ x: { av: 20 } }); ok(a.actByDays === -5 && a.status === 'ORDER NOW' && a.tier === 'Act now', 'example: stock already at safety stock = act-by passed 5 days ago (ORDER NOW)', a); }
-{ const a = one({ x: { ooI: 200 } }); ok(a.actByDays === 23 && a.status === 'Plan' && a.qty === 3320 && /assumed one lead time away/.test(a.receipts), 'example: 200 on order, assumed to arrive after the 5-day lead time, moves the act-by to 23 days; order 3,320', a); }
+{ const a = one({ x: { ooI: 200 } }); ok(a.actByDays === 23 && a.status === 'Plan' && a.qty === 20 && /assumed one lead time away/.test(a.receipts), 'example: 200 on order, assumed to arrive after the 5-day lead time, moves the act-by to 23 days; order 300 + 20 - 100 - 200 = 20', a); }
 { const a = one({ x: { d: 0, m: 0 } }); ok(a.status === 'Not Assessed' && /no demand rate/.test(a.why) && a.qty === null, 'example: no demand = Not Assessed with the reason, nothing estimated', a); }
 { const a = one({ x: { lt: null } }); ok(a.status === 'Not Assessed' && /no lead time/.test(a.why), 'example: no lead time = Not Assessed with the reason', a); }
-{ const a = one({ x: { cost: null } }); ok(a.qty === 3520 && a.valueGBP === null, 'example: no unit cost = value null, never £0', a); }
-{ const a = one({ x: { moq: 500 } }); ok(a.qty === 4000, 'example: a minimum order quantity of 500 rounds 3,520 up to 4,000', a); }
+{ const a = one({ x: { cost: null } }); ok(a.qty === 220 && a.valueGBP === null, 'example: no unit cost = value null, never £0', a); }
+{ const a = one({ x: { moq: 500 } }); ok(a.qty === 500, 'example: a minimum order quantity of 500 rounds 220 up to 500', a); }
+// revision 2: supplied product lead times, assumed lead times and wording
+{ const one2 = (x, lts) => SH_.fgBuyByShadow({ snap: new CDate(Date.UTC(2026, 9, 31)), bom: {}, sched: {}, slip: {}, fg: [Object.assign({ id: 'P1', d: 10, m: 300, av: 100, ssU: 20, lt: 5, ooI: 0, cost: 2, conf: 'High', ltSrc: 'Assumed', sev: 0 }, x)] }, { hor: 12 }, { leadTimes: lts || {} })[0];
+  const s1 = one2({}, { P1: 2 }); ok(s1.lt === 2 && s1.actByDays === 6 && /Supplied/.test(s1.ltSource) && !s1.ltAssumed && s1.conf === 'High', 'example: a supplied product lead time (2 days) is used: act in 8 - 2 = 6 days, confidence unchanged', s1);
+  const s2 = one2({}); ok(s2.ltAssumed && s2.conf === 'Medium', 'example: an assumed lead time caps confidence at Medium', s2);
+  const s3 = one2({ av: 20, sev: 0 }), s4 = one2({ av: 20, sev: 3 }); ok(s3.wording === 'Reorder now to stay above safety stock' && s4.wording === 'At risk: order now', 'example: ORDER NOW on a low-risk product is worded as a reorder, on a critical product as a risk', [s3.wording, s4.wording]); }
 { const a = SH_.fgBuyByShadow({ snap: new CDate(Date.UTC(2026, 9, 31)), bom: { M1: [{ SKU: 'P1' }] }, sched: {}, slip: {}, fg: [{ id: 'P1', d: 10, m: 300, av: 100, ssU: 20, lt: 5 }] }, { hor: 12 }); ok(a.length === 0, 'example: a product with a bill of materials is made, not bought, and is left out'); }
 
 // shadow comparison for the owner's review (printed, not written to the repository)

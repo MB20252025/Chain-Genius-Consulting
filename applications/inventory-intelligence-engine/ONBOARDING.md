@@ -133,6 +133,10 @@ products; say so if asked.
 
 ## 8. Hand over
 
+**Keep the analysis record.** Reports › Quarterly re-check › **Save this analysis as a record file**, and keep it with the
+customer's papers. At the next engagement, load the new workbook, then **Load a record file** to show what improved, what was
+resolved and what is new. Then print the Diagnostic report, which includes those changes as section 6.
+
 Send the customer:
 - the findings report (PDF);
 - the Excel export;
