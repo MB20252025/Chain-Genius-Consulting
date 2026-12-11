@@ -21,10 +21,10 @@
   'use strict';
   const fin = v => typeof v === 'number' && isFinite(v);
   const daysToSS = (av, d, thr, rec) => { let stock = av, t = 0; for (const r of rec) { const tout = t + (stock - thr) / d; if (tout < r.t) return Math.max(t, tout); stock -= d * (r.t - t); t = r.t; stock += r.q; } return Math.max(t, t + (stock - thr) / d); };
-  function fgBuyByShadow(R, CFG) {
-    const H = Math.min(12, Math.max(1, (CFG && CFG.hor) || 12)), t0 = +R.snap, DPM = 365 / 12, bom = R.bom || {}, sched = R.sched || {}, slip = R.slip || {};
+  function fgBuyByShadow(res, cfg) {
+    const H = Math.min(12, Math.max(1, (cfg && cfg.hor) || 12)), t0 = +res.snap, DPM = 365 / 12, bom = res.bom || {}, sched = res.sched || {}, slip = res.slip || {};
     const made = new Set(Object.values(bom).flat().map(b => b && b.SKU).filter(Boolean));
-    return (R.fg || []).filter(x => !made.has(x.id)).map(x => {
+    return (res.fg || []).filter(x => !made.has(x.id)).map(x => {
       const miss = [[x.d, 'no demand rate'], [x.lt, 'no lead time'], [x.av, 'available stock unknown'], [x.ssU, 'no safety stock recorded']].filter(q => !fin(q[0]) || (q[1] === 'no demand rate' && !(q[0] > 0))).map(q => q[1]);
       if (miss.length) return { id: x.id, name: x.name, status: 'Not Assessed', why: miss.join('; '), actByDays: null, qty: null, valueGBP: null, receipts: null, conf: x.conf || null };
       const sl = slip[x.sup] || { days: 0 };
