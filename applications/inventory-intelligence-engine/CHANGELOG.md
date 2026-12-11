@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.7 onboarding-ready batch (11 Dec 2026; master development directive; NOT a release, no tag)
+- **Column matching prepares real exports:** sales lines added up into monthly units; several sheets of one layout combined;
+  multi-location stock added up per item; UK and ISO text dates; "finished products only" businesses. Calculations unchanged:
+  each option produces the workbook SCIE already analyses (tests prove identical results to the hand-prepared workbook).
+- **GBP:** the check reminds that all money is treated as pounds sterling unless the user confirms it (not a block).
+- **Missing sheets:** reported as one "data not supplied" Monitor finding, not as serious data issues; the Overview
+  data-issues card no longer counts them; the Production area is hidden when the only orders are illustrative.
+- **Free Health Check:** the Overview prints as a two-page Health Check (headline figures, top findings, highest-risk
+  products, confidence).
+- **ONBOARDING.md:** the eight-step consultant-led onboarding process.
+- **New test:** test-onboarding-prep (23 checks), PENDING until the next approved tag.
+
 ## v0.7 Stage 3B Phase 3 completion – Tag-7 preparation (27 Nov 2026; owner decisions; NOT a release, no tag)
 - **Gap warning corrected:** it no longer claims methods are excluded when none is. It now names exactly the methods
   the gap excludes, or says none is left out.

@@ -1,0 +1,143 @@
+# SCIE customer onboarding: the repeatable process
+
+**Who this is for.** The Chain Genius consultant running a Free Health Check or a paid SCIE analysis.
+
+**Data handling.** SCIE runs in the browser. The customer's workbook is never uploaded anywhere. Never put customer files in this repository.
+
+The process has eight steps:
+
+| Step | What happens | Typical time |
+|---|---|---|
+| 1. Request data | Send the data request (below) | 10 min |
+| 2. Receive and look | Open the files and note their layout | 15 min |
+| 3. Prepare | Only what SCIE cannot do itself | 0–60 min |
+| 4. Load and match | The matching screen in SCIE | 10–20 min |
+| 5. Check | Read the checks and the Data quality screen | 15 min |
+| 6. Analyse and review | Overview and Priority findings | 30–60 min |
+| 7. Present | Health Check or findings report | 45 min meeting |
+| 8. Hand over | Files, notes and next steps | 15 min |
+
+---
+
+## 1. Request data
+
+Send the following, adapted to the business.
+
+> To prepare your SCIE analysis we need a spreadsheet export of the following. Your own column names are fine, and so is one sheet per item. Please send whole months.
+>
+> 1. **Products** you sell: code, name, cost price, selling price.
+> 2. **Sales history** for at least 12 months, ideally 24. Either units sold per product per month, or every sale or order line with its date and quantity.
+> 3. **Stock on hand** for every product (and material, if you make things) on one date. Include allocated or reserved stock, stock on order, and your reorder point and safety stock if you set them. One row per location is fine.
+> 4. **Suppliers**: code and name.
+> 5. **Purchase orders** for the last 12 months: supplier, item, order date, promised date, received date, quantity ordered and received. Include open orders.
+>
+> If you make products, please also send:
+>
+> 6. **Materials** you buy: code, name, cost, main supplier, lead time.
+> 7. **Bill of materials**: how much of each material goes into each product.
+> 8. **Production or works orders**, if you have them.
+
+**What SCIE needs at minimum.** Products, sales history and stock. Without purchase orders, SCIE cannot measure supplier reliability, and lead times come from the materials list.
+
+**Retailers and wholesalers** do not need items 6 to 8. In the matching screen, tick "We buy and sell finished products only".
+
+## 2. Receive and look
+
+Open each file and note:
+- where each item from the list is;
+- whether sales are monthly totals or individual lines;
+- whether stock is split across sheets or locations;
+- how dates are typed.
+
+Ask the customer about anything unclear before going further.
+
+## 3. Prepare: only what SCIE cannot do itself
+
+**The matching screen now handles these (no preparation needed):**
+- different sheet and column names;
+- one sheet per site or month: add it as a "further sheet with the same columns";
+- stock listed once per location: tick "Add up stock held at several locations";
+- sales as individual lines: tick "one row per sale or order line";
+- text dates written day-first (UK) or year-first;
+- number text such as "1,200" or "£12.50";
+- no materials or bill of materials: tick "finished products only".
+
+**Still needs preparing in Excel:**
+- **Everything in one workbook.** If the data came as separate files, copy each into one workbook as its own sheet.
+- **Item codes must agree everywhere.** Sales, stock and purchase orders must use the same product code. If the systems use different codes, add a column with the common code.
+- **Pounds sterling.** If any prices or costs are in another currency, convert them to GBP first. SCIE does not convert currencies.
+- **Scrap allowance in the bill of materials** is a fraction: 0.02, not 2.
+- **Sales lines** must hold every sale. A month with no lines counts as zero sales.
+- **Odd date text** such as "Nov-25": convert it to real Excel dates.
+
+## 4. Load and match
+
+1. Open SCIE, choose **Load your own workbook**, and pick the file.
+2. Under **About your data**, set three things:
+   - tick the GBP confirmation (if it is left unticked, the check reminds you that all money is treated as GBP);
+   - tick "finished products only" if it applies;
+   - choose how text dates are written.
+3. Press **Use all suggestions**, then go through every sheet. Same-name matches are marked "same name"; everything else is your choice.
+4. Press **Check my data**. Fix everything under "Please fix before continuing". Read "Worth knowing" and note anything the customer should hear about.
+5. Leave "Remember these matches in this browser" ticked. The same layout next time is one click.
+
+## 5. Check
+
+Open **Data Management → Data quality** and record:
+- **High issues:** each one limits a result, and the findings list them under "Act this week".
+- **Blank safety stock:** those items get no ordering advice. Ask the customer for the figure, or agree that SCIE's calculated value can be discussed (the approved policy is still the customer's own figure).
+- **Duplicates and gaps:** resolve them with the customer.
+- **On-order mismatch:** if the stock file's "on order" figure does not match the open purchase orders, ask which is right.
+
+**A note on confidence.** Low confidence comes from data gaps: material usage estimated from the bill of materials, short supplier histories, or on-order mismatches. It is not a sign the analysis is wrong. Fixing those data gaps is often the first paid follow-up.
+
+## 6. Analyse and review
+
+Before showing the customer, check four things:
+
+1. **Overview.** Do the headline figures look plausible? Check inventory value against the customer's own figure.
+2. **Priority findings.** For the top five, open each one. Check the affected items with the customer's buyer if possible.
+3. **Money figures.**
+   - "Monthly sales of products affected" is exposure, not a loss.
+   - "Suggested purchasing value" is spend, not a saving.
+   - "Potential excess stock value" is an upper bound.
+
+   Say this every time.
+4. **Anything surprising.** Trace it from the finding's "See the detail" link before the meeting.
+
+## 7. Present
+
+**Free Health Check.**
+- Overview → **Print Health Check (PDF)**.
+- One meeting: what SCIE found, what it is based on, and what a paid analysis would add.
+
+**Paid SCIE analysis.**
+- Priority findings → **Print or save as PDF** gives the full findings report.
+- Reports → **Excel export** gives the detailed tables.
+- Walk through the findings in the order Act now, Act this week, Monitor.
+- For each finding cover what, why, money, action and confidence.
+
+**Always say:**
+- SCIE suggests and the business decides. SCIE never places orders.
+- Figures depend on the data supplied. Name the data gaps.
+
+## 8. Hand over
+
+Send the customer:
+- the findings report (PDF);
+- the Excel export;
+- a short note listing the data gaps that limited the analysis;
+- the agreed next steps.
+
+Offer optional one-off Custom Support where relevant:
+- Findings Review;
+- Problem Investigation;
+- Bespoke Analysis;
+- Improvement Support.
+
+Keep the matched workbook only as long as the engagement letter allows.
+
+**After each engagement, record for the product backlog:**
+- What had to be prepared by hand in step 3, and how long it took.
+- Which matching suggestions were wrong or missing.
+- Anything in the findings the customer found unclear or wrong.

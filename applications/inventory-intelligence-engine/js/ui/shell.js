@@ -153,6 +153,7 @@
     if (t.closest('[data-close-item]')) { closeItem(); return; }
     const tr = t.closest('#scie-view tr[data-item]'); if (tr) { openItem(tr.dataset.item); return; }
     const act = t.closest('[data-act]');
+    if (act && act.dataset.act === 'print-overview') { d.body.classList.add('scie-print-findings', 'scie-print-overview'); const done = () => { d.body.classList.remove('scie-print-findings', 'scie-print-overview'); G.removeEventListener('afterprint', done); }; G.addEventListener('afterprint', done); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'print-findings') { view.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); d.body.classList.add('scie-print-findings'); const done = () => { d.body.classList.remove('scie-print-findings'); G.removeEventListener('afterprint', done); }; G.addEventListener('afterprint', done); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'print') { openOriginal('Summary'); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'export') { if (typeof G.exportWorkbook === 'function') { G.exportWorkbook(); const s = view.querySelector('[data-export-status]'), m = d.getElementById('st'); if (s && m) s.textContent = m.textContent; } return; }

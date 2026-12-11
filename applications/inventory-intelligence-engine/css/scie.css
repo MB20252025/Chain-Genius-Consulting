@@ -308,3 +308,20 @@ body.scie-mapping-open { overflow: hidden; }
 /* Hosted demonstration (8 Dec 2026): print and download controls hidden where the viewer blocks them */
 .scie-hosted-note { display: none; } body.scie-hosted .scie-hosted-note { display: block; font-size: var(--cg-fs-s); color: var(--cg-muted, #4b5a68); }
 body.scie-hosted [data-act="print"], body.scie-hosted [data-act="print-findings"], body.scie-hosted [data-act="export"], body.scie-hosted #tpl, body.scie-hosted #ex, body.scie-hosted button[onclick="print()"] { display: none !important; }
+
+/* Matching screen preparation options (11 Dec 2026) */
+.scie-mopt { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; line-height: 1.35; } .scie-mopt input { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.scie-mabout { background: var(--cg-bg); border-radius: 8px; padding: 8px 12px; border-top: 0; margin-bottom: 6px; }
+.scie-mx { border: 0; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0 2px; min-width: 24px; min-height: 24px; }
+
+/* Health Check print (11 Dec 2026): the Overview printed as the Free Health Check summary */
+.scie-printonly { display: none; }
+@media print {
+  body.scie-print-overview .scie-printonly { display: block; } body.scie-print-overview .scie-printonly h2 { margin: 0 0 4px; }
+  body.scie-print-overview .scie-panel { break-inside: avoid; }
+  /* Health Check: a short summary - headline figures, the top findings, highest-risk products and how far to rely on them. */
+  body.scie-print-overview .scie-panel:not([data-vm="ov-findings"]):not([data-vm="ov-top-fg"]):not([data-vm="ov-confidence"]) { display: none !important; }
+  body.scie-print-overview .scie-panel[data-vm="ov-top-fg"], body.scie-print-overview .scie-panel[data-vm="ov-confidence"] { grid-column: 1 / -1; width: 100%; max-width: none; }
+  body.scie-print-overview .scie-panel button, body.scie-print-overview .scie-actions, body.scie-print-overview .scie-head { display: none !important; } body.scie-print-overview .scie-hosted-note { display: none !important; }
+}
+body.scie-hosted [data-act="print-overview"] { display: none !important; }

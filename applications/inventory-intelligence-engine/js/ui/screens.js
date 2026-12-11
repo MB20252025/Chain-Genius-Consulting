@@ -56,6 +56,8 @@
     const S = ctx.S, vms = V.forSub(S, 'overview', 'dashboard'), v = id => pick(vms, id);
     const demo = V.at(S, 'R.demo');
     return `${head('Executive dashboard', `Snapshot analysis of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}. Every figure is calculated by the engine; select a card to see the detail behind it.`, ['Overview'])}
+      <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-overview">Print Health Check (PDF)</button></div><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. The Health Check prints from SCIE itself.</p>
+      <div class="scie-printonly"><h2>SCIE Health Check</h2><p>A short summary of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}: inventory position, the findings that need attention first, and the money involved. Money figures are exposure, purchasing value or an upper bound, never losses or savings. SCIE suggests; the business decides.</p></div>
       ${kpis([U.kpi(v('ov-value'), 'navy', 'value'), U.kpi(v('ov-high-risk'), 'orange', 'alert'), U.kpi(v('ov-excess'), 'purple', 'box'), U.kpi(v('ov-order-now'), 'blue', 'cart'), U.kpi(v('ov-sup-high'), 'red', 'handshake'), U.kpi(v('ov-dq-high'), 'teal', 'db')])}
       ${grid(U.panel({ id: 'ov-findings', title: 'What needs attention first', q: 'The top five priority findings, most urgent first.', icon: 'bulb', body: `${findingCards(v('ov-findings'), 0, false, true)}<button type="button" class="scie-btn" data-go="scenarios/recommendations">All priority findings</button>` }))}
       ${grid(

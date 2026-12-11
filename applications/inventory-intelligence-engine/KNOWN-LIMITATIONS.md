@@ -145,6 +145,13 @@ Verified facts are marked (V); things not tested are marked (NT).
       one customer sheet: data spread over several sheets, or held in a different structure (for example one row per sale rather
       than units per month), must be arranged first. Suggestions come from a fixed list of common names; anything else is
       chosen by the customer. Item_Type values are expected as Finished_Good or Raw_Material.
+    - *Update 11 Dec 2026:* the screen now also handles, as options the consultant chooses: one row per sale (added up into
+      monthly units, with a warning when the last month looks incomplete); data spread over several sheets of the same layout
+      (stacked); stock held at several locations (added up into one row per item, refused if the snapshot dates differ); UK
+      (dd/mm/yyyy) or ISO text dates; and a "finished products only" business with no materials or bill of materials (shown as
+      a "data not supplied" Monitor finding, and the Production area hidden). Still not handled: different sheet layouts per
+      site, currencies other than GBP (the screen reminds the user that all money is treated as GBP), pack sizes, and US
+      (mm/dd) text dates. Item_Type labels such as FG/RM were found to make no difference to the results.
 
 29. **The hosted online demonstration cannot print or download.** (Recorded 8 Dec 2026.)
     - *What happens:* the Claude artifact viewer blocks printing and downloads, so in that copy the print, PDF, Excel export and

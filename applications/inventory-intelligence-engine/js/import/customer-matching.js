@@ -130,13 +130,75 @@
   }
   const isBlank = v => v == null || (typeof v === 'string' && v.trim() === '');
   const asNum = v => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && isFinite(+v.replace(/[£,\s]/g, '')) ? +v.replace(/[£,\s]/g, '') : NaN);
-  function validate(wb, plan) { // returns {errors:[], warnings:[], ok, rowsBySheet}
-    const errors = [], warnings = [], info = [], rowsBySheet = {};
+  /* ---------- preparation options (11 Dec 2026): each is chosen by the customer, never assumed ----------
+     opts.gbp          the customer confirms money values are in pounds sterling (without it, the check reminds them)
+     opts.dates        '' (Excel dates only) | 'dmy' (text dates written day-first, 31/12/2026) | 'ymd' (2026-12-31)
+     opts.productOnly  the business buys and sells finished products only: Materials and BOM may be "not supplied"
+     opts.salesLines   the sales sheet has one row per sale or order line: SCIE adds the quantities up by product and month
+     opts.sumLocations stock for the same item listed at several locations is added up into one row per item
+     plan[i].extra     further customer sheets with the same columns, appended to the first (e.g. one stock sheet per site) */
+  function textDate(v, mode) {
+    if (v instanceof Date) return isNaN(v) ? null : v;
+    if (typeof v !== 'string' || !mode) return null;
+    let y, m, dd, t = v.trim(), r;
+    if (mode === 'dmy' && (r = /^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2}|\d{4})$/.exec(t))) { dd = +r[1]; m = +r[2]; y = +r[3]; if (y < 100) y += 2000; }
+    else if (mode === 'ymd' && (r = /^(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})(?:[T ].*)?$/.exec(t))) { y = +r[1]; m = +r[2]; dd = +r[3]; }
+    else return null;
+    const out = new Date(y, m - 1, dd);
+    return out.getFullYear() === y && out.getMonth() === m - 1 && out.getDate() === dd ? out : null; // rejects 31/02 and month 13
+  }
+  const sheetsOf = p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP);
+  function gather(wb, p) { // rows of the chosen sheet and any extra sheets, and the matched headings an extra sheet lacks
+    const need = p.cols.filter(c => c.src && c.src !== ZERO).map(c => c.src), rows = [], lacking = [];
+    for (const n of sheetsOf(p)) { if (!wb.Sheets[n]) continue; const hs = headersOf(wb.Sheets[n]); if (n !== p.src) need.filter(h => !hs.includes(h)).forEach(h => lacking.push(`"${n}" has no column "${h}"`)); X.utils.sheet_to_json(wb.Sheets[n], { defval: null, raw: true }).forEach(r => rows.push(r)); }
+    return { rows, lacking };
+  }
+  // spreadsheet dates can arrive a fraction of a second before midnight (31 Oct 23:59:59.999 for 1 Nov): round to the minute first
+  const monthKey = d0 => { const d = new Date(Math.round(d0.getTime() / 6e4) * 6e4); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  function prepare(wb, plan, opts) { // SCIE-named rows per sheet, after the customer's chosen preparation; notes say what was done
+    const o = opts || {}, out = {}, notes = [];
+    for (const p of plan) {
+      const s = SPEC.find(q => q.sheet === p.sheet), mapped = p.cols.filter(c => c.src);
+      if (p.src === SKIP || !p.src) { out[s.sheet] = { header: s.cols.map(c => c.name), rows: [] }; continue; }
+      const { rows } = gather(wb, p);
+      let data = rows.map(r => { const x = {}; for (const c of mapped) { const col = s.cols.find(q => q.name === c.name), v = r[c.src];
+        x[c.name] = c.src === ZERO ? 0 : v === undefined ? null : (col.type === 'number' || col.type === 'fraction') && typeof v === 'string' && !isNaN(asNum(v)) ? asNum(v) : col.type === 'date' && o.dates && typeof v === 'string' && textDate(v, o.dates) ? textDate(v, o.dates) : v; } return x; });
+      let header = mapped.map(c => c.name);
+      if (s.sheet === 'Demand History' && o.salesLines && data.length) {
+        const g = new Map(), skus = new Set(), months = new Set(); let used = 0;
+        for (const r of data) { const dt = r.Month_Start instanceof Date && !isNaN(r.Month_Start) ? r.Month_Start : null, q = typeof r.Units_Sold === 'number' ? r.Units_Sold : NaN;
+          if (!dt || isBlank(r.SKU) || isNaN(q)) continue; used++; const k = String(r.SKU) + '\u0000' + monthKey(dt); skus.add(String(r.SKU)); months.add(monthKey(dt));
+          const e = g.get(k) || { u: 0, o: 0 }; e.u += q; if (typeof r.Customer_Orders === 'number') e.o += r.Customer_Orders; g.set(k, e); }
+        const ms = [...months].sort(), all = []; if (ms.length) { let [y, m] = ms[0].split('-').map(Number); const [y2, m2] = ms[ms.length - 1].split('-').map(Number); while (y < y2 || (y === y2 && m <= m2)) { all.push([y, m]); m++; if (m > 12) { m = 1; y++; } } }
+        const hasOrders = header.includes('Customer_Orders');
+        data = [...skus].sort().flatMap(sku => all.map(([y, m]) => { const e = g.get(sku + '\u0000' + `${y}-${String(m).padStart(2, '0')}`); const x = { Month_Start: new Date(y, m - 1, 1), SKU: sku, Units_Sold: e ? e.u : 0 }; if (hasOrders) x.Customer_Orders = e ? e.o : 0; return x; }));
+        header = ['Month_Start', 'SKU', 'Units_Sold', ...(hasOrders ? ['Customer_Orders'] : [])];
+        notes.push(`Demand History: ${used} sales lines added up into ${data.length} product-months (${skus.size} products, ${all.length} months); a month with no sales lines for a product counts as zero sales.`);
+      }
+      if (s.sheet === 'Inventory' && o.sumLocations && data.length) {
+        const g = new Map(), order = []; for (const r of data) { const k = isBlank(r.Item_ID) ? null : String(r.Item_ID); if (k === null) continue; if (!g.has(k)) { g.set(k, []); order.push(k); } g.get(k).push(r); }
+        const Q = ['On_Hand_Qty', 'Allocated_Qty', 'On_Order_Qty', 'Reorder_Point_Qty', 'Safety_Stock_Qty'].filter(f => header.includes(f)); let combined = 0;
+        data = order.map(k => { const rs = g.get(k); if (rs.length === 1) return rs[0]; combined++; const x = Object.assign({}, rs[0]);
+          for (const f of Q) x[f] = rs.every(r => typeof r[f] === 'number') ? rs.reduce((a, r) => a + r[f], 0) : null; // a blank at any location leaves the total blank
+          if (header.includes('Unit_Cost_GBP')) { const cs = rs.map(r => r.Unit_Cost_GBP); if (cs.every(c => typeof c === 'number')) { const same = cs.every(c => c === cs[0]), w = rs.reduce((a, r) => a + (typeof r.On_Hand_Qty === 'number' ? Math.max(0, r.On_Hand_Qty) : 0), 0); x.Unit_Cost_GBP = same ? cs[0] : w > 0 ? rs.reduce((a, r) => a + r.Unit_Cost_GBP * Math.max(0, typeof r.On_Hand_Qty === 'number' ? r.On_Hand_Qty : 0), 0) / w : cs[0]; } else x.Unit_Cost_GBP = null; }
+          if (header.includes('Location')) x.Location = `All locations (${rs.length})`; return x; });
+        notes.push(`Inventory: ${combined} item${combined === 1 ? '' : 's'} held at several locations added up into one row each (quantities summed; where unit costs differ, the stock-weighted average is used).`);
+      }
+      out[s.sheet] = { header, rows: data };
+    }
+    return { sheets: out, notes };
+  }
+  function validate(wb, plan, opts) { // returns {errors:[], warnings:[], ok, rowsBySheet}
+    const errors = [], warnings = [], info = [], rowsBySheet = {}, o = opts || {}, skippable = s => s.skippable || (o.productOnly && (s.sheet === 'Materials' || s.sheet === 'BOM'));
+    const NS = { 'Purchase Orders': 'Lead times will come from the Materials sheet, and supplier reliability cannot be measured.', 'Production Orders': 'Production timing and attainment will not be analysed.', Materials: 'Material shortages, ordering act-by dates and supplier-linked material findings are not available; product stock health, shortage risk, excess stock and forecasts are.', BOM: 'Material requirements cannot be worked out from products.' };
+    if (opts && !o.gbp) warnings.push('Money values are treated as pounds sterling (GBP): SCIE shows all money in £ and does not convert currencies. Tick the GBP confirmation above, or convert other currencies to GBP first.');
     for (const p of plan) {
       const s = SPEC.find(q => q.sheet === p.sheet);
-      if (p.src === SKIP) { info.push(`${s.sheet}: not supplied. ${s.sheet === 'Purchase Orders' ? 'Lead times will come from the Materials sheet, and supplier reliability cannot be measured.' : 'Production timing and attainment will not be analysed.'}`); continue; }
-      if (!p.src || !wb.Sheets[p.src]) { errors.push(`${s.sheet}: choose which of your sheets holds this information${s.skippable ? ', or choose "I don\'t have this"' : ''}.`); continue; }
-      const rows = X.utils.sheet_to_json(wb.Sheets[p.src], { defval: null, raw: true });
+      if (p.src === SKIP) { if (!skippable(s)) { errors.push(`${s.sheet}: SCIE needs this sheet${s.sheet === 'Materials' || s.sheet === 'BOM' ? ' unless you tick "We buy and sell finished products only"' : ''}.`); continue; } info.push(`${s.sheet}: not supplied. ${NS[s.sheet]}`); continue; }
+      if (!p.src || !wb.Sheets[p.src]) { errors.push(`${s.sheet}: choose which of your sheets holds this information${skippable(s) ? ', or choose "I don\'t have this"' : ''}.`); continue; }
+      const gathered = gather(wb, p), rows = gathered.rows;
+      gathered.lacking.forEach(x => errors.push(`${s.sheet}: the extra sheet ${x}. Extra sheets must have the same columns as "${p.src}".`));
+      if ((p.extra || []).length) info.push(`${s.sheet}: ${sheetsOf(p).length} of your sheets combined (${sheetsOf(p).join(', ')}), ${rows.length} rows in all.`);
       rowsBySheet[p.sheet] = rows.length;
       if (!rows.length) { errors.push(`${s.sheet} (your sheet "${p.src}"): the sheet has no rows of data.`); continue; }
       const used = {};
@@ -157,9 +219,23 @@
         }
         /* 11 Dec 2026 fix: only real Excel dates are accepted, as the analysis itself requires. Text such as "01/11/2025" used to pass
            this check (read month-first by the browser) and was then rejected by the analysis, leaving demand empty. */
-        if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !(v instanceof Date && !isNaN(v))); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} text, not an Excel date (for example "${esc(String(bad[0]).slice(0, 30))}"). Text dates cannot be read safely (01/11/2025 could be 1 November or 11 January). In Excel, convert the column to dates (Data > Text to Columns > Date: DMY) and load the file again.${col.need === 'required' ? '' : ' Until then these dates are treated as missing.'}`); }
+        if (col.type === 'date' && o.dates) { const bad = vals.filter(v => !isBlank(v) && !textDate(v, o.dates)); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" could not be read as ${o.dates === 'dmy' ? 'day-first dates (31/12/2026)' : 'year-first dates (2026-12-31)'} or Excel dates (for example "${esc(String(bad[0]).slice(0, 30))}").${col.need === 'required' ? ' Correct these and load the file again.' : ' They will be treated as missing.'}`); }
+        else if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !(v instanceof Date && !isNaN(v))); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} text, not an Excel date (for example "${esc(String(bad[0]).slice(0, 30))}"). Text dates cannot be read safely (01/11/2025 could be 1 November or 11 January). Choose how text dates are written under "About your data" above, or convert the column to dates in Excel (Data > Text to Columns > Date: DMY).${col.need === 'required' ? '' : ' Until then these dates are treated as missing.'}`); }
       }
     }
+    // options that work on the whole sheet
+    const dh = plan.find(p => p.sheet === 'Demand History');
+    if (o.salesLines && dh && dh.src && dh.src !== SKIP) {
+      if (dh.cols.some(c => c.name === 'Forecast_Units' && c.src)) errors.push('Demand History: a forecast column cannot be used with sales lines (forecasts cannot be added up from individual sales). Leave "Your forecast" unmatched.');
+      const pr = prepare(wb, [dh], o).sheets['Demand History'].rows; if (pr.length) { const last = pr.reduce((a, r) => (r.Month_Start > a ? r.Month_Start : a), pr[0].Month_Start), lines = gather(wb, dh).rows.map(r => { const c = dh.cols.find(q => q.name === 'Month_Start'); return c && c.src ? textDate(r[c.src], o.dates || 'none') || (r[c.src] instanceof Date ? r[c.src] : null) : null; }).filter(Boolean), lastDay = lines.reduce((a, d) => (d > a ? d : a), lines[0]);
+        info.push(`Demand History: sales lines will be added up into monthly sales (${pr.length} product-months). A month with no sales lines for a product counts as zero sales, so the sheet must hold every sale.`);
+        if (lastDay && lastDay.getDate() < 25) warnings.push(`Demand History: the latest sale is on ${lastDay.toLocaleDateString('en-GB')}, so ${last.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })} may be incomplete and would look like a quiet month. Export whole months if you can.`); }
+    }
+    const inv = plan.find(p => p.sheet === 'Inventory');
+    if (inv && inv.src && inv.src !== SKIP) { const idc = inv.cols.find(c => c.name === 'Item_ID'); if (idc && idc.src) { const ids = gather(wb, inv).rows.map(r => r[idc.src]).filter(v => !isBlank(v)).map(String), seen = new Set(), dup = new Set(); ids.forEach(i => (seen.has(i) ? dup.add(i) : seen.add(i)));
+      if (dup.size && !o.sumLocations) warnings.push(`Inventory: ${dup.size} item code${dup.size > 1 ? 's appear' : ' appears'} more than once (for example ${[...dup].slice(0, 3).join(', ')}). If this is stock held at several locations, tick "Add up stock held at several locations"; otherwise SCIE reports them as duplicates under Data quality.`);
+      if (dup.size && o.sumLocations) { const dc = inv.cols.find(c => c.name === 'Snapshot_Date'); if (dc && dc.src) { const rows = gather(wb, inv).rows, by = {}; rows.forEach(r => { const k = isBlank(r[idc.src]) ? null : String(r[idc.src]); if (k === null || !dup.has(k)) return; const v = r[dc.src], t = v instanceof Date ? v.getTime() : String(v); (by[k] = by[k] || new Set()).add(t); }); const mixed = Object.keys(by).filter(k => by[k].size > 1); if (mixed.length) errors.push(`Inventory: stock for ${mixed.length} item${mixed.length > 1 ? 's' : ''} (for example ${mixed.slice(0, 3).join(', ')}) is dated differently at different locations. Stock can only be added up when it is counted on the same date.`); }
+        info.push(`Inventory: ${dup.size} item${dup.size > 1 ? 's' : ''} held at several locations will be added up into one row each.`); } } }
     return { errors, warnings, info, rowsBySheet, ok: errors.length === 0 };
   }
   function consequence(sheet, name) {
@@ -173,17 +249,10 @@
     if (col.need === 'optional') return null;
     return `${sheet}: "${col.label}" is blank in ${share}. Blanks stay blank (never zero) and are listed under Data quality.`;
   }
-  function build(wb, plan) { // a workbook with SCIE's sheet and column names, containing only what the customer matched
-    const out = X.utils.book_new();
-    for (const p of plan) {
-      const s = SPEC.find(q => q.sheet === p.sheet);
-      const mapped = p.cols.filter(c => c.src);
-      if (p.src === SKIP || !p.src) { X.utils.book_append_sheet(out, X.utils.aoa_to_sheet([s.cols.map(c => c.name)]), s.sheet); continue; }
-      const rows = X.utils.sheet_to_json(wb.Sheets[p.src], { defval: null, raw: true });
-      const data = rows.map(r => { const o = {}; for (const c of mapped) { const col = s.cols.find(q => q.name === c.name), v = r[c.src]; o[c.name] = c.src === ZERO ? 0 : v === undefined ? null : (col.type === 'number' || col.type === 'fraction') && typeof v === 'string' && !isNaN(asNum(v)) ? asNum(v) : v; } return o; });
-      const ws = data.length ? X.utils.json_to_sheet(data, { header: mapped.map(c => c.name), cellDates: true }) : X.utils.aoa_to_sheet([mapped.map(c => c.name)]);
-      X.utils.book_append_sheet(out, ws, s.sheet);
-    }
+  function build(wb, plan, opts) { // a workbook with SCIE's sheet and column names, containing only what the customer matched
+    const out = X.utils.book_new(), pr = prepare(wb, plan, opts).sheets;
+    for (const s of SPEC) { const sh = pr[s.sheet] || { header: s.cols.map(c => c.name), rows: [] };
+      X.utils.book_append_sheet(out, sh.rows.length ? X.utils.json_to_sheet(sh.rows, { header: sh.header, cellDates: true }) : X.utils.aoa_to_sheet([sh.header]), s.sheet); }
     return out;
   }
   const signature = wb => wb.SheetNames.map(n => n + ':' + headersOf(wb.Sheets[n]).join('|')).join('||');
@@ -193,7 +262,8 @@
   function close() { if (overlay) { overlay.remove(); overlay = null; } d.body.classList.remove('scie-mapping-open'); }
   function open(wb, fileName, proceed) {
     close();
-    const plan = initialPlan(wb), names = wb.SheetNames.slice();
+    const plan = initialPlan(wb), names = wb.SheetNames.slice(), opts = { gbp: false, dates: '', productOnly: false, salesLines: false, sumLocations: false };
+    const canSkip = s => s.skippable || (opts.productOnly && (s.sheet === 'Materials' || s.sheet === 'BOM'));
     let saved = null; try { const all = JSON.parse(G.localStorage.getItem('scie.mapping.v1') || '{}'); saved = all[signature(wb)] || null; } catch (e) { saved = null; }
     overlay = d.createElement('div'); overlay.id = 'scie-map'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-labelledby', 'scie-map-h');
     d.body.appendChild(overlay); d.body.classList.add('scie-mapping-open');
@@ -202,7 +272,9 @@
     function draw(result) {
       const body = plan.map((p, i) => {
         const s = SPEC[i], hs = p.src && p.src !== SKIP ? headersOf(wb.Sheets[p.src]) : [];
-        const sheetSel = `<select data-sheet="${i}" aria-label="Your sheet for ${esc(s.sheet)}">${opt('', '— choose your sheet —', !p.src)}${names.map(n => opt(n, n + (p.srcSuggest === n && !p.src ? '  (suggested)' : ''), p.src === n)).join('')}${s.skippable ? opt(SKIP, "I don't have this", p.src === SKIP) : ''}</select>`;
+        const sheetSel = `<select data-sheet="${i}" aria-label="Your sheet for ${esc(s.sheet)}">${opt('', '— choose your sheet —', !p.src)}${names.map(n => opt(n, n + (p.srcSuggest === n && !p.src ? '  (suggested)' : ''), p.src === n)).join('')}${canSkip(s) ? opt(SKIP, "I don't have this", p.src === SKIP) : ''}</select>`;
+        const used = new Set(plan.flatMap(q => sheetsOf(q))), extra = p.src && p.src !== SKIP ? `<div class="scie-mrow"><label><span class="scie-mlabel">More sheets with the same columns</span></label><select data-extra="${i}" aria-label="Add another of your sheets to ${esc(s.sheet)}">${opt('', '+ Add another sheet (e.g. one per site)', true)}${names.filter(n => !used.has(n)).map(n => opt(n, n, false)).join('')}</select><span>${(p.extra || []).map(n => `<span class="scie-mtag">${esc(n)} <button type="button" class="scie-mx" data-m="rmx" data-i="${i}" data-n="${esc(n)}" aria-label="Remove ${esc(n)}">×</button></span>`).join(' ')}</span></div>` : '';
+        const special = s.sheet === 'Demand History' && p.src && p.src !== SKIP ? `<label class="scie-mopt"><input type="checkbox" data-o="salesLines"${opts.salesLines ? ' checked' : ''}> This sheet has one row per sale or order line: add the quantities up by product and month (a month with no sales lines counts as zero sales, so the sheet must hold every sale; match the sale date and quantity below)</label>` : s.sheet === 'Inventory' && p.src && p.src !== SKIP ? `<label class="scie-mopt"><input type="checkbox" data-o="sumLocations"${opts.sumLocations ? ' checked' : ''}> Add up stock held at several locations (one row per item and location): quantities are summed; where unit costs differ the stock-weighted average is used</label>` : '';
         const tag = p.src && p.src !== SKIP ? (p.srcHow === 'exact' ? '<span class="scie-mtag ok">same name</span>' : '<span class="scie-mtag">your choice</span>') : (p.srcSuggest ? `<span class="scie-mtag sug">suggested: ${esc(p.srcSuggest)}</span>` : '');
         const cols = p.src && p.src !== SKIP ? `<div class="scie-mcols">${p.cols.map((c, j) => {
           const col = s.cols[j];
@@ -210,13 +282,17 @@
           const t = c.src ? (c.how === 'exact' ? '<span class="scie-mtag ok">same name</span>' : '<span class="scie-mtag">your choice</span>') : (c.suggest ? `<span class="scie-mtag sug">suggested: ${esc(c.suggest)}</span>` : '');
           return `<div class="scie-mrow${!c.src && col.need === 'required' ? ' need' : ''}"><label><span class="scie-mlabel">${esc(col.label)}</span> <span class="scie-mneed ${col.need}">${col.need}</span></label>${sel}${t}</div>`;
         }).join('')}</div>` : '';
-        return `<section class="scie-msheet"><h3>${esc(s.sheet)}</h3><p class="scie-note">${esc(s.what)}</p><div class="scie-mrow"><label><span class="scie-mlabel">Your sheet</span></label>${sheetSel}${tag}</div>${cols}</section>`;
+        return `<section class="scie-msheet"><h3>${esc(s.sheet)}</h3><p class="scie-note">${esc(s.what)}</p><div class="scie-mrow"><label><span class="scie-mlabel">Your sheet</span></label>${sheetSel}${tag}</div>${extra}${special}${cols}</section>`;
       }).join('');
       const res = result ? `<div class="scie-mresult" role="status">${result.errors.length ? `<h3>Please fix before continuing (${result.errors.length})</h3><ul class="err">${result.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<h3>Ready to analyse</h3>'}${result.warnings.length ? `<h4>Worth knowing (${result.warnings.length})</h4><ul class="warn">${result.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${result.info.length ? `<ul class="info">${result.info.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : '';
       overlay.innerHTML = `<div class="scie-mbox"><div class="scie-mhead"><h2 id="scie-map-h">Match your workbook to SCIE</h2><button type="button" class="scie-btn scie-ghost" data-m="cancel">Cancel</button></div>
         <p>Your file <b>${esc(fileName)}</b> does not use SCIE's own sheet and column names, so tell SCIE where each piece of information is. Columns with the <b>same name</b> are matched for you. Likely matches are only <b>suggested</b>: nothing else is matched until you choose it. Nothing leaves your device.</p>
         <p class="scie-note"><b>Required</b>: SCIE cannot analyse without it. <b>Recommended</b>: results are reduced without it, and SCIE says which. <b>Optional</b>: extra detail. Blank cells are never treated as zero.</p>
         <div class="scie-mbar">${anySuggest() ? '<button type="button" class="scie-btn scie-ghost" data-m="suggest">Use all suggestions</button>' : ''}${saved ? '<button type="button" class="scie-btn scie-ghost" data-m="saved">Use the matches saved for this layout</button>' : ''}</div>
+        <section class="scie-msheet scie-mabout"><h3>About your data</h3>
+          <label class="scie-mopt"><input type="checkbox" data-o="gbp"${opts.gbp ? ' checked' : ''}> Money values in this workbook are in pounds sterling (GBP) <span class="scie-mneed recommended">please confirm</span></label>
+          <label class="scie-mopt"><input type="checkbox" data-o="productOnly"${opts.productOnly ? ' checked' : ''}> We buy and sell finished products only: no raw materials or bill of materials (retail, wholesale, distribution)</label>
+          <div class="scie-mrow"><label><span class="scie-mlabel">Dates typed as text are written</span></label><select data-o="dates" aria-label="How text dates are written">${opt('', 'Not applicable: dates are Excel dates', !opts.dates)}${opt('dmy', 'Day first, as in the UK (31/12/2026)', opts.dates === 'dmy')}${opt('ymd', 'Year first (2026-12-31)', opts.dates === 'ymd')}</select></div></section>
         ${body}${res}
         <div class="scie-mbar sticky"><button type="button" class="scie-btn scie-ghost" data-m="check">Check my data</button><button type="button" class="scie-btn" data-m="go"${result && result.ok ? '' : ' disabled'}>Analyse my data</button><label class="scie-msave"><input type="checkbox" data-m="remember" checked> Remember these matches in this browser</label></div></div>`;
     }
@@ -224,20 +300,25 @@
     overlay.addEventListener('change', e => {
       const t = e.target;
       if (t.dataset.sheet !== undefined) { const p = plan[+t.dataset.sheet], s = SPEC[+t.dataset.sheet]; p.src = t.value || null; p.srcHow = t.value && norm(t.value) === norm(s.sheet) ? 'exact' : 'chosen'; const hs = p.src && p.src !== SKIP ? headersOf(wb.Sheets[p.src]) : []; p.cols = s.cols.map(c => { const g = suggestCol(c, hs); return { name: c.name, src: g.pick, how: g.how, suggest: g.suggest || null }; }); draw(null); }
+      else if (t.dataset.o) { const k = t.dataset.o; opts[k] = t.type === 'checkbox' ? t.checked : t.value;
+        if (k === 'productOnly') plan.forEach(p => { if (p.sheet === 'Materials' || p.sheet === 'BOM') { if (opts.productOnly) { if (!p.src) { p.src = SKIP; p.extra = []; } } else if (p.src === SKIP) p.src = null; } });
+        draw(null); }
+      else if (t.dataset.extra !== undefined) { const p = plan[+t.dataset.extra]; if (t.value) { p.extra = (p.extra || []).concat(t.value); } draw(null); }
       else if (t.dataset.col) { const [i, j] = t.dataset.col.split(':').map(Number), c = plan[i].cols[j]; c.src = t.value || null; c.how = t.value && (norm(t.value) === norm(c.name)) ? 'exact' : 'chosen'; draw(null); }
     });
     overlay.addEventListener('click', e => {
       const b = e.target.closest('[data-m]'); if (!b) return;
       const m = b.dataset.m;
+      if (m === 'rmx') { const p = plan[+b.dataset.i]; p.extra = (p.extra || []).filter(n => n !== b.dataset.n); draw(null); return; }
       if (m === 'cancel') { close(); const st = d.getElementById('st'); if (st) st.textContent = 'Loading cancelled.'; }
       if (m === 'suggest') { plan.forEach((p, i) => { if (!p.src && p.srcSuggest) { p.src = p.srcSuggest; p.srcHow = 'chosen'; const hs = headersOf(wb.Sheets[p.src]); p.cols = SPEC[i].cols.map(c => { const g = suggestCol(c, hs); return { name: c.name, src: g.pick, how: g.how, suggest: g.suggest || null }; }); } p.cols.forEach(c => { if (!c.src && c.suggest) { c.src = c.suggest; c.how = 'chosen'; } }); }); draw(null); }
-      if (m === 'saved' && saved) { saved.forEach((sp, i) => { if (!plan[i]) return; plan[i].src = sp.src; plan[i].srcHow = 'chosen'; plan[i].cols.forEach((c, j) => { const v = sp.cols[j]; const hs = sp.src && sp.src !== SKIP && wb.Sheets[sp.src] ? headersOf(wb.Sheets[sp.src]) : []; if (v && (v === ZERO || hs.includes(v))) { c.src = v; c.how = 'chosen'; } }); }); draw(null); }
-      if (m === 'check') { const r = validate(wb, plan); draw(r); const box = overlay.querySelector('.scie-mresult'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'start' }); }
+      if (m === 'saved' && saved) { (saved.plan || saved).forEach((sp, i) => { if (!plan[i]) return; plan[i].src = sp.src; plan[i].srcHow = 'chosen'; plan[i].extra = (sp.extra || []).filter(n => !!wb.Sheets[n]); plan[i].cols.forEach((c, j) => { const v = sp.cols[j]; const hs = sp.src && sp.src !== SKIP && wb.Sheets[sp.src] ? headersOf(wb.Sheets[sp.src]) : []; if (v && (v === ZERO || hs.includes(v))) { c.src = v; c.how = 'chosen'; } }); }); if (saved.opts) Object.assign(opts, saved.opts, { gbp: false }); draw(null); }
+      if (m === 'check') { const r = validate(wb, plan, opts); draw(r); const box = overlay.querySelector('.scie-mresult'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'start' }); }
       if (m === 'go') {
-        const r = validate(wb, plan); if (!r.ok) { draw(r); return; }
+        const r = validate(wb, plan, opts); if (!r.ok) { draw(r); return; }
         const remember = overlay.querySelector('[data-m="remember"]');
-        if (remember && remember.checked) { try { const all = JSON.parse(G.localStorage.getItem('scie.mapping.v1') || '{}'); all[signature(wb)] = plan.map(p => ({ src: p.src, cols: p.cols.map(c => c.src) })); G.localStorage.setItem('scie.mapping.v1', JSON.stringify(all)); } catch (e2) { /* storage unavailable: nothing saved */ } }
-        const out = build(wb, plan); close(); proceed(out);
+        if (remember && remember.checked) { try { const all = JSON.parse(G.localStorage.getItem('scie.mapping.v1') || '{}'); all[signature(wb)] = { plan: plan.map(p => ({ src: p.src, extra: p.extra || [], cols: p.cols.map(c => c.src) })), opts: Object.assign({}, opts, { gbp: false }) }; G.localStorage.setItem('scie.mapping.v1', JSON.stringify(all)); } catch (e2) { /* storage unavailable: nothing saved */ } }
+        const out = build(wb, plan, opts); close(); proceed(out);
       }
     });
   }
@@ -264,6 +345,6 @@
     wrapped.__scieMap = true;
     inp.onchange = wrapped;
   }
-  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ norm, headersOf, exactMatch, isExcel, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
+  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ norm, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', hook); else hook();
 })(typeof globalThis !== 'undefined' ? globalThis : this);
