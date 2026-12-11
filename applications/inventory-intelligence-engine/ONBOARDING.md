@@ -105,6 +105,11 @@ Before showing the customer, check four things:
    Say this every time.
 4. **Anything surprising.** Trace it from the finding's "See the detail" link before the meeting.
 
+**Businesses that buy and sell finished products** (retailers, wholesalers, pet shops): there are no materials, so What to
+buy, the on-order check and the policy comparison each say so instead of showing results. The stock-risk list (Inventory ›
+Stock health & ABC) and the priority findings are what to present. SCIE does not yet give buy-by dates for finished
+products; say so if asked.
+
 ## 7. Present
 
 **Free Health Check.**

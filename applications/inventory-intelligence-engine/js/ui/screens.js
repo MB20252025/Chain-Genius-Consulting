@@ -7,6 +7,12 @@
   'use strict';
   const V = G.CGVM, U = G.CGUI, F = G.CGFmt, esc = F.esc;
   const pick = (vms, id) => vms.find(v => v.id === id);
+  /* What this workbook does not contain (11 Dec 2026). Selection only: whether a list is empty or the engine's reconciliation
+     status says there were no purchase orders. A business that buys and sells finished products (retail, wholesale, a pet shop)
+     has no materials, so material screens explain that instead of showing empty charts and tables. */
+  const noMaterials = S => !(V.at(S, 'R.rm') || []).length;
+  const noPOs = S => /no purchase orders/.test(String(V.at(S, 'R.po.status') || ''));
+  const scopeNote = (title, text) => `<div class="scie-warn scie-scope" role="note"><b>${esc(title)}</b> ${esc(text)}</div>`;
   const head = (title, intro, orig) => `<div class="scie-head"><div><h2>${esc(title)}</h2>${intro ? `<p>${esc(intro)}</p>` : ''}</div>${orig && orig.length ? `<div class="scie-orig">${orig.map(t => `<button type="button" class="scie-btn scie-ghost" data-orig="${esc(t)}">See original tab: ${esc(t)}</button>`).join(' ')}</div>` : ''}</div>`;
   const grid = (...parts) => `<div class="scie-grid">${parts.join('')}</div>`;
   const kpis = list => `<div class="scie-kpis">${list.join('')}</div>`;
@@ -67,7 +73,7 @@
       )}
       ${grid(
         U.panel({ id: 'ov-top-fg', title: 'Highest-risk products', q: 'Ranked as on the original Overview: risk, then lowest cover.', icon: 'alert', span: 'scie-span-6', body: U.table(v('ov-top-fg'), { fmt: FMT_ITEM, items: true }) }),
-        U.panel({ id: 'ov-top-rm', title: 'Highest-risk materials', q: 'Ranked as on the original Overview: risk, then lowest cover.', icon: 'alert', span: 'scie-span-6', body: U.table(v('ov-top-rm'), { fmt: FMT_ITEM, items: true }) })
+        (noMaterials(S) ? '' : U.panel({ id: 'ov-top-rm', title: 'Highest-risk materials', q: 'Ranked as on the original Overview: risk, then lowest cover.', icon: 'alert', span: 'scie-span-6', body: U.table(v('ov-top-rm'), { fmt: FMT_ITEM, items: true }) }))
       )}
       ${grid(
         U.panel({ id: 'ov-recs', title: 'Recommended actions', q: 'The first three of the management summary\'s prioritised recommendations.', icon: 'bulb', span: 'scie-span-8', body: `${U.recs(v('ov-recs'))}<button type="button" class="scie-btn" data-go="scenarios/recommendations">All recommendations</button>` }),
@@ -75,9 +81,9 @@
       )}
       ${grid(
         U.panel({ id: 'ov-family', title: 'Value by product family', icon: 'value', span: 'scie-span-6', body: U.chart(v('ov-family'), { horizontal: true }) }),
-        U.panel({ id: 'ov-group', title: 'Value by material group', icon: 'value', span: 'scie-span-6', body: U.chart(v('ov-group'), { horizontal: true }) }),
+        (noMaterials(S) ? '' : U.panel({ id: 'ov-group', title: 'Value by material group', icon: 'value', span: 'scie-span-6', body: U.chart(v('ov-group'), { horizontal: true }) })),
         U.panel({ id: 'ov-cover-fg', title: 'Stock cover: finished goods', q: 'Products by days of cover (available ÷ daily demand).', icon: 'chart', span: 'scie-span-6', body: U.chart(v('ov-cover-fg')) }),
-        U.panel({ id: 'ov-cover-rm', title: 'Stock cover: raw materials', q: 'Materials by days of cover.', icon: 'chart', span: 'scie-span-6', body: U.chart(v('ov-cover-rm')) }),
+        (noMaterials(S) ? '' : U.panel({ id: 'ov-cover-rm', title: 'Stock cover: raw materials', q: 'Materials by days of cover.', icon: 'chart', span: 'scie-span-6', body: U.chart(v('ov-cover-rm')) })),
         U.panel({ id: 'ov-sup-risk', title: 'Supplier risk', q: v('ov-sup-risk').question, icon: 'handshake', span: 'scie-span-12', body: U.table(v('ov-sup-risk'), { fmt: FMT_ITEM }) })
       )}
       <div class="scie-strip"><b>${F.show(v('ov-high-risk').value)} items at high or critical risk · ${F.show(v('ov-order-now').value)} materials to order now</b><span>Snapshot ${esc(String(V.at(S, 'R.snap') instanceof Date ? V.at(S, 'R.snap').toISOString().slice(0, 10) : ''))} · calculated in your browser; your file never leaves this device.</span>${RACK}</div>`;
@@ -235,6 +241,9 @@
     const t = v('mrp-rows'), stF = f.st || '', sup = f.sup || '', list = t.rows.filter(r => (!stF || r.ref.st === stF) && (!sup || r.ref.x.sup === sup));
     const sups = [...new Set(t.rows.map(r => r.ref.x.sup).filter(Boolean))].sort();
     const avail = pick(V.forTab(S, 'Materials'), 'rm-cover-lt');
+    if (noMaterials(S)) return `${head('What to buy', 'What must be ordered, how much and by when.', ['MRP'])}
+      ${scopeNote('No materials in this workbook.', 'This purchase plan works out materials from a bill of materials, and this business buys and sells finished products, so there is nothing to plan here. For finished products, Inventory › Stock health & ABC shows which products are short or running short, and the priority findings give the action. SCIE does not yet give buy-by dates for finished products.')}
+      <button type="button" class="scie-btn" data-go="inventory/health">Open stock health</button> <button type="button" class="scie-btn" data-go="scenarios/recommendations">Priority findings</button>`;
     return `${head('What to buy', `What must be ordered, how much and by when. ${v('mrp-order-now').provenance.basis}. Confirm supplier terms before ordering.`, ['MRP'])}
       ${kpis([U.kpi(v('mrp-order-now'), 'red', 'cart'), U.kpi(v('mrp-soon'), 'orange', 'cart'), U.kpi(v('mrp-net'), 'blue', 'table'), U.kpi(v('mrp-value'), 'navy', 'value'), U.kpi(v('mrp-na'), 'teal', 'db')])}
       ${grid(U.panel({ id: 'mrp-urgent', title: 'Order now', q: v('mrp-urgent').question, icon: 'cart', body: U.table(v('mrp-urgent'), { fmt: FMT_MRP, items: true, empty: 'Nothing has to be ordered now.' }), badges: U.badges(v('mrp-urgent')) }))}
@@ -258,6 +267,8 @@
   function reconciliation(ctx) {
     const S = ctx.S, f = ctx.filters, vms = V.forSub(S, 'procurement', 'reconciliation'), v = id => pick(vms, id);
     const t = v('rc-rows'), sign = f.gap || '', list = t.rows.filter(r => !sign || (sign === 'over' ? r.ref.gap > 0 : r.ref.gap < 0));
+    if (noPOs(S)) return `${head('On-order reconciliation', 'Whether the “on order” quantities in the inventory record are backed by real purchase orders at the snapshot date.', ['Data quality'])}
+      ${scopeNote('No purchase orders supplied.', 'The on-order quantities in the stock record are used as recorded and cannot be checked. Supplying open and recent purchase orders would allow this check, measured lead times and supplier delivery reliability.')}`;
     return `${head('On-order reconciliation', 'Whether the “on order” quantities in the inventory record are backed by real purchase orders at the snapshot date. A difference is a data-reconciliation finding, not by itself lost stock or a purchasing error.', ['Data quality'])}
       ${kpis([U.kpi(v('rc-gap-n'), 'orange', 'alert'), U.kpi(v('rc-gap-value'), 'navy', 'value'), U.kpi(v('rc-top10'), 'purple', 'chart')])}
       ${v('rc-largest') ? grid(U.panel({ id: 'rc-largest', title: v('rc-largest').title, q: v('rc-largest').question, icon: 'chart', body: U.chart(v('rc-largest'), { horizontal: true, tall: true }), badges: U.badges(v('rc-largest')) })) : ''}
@@ -373,7 +384,9 @@
     U.begin();
     const key = `${ctx.area.id}/${ctx.sub.id}`;
     if (BESPOKE[key]) return BESPOKE[key](ctx);
-    return generic(ctx, V.forSub(ctx.S, ctx.area.id, ctx.sub.id), '');
+    const html = generic(ctx, V.forSub(ctx.S, ctx.area.id, ctx.sub.id), '');
+    /* the policy and supply-source comparison is made for materials: say so for a business without them */
+    return key === 'scenarios/comparison' && noMaterials(ctx.S) ? `${scopeNote('No materials in this workbook.', 'This comparison covers material reorder policies and supply sources, so it has nothing to compare for a business that buys and sells finished products.')}${html}` : html;
   }
   G.CGScreens = Object.freeze({ render, BESPOKE });
 })(typeof window !== 'undefined' ? window : globalThis);

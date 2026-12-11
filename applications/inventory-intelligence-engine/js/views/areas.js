@@ -123,7 +123,7 @@
         V.table(S, { id: 'ov-top-fg', area: 'Overview', title: 'Highest-risk products', question: 'Which products are most urgent?', unit: 'text', trace: { rows: 'R.fg', where: [], order: topOrder, take: 6 }, columns: [{ field: 'id', label: 'Item' }, { field: 'sev', label: 'Risk' }, { field: 'cover', label: 'Cover d' }, { field: 'why', label: 'Why' }], provenance: calc('the Overview tab\'s ranking: risk, then lowest cover', ['R.fg']), drill: { area: 'Inventory', view: 'stock' } }),
         V.table(S, { id: 'ov-top-rm', area: 'Overview', title: 'Highest-risk materials', question: 'Which materials are most urgent?', unit: 'text', trace: { rows: 'R.rm', where: [], order: topOrder, take: 8 }, columns: [{ field: 'id', label: 'Item' }, { field: 'sev', label: 'Risk' }, { field: 'cover', label: 'Cover d' }, { field: 'why', label: 'Why' }], provenance: calc('the Overview tab\'s ranking: risk, then lowest cover', ['R.rm']), drill: { area: 'Inventory', view: 'stock' } }),
         V.table(S, { id: 'ov-sup-risk', area: 'Overview', title: 'Supplier risk', question: 'Which suppliers affect the most at-risk materials?', unit: 'text', trace: { rows: 'R.supRisk', where: [] }, columns: [{ field: 'id', label: 'Supplier' }, { field: 'name', label: 'Name' }, { field: 'cat', label: 'Risk class' }, { field: 'score', label: 'Score' }, { field: 'risk', label: 'At-risk materials' }, { field: 'mats', label: 'Materials supplied' }], provenance: calc('suppliers ranked by at-risk materials, then score', ['R.supRisk']), drill: { area: 'Procurement & Suppliers', view: 'suppliers' } }),
-        V.table(S, { id: 'ov-confidence', area: 'Overview', title: 'How much can you rely on these results?', question: 'How much weight can each result bear?', unit: 'text', trace: { rows: 'conf', where: [] }, columns: [{ field: 'area', label: 'Area' }, { field: 'rating', label: 'Confidence' }], provenance: calc('evidence behind each area of the analysis', ['conf']), drill: { area: 'Data Management', view: 'confidence' } }),
+        V.table(S, { id: 'ov-confidence', area: 'Overview', title: 'How much can you rely on these results?', question: 'How much weight can each result bear?', unit: 'text', trace: { rows: 'conf', where: notApplicable(S) }, columns: [{ field: 'area', label: 'Area' }, { field: 'rating', label: 'Confidence' }], provenance: calc('evidence behind each area of the analysis', ['conf']), drill: { area: 'Data Management', view: 'confidence' } }),
         V.table(S, { id: 'ov-findings', area: 'Overview', title: 'What needs attention first', question: 'Which findings come first?', unit: 'text', trace: { rows: 'findings', where: [], take: 5 }, columns: [{ field: 'rank', label: '#' }, { field: 'tier', label: 'When' }, { field: 'title', label: 'Finding' }, { field: 'affected', label: 'Affected' }, { field: 'why', label: 'Why it matters' }, { field: 'impact', label: 'Impact' }, { field: 'action', label: 'Consider' }, { field: 'evidence', label: 'Evidence' }, { field: 'confidence', label: 'Confidence' }, { field: 'limits', label: 'Limitations' }], provenance: calc('the first five priority findings (Scenarios & Recommendations → Priority findings)', ['findings']) }),
         V.recommendations(S, { id: 'ov-recs', area: 'Overview', title: 'Recommended actions', question: 'What should management do first?', take: 3, provenance: calc('the management summary\'s prioritised recommendations, exactly as on the Summary tab', ['summaryModel().rec']), drill: { area: 'Scenarios & Recommendations', view: 'recommendations' } })
       ];
@@ -372,6 +372,15 @@
     filterScope: 'area'
   });
   /* Production is shown only when the business has production: a BOM, production history or production orders. */
+  /* Areas that do not apply to this business are left off the Overview's confidence list (selection only; the full list,
+     with every rating unchanged, stays on Data Management > Confidence): production without production data, and material
+     areas when the workbook has no materials (a business that buys and sells finished products). 11 Dec 2026. */
+  function notApplicable(S) {
+    const w = [];
+    if (!hasProduction(S)) w.push(['area', '!=', 'Production feasibility']);
+    if (!V.resolve(S, { count: ['R.rm'], where: [] })) w.push(['area', '!=', 'Raw-material usage'], ['area', '!=', 'Material requirements planning']);
+    return w;
+  }
   function hasProduction(S) {
     return V.resolve(S, { count: ['R.pr'], where: [] }) > 0 || (!V.at(S, 'feas.sim') && V.resolve(S, { count: ['feas.rows'], where: [] }) > 0) || Object.keys(V.at(S, 'R.bom') || {}).length > 0;
   }

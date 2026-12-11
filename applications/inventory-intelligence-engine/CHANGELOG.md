@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7 finished-products batch (11 Dec 2026; master development directive; NOT a release, no tag)
+- **Businesses without materials (retail, wholesale, pet shops):** What to buy, On-order reconciliation and the policy
+  comparison explain what the workbook does not contain instead of showing empty charts and tables; the Overview leaves out
+  material panels and, in its confidence list, areas that do not apply (the full list is unchanged under Data confidence).
+- **Matching:** "Sale date", "order date", "invoice date" and similar columns are suggested for the month; with "finished
+  products only" ticked, a missing item-type column is filled as finished products (no warning; identical results).
+- **New test:** browser-retail-journey (41 checks, desktop and Pixel 5 emulation): a retailer-style export prepared through
+  the matching options gives the same findings as the same data prepared by hand. test-onboarding-prep 23 → 25. Both PENDING.
+
 ## v0.7 onboarding-ready batch (11 Dec 2026; master development directive; NOT a release, no tag)
 - **Column matching prepares real exports:** sales lines added up into monthly units; several sheets of one layout combined;
   multi-location stock added up per item; UK and ISO text dates; "finished products only" businesses. Calculations unchanged:

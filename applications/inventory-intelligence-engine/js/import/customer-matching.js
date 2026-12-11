@@ -46,7 +46,7 @@
       ['Qty_Per_Finished_Unit', 'Quantity of material per product unit', 'required', 'number', ['quantity', 'qty', 'qty per', 'quantity per', 'usage', 'qty per unit']],
       ['Scrap_Factor_Pct', 'Scrap allowance (as a fraction, e.g. 0.02 for 2%)', 'optional', 'fraction', ['scrap', 'scrap factor', 'waste', 'scrap %', 'scrap pct']]] },
     { sheet: 'Demand History', what: 'Units sold per product per month (at least 12 months is best).', alt: ['sales history', 'sales', 'demand', 'monthly sales', 'sales by month'], cols: [
-      ['Month_Start', 'Month (any date in the month)', 'required', 'date', ['month', 'period', 'date', 'month start']],
+      ['Month_Start', 'Month (any date in the month)', 'required', 'date', ['month', 'period', 'date', 'month start', 'sale date', 'sales date', 'date sold', 'order date', 'invoice date', 'transaction date']],
       ['SKU', 'Product code', 'required', 'id', ['product code', 'product', 'item code', 'item']],
       ['Units_Sold', 'Units sold', 'required', 'number', ['qty sold', 'quantity sold', 'sales units', 'units', 'quantity', 'sales qty', 'demand']],
       ['Customer_Orders', 'Number of customer orders', 'optional', 'number', ['orders', 'order count', 'number of orders']],
@@ -184,6 +184,9 @@
           if (header.includes('Location')) x.Location = `All locations (${rs.length})`; return x; });
         notes.push(`Inventory: ${combined} item${combined === 1 ? '' : 's'} held at several locations added up into one row each (quantities summed; where unit costs differ, the stock-weighted average is used).`);
       }
+      /* a business that buys and sells finished products only: every stock row is a finished product, so an unmatched item
+         type is filled in as Finished_Good (the customer ticked that option; nothing else is assumed) */
+      if (s.sheet === 'Inventory' && o.productOnly && !header.includes('Item_Type')) { data.forEach(r => { r.Item_Type = 'Finished_Good'; }); header = [...header, 'Item_Type']; notes.push('Inventory: every item recorded as a finished product.'); }
       out[s.sheet] = { header, rows: data };
     }
     return { sheets: out, notes };
@@ -204,7 +207,7 @@
       const used = {};
       for (const c of p.cols) {
         const col = s.cols.find(q => q.name === c.name);
-        if (!c.src) { if (col.need === 'required') errors.push(`${s.sheet}: "${col.label}" is required. Choose the column that holds it.`); else if (col.need === 'recommended') warnings.push(`${s.sheet}: "${col.label}" is not matched. ${consequence(s.sheet, col.name)}`); continue; }
+        if (!c.src) { if (col.need === 'required') errors.push(`${s.sheet}: "${col.label}" is required. Choose the column that holds it.`); else if (col.need === 'recommended' && !(o.productOnly && s.sheet === 'Inventory' && col.name === 'Item_Type')) warnings.push(`${s.sheet}: "${col.label}" is not matched. ${consequence(s.sheet, col.name)}`); continue; }
         if (c.src === ZERO) { info.push(`${s.sheet}: "${col.label}" set to none (0) for every row, as you chose.`); continue; }
         if (used[c.src]) warnings.push(`${s.sheet}: your column "${c.src}" is matched to both "${used[c.src]}" and "${col.label}". Check this is intended.`);
         used[c.src] = col.label;

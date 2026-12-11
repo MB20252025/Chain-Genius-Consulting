@@ -101,7 +101,12 @@ const NA = run(load());
   const r = run(L.build(wb, plan, opts)), ns = r.F.rows.find(x => x.id === 'DATA-NOTSUPPLIED'), hi = r.F.rows.find(x => x.id === 'DATA-HIGH');
   ok(r.e.result.fg.length === 50 && r.e.result.fg.every(x => x.sev != null), 'a product-only workbook is analysed: all 50 products have a risk class');
   ok(ns && ns.tier === 'Monitor' && /Materials, BOM/.test(ns.title) && !(hi && /Sheet is empty/.test(hi.affected)), 'empty sheets are listed as "not supplied" (Monitor), not as serious data issues');
-  ok(r.e.result.dq.filter(x => x.sev === 'High' && /Sheet is empty/.test(x.msg)).length === 4, "the engine's own data-quality list is unchanged (the four empty sheets are still recorded)"); }
+  ok(r.e.result.dq.filter(x => x.sev === 'High' && /Sheet is empty/.test(x.msg)).length === 4, "the engine's own data-quality list is unchanged (the four empty sheets are still recorded)");
+  // an export with no item-type column: with "finished products only" every item is a finished product, with the same results
+  const inv = plan.find(p => p.sheet === 'Inventory'), it = inv.cols.find(c => c.name === 'Item_Type'); it.src = null;
+  const v2 = L.validate(wb, plan, opts), r2 = run(L.build(wb, plan, opts));
+  ok(v2.ok && !v2.warnings.some(x => /Item type/.test(x)) && sig(r2) === sig(r), 'with "finished products only", a missing item-type column is filled as finished products: no warning, identical results'); }
+ok((L.suggestCol(M.SPEC.find(s => s.sheet === 'Demand History').cols.find(c => c.name === 'Month_Start'), ['Sale Date', 'Product Code', 'Qty Sold']) || {}).suggest === 'Sale Date', 'a "Sale Date" column is suggested for the month');
 
 // 5. Northstar's findings are unchanged by the not-supplied split; GBP confirmation
 ok(!NA.F.rows.some(x => x.id === 'DATA-NOTSUPPLIED') && NA.F.rows.filter(x => x.id === 'DATA-HIGH').length === 1 && NA.F.rows.length === 9, 'Northstar: 9 findings as before, no "not supplied" finding');

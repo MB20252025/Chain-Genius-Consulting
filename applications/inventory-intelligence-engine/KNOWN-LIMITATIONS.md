@@ -151,7 +151,7 @@ Verified facts are marked (V); things not tested are marked (NT).
       (dd/mm/yyyy) or ISO text dates; and a "finished products only" business with no materials or bill of materials (shown as
       a "data not supplied" Monitor finding, and the Production area hidden). Still not handled: different sheet layouts per
       site, currencies other than GBP (the screen reminds the user that all money is treated as GBP), pack sizes, and US
-      (mm/dd) text dates. Item_Type labels such as FG/RM were found to make no difference to the results.
+      (mm/dd) text dates. Item_Type labels such as FG/RM were found to make no difference to the results. With "finished products only" ticked, a missing item-type column is filled as finished products.
 
 29. **The hosted online demonstration cannot print or download.** (Recorded 8 Dec 2026.)
     - *What happens:* the Claude artifact viewer blocks printing and downloads, so in that copy the print, PDF, Excel export and
