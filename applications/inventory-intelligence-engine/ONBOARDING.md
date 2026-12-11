@@ -117,7 +117,8 @@ products; say so if asked.
 - One meeting: what SCIE found, what it is based on, and what a paid analysis would add.
 
 **Paid SCIE analysis.**
-- Priority findings → **Print or save as PDF** gives the full findings report.
+- Reports → Management report → **Open the diagnostic report**, then **Print or save as PDF**. This is the customer document: cover, headline figures, every finding in full, how far to rely on the results, questions for the business, and scope and method.
+- Priority findings → **Print or save as PDF** gives the findings alone, for a working session.
 - Reports → **Excel export** gives the detailed tables.
 - Walk through the findings in the order Act now, Act this week, Monitor.
 - For each finding cover what, why, money, action and confidence.

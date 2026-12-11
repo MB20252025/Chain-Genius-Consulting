@@ -85,9 +85,9 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-retail-')), CUST = path.
       chk(mode + ': the same priority findings as the hand-prepared workbook', JSON.stringify(titles) === JSON.stringify(reference), { titles, reference });
       chk(mode + ': missing sheets are one "not supplied" Monitor finding', /4 parts of the data not supplied: Materials, BOM, Purchase Orders, Production Orders/.test(fi));
       const buy = await go(page, 'procurement/buy');
-      chk(mode + ': What to buy explains there are no materials instead of empty charts', /No materials in this workbook\./.test(buy) && !/Unavailable: the engine has no values/.test(buy) && !/No rows\./.test(buy));
+      chk(mode + ': What to buy explains there are no materials instead of empty charts', /No materials in this workbook\./.test(buy) && !/Unavailable: the engine has no values|No values to show/.test(buy) && !/No rows\./.test(buy));
       const rc = await go(page, 'procurement/reconciliation');
-      chk(mode + ': the reconciliation explains no purchase orders were supplied', /No purchase orders supplied\./.test(rc) && !/Unavailable: the engine has no values/.test(rc));
+      chk(mode + ': the reconciliation explains no purchase orders were supplied', /No purchase orders supplied\./.test(rc) && !/Unavailable: the engine has no values|No values to show/.test(rc));
       chk(mode + ': the comparison explains it covers materials', /No materials in this workbook\./.test(await go(page, 'scenarios/comparison')));
       const conf = await go(page, 'data/confidence');
       chk(mode + ': the full confidence list is unchanged (production and material areas still listed there)', /Production feasibility/.test(conf) && /Raw-material usage/.test(conf));

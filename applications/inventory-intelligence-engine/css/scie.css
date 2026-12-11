@@ -328,3 +328,18 @@ body.scie-hosted [data-act="print-overview"] { display: none !important; }
 
 /* Scope notes (11 Dec 2026): what a workbook does not contain, in place of empty charts and tables */
 .scie-scope { margin: 12px 0; }
+
+/* Diagnostic report (11 Dec 2026): the paid analysis as one printable document */
+.scie-report-cover { background: #fff; border: 1px solid var(--cg-line); border-radius: 12px; padding: 28px 24px; margin: 8px 0 16px; }
+.scie-report-cover h1 { font-size: 1.9rem; margin: 4px 0 8px; } .scie-report-kicker { text-transform: uppercase; letter-spacing: .08em; font-size: var(--cg-fs-s); color: var(--cg-muted, #4b5a68); margin: 0; }
+.scie-report-for { font-size: 1.15rem; font-weight: 600; } .scie-report-toc { margin: 12px 0 0; padding-left: 20px; } .scie-report-list { margin: 0; padding-left: 20px; line-height: 1.5; }
+.scie-report-h { font-size: 1.3rem; margin: 28px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--cg-line); }
+.scie-report-sec .scie-head h2:empty, .scie-report-sec .scie-head:has(h2:empty) { display: none; }
+body.scie-hosted [data-act="print-diagnostic"] { display: none !important; }
+/* the report keeps one set of figures: the older summary counts and recommendations stay on the findings screen only */
+.scie-report .scie-mgmt-counts { display: none; }
+@media print {
+  body.scie-print-diagnostic .scie-report-cover { border: 0; min-height: 80vh; padding-top: 30vh; }
+  body.scie-print-diagnostic .scie-report-sec { break-before: page; } body.scie-print-diagnostic .scie-hosted-note { display: none !important; }
+  body.scie-print-diagnostic .scie-finding { break-inside: avoid; }
+}

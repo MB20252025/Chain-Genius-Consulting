@@ -103,7 +103,8 @@
     const key = `${vm.id}-${pending.length}`;
     pending.push({ key, vm, opt });
     const unavailable = vm.series && vm.series.every(s => s.data.every(v => v === null));
-    return unavailable ? '<p class="scie-unavail">Unavailable: the engine has no values for this chart.</p>' : `<div class="scie-chart${opt.xtall ? ' scie-xtall' : opt.tall ? ' scie-tall' : ''}"><canvas data-chart="${esc(key)}" role="img" aria-label="${esc(vm.title)}"></canvas></div>`;
+    /* nothing to draw: say what is missing in plain words (11 Dec 2026; previously "the engine has no values") */
+    return unavailable ? `<p class="scie-unavail">No values to show. ${vm.unit === '£' ? 'Unit costs or prices needed for these values are missing from the workbook.' : 'The workbook does not contain the data this chart needs.'} See Data Management › Data quality.</p>` : `<div class="scie-chart${opt.xtall ? ' scie-xtall' : opt.tall ? ' scie-tall' : ''}"><canvas data-chart="${esc(key)}" role="img" aria-label="${esc(vm.title)}"></canvas></div>`;
   }
   /* Category labels on phone-width charts (fixed 24 Nov 2026). Chart.js gives a horizontal bar chart's label axis at most
      half the chart's width, so on a phone a long label (a forecast method's name) was cut off at the canvas edge. Below a

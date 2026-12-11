@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.7 report and incomplete-data batch (11 Dec 2026; continued development directive; NOT a release, no tag)
+- **Diagnostic report** (Reports › Management report › Open the diagnostic report): the paid analysis as one printable
+  document, with a cover, headline figures, every priority finding in full, how far to rely on the results, questions for the
+  business, and scope and method. It is composed from the existing screens, so nothing is recalculated. The older summary
+  counts are left out so the document carries one set of figures.
+- **Incomplete data:** schedule attainment without production orders, supplier performance and the Overview supplier table
+  without purchase orders now say so. Charts with no values explain what is missing (unit costs, or the data the chart
+  needs) instead of "the engine has no values".
+- **New test:** browser-report-partial (32 checks, PENDING).
+
 ## v0.7 finished-products batch (11 Dec 2026; master development directive; NOT a release, no tag)
 - **Businesses without materials (retail, wholesale, pet shops):** What to buy, On-order reconciliation and the policy
   comparison explain what the workbook does not contain instead of showing empty charts and tables; the Overview leaves out

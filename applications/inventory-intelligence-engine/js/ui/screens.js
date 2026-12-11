@@ -11,6 +11,7 @@
      status says there were no purchase orders. A business that buys and sells finished products (retail, wholesale, a pet shop)
      has no materials, so material screens explain that instead of showing empty charts and tables. */
   const noMaterials = S => !(V.at(S, 'R.rm') || []).length;
+  const noProdOrders = S => !(V.at(S, 'R.pr') || []).length;
   const noPOs = S => /no purchase orders/.test(String(V.at(S, 'R.po.status') || ''));
   const scopeNote = (title, text) => `<div class="scie-warn scie-scope" role="note"><b>${esc(title)}</b> ${esc(text)}</div>`;
   const head = (title, intro, orig) => `<div class="scie-head"><div><h2>${esc(title)}</h2>${intro ? `<p>${esc(intro)}</p>` : ''}</div>${orig && orig.length ? `<div class="scie-orig">${orig.map(t => `<button type="button" class="scie-btn scie-ghost" data-orig="${esc(t)}">See original tab: ${esc(t)}</button>`).join(' ')}</div>` : ''}</div>`;
@@ -84,7 +85,7 @@
         (noMaterials(S) ? '' : U.panel({ id: 'ov-group', title: 'Value by material group', icon: 'value', span: 'scie-span-6', body: U.chart(v('ov-group'), { horizontal: true }) })),
         U.panel({ id: 'ov-cover-fg', title: 'Stock cover: finished goods', q: 'Products by days of cover (available ÷ daily demand).', icon: 'chart', span: 'scie-span-6', body: U.chart(v('ov-cover-fg')) }),
         (noMaterials(S) ? '' : U.panel({ id: 'ov-cover-rm', title: 'Stock cover: raw materials', q: 'Materials by days of cover.', icon: 'chart', span: 'scie-span-6', body: U.chart(v('ov-cover-rm')) })),
-        U.panel({ id: 'ov-sup-risk', title: 'Supplier risk', q: v('ov-sup-risk').question, icon: 'handshake', span: 'scie-span-12', body: U.table(v('ov-sup-risk'), { fmt: FMT_ITEM }) })
+        U.panel({ id: 'ov-sup-risk', title: 'Supplier risk', q: v('ov-sup-risk').question, icon: 'handshake', span: 'scie-span-12', body: noPOs(S) ? scopeNote('No purchase orders supplied.', 'Supplier delivery performance is measured from purchase orders, so suppliers cannot be scored. Ask for open and recent purchase orders (see Data Management › Client questions).') : U.table(v('ov-sup-risk'), { fmt: FMT_ITEM }) })
       )}
       <div class="scie-strip"><b>${F.show(v('ov-high-risk').value)} items at high or critical risk · ${F.show(v('ov-order-now').value)} materials to order now</b><span>Snapshot ${esc(String(V.at(S, 'R.snap') instanceof Date ? V.at(S, 'R.snap').toISOString().slice(0, 10) : ''))} · calculated in your browser; your file never leaves this device.</span>${RACK}</div>`;
   }
@@ -128,11 +129,40 @@
 
   /* ---- utility areas ------------------------------------------------------------------------------------------------------- */
   function reportScreen(ctx) {
+    if ((ctx.filters || {}).doc === 'diagnostic') return diagnostic(ctx);
     const vms = V.forSub(ctx.S, 'scenarios', 'recommendations');
     return `${head('Management report', 'Prints the management summary exactly as the Summary produces it (one source of truth). Links are not printed; the print uses the browser\'s "Save as PDF".', ['Summary'])}
+      ${grid(U.panel({ title: 'Diagnostic report', icon: 'reports', body: '<p class="scie-note">The paid SCIE analysis as one document for the customer: cover, headline figures, every priority finding in full, how far to rely on the results, questions for the business, and scope and method. Built from the same results as the screens.</p><button type="button" class="scie-btn" data-act="doc-diagnostic">Open the diagnostic report</button>' }))}
       ${grid(U.panel({ title: 'Print or save as PDF', icon: 'reports', body: '<p class="scie-note">Reporting rule: the printed report is the Summary in full (figures, recommendations, limitations). Nothing is recalculated or omitted.</p><button type="button" class="scie-btn" data-act="print">Print management report</button><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. Printing, PDF and Excel export work in SCIE itself.</p>' }))}
       ${grid(U.panel({ title: 'Priority findings report', icon: 'bulb', body: '<p class="scie-note">The weekly action list: each finding with affected items, why it matters, impact, action, evidence, confidence and limitations. Open it, then use "Print or save as PDF" there; every finding is printed in full.</p><button type="button" class="scie-btn" data-go="scenarios/recommendations">Open priority findings</button>' }))}
       ${generic(Object.assign({}, ctx, { sub: { label: 'Contents of the report', original: [] } }), vms.filter(x => x.kind !== 'table' && !x.id.startsWith('fi-')), '')}`;
+  }
+  /* ---- Reports › Diagnostic report (11 Dec 2026) --------------------------------------------------------------------------
+   * The paid SCIE analysis as one document: cover, the headline figures, every priority finding in full, how far to rely on
+   * the results, what was not supplied, the questions for the business, and how SCIE works. Composed only from screens that
+   * already exist (nothing is recalculated here), so the report and the screens always agree. Prints with one button. */
+  function diagnostic(ctx) {
+    const S = ctx.S, demo = V.at(S, 'R.demo'), title = String(V.at(S, 'R.title') || 'Loaded workbook'), snap = V.at(S, 'R.snap') instanceof Date ? V.at(S, 'R.snap').toISOString().slice(0, 10) : '';
+    const ovv = id => pick(V.forSub(S, 'overview', 'dashboard'), id), sub = (area, id) => Object.assign({}, ctx, { sub: { id, label: '', original: [] }, area: { id: area } });
+    const missing = [noMaterials(S) ? 'materials and bill of materials' : '', noPOs(S) ? 'purchase orders' : '', noProdOrders(S) && !noMaterials(S) ? 'production orders' : ''].filter(Boolean);
+    const sec = (n, t, body) => `<section class="scie-report-sec"><h2 class="scie-report-h">${n}. ${esc(t)}</h2>${body}</section>`;
+    return `<div class="scie-report">
+      <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-diagnostic">Print or save as PDF</button> <button type="button" class="scie-btn scie-ghost" data-act="doc-close">Back to reports</button></div><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing. The report prints from SCIE itself.</p>
+      <section class="scie-report-cover"><p class="scie-report-kicker">Chain Genius Consulting · SCIE</p><h1>Supply Chain Diagnostic</h1>
+        <p class="scie-report-for">${esc(title)}${demo ? ' (demonstration data: simulated, not a real client)' : ''}</p>${snap ? `<p>Stock snapshot: ${esc(snap)}</p>` : ''}
+        <p>This report shows where stock and supply need attention, how urgent each point is, and how far the data supports it. SCIE suggests; the business decides. It places no orders, and its money figures are exposure, purchasing value or an upper bound, never losses or savings.</p>
+        <ol class="scie-report-toc"><li>Headline figures</li><li>Priority findings</li><li>How far to rely on the results</li><li>Questions for the business</li><li>Scope and method</li></ol></section>
+      ${sec(1, 'Headline figures', kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(ovv('ov-excess'), 'purple', 'box'), U.kpi(ovv('ov-order-now'), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')]))}
+      ${sec(2, 'Priority findings', findings(sub('scenarios', 'recommendations')))}
+      ${sec(3, 'How far to rely on the results', generic(sub('data', 'confidence'), V.forSub(S, 'data', 'confidence'), ''))}
+      ${sec(4, 'Questions for the business', generic(sub('data', 'questions'), V.forSub(S, 'data', 'questions'), ''))}
+      ${sec(5, 'Scope and method', `<div class="scie-panel scie-span-12"><ul class="scie-report-list">
+        <li>Calculated in the browser from the workbook supplied; the file did not leave the device.</li>
+        <li>${missing.length ? esc(`Not supplied: ${missing.join(', ')}. The findings that need them are left out or marked, never estimated.`) : 'All eight parts of the data were supplied.'}</li>
+        <li>Urgency (Act now, Act this week, Monitor) comes from act-by dates; data confidence (High, Medium, Low) from how complete the information is. They are separate.</li>
+        <li>Monthly sales of products affected is exposure, not a loss. Suggested purchasing value is spend, not a saving. Potential excess stock value is an upper bound. They are never added together.</li>
+        <li>The supporting detail for every figure is in SCIE's screens and in the engine output workbook (Reports › Engine output workbook).</li></ul></div>`)}
+    </div>`;
   }
   function workbookScreen(ctx) {
     return `${head('Engine output workbook', 'A copy of your workbook with ten ENG_ result sheets added. Unknown values are left empty, never written as 0 or NaN.', [])}
@@ -258,6 +288,7 @@
     const t = v('su-rows'), cat = f.cat || '', list = cat ? t.rows.filter(r => r.ref.cat === cat || (cat === 'na' && /^Not Assessed/.test(r.ref.cat))) : t.rows;
     const ch = (id, span, o) => (v(id) ? U.panel({ id, title: v(id).title, q: v(id).question, icon: 'chart', span, body: U.chart(v(id), o || {}), badges: U.badges(v(id)) }) : '');
     return `${head('Supplier performance', `Which suppliers put supply at risk, and on what evidence. ${v('su-high').provenance.basis}. A supplier without enough valid lines is Not Assessed — Insufficient Evidence, not scored.`, ['Suppliers'])}
+      ${noPOs(S) ? scopeNote('No purchase orders supplied.', 'Delivery performance, lead times and fill rates are measured from purchase orders, so every supplier is Not Assessed and those columns are unavailable. The list still shows which suppliers the at-risk materials depend on.') : ''}
       ${kpis([U.kpi(v('su-high'), 'red', 'handshake'), U.kpi(v('su-medium'), 'orange', 'handshake'), U.kpi(v('su-at-risk'), 'purple', 'alert'), U.kpi(v('su-limited'), 'navy', 'table'), U.kpi(v('su-na'), 'teal', 'db')])}
       ${grid(ch('su-score', 'scie-span-6', { horizontal: true, tall: true }), ch('su-otd-fill', 'scie-span-6', { horizontal: true, tall: true }))}
       ${grid(ch('su-lt', 'scie-span-7', { horizontal: true, tall: true }), U.panel({ id: 'su-recs', title: v('su-recs').title, q: v('su-recs').question, icon: 'bulb', span: 'scie-span-5', body: U.recs(v('su-recs')) }))}
@@ -376,17 +407,20 @@
       <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-findings">Print or save as PDF</button></div>
       <p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. Printing, PDF and Excel export work in SCIE itself.</p>
       ${grid(U.panel({ id: 'fi-list', title: 'Findings', q: 'Select a finding to see affected items, evidence, confidence and limitations.', icon: 'bulb', body: findingCards(v('fi-list'), 1, true) }))}
-      <h3 class="scie-subhead">Management summary counts</h3>${kpis(sum.filter(m => m.kind === 'kpi').map((m, i) => U.kpi(m, TONES[i] || 'navy')))}
-      ${sum.filter(m => m.kind === 'recommendation').map(m => grid(U.panel({ id: m.id, title: m.title, q: m.question, icon: 'bulb', body: U.recs(m) }))).join('')}`;
+      <div class="scie-mgmt-counts"><h3 class="scie-subhead">Management summary counts</h3>${kpis(sum.filter(m => m.kind === 'kpi').map((m, i) => U.kpi(m, TONES[i] || 'navy')))}
+      ${sum.filter(m => m.kind === 'recommendation').map(m => grid(U.panel({ id: m.id, title: m.title, q: m.question, icon: 'bulb', body: U.recs(m) }))).join('')}</div>`;
   }
   const BESPOKE = { 'data/duplicates': duplicates, 'planning/forecast': forecast, 'planning/accuracy': accuracy, 'planning/policy': policy, 'procurement/buy': buy, 'procurement/suppliers': suppliers, 'procurement/reconciliation': reconciliation, 'scenarios/recommendations': findings, 'overview/dashboard': overview, 'inventory/stock': stock, 'inventory/health': health, 'inventory/excess': excess, 'reports/report': reportScreen, 'reports/workbook': workbookScreen, 'data/load': loadScreen };
   function render(ctx) {
     U.begin();
     const key = `${ctx.area.id}/${ctx.sub.id}`;
     if (BESPOKE[key]) return BESPOKE[key](ctx);
-    const html = generic(ctx, V.forSub(ctx.S, ctx.area.id, ctx.sub.id), '');
-    /* the policy and supply-source comparison is made for materials: say so for a business without them */
-    return key === 'scenarios/comparison' && noMaterials(ctx.S) ? `${scopeNote('No materials in this workbook.', 'This comparison covers material reorder policies and supply sources, so it has nothing to compare for a business that buys and sells finished products.')}${html}` : html;
+    /* screens whose data this workbook does not contain say so, in place of empty charts and tables */
+    const missing = key === 'scenarios/comparison' && noMaterials(ctx.S) ? ['No materials in this workbook.', 'This comparison covers material reorder policies and supply sources, so it has nothing to compare for a business that buys and sells finished products.']
+      : key === 'production/attainment' && noProdOrders(ctx.S) ? ['No production orders supplied.', 'Schedule attainment compares planned with completed production orders. Supplying open and recently completed production orders would allow it, and would let production feasibility use your real orders instead of illustrative ones.']
+      : null;
+    if (missing) return `${head(ctx.sub.label, '', ctx.sub.original)}${scopeNote(missing[0], missing[1])}`;
+    return generic(ctx, V.forSub(ctx.S, ctx.area.id, ctx.sub.id), '');
   }
   G.CGScreens = Object.freeze({ render, BESPOKE });
 })(typeof window !== 'undefined' ? window : globalThis);
