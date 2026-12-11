@@ -126,4 +126,10 @@ ok(!NA.F.rows.some(x => x.id === 'DATA-NOTSUPPLIED') && NA.F.rows.filter(x => x.
   ok(!/ undefined\b/.test(txt), 'no product names: findings never print "undefined"'); }
 { const wb = load(), plan = planFor(wb); plan.find(p => p.sheet === 'Suppliers').src = L.SKIP; const v = L.validate(wb, plan, G);
   ok(v.ok && v.info.some(x => /Suppliers: not supplied/.test(x)), 'a workbook without a supplier list can be analysed (Suppliers may be left out, with the consequence stated)', v.errors); }
+// 8. missing ordering advice is said, not silently dropped (11 Dec 2026)
+ok(!NA.F.rows.some(x => x.id === 'DATA-NOORDERING'), 'Northstar: every material has ordering advice, so no "no ordering advice" finding');
+{ const wb = load(); setSheet(wb, 'Inventory', rows(wb, 'Inventory').map(r => Object.assign({}, r, { Safety_Stock_Qty: null })));
+  const r = run(wb), f = r.F.rows.find(x => x.id === 'DATA-NOORDERING'), nx = r.mr.filter(m => m.st === 'Not Assessed').length;
+  ok(f && f.tier === 'Act this week' && nx === 100 && f.itemCount === 100 && /No ordering advice for 100 materials: no safety stock recorded/.test(f.title) && /does not treat a blank as zero/.test(f.why), 'no safety stock recorded: the findings say ordering advice is missing for the 100 materials, and why', f && f.title);
+  ok(!/NaN|undefined/.test(JSON.stringify(f)), 'the finding contains no NaN or undefined'); }
 console.log(`\nonboarding-prep: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

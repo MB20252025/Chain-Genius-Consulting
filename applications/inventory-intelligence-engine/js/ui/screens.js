@@ -150,24 +150,26 @@
     const ovv = id => pick(V.forSub(S, 'overview', 'dashboard'), id), sub = (area, id) => Object.assign({}, ctx, { sub: { id, label: '', original: [] }, area: { id: area } });
     const missing = [noMaterials(S) ? 'materials and bill of materials' : '', noPOs(S) ? 'purchase orders' : '', noProdOrders(S) && !noMaterials(S) ? 'production orders' : ''].filter(Boolean);
     const cmp = (ctx.filters || {}).recheck ? S.shared.recheckCompare(ctx.filters.recheck, S.shared.recheckRecord()) : null;
+    const NUM = cmp ? ['', '2', '3', '4', '5', '6'] : ['', '1', '2', '3', '4', '5'], n = k => NUM[k];
     const sec = (n, t, body) => `<section class="scie-report-sec"><h2 class="scie-report-h">${n}. ${esc(t)}</h2>${body}</section>`;
     return `<div class="scie-report">
       <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-diagnostic">Print or save as PDF</button> <button type="button" class="scie-btn scie-ghost" data-act="doc-close">Back to reports</button></div><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing. The report prints from SCIE itself.</p>
-      <section class="scie-report-cover"><p class="scie-report-kicker">Chain Genius Consulting · SCIE</p><h1>Supply Chain Diagnostic</h1>
-        <p class="scie-report-for">${esc(title)}${demo ? ' (demonstration data: simulated, not a real client)' : ''}</p>${snap ? `<p>Stock snapshot: ${esc(snap)}</p>` : ''}
+      <section class="scie-report-cover"><p class="scie-report-kicker">Chain Genius Consulting · SCIE</p><h1>${cmp ? 'Quarterly Stock Review' : 'Supply Chain Diagnostic'}</h1>
+        ${cmp ? `<p class="scie-report-for">Quarterly Stock Review · ${esc(cmp.prev.snapshot || '–')} to ${esc(cmp.cur.snapshot || '–')}</p>` : ''}<p class="scie-report-for">${esc(title)}${demo ? ' (demonstration data: simulated, not a real client)' : ''}</p>${snap ? `<p>Stock snapshot: ${esc(snap)}</p>` : ''}
         <p>This report shows where stock and supply need attention, how urgent each point is, and how far the data supports it. SCIE suggests; the business decides. It places no orders, and its money figures are exposure, purchasing value or an upper bound, never losses or savings.</p>
-        <ol class="scie-report-toc"><li>Headline figures</li><li>Priority findings</li><li>How far to rely on the results</li><li>Questions for the business</li><li>Scope and method</li>${cmp ? '<li>Changes since the last analysis</li>' : ''}</ol></section>
-      ${sec(1, 'Headline figures', kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(ovv('ov-excess'), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(ovv('ov-order-now'), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')]))}
-      ${sec(2, 'Priority findings', findings(sub('scenarios', 'recommendations')))}
-      ${sec(3, 'How far to rely on the results', generic(sub('data', 'confidence'), V.forSub(S, 'data', 'confidence'), ''))}
-      ${sec(4, 'Questions for the business', generic(sub('data', 'questions'), V.forSub(S, 'data', 'questions'), ''))}
-      ${sec(5, 'Scope and method', `<div class="scie-panel scie-span-12"><ul class="scie-report-list">
+        ${cmp ? `<p><b>Since the last review:</b> ${F.show(cmp.items.riskResolved.length, 'n0')} items no longer at high or critical risk, ${F.show(cmp.items.newRisk.length, 'n0')} new, ${F.show(cmp.findings.resolved.length, 'n0')} findings resolved and ${F.show(cmp.findings.added.length, 'n0')} new.</p>` : ''}
+        <ol class="scie-report-toc">${cmp ? '<li>Changes since the last review</li>' : ''}<li>Headline figures</li><li>Priority findings</li><li>How far to rely on the results</li><li>Questions for the business</li><li>Scope and method</li></ol></section>
+      ${cmp ? sec(1, 'Changes since the last review', compareBody(cmp)) : ''}
+      ${sec(n(1), 'Headline figures', kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(ovv('ov-excess'), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(ovv('ov-order-now'), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')]))}
+      ${sec(n(2), 'Priority findings', findings(sub('scenarios', 'recommendations')))}
+      ${sec(n(3), 'How far to rely on the results', generic(sub('data', 'confidence'), V.forSub(S, 'data', 'confidence'), ''))}
+      ${sec(n(4), 'Questions for the business', generic(sub('data', 'questions'), V.forSub(S, 'data', 'questions'), ''))}
+      ${sec(n(5), 'Scope and method', `<div class="scie-panel scie-span-12"><ul class="scie-report-list">
         <li>Calculated in the browser from the workbook supplied; the file did not leave the device.</li>
         <li>${missing.length ? esc(`Not supplied: ${missing.join(', ')}. The findings that need them are left out or marked, never estimated.`) : 'All eight parts of the data were supplied.'}</li>
         <li>Urgency (Act now, Act this week, Monitor) comes from act-by dates; data confidence (High, Medium, Low) from how complete the information is. They are separate.</li>
         <li>Monthly sales of products affected is exposure, not a loss. Suggested purchasing value is spend, not a saving. Potential excess stock value is an upper bound. They are never added together.</li>
         <li>The supporting detail for every figure is in SCIE's screens and in the engine output workbook (Reports › Engine output workbook).</li></ul></div>`)}
-      ${cmp ? sec(6, 'Changes since the last analysis', compareBody(cmp)) : ''}
     </div>`;
   }
   /* ---- Quarterly re-check (owner approval 11 Dec 2026) --------------------------------------------------------------------
@@ -209,7 +211,7 @@
   function compareDoc(ctx) {
     const c = ctx.S.shared.recheckCompare(ctx.filters.recheck, ctx.S.shared.recheckRecord());
     return `<div class="scie-report">
-      <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-diagnostic">Print or save as PDF</button> <button type="button" class="scie-btn" data-act="doc-diagnostic">Diagnostic report with these changes</button> <button type="button" class="scie-btn scie-ghost" data-act="doc-close">Back to reports</button></div>
+      <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-diagnostic">Print or save as PDF</button> <button type="button" class="scie-btn" data-act="doc-diagnostic">Quarterly Stock Review report</button> <button type="button" class="scie-btn scie-ghost" data-act="doc-close">Back to reports</button></div>
       <h2 class="scie-report-h">Re-check: what has changed since the last analysis</h2>${compareBody(c)}</div>`;
   }
   function workbookScreen(ctx) {

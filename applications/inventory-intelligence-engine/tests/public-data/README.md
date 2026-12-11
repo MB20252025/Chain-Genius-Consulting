@@ -26,12 +26,16 @@ workbook.
 
 | Source | Business type | Status |
 | --- | --- | --- |
-| SupplyGraph (FMCG manufacturer, Bangladesh; LGPL 2.1) | manufacturer, run as finished products | **Runs**: 15 checks pass |
+| SupplyGraph (FMCG manufacturer, Bangladesh; LGPL 2.1) | manufacturer, run as finished products | **Runs**: 18 checks pass, including a messy-export scenario (one product code twice) and a measurement with SCIE-calculated safety stock |
 | Online Retail II (UCI; UK online gift retailer, about one million invoice lines; CC BY 4.0) | retailer and wholesaler | BLOCKED: host not on the network allow-list |
 | Demand Prediction in Retail book data (44 SKUs, 100 weeks) | e-commerce retailer | BLOCKED: host not on the allow-list; licence to confirm |
+| Dairy Supply Chain Sales (MEVGAL yogurt, 2020–22; Zenodo) | food manufacturer selling to retailers | BLOCKED: zenodo.org; licence to confirm |
+| Real-world sales forecasting benchmark (large Bosnian retailer, 2010–18; 4TU) | retailer | BLOCKED: data.4tu.nl; licence to confirm |
+| Hierarchical Sales Data (4 pasta brands, 118 daily SKU series, 2014–18; UCI) | brands selling through retail (wholesale-style) | BLOCKED: archive.ics.uci.edu (same host as Online Retail II) |
 
-To unblock the two retail sources, the owner can allow `archive.ics.uci.edu` and `demandprediction.github.io` in claude.ai
-Settings › Capabilities. No files need downloading.
+To unblock the other sources, the owner can allow `archive.ics.uci.edu`, `demandprediction.github.io`, `zenodo.org` and
+`data.4tu.nl` in claude.ai Settings › Capabilities. No files need downloading. Those hosts have not been tested from here,
+only listed; each source's licence is confirmed before its first use.
 
 ## What the first real-data run found (and what was fixed)
 

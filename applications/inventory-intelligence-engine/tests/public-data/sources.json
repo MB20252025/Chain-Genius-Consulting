@@ -30,6 +30,33 @@
       "licence": "no licence stated; the authors ask users to cite the book",
       "real": "weekly sales of 44 SKUs over 100 weeks (Oct 2016 to Sep 2018), with price and vendor",
       "status": "BLOCKED: demandprediction.github.io is not on the network allow-list. The owner can allow it; licence terms to be confirmed before use"
+    },
+    {
+      "id": "dairy-mevgal",
+      "business": "food manufacturer selling to retailers (dairy)",
+      "name": "Dairy Supply Chain Sales Dataset (MEVGAL, TERMINET Horizon 2020 project)",
+      "url": "https://zenodo.org/records/7853252",
+      "licence": "to confirm on the record page before use",
+      "real": "daily unit sales and logistics for yogurt products, 2020 to 2022",
+      "status": "BLOCKED: zenodo.org is not on the network allow-list (not tested: listed for the owner to allow)"
+    },
+    {
+      "id": "bih-retail",
+      "business": "large retailer (Bosnia and Herzegovina)",
+      "name": "Real-world sales forecasting benchmark data (Zunic, 4TU.ResearchData, 2019)",
+      "url": "https://data.4tu.nl/datasets/8f5339ce-4b89-43e3-92cc-40adcb565a9a",
+      "licence": "to confirm on the record page before use",
+      "real": "sales from 2010 to 2018 for one of the biggest retailers in Bosnia and Herzegovina (about 15 MB CSV)",
+      "status": "BLOCKED: data.4tu.nl is not on the network allow-list (not tested: listed for the owner to allow)"
+    },
+    {
+      "id": "hierarchical-pasta",
+      "business": "food brands selling through retail (wholesale-style)",
+      "name": "Hierarchical Sales Data (Mancuso, Piccialli and Sudoso, UCI dataset 611)",
+      "url": "https://archive.ics.uci.edu/dataset/611/hierarchical+sales+data",
+      "licence": "CC BY 4.0 (UCI)",
+      "real": "118 daily SKU-level sales series for 4 national pasta brands, 2014 to 2018, with promotion flags",
+      "status": "BLOCKED: archive.ics.uci.edu is not on the network allow-list (same host as Online Retail II)"
     }
   ]
 }

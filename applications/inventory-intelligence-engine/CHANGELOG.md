@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.7 Quarterly Stock Review batch (11 Dec 2026; owner instructions; NOT a release, no tag)
+- **Quarterly Stock Review report.** With an earlier analysis loaded, the Diagnostic report becomes a Quarterly Stock Review.
+  The cover summarises the changes, and section 1 is "Changes since the last review". QUARTERLY-STOCK-REVIEW.md describes
+  the service: what the customer receives, the process and the pricing structure.
+- **No ordering advice is now stated, not silent.** A new data finding, "No ordering advice for N materials: no safety stock
+  recorded", appears when MRP cannot advise. Before this, those materials simply dropped out of the ordering findings.
+- **PROPOSAL-CALCULATED-SAFETY-STOCK.md:** the calculation, its assumptions, the data needed, confidence levels and the
+  measured effect on four datasets. It recommends option B (calculate only where none is recorded, labelled, confidence-limited).
+  Nothing is switched on.
+- **Public-data programme:**
+  - three more real datasets listed (blocked until their hosts are allowed);
+  - a messy-export scenario (a product code twice) proves the duplicate is warned about and reported;
+  - a measurement with SCIE-calculated safety stock;
+  - 18 checks pass.
+- **Tests:**
+  - onboarding-prep 33 → 36;
+  - browser-recheck updated for the Quarterly Stock Review (26).
+  - All PENDING.
+
 ## v0.7 re-check and public-data batch (11 Dec 2026; owner approvals: quarterly re-check, P1 revision 2 shadow, public-data testing; NOT a release, no tag)
 - **Quarterly re-check** (Reports): every analysis keeps a short record (headline figures, findings, risk class per item) in
   the browser, and it can be saved and loaded as a file. Comparing with an earlier record shows:

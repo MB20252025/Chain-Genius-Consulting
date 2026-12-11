@@ -33,7 +33,7 @@ vm.runInContext(read('js/import/customer-matching.js'), ctx, { filename: 'custom
 vm.runInContext(read('js/shadow/fg-buyby-shadow.js'), ctx, { filename: 'fg-buyby-shadow.js' });
 const X = ctx.XLSX, E = ctx.__E, SH = ctx.__S, L = ctx.CGMap.logic, SHADOW = ctx.SCIE_SHADOW;
 const rt = wb => X.read(X.write(wb, { type: 'buffer', bookType: 'xlsx' }), { cellDates: true });
-const run = wb => { const e = E.runEngine({ workbook: rt(wb) }); ctx.__setR(e.result); return { e, mr: ctx.__mrp(), F: SH.findingsModel(), rec: SH.recheckRecord() }; };
+const run = (wb, settings) => { const e = E.runEngine(settings ? { workbook: rt(wb), settings } : { workbook: rt(wb) }); ctx.__setR(e.result); return { e, mr: ctx.__mrp(), F: SH.findingsModel(), rec: SH.recheckRecord() }; };
 const fin = v => typeof v === 'number' && isFinite(v);
 const csv = f => fs.readFileSync(f, 'utf8').trim().split(/\r?\n/).map(l => l.split(','));
 
@@ -116,7 +116,24 @@ function checkRun(label, r, exp) {
     // shadow (P1 revision 2): no safety stock in this data, so every product must be Not Assessed with that reason
     const sh = SHADOW.fgBuyByShadow(r.e.result, { hor: 12, reviewMonths: 1 });
     ok(sh.length === full.products && sh.every(x => x.status !== 'Not Assessed' || /safety stock|demand|lead time|available/.test(x.why)), 'SupplyGraph shadow: every product is covered; any Not Assessed row gives its reason', sh.filter(x => x.status === 'Not Assessed').slice(0, 3));
+    // measurement for the safety-stock proposal (not customer-facing): the same data with SCIE-calculated safety stock
+    { const rc = run(L.build(full.wb, plan, OPTS), { pol: 1 }), fg = rc.e.result.fg, sh1 = SHADOW.fgBuyByShadow(rc.e.result, { hor: 12, reviewMonths: 1 });
+      ok(fg.every(x => x.sev != null || x.naWhy) && fg.filter(x => fin(x.ssU)).length >= fg.filter(x => fin(x.d) && x.d > 0).length, 'SupplyGraph with SCIE-calculated safety stock: every product with demand gets a safety stock; nothing crashes');
+      summary.push({ label: 'SupplyGraph with SCIE-calculated safety stock (measurement for the proposal)', critical: fg.filter(x => x.sev === 3).length, highOrCritical: fg.filter(x => x.sev >= 2).length, withSafetyStock: fg.filter(x => fin(x.ssU)).length,
+        findings: rc.F.rows.map(x => `${x.tier}: ${x.title}`), shadowStatuses: sh1.reduce((o, x) => (o[x.status] = (o[x.status] || 0) + 1, o), {}) }); }
     summary.push({ label: 'SupplyGraph shadow buy-by (revision 2)', statuses: sh.reduce((o, x) => (o[x.status] = (o[x.status] || 0) + 1, o), {}), reasons: [...new Set(sh.filter(x => x.why).map(x => x.why))] });
+  } }
+// ---- messy-export scenario from the same real data: a duplicated product code (the dataset has "POP001L12P" and
+// "POP001L12P.1"; a real export would show the same code twice). SCIE must flag the duplicate, not silently merge it.
+{ const s = SRC.find(x => x.id === 'supplygraph'), dir = path.join(CACHE, s.id);
+  if (fs.existsSync(path.join(dir, '.git'))) {
+    const ex = supplyGraphExport(dir), wb = ex.wb, strip = v => String(v).replace(/\.\d+$/, '');
+    for (const n of ['Material Master', 'Sales Orders', 'Stock']) { const rows = X.utils.sheet_to_json(wb.Sheets[n], { defval: null, raw: true }).map(r => Object.assign({}, r, { 'Material No': strip(r['Material No']) })); wb.Sheets[n] = X.utils.json_to_sheet(rows); }
+    const plan = supplyGraphPlan(wb), v = L.validate(wb, plan, Object.assign({}, OPTS, { sumLocations: false }));
+    ok(v.warnings.some(w => /POP001L12P/.test(w) || /more than one row|duplicate/i.test(w)), 'messy export (one product code twice): the check warns about the duplicate before analysis', v.warnings.filter(w => /dup|more than one/i.test(w)));
+    const r = run(L.build(wb, plan, OPTS)), dq = JSON.stringify(r.e.result.dq || []);
+    ok(/POP001L12P/.test(dq) && /[Dd]uplicate/.test(dq), 'messy export: the duplicate product is reported in data quality after analysis', (r.e.result.dq || []).filter(q => /uplicate/.test(q.msg)).slice(0, 2));
+    summary.push({ label: 'SupplyGraph messy export (duplicated product code)', warned: v.warnings.filter(w => /dup|more than one/i.test(w)), products: r.e.result.fg.length });
   } }
 for (const s of SRC.filter(x => /^BLOCKED/.test(x.status || ''))) { blocked++; console.log(`BLOCKED: ${s.id}: ${s.status}`); }
 

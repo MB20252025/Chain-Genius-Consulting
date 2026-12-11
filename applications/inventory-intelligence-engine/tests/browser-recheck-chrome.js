@@ -2,7 +2,7 @@
 // Android device). The fictional Northstar workbook is analysed, then a fictional copy three months later (stock received for
 // five at-risk products, five healthy products run down). Reports offers the earlier analysis; the comparison shows the
 // headline changes, what improved, new risks and findings resolved and new; the counts equal an independent count from the two
-// engine runs; the Diagnostic report gains a "Changes since the last analysis" section; the record can be saved as a file and
+// engine runs; the report becomes a Quarterly Stock Review that opens with the changes; the record can be saved as a file and
 // loaded back; a file that is not a record is refused. Browser storage is the test page's own and is cleared before and after. No files are written to the
 // repository.
 // Run: NODE_PATH=<node_modules with puppeteer-core, @sparticuz/chromium and xlsx> node browser-recheck-chrome.js
@@ -57,7 +57,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-recheck-')), LATER = pat
       chk(mode + ': money changes are not called savings', /A change is a difference between two analyses, not a saving/.test(c));
       chk(mode + ': the comparison fits the screen width', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)));
       await act(page, 'doc-diagnostic'); const d = await text(page);
-      chk(mode + ': the Diagnostic report gains section 6 "Changes since the last analysis"', /6\. Changes since the last analysis/.test(d) && /Changes since the last analysis/.test(d.split('5. Scope and method')[0]));
+      chk(mode + ': with an earlier analysis the report becomes a Quarterly Stock Review that opens with the changes', /Quarterly Stock Review/.test(d) && /Since the last review:/.test(d) && d.indexOf('1. Changes since the last review') < d.indexOf('2. Headline figures') && /6\. Scope and method/.test(d), d.slice(0, 300));
       await act(page, 'doc-close');
       if (mode === 'desktop') {
         await act(page, 'record-save'); for (let i = 0; i < 40 && !fs.readdirSync(dl).some(f => /\.json$/.test(f)); i++) await sleep(150);
