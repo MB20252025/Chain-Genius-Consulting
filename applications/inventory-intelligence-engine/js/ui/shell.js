@@ -82,8 +82,16 @@
     st.wrapKey = String(U.wrapAt(view.clientWidth));
     view.innerHTML = `${tabs}${html}`;
     U.mount(view);
+    if (!(V.at(S, 'R.rm') || []).length) retailWords(view);
   }
 
+  /* Sector wording (11 Dec 2026): a business that buys and sells finished products (no materials) reads "products", not the
+     manufacturing term "finished goods". Visible text only: never attributes, ids or data values such as Finished_Good. */
+  const SECTOR = [[/\bFinished goods\b/g, 'Products'], [/\bfinished goods\b/g, 'products'], [/\bFinished good\b/g, 'Product'], [/\bfinished good\b/g, 'product']];
+  function retailWords(root) {
+    const w = d.createTreeWalker(root, 4); // text nodes
+    for (let n = w.nextNode(); n; n = w.nextNode()) { let t = n.nodeValue; for (const [re, s] of SECTOR) t = t.replace(re, s); if (t !== n.nodeValue) n.nodeValue = t; }
+  }
   function go(areaId, subId) {
     if (areaId === 'settings') { st.area = 'settings'; st.sub = 'thresholds'; openOriginal('Settings', true); return; }
     if (areaId !== st.area) { st.filters = {}; U.resetRows(); } // filters and 'show all rows' reset between areas (never global)

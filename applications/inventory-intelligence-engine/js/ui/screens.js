@@ -65,7 +65,7 @@
     return `${head('Executive dashboard', `Snapshot analysis of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}. Every figure is calculated by the engine; select a card to see the detail behind it.`, ['Overview'])}
       <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-overview">Print Health Check (PDF)</button></div><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. The Health Check prints from SCIE itself.</p>
       <div class="scie-printonly"><h2>SCIE Health Check</h2><p>A short summary of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}: inventory position, the findings that need attention first, and the money involved. Money figures are exposure, purchasing value or an upper bound, never losses or savings. SCIE suggests; the business decides.</p></div>
-      ${kpis([U.kpi(v('ov-value'), 'navy', 'value'), U.kpi(v('ov-high-risk'), 'orange', 'alert'), U.kpi(v('ov-excess'), 'purple', 'box'), U.kpi(v('ov-order-now'), 'blue', 'cart'), U.kpi(v('ov-sup-high'), 'red', 'handshake'), U.kpi(v('ov-dq-high'), 'teal', 'db')])}
+      ${kpis([U.kpi(v('ov-value'), 'navy', 'value'), U.kpi(v('ov-high-risk'), 'orange', 'alert'), U.kpi(v('ov-excess'), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(v('ov-order-now'), 'blue', 'cart'), U.kpi(v('ov-sup-high'), 'red', 'handshake'), U.kpi(v('ov-dq-high'), 'teal', 'db')])}
       ${grid(U.panel({ id: 'ov-findings', title: 'What needs attention first', q: 'The top five priority findings, most urgent first.', icon: 'bulb', body: `${findingCards(v('ov-findings'), 0, false, true)}<button type="button" class="scie-btn" data-go="scenarios/recommendations">All priority findings</button>` }))}
       ${grid(
         U.panel({ id: 'ov-health', title: 'Overall stock health', q: v('ov-health').question, icon: 'heart', span: 'scie-span-4', body: `${U.ring(v('ov-health'), 'health score')}<p class="scie-note">${esc(v('ov-health').provenance.basis)}</p><button type="button" class="scie-link" data-go="inventory/health">Stock health &amp; ABC →</button>`, badges: U.badges(v('ov-health')) }),
@@ -87,7 +87,7 @@
         (noMaterials(S) ? '' : U.panel({ id: 'ov-cover-rm', title: 'Stock cover: raw materials', q: 'Materials by days of cover.', icon: 'chart', span: 'scie-span-6', body: U.chart(v('ov-cover-rm')) })),
         U.panel({ id: 'ov-sup-risk', title: 'Supplier risk', q: v('ov-sup-risk').question, icon: 'handshake', span: 'scie-span-12', body: noPOs(S) ? scopeNote('No purchase orders supplied.', 'Supplier delivery performance is measured from purchase orders, so suppliers cannot be scored. Ask for open and recent purchase orders (see Data Management › Client questions).') : U.table(v('ov-sup-risk'), { fmt: FMT_ITEM }) })
       )}
-      <div class="scie-strip"><b>${F.show(v('ov-high-risk').value)} items at high or critical risk · ${F.show(v('ov-order-now').value)} materials to order now</b><span>Snapshot ${esc(String(V.at(S, 'R.snap') instanceof Date ? V.at(S, 'R.snap').toISOString().slice(0, 10) : ''))} · calculated in your browser; your file never leaves this device.</span>${RACK}</div>`;
+      <div class="scie-strip"><b>${F.show(v('ov-high-risk').value)} items at high or critical risk${noMaterials(S) ? '' : ` · ${F.show(v('ov-order-now').value)} materials to order now`}</b><span>Snapshot ${esc(String(V.at(S, 'R.snap') instanceof Date ? V.at(S, 'R.snap').toISOString().slice(0, 10) : ''))} · calculated in your browser; your file never leaves this device.</span>${RACK}</div>`;
   }
   const RACK = '<svg class="scie-rack" viewBox="0 0 260 80" aria-hidden="true" fill="none" stroke="#436c47" stroke-width="2"><path d="M20 78V8M90 78V8M160 78V8M230 78V8M20 28h70M20 52h70M90 28h70M90 52h70M160 28h70M160 52h70"/><rect x="28" y="12" width="22" height="14"/><rect x="56" y="34" width="26" height="16"/><rect x="98" y="12" width="18" height="14"/><rect x="122" y="34" width="30" height="16"/><rect x="168" y="12" width="26" height="14"/><rect x="200" y="56" width="22" height="20"/><rect x="34" y="58" width="20" height="18"/></svg>';
 
@@ -131,11 +131,13 @@
   function reportScreen(ctx) {
     if ((ctx.filters || {}).doc === 'diagnostic') return diagnostic(ctx);
     const vms = V.forSub(ctx.S, 'scenarios', 'recommendations');
-    return `${head('Management report', 'Prints the management summary exactly as the Summary produces it (one source of truth). Links are not printed; the print uses the browser\'s "Save as PDF".', ['Summary'])}
-      ${grid(U.panel({ title: 'Diagnostic report', icon: 'reports', body: '<p class="scie-note">The paid SCIE analysis as one document for the customer: cover, headline figures, every priority finding in full, how far to rely on the results, questions for the business, and scope and method. Built from the same results as the screens.</p><button type="button" class="scie-btn" data-act="doc-diagnostic">Open the diagnostic report</button>' }))}
-      ${grid(U.panel({ title: 'Print or save as PDF', icon: 'reports', body: '<p class="scie-note">Reporting rule: the printed report is the Summary in full (figures, recommendations, limitations). Nothing is recalculated or omitted.</p><button type="button" class="scie-btn" data-act="print">Print management report</button><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. Printing, PDF and Excel export work in SCIE itself.</p>' }))}
+    /* P3 (owner, 11 Dec 2026): the Diagnostic report is the customer document. The older management summary stays available,
+       unchanged, for internal use only. */
+    return `${head('Reports', 'The Diagnostic report is the document for the customer. The older management summary remains available below for internal use.', ['Summary'])}
+      ${grid(U.panel({ title: 'Diagnostic report (for the customer)', icon: 'reports', body: '<p class="scie-note">The paid SCIE analysis as one document for the customer: cover, headline figures, every priority finding in full, how far to rely on the results, questions for the business, and scope and method. Built from the same results as the screens.</p><button type="button" class="scie-btn" data-act="doc-diagnostic">Open the diagnostic report</button>' }))}
+      ${grid(U.panel({ title: 'Internal: older management summary', icon: 'reports', body: '<p class="scie-note"><b>For internal use, not for customers.</b> The older Summary printed in full, as before. Its counts and recommendations are worded differently from the priority findings, so give customers the Diagnostic report instead.</p><button type="button" class="scie-btn scie-ghost" data-act="print">Print internal management summary</button><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. Printing, PDF and Excel export work in SCIE itself.</p>' }))}
       ${grid(U.panel({ title: 'Priority findings report', icon: 'bulb', body: '<p class="scie-note">The weekly action list: each finding with affected items, why it matters, impact, action, evidence, confidence and limitations. Open it, then use "Print or save as PDF" there; every finding is printed in full.</p><button type="button" class="scie-btn" data-go="scenarios/recommendations">Open priority findings</button>' }))}
-      ${generic(Object.assign({}, ctx, { sub: { label: 'Contents of the report', original: [] } }), vms.filter(x => x.kind !== 'table' && !x.id.startsWith('fi-')), '')}`;
+      ${generic(Object.assign({}, ctx, { sub: { label: 'Contents of the internal management summary', original: [] } }), vms.filter(x => x.kind !== 'table' && !x.id.startsWith('fi-')), '')}`;
   }
   /* ---- Reports › Diagnostic report (11 Dec 2026) --------------------------------------------------------------------------
    * The paid SCIE analysis as one document: cover, the headline figures, every priority finding in full, how far to rely on
@@ -152,7 +154,7 @@
         <p class="scie-report-for">${esc(title)}${demo ? ' (demonstration data: simulated, not a real client)' : ''}</p>${snap ? `<p>Stock snapshot: ${esc(snap)}</p>` : ''}
         <p>This report shows where stock and supply need attention, how urgent each point is, and how far the data supports it. SCIE suggests; the business decides. It places no orders, and its money figures are exposure, purchasing value or an upper bound, never losses or savings.</p>
         <ol class="scie-report-toc"><li>Headline figures</li><li>Priority findings</li><li>How far to rely on the results</li><li>Questions for the business</li><li>Scope and method</li></ol></section>
-      ${sec(1, 'Headline figures', kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(ovv('ov-excess'), 'purple', 'box'), U.kpi(ovv('ov-order-now'), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')]))}
+      ${sec(1, 'Headline figures', kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(ovv('ov-excess'), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(ovv('ov-order-now'), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')]))}
       ${sec(2, 'Priority findings', findings(sub('scenarios', 'recommendations')))}
       ${sec(3, 'How far to rely on the results', generic(sub('data', 'confidence'), V.forSub(S, 'data', 'confidence'), ''))}
       ${sec(4, 'Questions for the business', generic(sub('data', 'questions'), V.forSub(S, 'data', 'questions'), ''))}
@@ -412,6 +414,9 @@
   }
   const BESPOKE = { 'data/duplicates': duplicates, 'planning/forecast': forecast, 'planning/accuracy': accuracy, 'planning/policy': policy, 'procurement/buy': buy, 'procurement/suppliers': suppliers, 'procurement/reconciliation': reconciliation, 'scenarios/recommendations': findings, 'overview/dashboard': overview, 'inventory/stock': stock, 'inventory/health': health, 'inventory/excess': excess, 'reports/report': reportScreen, 'reports/workbook': workbookScreen, 'data/load': loadScreen };
   function render(ctx) {
+    return draw(ctx);
+  }
+  function draw(ctx) {
     U.begin();
     const key = `${ctx.area.id}/${ctx.sub.id}`;
     if (BESPOKE[key]) return BESPOKE[key](ctx);

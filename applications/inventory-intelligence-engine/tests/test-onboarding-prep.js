@@ -111,4 +111,10 @@ ok((L.suggestCol(M.SPEC.find(s => s.sheet === 'Demand History').cols.find(c => c
 // 5. Northstar's findings are unchanged by the not-supplied split; GBP confirmation
 ok(!NA.F.rows.some(x => x.id === 'DATA-NOTSUPPLIED') && NA.F.rows.filter(x => x.id === 'DATA-HIGH').length === 1 && NA.F.rows.length === 9, 'Northstar: 9 findings as before, no "not supplied" finding');
 { const wb = load(), plan = planFor(wb); ok(L.validate(wb, plan, {}).warnings.some(x => /pounds sterling \(GBP\)/.test(x)) && !L.validate(wb, plan, G).warnings.some(x => /pounds sterling/.test(x)), 'without the GBP confirmation the check reminds that all money is treated as pounds sterling'); }
+// 6. P2 (owner, 11 Dec 2026): unknown values are never presented as zero
+{ const T = NA.F.totals; ok(Math.round(T.newOrderSpendGBP) === 1988107 && T.newOrderValuedN === T.newOrderN && T.newOrderN > 0, 'P2: with every cost recorded the suggested purchasing value is unchanged (£1,988,107)', T.newOrderSpendGBP);
+  const wb = load(); setSheet(wb, 'Inventory', rows(wb, 'Inventory').map(r => Object.assign({}, r, { Unit_Cost_GBP: null }))); setSheet(wb, 'Materials', rows(wb, 'Materials').map(r => Object.assign({}, r, { Standard_Cost_GBP: null })));
+  const r = run(wb), t = r.F.totals, sup = r.F.rows.filter(x => x.kind === 'Supply');
+  ok(t.newOrderN > 0 && t.newOrderValuedN === 0 && t.newOrderSpendGBP === null, 'P2: with no unit costs the suggested purchasing value is unknown (null), not £0', [t.newOrderN, t.newOrderValuedN, t.newOrderSpendGBP]);
+  ok(sup.length && sup.every(x => !/Suggested new orders: £0/.test(x.impact)) && sup.some(x => /Suggested new orders: value not available/.test(x.impact)), 'P2: supply findings say the order value is not available instead of £0'); }
 console.log(`\nonboarding-prep: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

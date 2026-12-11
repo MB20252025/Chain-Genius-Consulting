@@ -21,6 +21,9 @@ The process has eight steps:
 
 ## 1. Request data
 
+Use the sector page from `DATA-REQUEST-PACK.md` (manufacturer, retailer, or wholesaler and distributor) when one fits; the
+general wording below covers the rest.
+
 Send the following, adapted to the business.
 
 > To prepare your SCIE analysis we need a spreadsheet export of the following. Your own column names are fine, and so is one sheet per item. Please send whole months.
@@ -117,8 +120,9 @@ products; say so if asked.
 - One meeting: what SCIE found, what it is based on, and what a paid analysis would add.
 
 **Paid SCIE analysis.**
-- Reports → Management report → **Open the diagnostic report**, then **Print or save as PDF**. This is the customer document: cover, headline figures, every finding in full, how far to rely on the results, questions for the business, and scope and method.
+- Reports → Management report → **Open the diagnostic report**, then **Print or save as PDF**. This is **the** customer document: cover, headline figures, every finding in full, how far to rely on the results, questions for the business, and scope and method.
 - Priority findings → **Print or save as PDF** gives the findings alone, for a working session.
+- The older management summary on the same screen is for internal use only. Its counts are worded differently from the findings, so don't give it to customers.
 - Reports → **Excel export** gives the detailed tables.
 - Walk through the findings in the order Act now, Act this week, Monitor.
 - For each finding cover what, why, money, action and confidence.

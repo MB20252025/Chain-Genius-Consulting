@@ -343,3 +343,6 @@ body.scie-hosted [data-act="print-diagnostic"] { display: none !important; }
   body.scie-print-diagnostic .scie-report-sec { break-before: page; } body.scie-print-diagnostic .scie-hosted-note { display: none !important; }
   body.scie-print-diagnostic .scie-finding { break-inside: avoid; }
 }
+
+/* P2: unknown money figures (11 Dec 2026) */
+.scie-v-na { font-size: 1rem; font-weight: 600; color: var(--cg-muted, #4b5a68); }

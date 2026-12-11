@@ -80,6 +80,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-retail-')), CUST = path.
       chk(mode + ': no material charts or tables on the Overview of a business without materials', !/Highest-risk materials|Value by material group|Stock cover: raw materials/.test(ov));
       chk(mode + ': the Overview does not count sheets not supplied as serious data issues', /\n0\nHigh-severity data issues/.test(ov), ov.slice(0, 400));
       chk(mode + ': Production is hidden for a business without production data', !/Production/.test(side));
+      chk(mode + ': the Overview has no material counts for a business without materials', !/materials to order now|Materials needing action now/.test(ov));
+      { const subs = await page.$$eval('#scie-side [data-go]', a => [...new Set(a.map(e => e.dataset.go))]), hits = [];
+        for (const g of subs) { const t = await go(page, g); if (/finished goods?\b/i.test(t)) hits.push(g + ': ' + (t.match(/.{0,40}finished goods?.{0,20}/i) || [''])[0]); }
+        await go(page, 'overview/dashboard');
+        chk(mode + ': retail wording: no screen says "finished goods" (products instead)', subs.length >= 8 && !hits.length, hits.slice(0, 4)); }
       chk(mode + ': the Health Check print is offered', !!(await page.$('[data-act="print-overview"]')));
       const fi = await go(page, 'scenarios/recommendations'), titles = findingTitles(fi);
       chk(mode + ': the same priority findings as the hand-prepared workbook', JSON.stringify(titles) === JSON.stringify(reference), { titles, reference });

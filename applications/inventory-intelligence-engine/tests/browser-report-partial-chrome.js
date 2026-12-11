@@ -45,6 +45,8 @@ const NO_COSTS = variant('no-costs', (n, r) => (n === 'Inventory' ? r.map(x => O
         const ov = await text(page), fi = titles(await go(page, 'scenarios/recommendations'));
         const rep = await go(page, 'reports/report');
         chk(mode + ': the Management report screen offers the diagnostic report', /Open the diagnostic report/.test(rep));
+        chk(mode + ': the Diagnostic report is the customer document; the older summary is marked internal', /Diagnostic report \(for the customer\)/.test(rep) && /Internal: older management summary/.test(rep) && /For internal use, not for customers/.test(rep) && rep.indexOf('Diagnostic report (for the customer)') < rep.indexOf('Internal: older management summary'));
+        chk(mode + ': the older management summary can still be printed', !!(await page.$('[data-act="print"]')));
         await act(page, 'doc-diagnostic'); const d = await text(page);
         chk(mode + ': the report has a cover and five numbered sections', /Supply Chain Diagnostic/.test(d) && ['1. Headline figures', '2. Priority findings', '3. How far to rely on the results', '4. Questions for the business', '5. Scope and method'].every(h => d.includes(h)), d.slice(0, 300));
         chk(mode + ': the cover names the workbook and says it is demonstration data', /Chain_Genius_Project_001_Northstar_Dataset_1/.test(d) && /demonstration data: simulated, not a real client/.test(d));
@@ -79,6 +81,10 @@ const NO_COSTS = variant('no-costs', (n, r) => (n === 'Inventory' ? r.map(x => O
       { const { page, errs } = await open(mode, NO_COSTS);
         const ov = await text(page);
         chk('no costs: empty money charts explain that unit costs are missing', /No values to show\. Unit costs or prices needed for these values are missing/.test(ov) && !/the engine has no values/.test(ov));
+        chk('no costs: unknown money figures read "Value not available", never £0 or a bare dash', /Value not available\nInventory value/.test(ov) && !/£0\nInventory value/.test(ov));
+        const fi = await go(page, 'scenarios/recommendations');
+        chk('no costs: the suggested purchasing value is "Value not available", not £0', /Value not available\nSuggested purchasing value/.test(fi) && !/£0\nSuggested purchasing value/.test(fi));
+        chk('no costs: findings say the order value is not available instead of £0', /Suggested new orders: value not available \(no unit cost recorded for these materials\)/.test(fi) && !/Suggested new orders: £0/.test(fi));
         chk('no costs: no browser errors', errs.length === 0, errs); await page.close(); }
     }
   } catch (e) { chk('checks ran to the end', false, String(e && e.stack || e).slice(0, 300)); }

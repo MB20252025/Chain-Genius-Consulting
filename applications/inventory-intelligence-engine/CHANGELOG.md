@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.7 owner-decisions batch (11 Dec 2026; owner approvals P1 shadow, P2, P3; NOT a release, no tag)
+- **P2: unknown values never shown as zero.**
+  - When no material needing a new order has a unit cost, the suggested purchasing value is unknown, not £0.
+  - When only some have a cost, findings say "£X for N of M materials".
+  - Money cards with no value read "Value not available".
+  - Values with every cost recorded are unchanged (Northstar £1,988,107).
+- **P3: the Diagnostic report is the customer report.** The older management summary is marked "for internal use" and still
+  prints, unchanged.
+- **P1 shadow run:** buy-by dates for bought-in finished products, in `js/shadow/` (not loaded by the app). Results and
+  recommendations are in SHADOW-FG-BUYBY.md. Not customer-facing.
+- **Retail wording:** businesses without materials see "products" instead of "finished goods", and no material counts on
+  the Overview.
+- **DATA-REQUEST-PACK.md:** customer-facing data requests for manufacturers, retailers, and wholesalers and distributors.
+- **Tests:**
+  - new test-fg-buyby-shadow (19);
+  - onboarding-prep 25 → 28 (P2);
+  - browser-retail-journey 41 → 45;
+  - browser-report-partial 32 → 39;
+  - check-protection 508 → 509.
+  - All PENDING.
+
 ## v0.7 report and incomplete-data batch (11 Dec 2026; continued development directive; NOT a release, no tag)
 - **Diagnostic report** (Reports › Management report › Open the diagnostic report): the paid analysis as one printable
   document, with a cover, headline figures, every priority finding in full, how far to rely on the results, questions for the

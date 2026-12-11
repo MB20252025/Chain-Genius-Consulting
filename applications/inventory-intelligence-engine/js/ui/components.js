@@ -44,7 +44,8 @@
   /* KPI card */
   function kpi(vm, tone, ic, fmt) {
     if (!vm) return '';
-    const v = vm.value === null ? '–' : (vm.unit === '%' && !fmt ? `${F.show(vm.value, 'n1')}%` : F.show(vm.value, fmt || (vm.unit === '£' ? '£c' : vm.unit === 'score' ? 'n1' : 'n0')));
+    /* P2 (owner, 11 Dec 2026): an unknown money figure is never shown as zero or as a bare dash */
+    const v = vm.value === null ? (vm.unit === '£' ? '<span class="scie-v-na">Value not available</span>' : '–') : (vm.unit === '%' && !fmt ? `${F.show(vm.value, 'n1')}%` : F.show(vm.value, fmt || (vm.unit === '£' ? '£c' : vm.unit === 'score' ? 'n1' : 'n0')));
     const meta = vm.completeness && vm.completeness.status === 'unavailable' ? esc((vm.completeness.reasons || [''])[0]) : esc((vm.provenance && vm.provenance.basis) || '');
     return `<button type="button" class="scie-kpi" data-tone="${tone || 'navy'}" data-vm="${esc(vm.id)}"${drillAttr(vm)} title="${meta}">${icon(ic || 'chart', 'scie-kpi-ico')}
       <span class="scie-v">${v}</span><span class="scie-l">${esc(vm.title)}</span>${badges(vm)}</button>`;

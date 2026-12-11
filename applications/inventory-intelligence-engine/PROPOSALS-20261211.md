@@ -1,7 +1,12 @@
 # Proposals needing the owner's approval (11 Dec 2026)
 
-These change an approved calculation, business rule or customer-facing money figure, so none is implemented. Each is
-written so it can be approved, changed or declined on its own. Nothing in this file is approved.
+These change an approved calculation, business rule or customer-facing money figure. Each was written so it could be
+approved, changed or declined on its own.
+
+**Owner decisions, 11 Dec 2026:**
+- **P1:** approved for a shadow run only (see SHADOW-FG-BUYBY.md). It is not customer-facing until separately reviewed and approved.
+- **P2:** approved and applied.
+- **P3:** approved and applied. The Diagnostic report is the customer report; the older management summary stays, for internal use.
 
 ## P1. Buy-by dates for finished products (retailers, wholesalers, distributors)
 
