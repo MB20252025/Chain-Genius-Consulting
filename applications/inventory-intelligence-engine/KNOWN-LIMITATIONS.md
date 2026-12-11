@@ -152,6 +152,12 @@ Verified facts are marked (V); things not tested are marked (NT).
       a "data not supplied" Monitor finding, and the Production area hidden). Still not handled: different sheet layouts per
       site, currencies other than GBP (the screen reminds the user that all money is treated as GBP), pack sizes, and US
       (mm/dd) text dates. Item_Type labels such as FG/RM were found to make no difference to the results. With "finished products only" ticked, a missing item-type column is filled as finished products.
+    - *Update 11 Dec 2026 (customer simulation):* the matching screen now finds the heading row below title and "printed on"
+      lines; leaves out rows without a code and "Total"/"Grand Total" rows (and reports how many); trims stray spaces from
+      codes; offers "Treat codes as the same whatever the capitals"; accepts a workbook with no product list (products are
+      taken from the codes in the sales and stock, with names, costs and prices missing); and suggests sheets named like
+      common exports ("sales_export", "Stock Valuation"). Still not handled: CSV files (put them into one Excel workbook
+      first), several files at once, merged heading cells spanning two rows, and US (mm/dd) text dates.
 
 29. **The hosted online demonstration cannot print or download.** (Recorded 8 Dec 2026.)
     - *What happens:* the Claude artifact viewer blocks printing and downloads, so in that copy the print, PDF, Excel export and

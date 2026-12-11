@@ -44,6 +44,16 @@ Send the following, adapted to the business.
 
 **Retailers and wholesalers** do not need items 6 to 8. In the matching screen, tick "We buy and sell finished products only".
 
+**Lead times: what SCIE uses today (11 Dec 2026).**
+- Material lead times (Materials sheet) and supplier standard lead times (Suppliers sheet) are used, adjusted for supplier
+  lateness measured from purchase orders.
+- Products that are made get their lead time from production-order history.
+- **Bought-in products** (retail and wholesale) get the assumed default (7 days), labelled "Assumed" wherever it is used. A
+  per-product lead-time column is requested now. Today it feeds only the buy-by shadow run (SHADOW-FG-BUYBY.md), not the
+  customer's results. Say so if the customer asks why their supplied product lead times aren't shown yet.
+- No safety stock recorded means no ordering advice for those items. The findings say so ("No ordering advice for N
+  materials"), and calculated safety stock stays in shadow (SHADOW-SAFETY-STOCK.md).
+
 ## 2. Receive and look
 
 Open each file and note:

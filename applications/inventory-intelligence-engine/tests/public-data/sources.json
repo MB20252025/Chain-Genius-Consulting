@@ -57,6 +57,15 @@
       "licence": "CC BY 4.0 (UCI)",
       "real": "118 daily SKU-level sales series for 4 national pasta brands, 2014 to 2018, with promotion flags",
       "status": "BLOCKED: archive.ics.uci.edu is not on the network allow-list (same host as Online Retail II)"
+    },
+    {
+      "id": "freshretailnet-50k",
+      "business": "retailer (fresh food, stores in 18 major cities)",
+      "name": "FreshRetailNet-50K (Dingdong, 2025; arXiv:2505.16319)",
+      "url": "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K",
+      "licence": "CC BY 4.0, marked ready for commercial and non-commercial use (dataset card)",
+      "real": "daily store-product sales with hourly stock-status (stockout) flags, discounts and weather; sales are normalised (scaled), not raw units",
+      "status": "BLOCKED: huggingface.co not on the network allow-list (not tested: listed for the owner to allow). Note: scaled sales and no costs, so it tests demand and stockout handling, not money figures"
     }
   ]
 }

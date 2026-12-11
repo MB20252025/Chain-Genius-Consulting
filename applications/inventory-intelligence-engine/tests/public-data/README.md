@@ -32,9 +32,10 @@ workbook.
 | Dairy Supply Chain Sales (MEVGAL yogurt, 2020–22; Zenodo) | food manufacturer selling to retailers | BLOCKED: zenodo.org; licence to confirm |
 | Real-world sales forecasting benchmark (large Bosnian retailer, 2010–18; 4TU) | retailer | BLOCKED: data.4tu.nl; licence to confirm |
 | Hierarchical Sales Data (4 pasta brands, 118 daily SKU series, 2014–18; UCI) | brands selling through retail (wholesale-style) | BLOCKED: archive.ics.uci.edu (same host as Online Retail II) |
+| FreshRetailNet-50K (real fresh-food retailer, daily store-product sales with stockout flags; CC BY 4.0) | retailer | BLOCKED: huggingface.co |
 
 To unblock the other sources, the owner can allow `archive.ics.uci.edu`, `demandprediction.github.io`, `zenodo.org` and
-`data.4tu.nl` in claude.ai Settings › Capabilities. No files need downloading. Those hosts have not been tested from here,
+`data.4tu.nl` and `huggingface.co` in claude.ai Settings › Capabilities. No files need downloading. Those hosts have not been tested from here,
 only listed; each source's licence is confirmed before its first use.
 
 ## What the first real-data run found (and what was fixed)

@@ -21,7 +21,7 @@
   /* need: 'required' = SCIE cannot analyse without it; 'recommended' = results are reduced and flagged without it; 'optional'.
      type: id | text | number | date | yn | fraction. alt: common alternative names (suggestions only). */
   const SPEC = [
-    { sheet: 'Products', what: 'Your finished products: one row per product.', alt: ['finished goods', 'items', 'skus', 'product list', 'product master'], cols: [
+    { sheet: 'Products', skippable: true, what: 'Your finished products: one row per product.', alt: ['finished goods', 'items', 'skus', 'product list', 'product master'], cols: [
       ['SKU', 'Product code', 'required', 'id', ['product code', 'product id', 'item code', 'item number', 'part number', 'sku code', 'code', 'product no']],
       ['Product_Name', 'Product name', 'recommended', 'text', ['name', 'description', 'product description', 'item name', 'item description']],
       ['Product_Family', 'Product family or group', 'optional', 'text', ['family', 'category', 'group', 'product group', 'product category', 'range']],
@@ -96,10 +96,26 @@
   const ZERO = '__none0__', SKIP = '__skip__';
 
   /* ---------- pure logic (tested in Node through CGMap.logic) ---------- */
+  /* Customer-simulation fix (11 Dec 2026): report-style exports often have a title, a "printed on" line and blank rows above
+     the column headings. The heading row is the row, among the first 15, with the most text cells (2 or more); on a tie the
+     earliest. A plain sheet keeps row 1, as before. */
+  function headRow(ws) {
+    if (!ws || !ws['!ref']) return 0;
+    const top = X.utils.sheet_to_json(ws, { header: 1, blankrows: true, defval: null }).slice(0, 15);
+    let best = 0, bestN = 0;
+    top.forEach((r, i) => { const n = (r || []).filter(v => typeof v === 'string' && v.trim() !== '').length; if (n >= 2 && n > bestN) { best = i; bestN = n; } });
+    return best;
+  }
   function headersOf(ws) {
     if (!ws || !ws['!ref']) return [];
-    const row = X.utils.sheet_to_json(ws, { header: 1, range: 0, blankrows: false, defval: null })[0] || [];
+    const all = X.utils.sheet_to_json(ws, { header: 1, blankrows: true, defval: null }), row = all[headRow(ws)] || [];
     return row.map(h => (h == null ? '' : String(h).trim())).filter(Boolean);
+  }
+  function rowsOf(ws) { // data rows keyed by trimmed heading, read from the heading row found above
+    const all = X.utils.sheet_to_json(ws, { header: 1, blankrows: false, defval: null }), h = headRow(ws), raw = X.utils.sheet_to_json(ws, { header: 1, blankrows: true, defval: null });
+    const head = (raw[h] || []).map(v => (v == null ? '' : String(v).trim())), out = [];
+    for (const r of raw.slice(h + 1)) { if (!r || r.every(v => v == null || (typeof v === 'string' && v.trim() === ''))) continue; const o = {}; head.forEach((k, i) => { if (k) o[k] = r[i] === undefined ? null : r[i]; }); out.push(o); }
+    return all.length ? out : [];
   }
   /* A workbook that already has SCIE's eight sheet names takes the original route unchanged: missing or blank columns in it are
      handled and reported by the established import checks (X1 integrity), exactly as before this screen existed. */
@@ -110,9 +126,12 @@
   function suggestSheet(spec, names) {
     const ex = names.find(n => norm(n) === norm(spec.sheet));
     if (ex) return { pick: ex, how: 'exact' };
-    const alt = names.find(n => spec.alt.some(a => norm(a) === norm(n)));
+    const alt = names.find(n => spec.alt.some(a => norm(a) === norm(n))) || names.find(n => (WORDS[spec.sheet] || /$^/).test(String(n).toLowerCase()));
     return alt ? { pick: null, suggest: alt, how: 'suggested' } : { pick: null, how: 'none' };
   }
+  /* common words in export sheet names (customer simulation, 11 Dec 2026); always a suggestion for the consultant to confirm */
+  const WORDS = { Products: /product|item list|items|catalog|article|material master/, Materials: /raw material|component|ingredient/, BOM: /\bbom\b|bill of material|recipe/,
+    'Demand History': /sales|demand|invoice|shipment|despatch|dispatch/, Inventory: /stock|inventory|on.?hand|valuation/, Suppliers: /supplier|vendor/, 'Purchase Orders': /purchase|\bpos?\b|goods.?in|receipt/, 'Production Orders': /production|works.?order|manufactur/ };
   function suggestCol(col, headers) {
     const ex = headers.find(h => norm(h) === norm(col.name) || norm(h) === norm(col.label));
     if (ex) return { pick: ex, how: 'exact' };
@@ -150,8 +169,12 @@
   const sheetsOf = p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP);
   function gather(wb, p) { // rows of the chosen sheet and any extra sheets, and the matched headings an extra sheet lacks
     const need = p.cols.filter(c => c.src && c.src !== ZERO).map(c => c.src), rows = [], lacking = [];
-    for (const n of sheetsOf(p)) { if (!wb.Sheets[n]) continue; const hs = headersOf(wb.Sheets[n]); if (n !== p.src) need.filter(h => !hs.includes(h)).forEach(h => lacking.push(`"${n}" has no column "${h}"`)); X.utils.sheet_to_json(wb.Sheets[n], { defval: null, raw: true }).forEach(r => rows.push(r)); }
-    return { rows, lacking };
+    /* rows without a code, and "Total" rows from report exports, are left out here, so every later check counts only the rows
+       that are analysed (customer simulation, 11 Dec 2026) */
+    const key = (p.cols.find(c => /(^SKU$|_ID$)/.test(c.name) && c.src && c.src !== ZERO) || {}).src; let dropped = 0;
+    for (const n of sheetsOf(p)) { if (!wb.Sheets[n]) continue; const hs = headersOf(wb.Sheets[n]); if (n !== p.src) need.filter(h => !hs.includes(h)).forEach(h => lacking.push(`"${n}" has no column "${h}"`));
+      rowsOf(wb.Sheets[n]).forEach(r => { if (key) { const k = r[key]; if (isBlank(k) || /^(grand\s+)?(sub\s*)?totals?:?$/i.test(String(k).trim())) { dropped++; return; } } rows.push(r); }); }
+    return { rows, lacking, dropped };
   }
   // spreadsheet dates can arrive a fraction of a second before midnight (31 Oct 23:59:59.999 for 1 Nov): round to the minute first
   const monthKey = d0 => { const d = new Date(Math.round(d0.getTime() / 6e4) * 6e4); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -160,10 +183,14 @@
     for (const p of plan) {
       const s = SPEC.find(q => q.sheet === p.sheet), mapped = p.cols.filter(c => c.src);
       if (p.src === SKIP || !p.src) { out[s.sheet] = { header: s.cols.map(c => c.name), rows: [] }; continue; }
-      const { rows } = gather(wb, p);
+      const { rows, dropped: left } = gather(wb, p);
+      if (left) notes.push(`${s.sheet}: ${left} row${left === 1 ? '' : 's'} without a code or labelled Total left out.`);
       let data = rows.map(r => { const x = {}; for (const c of mapped) { const col = s.cols.find(q => q.name === c.name), v = r[c.src];
         x[c.name] = c.src === ZERO ? 0 : v === undefined ? null : (col.type === 'number' || col.type === 'fraction') && typeof v === 'string' && !isNaN(asNum(v)) ? asNum(v) : col.type === 'date' && o.dates && typeof v === 'string' && textDate(v, o.dates) ? textDate(v, o.dates) : v; } return x; });
       let header = mapped.map(c => c.name);
+      /* code columns: spaces trimmed; capitals ignored if the consultant ticks it (customer simulation, 11 Dec 2026) */
+      const codes = mapped.filter(c => /(^SKU$|_ID$)/.test(c.name)).map(c => c.name);
+      if (codes.length) data.forEach(r => { for (const k of codes) if (typeof r[k] === 'string') { r[k] = r[k].trim(); if (o.caseFold) r[k] = r[k].toUpperCase(); } });
       if (s.sheet === 'Demand History' && o.salesLines && data.length) {
         const g = new Map(), skus = new Set(), months = new Set(); let used = 0;
         for (const r of data) { const dt = r.Month_Start instanceof Date && !isNaN(r.Month_Start) ? r.Month_Start : null, q = typeof r.Units_Sold === 'number' ? r.Units_Sold : NaN;
@@ -189,11 +216,21 @@
       if (s.sheet === 'Inventory' && o.productOnly && !header.includes('Item_Type')) { data.forEach(r => { r.Item_Type = 'Finished_Good'; }); header = [...header, 'Item_Type']; notes.push('Inventory: every item recorded as a finished product.'); }
       out[s.sheet] = { header, rows: data };
     }
+    /* no product list supplied (customer simulation, 11 Dec 2026): the products are the codes in the sales and the stock (finished
+       products only when item types say so). Codes only: names, costs and prices stay missing and are reported as such. */
+    const pp = plan.find(q => q.sheet === 'Products');
+    if (pp && pp.src === SKIP && out.Products && !out.Products.rows.length) {
+      const seen = new Set(); const add = c => { if (!isBlank(c)) seen.add(String(c)); };
+      ((out['Demand History'] || {}).rows || []).forEach(r => add(r.SKU));
+      ((out.Inventory || {}).rows || []).forEach(r => { if (o.productOnly || r.Item_Type == null || /finished/i.test(String(r.Item_Type))) add(r.Item_ID); });
+      out.Products = { header: ['SKU'], rows: [...seen].sort().map(c => ({ SKU: c })) };
+      notes.push(`Products: no product list supplied; ${seen.size} product code${seen.size === 1 ? '' : 's'} taken from the sales and stock (names, costs and prices missing).`);
+    }
     return { sheets: out, notes };
   }
   function validate(wb, plan, opts) { // returns {errors:[], warnings:[], ok, rowsBySheet}
     const errors = [], warnings = [], info = [], rowsBySheet = {}, o = opts || {}, skippable = s => s.skippable || (o.productOnly && (s.sheet === 'Materials' || s.sheet === 'BOM'));
-    const NS = { 'Purchase Orders': 'Lead times will come from the Materials sheet, and supplier reliability cannot be measured.', 'Production Orders': 'Production timing and attainment will not be analysed.', Materials: 'Material shortages, ordering act-by dates and supplier-linked material findings are not available; product stock health, shortage risk, excess stock and forecasts are.', BOM: 'Material requirements cannot be worked out from products.', Suppliers: 'Supplier names will not be shown; supplier codes, where your other sheets have them, still are.' };
+    const NS = { 'Purchase Orders': 'Lead times will come from the Materials sheet, and supplier reliability cannot be measured.', 'Production Orders': 'Production timing and attainment will not be analysed.', Materials: 'Material shortages, ordering act-by dates and supplier-linked material findings are not available; product stock health, shortage risk, excess stock and forecasts are.', BOM: 'Material requirements cannot be worked out from products.', Products: 'The products are taken from the codes in your sales and stock; names, costs and selling prices will be missing, so stock and sales at risk cannot be valued in £.', Suppliers: 'Supplier names will not be shown; supplier codes, where your other sheets have them, still are.' };
     if (opts && !o.gbp) warnings.push('Money values are treated as pounds sterling (GBP): SCIE shows all money in £ and does not convert currencies. Tick the GBP confirmation above, or convert other currencies to GBP first.');
     for (const p of plan) {
       const s = SPEC.find(q => q.sheet === p.sheet);
@@ -239,6 +276,11 @@
       if (dup.size && !o.sumLocations) warnings.push(`Inventory: ${dup.size} item code${dup.size > 1 ? 's appear' : ' appears'} more than once (for example ${[...dup].slice(0, 3).join(', ')}). If this is stock held at several locations, tick "Add up stock held at several locations"; otherwise SCIE reports them as duplicates under Data quality.`);
       if (dup.size && o.sumLocations) { const dc = inv.cols.find(c => c.name === 'Snapshot_Date'); if (dc && dc.src) { const rows = gather(wb, inv).rows, by = {}; rows.forEach(r => { const k = isBlank(r[idc.src]) ? null : String(r[idc.src]); if (k === null || !dup.has(k)) return; const v = r[dc.src], t = v instanceof Date ? v.getTime() : String(v); (by[k] = by[k] || new Set()).add(t); }); const mixed = Object.keys(by).filter(k => by[k].size > 1); if (mixed.length) errors.push(`Inventory: stock for ${mixed.length} item${mixed.length > 1 ? 's' : ''} (for example ${mixed.slice(0, 3).join(', ')}) is dated differently at different locations. Stock can only be added up when it is counted on the same date.`); }
         info.push(`Inventory: ${dup.size} item${dup.size > 1 ? 's' : ''} held at several locations will be added up into one row each.`); } } }
+    /* customer simulation (11 Dec 2026): what the preparation will do, and codes that only match when capitals are ignored */
+    if (!errors.length) { try { const pr = prepare(wb, plan, o), sh = pr.sheets; pr.notes.filter(n => /left out|taken from the sales/.test(n)).forEach(n => info.push(n));
+      if (!o.caseFold) { const known = new Set(((sh.Products || {}).rows || []).map(r => String(r.SKU))), up = new Map([...known].map(c => [c.toUpperCase(), c])), odd = new Set();
+        [...((sh['Demand History'] || {}).rows || []).map(r => r.SKU), ...((sh.Inventory || {}).rows || []).map(r => r.Item_ID)].forEach(c => { if (!isBlank(c) && !known.has(String(c)) && up.has(String(c).toUpperCase())) odd.add(String(c)); });
+        if (odd.size) warnings.push(`${odd.size} code${odd.size === 1 ? '' : 's'} in your sales or stock match a product only if capitals are ignored (for example ${[...odd][0]} and ${up.get([...odd][0].toUpperCase())}). Tick "Treat codes as the same whatever the capitals" if they are the same product; otherwise SCIE treats them as different codes.`); } } catch (e) { /* the build reports any problem */ } }
     return { errors, warnings, info, rowsBySheet, ok: errors.length === 0 };
   }
   function consequence(sheet, name) {
@@ -295,6 +337,7 @@
         <section class="scie-msheet scie-mabout"><h3>About your data</h3>
           <label class="scie-mopt"><input type="checkbox" data-o="gbp"${opts.gbp ? ' checked' : ''}> Money values in this workbook are in pounds sterling (GBP) <span class="scie-mneed recommended">please confirm</span></label>
           <label class="scie-mopt"><input type="checkbox" data-o="productOnly"${opts.productOnly ? ' checked' : ''}> We buy and sell finished products only: no raw materials or bill of materials (retail, wholesale, distribution)</label>
+          <label class="scie-mopt"><input type="checkbox" data-o="caseFold"${opts.caseFold ? ' checked' : ''}> Treat codes as the same whatever the capitals (for example fg001 and FG001)</label>
           <div class="scie-mrow"><label><span class="scie-mlabel">Dates typed as text are written</span></label><select data-o="dates" aria-label="How text dates are written">${opt('', 'Not applicable: dates are Excel dates', !opts.dates)}${opt('dmy', 'Day first, as in the UK (31/12/2026)', opts.dates === 'dmy')}${opt('ymd', 'Year first (2026-12-31)', opts.dates === 'ymd')}</select></div></section>
         ${body}${res}
         <div class="scie-mbar sticky"><button type="button" class="scie-btn scie-ghost" data-m="check">Check my data</button><button type="button" class="scie-btn" data-m="go"${result && result.ok ? '' : ' disabled'}>Analyse my data</button><label class="scie-msave"><input type="checkbox" data-m="remember" checked> Remember these matches in this browser</label></div></div>`;

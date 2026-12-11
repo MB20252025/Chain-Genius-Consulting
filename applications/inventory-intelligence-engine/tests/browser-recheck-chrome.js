@@ -53,6 +53,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-recheck-')), LATER = pat
       await act(page, 'doc-diagnostic'); const dA = await text(page);
       chk(mode + ': the report lists the agreed actions as its last section', /6\. Agreed actions/.test(dA) && /Place the urgent purchase orders today/.test(dA.split('6. Agreed actions')[1] || '') && /Purchasing/.test(dA) && /2026-11-07/.test(dA), dA.slice(-500));
       await act(page, 'doc-close');
+      // the same workbook analysed again keeps the actions already agreed for it
+      await analyse(page, NS); await go(page, 'reports/report');
+      const kept = await page.$eval(`input[data-agree="${ids[0]}"][data-field="action"]`, e => e.value).catch(() => '');
+      const keptDue = await page.$eval(`input[data-agree="${ids[0]}"][data-field="due"]`, e => e.value).catch(() => '');
+      chk(mode + ': analysing the same workbook again keeps the agreed actions (not wiped)', kept === 'Place the urgent purchase orders today' && keptDue === '2026-11-07', [kept, keptDue]);
       const B = await analyse(page, LATER);
       rep = await go(page, 'reports/report');
       chk(mode + ': after the second analysis Reports offers the earlier one, labelled', /Compare with Chain_Genius_Project_001_Northstar_Dataset_1\.xlsx \(stock date 2026-10-31\) · demonstration data/.test(rep), rep.slice(0, 600));

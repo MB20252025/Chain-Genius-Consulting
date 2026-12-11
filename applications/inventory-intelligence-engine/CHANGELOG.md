@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.7 first-customer readiness batch (11 Dec 2026; NOT a release, no tag)
+- **Customer simulation.** Three realistic exports went through matching and the engine:
+  - a report-style wholesaler export (title rows, Total rows, stray spaces, lower-case codes, £ text, UK dates, sales lines,
+    two warehouses);
+  - a retailer with only sales and stock exports;
+  - a manufacturer with German headings.
+
+  Fixes:
+  - heading-row detection;
+  - Total and blank-code rows left out and reported;
+  - codes trimmed;
+  - an option to ignore capitals in codes;
+  - the product list may be left out;
+  - export-style sheet names suggested.
+
+  Each messy export now gives identical results to a clean workbook of the same data (new test-customer-sim, 16).
+- **Agreed actions** survive analysing the same workbook again (they were wiped). browser-recheck 34 → 36.
+- **Mobile Reports.** No app fault was found:
+  - the check script clicked a hidden menu entry;
+  - the viewer's phone emulation blocks taps on the bottom edge.
+
+  The demo's fictional earlier analysis now loads as a script, not a fetch, so it also works from a local file.
+- **Data request pack:** lead times per supplier and per product, safety stock emphasised. ONBOARDING says exactly which lead
+  times SCIE uses today.
+- **Public data:** FreshRetailNet-50K (real retailer, CC BY 4.0) listed; blocked until huggingface.co is allowed.
+- check-protection 512 → 513. Calculated safety stock stays in shadow.
+
 ## v0.7 agreed-actions and safety-stock shadow batch (11 Dec 2026; owner approvals: option B shadow only, agreed actions; NOT a release, no tag)
 - **Agreed actions** (Reports): per finding, record what the business agreed, who and by when.
   - Saved with the analysis record (browser and file) and printed as the report's last section.

@@ -66,7 +66,7 @@
   function draw() {
     const S = source();
     if (!S) return;
-    if (S.R !== st.last) { st.actions = {}; keepRecord(S); }
+    if (S.R !== st.last) { st.actions = restoreActions(S); keepRecord(S); }
     st.last = S.R;
     if (!findArea(S, st.area)) { st.area = 'overview'; st.sub = 'dashboard'; }
     const a = findArea(S, st.area), s = a.subs.find(x => x.id === st.sub) || a.subs[0];
@@ -109,6 +109,10 @@
   function withActions(S) { const r = S.shared.recheckRecord(), acts = st.actions || {};
     r.actions = S.shared.findingsModel().rows.filter(f => acts[f.id] && (acts[f.id].action || acts[f.id].owner || acts[f.id].due)).map(f => ({ findingId: f.id, title: f.title, tier: f.tier, action: acts[f.id].action || '', owner: acts[f.id].owner || '', due: acts[f.id].due || '' }));
     return r; }
+  /* the same workbook analysed again (same title and stock date) keeps the actions already agreed for it, instead of
+     overwriting them with an empty list (end-to-end review, 11 Dec 2026) */
+  function restoreActions(S) { const out = {}; try { const cur = S.shared.recheckRecord(), prev = Rec.list().find(r => r.title === cur.title && r.snapshot === cur.snapshot);
+      (prev && Array.isArray(prev.actions) ? prev.actions : []).forEach(a => { if (a && a.findingId) out[a.findingId] = { action: a.action || '', owner: a.owner || '', due: a.due || '' }; }); } catch (e) { /* none */ } return out; }
   function keepRecord(S) { try { if (S.shared && S.shared.recheckRecord) Rec.keep(withActions(S)); } catch (e) { if (G.console) G.console.error(e); } }
   /* Sector wording (11 Dec 2026): a business that buys and sells finished products (no materials) reads "products", not the
      manufacturing term "finished goods". Visible text only: never attributes, ids or data values such as Finished_Good. */
@@ -194,7 +198,9 @@
     const act = t.closest('[data-act]');
     if (act && act.dataset.act === 'print-overview') { d.body.classList.add('scie-print-findings', 'scie-print-overview'); const done = () => { d.body.classList.remove('scie-print-findings', 'scie-print-overview'); G.removeEventListener('afterprint', done); }; G.addEventListener('afterprint', done); G.setTimeout(() => G.print(), 50); return; }
     if (act && act.dataset.act === 'recheck') { const r = Rec.get(act.dataset.rec), f = st.filters[st.area] || (st.filters[st.area] = {}); if (r) { f.recheck = r; f.doc = 'compare'; f.recMsg = ''; } else f.recMsg = 'That record is no longer stored in this browser.'; draw(); G.scrollTo && G.scrollTo(0, 0); return; }
-    if (act && act.dataset.act === 'recheck-demo') { const f = st.filters[st.area] || (st.filters[st.area] = {}), S0 = source(); G.fetch('assets/demo/northstar-earlier-record-fictional.json').then(r => r.json()).then(r => { if (!S0 || !S0.shared.recheckValid(r)) throw new Error('bad'); f.recheck = r; f.doc = 'compare'; f.recMsg = ''; draw(); G.scrollTo && G.scrollTo(0, 0); }).catch(() => { f.recMsg = 'The demonstration record could not be loaded.'; draw(); }); return; }
+    if (act && act.dataset.act === 'recheck-demo') { const f = st.filters[st.area] || (st.filters[st.area] = {}), S0 = source(); const use = r => { if (!S0 || !S0.shared.recheckValid(r)) { f.recMsg = 'The demonstration record could not be loaded.'; draw(); return; } f.recheck = r; f.doc = 'compare'; f.recMsg = ''; draw(); G.scrollTo && G.scrollTo(0, 0); };
+      /* loaded as a script, not fetched: a fetch did not complete inside the artifact viewer on a phone, and browsers block it for a local file */
+      if (G.SCIE_DEMO_EARLIER) { use(G.SCIE_DEMO_EARLIER); return; } const e = d.createElement('script'); e.src = 'assets/demo/northstar-earlier-record-fictional.js'; e.onload = () => use(G.SCIE_DEMO_EARLIER); e.onerror = () => use(null); d.head.appendChild(e); return; }
     if (act && act.dataset.act === 'record-save') { Rec.download(source()); return; }
     if (act && (act.dataset.act === 'doc-diagnostic' || act.dataset.act === 'doc-close')) { const f0 = st.filters[st.area] || (st.filters[st.area] = {}); if (act.dataset.keep !== '1') f0.recheck = null; /* a comparison applies only when the report is opened from it */ f0.doc = act.dataset.act === 'doc-diagnostic' ? 'diagnostic' : ''; draw(); G.scrollTo && G.scrollTo(0, 0); return; }
     if (act && act.dataset.act === 'print-diagnostic') { view.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); d.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); const done = () => { d.body.classList.remove('scie-print-findings', 'scie-print-diagnostic'); G.removeEventListener('afterprint', done); }; G.addEventListener('afterprint', done); G.setTimeout(() => G.print(), 50); return; }
