@@ -1954,3 +1954,13 @@ The owner approved Tag-12 on 8d523bc (7 Dec 2026, 08:30). That commit still name
 - Tag-11 guard on this commit: 8 passed, 4 failed. The 4 FAILs are explained: the two switching files themselves (workflow, check-control.js); the new confidence snapshot (LT-1 and ordering v1, owner-approved 7 Dec with 120 permitted golden differences); 4 re-hashed approved protected lines (compare-snapshots.js applies every permitted-differences file; snapshots/README.md new row; characterisation-lead-time-fallbacks.js LT-1 labels; test-same-results.js registry).
 - PENDING items, all listed in the reviewed readiness report (PRODUCT-READINESS-20261207.md, sections 1 and 7) that the owner approved for Tag-12: check-protection 497 → 503; test-view-contract 762 → 771; new tests lt1-leadtime (57), service-level-panel (12), mrp-action (10), findings (261); 11 new protected checksum lines (the four re-hashed files above and test-lt1-leadtime.js, the new confidence snapshot, permitted-differences-ordering-v1.json, test-service-level-panel.js, test-mrp-action.js, test-findings.js).
 - Expected before the tag exists: the guard step fails with `couldn't find remote ref refs/tags/v0.7-tests-approved-12`. Never "fixed" by another commit.
+
+## First customer release tests, and Tag-13 switching, Part A (11 Dec 2026; prepared, awaiting the owner's approval)
+
+New since Tag-12, all for the first customer release (owner instruction 8 Dec 2026):
+- `test-mapping.js` (29): customer column matching. SCIE-format workbooks keep the original route; only same-name matches are automatic; a renamed customer copy of Northstar gives exactly the same results after matching; required gaps block with plain messages; blank safety stock stays blank; number text converted; whole-number scrap and text dates refused with explanations; "None allocated (0)" and missing production orders only by explicit choice; blank material names no longer stop the analysis.
+- `browser-journey-chrome.js` (27, full tier): the complete customer journey in headless Chrome, desktop and Pixel 5 EMULATION (not a physical device).
+- `test-a1-static` 37 → 38 (rule 2 also covers js/import/customer-matching.js); `check-protection` 503 → 505 (the two new protected test files).
+- Nothing weakened or removed; no golden file, snapshot or expected result changed.
+
+Switching (this commit): the three guard references (`.github/workflows/v07-tests.yml`, check-control `"tag"` in `tests/accepted-results.json`, default `--tag` in `tests/check-control.js`) now name `v0.7-tests-approved-13`; nothing else changes. Until the tag exists, the guard step fails with `couldn't find remote ref refs/tags/v0.7-tests-approved-13`; that is expected and is never "fixed" by another commit.
