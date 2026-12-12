@@ -150,3 +150,24 @@ from a retailer and distributor. Allowing one host would therefore open two data
 
 To use it: allow `data.mendeley.com` in Settings › Capabilities. I would then add a converter: flatten the BOM to purchased
 parts, take one plant's stock, and treat the 14-day demand as a short demand history clearly labelled as such.
+
+## Candidates identified, round 1 (12 Dec 2026; not yet obtained)
+Found in independent research; none downloaded, because their hosts are not on this session's allow-list. Licences checked
+from the publishers' pages.
+
+| Candidate | Real? | Licence | What it would test | Host |
+| --- | --- | --- | --- | --- |
+| USAID Supply Chain Shipment Pricing / GHSC-PSM Health Commodity Delivery | Real | US government open data | real PO dates, desired and actual delivery: supplier reliability, lead-time variability, messy headings | data.usaid.gov |
+| Car parts, 2,674 monthly series 1998-2002 (Hyndman, expsmooth; Monash copy) | Real | open (Zenodo); package GPL | intermittent spare-parts demand | zenodo.org |
+| NHS Prescription Cost Analysis, monthly | Real | Open Government Licence 3.0 | UK monthly quantities with a GBP cost; seasonality | NHSBSA open data portal |
+| ONS Annual Business Survey (stocks and turnover by SIC) | Official statistics | Open Government Licence | UK sector stock-cover benchmarks (to verify the detail published) | ons.gov.uk |
+| US Census Manufacturing and Trade Inventories and Sales | Official statistics | public domain | inventory-to-sales ratios by sector | census.gov |
+
+**Ruled out:** Dominick's Finer Foods (Kilts Center): academic research use only.
+
+**System export layouts** (column headings from the publishers' documentation; no data): Shopify product and inventory
+CSV, Xero Items, Sage 50 ITEM.CSV, Unleashed products. Today's name-only suggestions find none of Variant SKU, Variant
+Inventory Qty, Variant Price or Cost per item in a Shopify product export, suggest Status -> Active (Y/N) although Shopify uses
+active / draft / archived, miss Sage's Item ID, and cannot read Shopify's one-column-per-location inventory export. These
+layouts are proposed as the core of the Stage 3 matching benchmark.
+
