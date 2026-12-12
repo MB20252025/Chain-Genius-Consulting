@@ -178,3 +178,28 @@ deliberately not suggested as quantity on hand. Shopify's one-column-per-locatio
 Buy" into the new "Made or bought in" column: its 69 bought-in products are recognised and its material figures are no longer
 withheld (library 56 passed, 0 failed).
 
+
+## Export layouts (12 Dec 2026, owner brief section 7)
+
+What "tested" means here: a fixture built **from the column headings the publisher documents**, run through SCIE's matching
+(`tests/test-export-layouts.js`, 16 checks). **No real export file from any of these systems has been tested yet**; that needs a
+customer's own export (the real-file policy applies: processed locally, never in the repository).
+
+| System | Export | Headings recognised (examples) | Double-counting guard | Status |
+| --- | --- | --- | --- | --- |
+| Shopify | Inventory, "All states" (one row per location) | SKU, Location, On hand (current), Committed (not editable) → allocated, Incoming (not editable) → on order | "Available" and "On hand (new)" never used | Documented headings; fixture tested |
+| Shopify | Inventory, "Available" (one column per location) | location columns converted to one row per location, then added up | available stock is never taken as on hand without a person; nothing matched to allocated | Documented layout; fixture tested |
+| Shopify | Products; orders (line items) | Variant SKU, Title, Variant Price, Cost per item; Created at, Lineitem quantity, Lineitem sku | | Documented headings; fixture tested |
+| QuickBooks Online | Products and services | Product/Service Name, SKU, Sales Price / Rate, Purchase Cost, Quantity On Hand, Reorder Point | | Documented headings; fixture tested |
+| Odoo | Inventory › Reporting › Stock; Stock by location; products | Product, On Hand, Incoming, Unit Cost; Location, Inventoried Quantity, Reserved Quantity → allocated; Internal Reference, Sales Price, Cost | "Free to Use" (stock after reservations) never used as stock | Documented headings; fixture tested |
+| Business Central | Items; stock; purchase lines; production | No., Description, Base Unit of Measure, Unit Cost, Unit Price, Replenishment System → made or bought in, Inventory, Qty. on Purch. Order, Qty. on Sales Order → allocated, Reorder Point, Safety Stock Quantity | | Documented field names; fixture tested (also the manufacturer example) |
+| Xero | Inventory items | *ItemCode, ItemName, PurchasesUnitPrice, SalesUnitPrice | | Documented headings; fixture tested (test-stage3-matching EX1) |
+| Sage 50 | Inventory items | Item ID, Item Description | | Documented headings; fixture tested |
+| Unleashed | Products | *Product Code, *Product Description, Default Purchase Price, Default Sell Price, Minimum Order Quantity | | Documented headings; fixture tested |
+
+Known gaps: Business Central "Lead Time Calculation" holds date formulas (2W, 14D), not days, so it is never taken as a lead
+time without a person (convert to days first); QuickBooks documents "Quantity as of date" as MM/DD/YYYY in some regions, which
+SCIE does not read as text (choose an Excel date); Shopify and Odoo purchase orders for products bought for resale are not
+analysed (SCIE reads purchase orders for materials only: KNOWN-LIMITATIONS).
+Sources: help.shopify.com (inventory CSV), quickbooks.intuit.com (import products and services), the Odoo 20 Community book
+(cybrosys.com, inventory reporting), learn.microsoft.com (Business Central item table fields).

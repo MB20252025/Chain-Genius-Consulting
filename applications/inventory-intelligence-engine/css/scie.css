@@ -257,6 +257,7 @@ body:not(.scie-on) #scie-side, body:not(.scie-on) #scie-top, body:not(.scie-on) 
 body:not(.scie-on) > header { background: var(--cg-navy-900); border-bottom: 4px solid var(--cg-green-500); }
 .scie-welcome h2 { margin: 4px 0 8px; font-size: 1.5rem; color: var(--cg-navy-900); }
 .scie-welcome > p { max-width: 60em; }
+.scie-welcome .scie-wsub { font-weight: 600; color: var(--cg-green-700); margin-top: -4px; }
 .scie-wopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
 .scie-wopts section { border: 1px solid var(--cg-line); border-radius: 8px; padding: 12px 14px; background: var(--cg-bg); }
 .scie-wopts h3 { margin: 0 0 4px; font-size: 1.05rem; }

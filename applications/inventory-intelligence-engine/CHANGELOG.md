@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.7 Customer data intelligence, example businesses, export layouts, report workflow (12 Dec 2026, owner brief; NOT a release, no tag)
+- **Data intelligence** (js/import/data-intel.js, new; reads data only, no calculation): profiling of every file (rows, columns,
+  kinds, blanks, repeated rows, numbers stored as text, currencies, mixed or ambiguous date formats, codes with spaces or
+  different capitals); what each sheet probably is (including goods received and stock movements, which SCIE does not read);
+  Certain / Likely / Unsure for every matched column with the reason and a preview, Certain accepted automatically and
+  everything else waiting for a person; relationships between files (codes that match only once tidied, codes with no match,
+  duplicate codes, with their impact); validation after matching; readiness by analysis (Ready / Ready with limitations / More
+  information required / Not supported); remembered matchings with changed-heading detection. Generic words alone ("number",
+  "date", "price") are no longer evidence for a match.
+- **Matching headings** (customer-matching.js field list): headings documented by Shopify, QuickBooks Online, Odoo, Business
+  Central, Xero, Sage 50 and Unleashed. Shopify "Available" and Odoo "Free to Use" are never taken as stock on hand without a
+  person; Shopify's one-column-per-location export can be converted to one row per location and added up.
+- **Example businesses** (examples/generate.js, new): four seeded, fictional businesses (pet shop, builders merchant, 2,500-item
+  manufacturer, messy pet shop) in their own export layouts, every expected finding checked against the real engine.
+- **SCIE welcome** heading: "Smarter Decisions. A More Resilient Supply Chain."
+- Tests: test-data-intel.js (25), test-examples.js (39), test-export-layouts.js (16); test-a1-static 42 -> 43.
+- No calculation, ordering rule, baseline, approved test or protected file changed.
+
+## Customer platform, second batch (12 Dec 2026; platform/, NOT deployed)
+Replace a file; file check status (checked, worth a look, could not be read, with instructions); the new matching screen with
+confidence, reasons, previews, accept / change / not in my data / "I haven't sent the remaining sheets"; relationships, checks
+and readiness after matching; remembered matchings per customer (never from or to an example); consultant matching review;
+example businesses selectable in the dashboard and analysable in SCIE; report versions (draft, commentary, approval that
+freezes the file by its SHA-256, release after the hash is checked again, supersession, withdrawal); CSV files read without
+guessing US date order. Platform tests: static 9, links 18, API 134, browser 49.
+
+## Website, second batch (12 Dec 2026; repository root)
+Navigation: Home, What SCIE does, How it works, Packages, Resources, Contact, Customer login. New pages: What SCIE does, Data
+requirements (by analysis, from the same table as readiness), Example businesses (with file downloads), Guides, Questions,
+Customer login (portal opens at launch). Packages: included-in-every-package, Custom Support as one-off Findings Review, Problem
+Investigation, Bespoke Analysis and Improvement Support. Data protection rewritten for the hosted portal (Cloudflare, EU).
+Nothing is live until the owner approves publishing.
+
 ## v0.7 Stage 3 matching: made or bought in, export layouts (12 Dec 2026, owner approval; NOT a release, no tag)
 - **Made or bought in.** New optional Products column. Products marked "Bought" (also B, Bought in, Purchased, Resale) need no
   bill of materials and no longer count towards the bill-of-materials gap that qualifies or withholds material figures; a note

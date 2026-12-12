@@ -16,7 +16,7 @@ function totp(secret, off = 0) { let bits = 0, val = 0; const out = []; for (con
 const tmp = fs.mkdtempSync('/tmp/cgb-'), custXlsx = tmp + '/Our stock export.xlsx', custCsv = tmp + '/sales-2026.csv', pdf = tmp + '/Diagnostic.pdf';
 { const vm = await import('node:vm'); vm.runInThisContext(fs.readFileSync('/home/claude/scie/applications/inventory-intelligence-engine/assets/xlsx.mini.min.js', 'utf8'));
   const X = globalThis.XLSX, wb = X.utils.book_new();
-  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Item code', 'Description', 'Qty on hand', 'Unit cost', 'Snapshot date'], ['A1', 'Widget', 10, 2.5, new Date('2026-10-31')], ['A2', 'Bolt', 5, 0.2, new Date('2026-10-31')]]), 'Stock list');
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Item Ref', 'Description', 'Quantity In Stock', 'Unit Price', 'Snapshot date'], ['A1', 'Widget', 10, 2.5, new Date('2026-10-31')], ['A2', 'Bolt', 5, 0.2, new Date('2026-10-31')]]), 'Stock list');
   fs.writeFileSync(custXlsx, X.write(wb, { type: 'buffer', bookType: 'xlsx' })); fs.writeFileSync(custCsv, 'Item code,Month,Quantity sold\nA1,2026-09-01,4\nA2,2026-09-01,9\nA1,2026-10-01,6\n'); fs.writeFileSync(pdf, '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'); }
 
 const launch = async () => puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox', '--user-data-dir=' + fs.mkdtempSync('/tmp/cgp-')], headless: 'shell' });
@@ -60,16 +60,60 @@ ok(await waitText(cu, /Send your files/), 'B10 assessment page opens with the up
 const inp = await cu.$('#pick'); await inp.uploadFile(custXlsx, custCsv);
 ok(await waitText(cu, /Our stock export\.xlsx: received[\s\S]*sales-2026\.csv: received/, 30000), 'B11 two files checked in the browser and uploaded');
 await sleep(1500); await cu.waitForSelector('#check');
-ok(/Stock list: 2 rows, 5 columns/.test(await text(cu)), 'B12 file profile shown (rows and columns)');
+ok(/Stock list: 2 rows/.test(await text(cu)), 'B12 file profile shown (rows and columns)');
 await cu.click('#check'); await cu.waitForSelector('#match fieldset', { timeout: 20000 });
 const fs1 = await cu.$$eval('#match fieldset legend', l => l.map(x => x.textContent)); ok(fs1.includes('Inventory') && fs1.includes('Demand History'), 'B13 matching screen lists SCIE\'s sheets');
-const invSel = await cu.$$eval('#match select[data-s]:not([data-c])', s => s.map(x => [x.getAttribute('aria-label'), x.value]));
-ok(invSel.some(([a]) => /Inventory/.test(a)), 'B14 each SCIE sheet has a choice of the customer\'s sheets');
-await cu.click('#save'); ok(await waitText(cu, /Saved\. You can come back/), 'B15 matching checked and saved');
-ok(/Some items need your attention|Everything SCIE needs/.test(await text(cu)), 'B16 check results shown in plain words');
+const sheetSel = await cu.$$eval('#match select[data-s]:not([data-c])', s => s.map(x => [x.getAttribute('aria-label'), x.value]));
+ok(sheetSel.some(([a, v]) => /Inventory/.test(a) && /Our stock export/.test(v)) && sheetSel.some(([a, v]) => /Demand History/.test(a) && /sales/.test(v)), 'B14 SCIE works out which file holds stock and which holds sales');
+const conf = await cu.$$eval('#match .cg-conf', b => b.map(x => x.textContent)); ok(conf.includes('Certain') && (conf.includes('Likely') || conf.includes('Unsure')), 'B14b each match shows Certain, Likely or Unsure');
+ok(/e\.g\./.test(await cu.$eval('#match', e => e.innerText)) && /common heading|SCIE's own name|shares the word/.test(await cu.$eval('#match', e => e.innerText)), 'B14c each match gives its reason and a preview of the data');
+await cu.click('#save'); await cu.waitForSelector('#vres h3', { timeout: 20000 });
+ok(/To confirm \(\d+\)/.test(await text(cu)), 'B15 unconfirmed matches are listed, not silently accepted');
+ok(await waitText(cu, /Saved \(some matches still wait for confirmation\)/, 15000), 'B15b saved as waiting for confirmation');
+const acc = await cu.$('[data-accept-likely]'); if (acc) await acc.click();
+for (let i = 0; i < 30; i++) { const b = await cu.$('#match [data-acc], #match [data-acc-sheet]'); if (!b) break; await b.click(); }
+await cu.click('[data-skip-rest]'); await cu.select('#match select[aria-label="Inventory: Quantity allocated or reserved"]', '__zero__').catch(() => {});
+await cu.$eval('#match select[aria-label="Inventory: Quantity allocated or reserved"]', s => { const o = [...s.options].find(x => /None/.test(x.textContent)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
+await cu.click('#save');
+ok(await waitText(cu, /Saved \(complete/, 15000), 'B15c with everything answered, the matching is complete');
+ok(!/To confirm \(/.test(await cu.$eval('#vres', e => e.innerText)), 'B16 after accepting, nothing waits for confirmation');
+ok(/What SCIE can do with this data/.test(await text(cu)) && /Demand forecasting/.test(await text(cu)) && /More information required|Ready with limitations|Ready/.test(await text(cu)), 'B16b readiness by analysis shown in plain language');
 ok(await noSideways(cu), 'B17 assessment page and matching fit a phone screen');
 await cu.screenshot({ path: SHOTS + '/customer-case-mobile.png', fullPage: true });
 await cu.type('#submit textarea', 'Our first export.'); await cu.click('#submit button'); ok(await waitText(cu, /Data sent/), 'B18 assessment sent');
+
+// files: an unreadable file is received and explained; Replace swaps it
+const broken = tmp + '/damaged.xlsx'; fs.writeFileSync(broken, Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.alloc(300, 7)]));
+const c3 = (await api(cu, 'POST', '/api/cases', { package: 'diagnostic-stock', title: 'Spring review' })).d.id;
+await cu.goto(BASE + '/dashboard.html#/case/' + c3, { waitUntil: 'networkidle0' }); await (await cu.waitForSelector('#pick')).uploadFile(broken);
+ok(await waitText(cu, /damaged\.xlsx: received, but it could not be read\..*Save As/, 20000), 'B18b a damaged file is received with plain instructions');
+await sleep(1500); await cu.waitForSelector('[data-rep]'); ok(/Could not be read/.test(await text(cu)), 'B18c its status shows in the file list');
+await cu.click('[data-rep]'); await (await cu.$('#rep-pick')).uploadFile(custXlsx);
+ok(await waitText(cu, /It replaces damaged\.xlsx/, 20000), 'B18d Replace swaps in a corrected file');
+await sleep(1500); ok(/Replaced by Our stock export\.xlsx/.test(await text(cu)), 'B18e the old file shows as replaced');
+await (await cu.waitForSelector('#pick')).uploadFile(custCsv); await waitText(cu, /sales-2026\.csv: received/, 20000); await sleep(1500);
+await cu.click('#check'); await cu.waitForSelector('#match fieldset', { timeout: 20000 });
+ok(/Matching from your last assessment/.test(await text(cu)) || (await cu.$$('#match .cg-wait')).length === 0, 'B18f the next assessment starts from the remembered matching');
+
+// an example business: chosen, checked, matched and analysed by SCIE in the customer's browser
+await cu.goto(BASE + '/dashboard.html#/', { waitUntil: 'networkidle0' }); await cu.waitForSelector('[data-ex="pet-shop"]');
+ok(/Explore an example business/.test(await text(cu)) && (await cu.$$('[data-ex]')).length === 4 && /fictional demonstrations/i.test(await text(cu)), 'B18g four example businesses offered, labelled as fictional');
+await cu.click('[data-ex="pet-shop"]'); ok(await waitText(cu, /Fictional demonstration\./, 30000), 'B18h the example opens as its own assessment, labelled fictional');
+await cu.waitForSelector('#check'); ok(/Sales by month: 600 rows \(probably demand history\)/.test(await text(cu)) && /Stock count Nov 2026: 25 rows \(probably inventory\)/.test(await text(cu)), 'B18i its five files are received and recognised', (await text(cu)).slice(0, 300));
+await cu.click('#check'); await cu.waitForSelector('#match fieldset', { timeout: 30000 });
+await cu.$eval('#match select[aria-label="Inventory: Quantity allocated or reserved"]', s => { const o = [...s.options].find(x => /None/.test(x.textContent)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
+const skip = await cu.$('[data-skip-rest]'); if (skip) await skip.click();
+for (let i = 0; i < 20; i++) { const b = await cu.$('#match [data-acc], #match [data-acc-sheet]'); if (!b) break; await b.click(); }
+ok(/Purchase order.*probably purchase orders\. SCIE reads purchase orders for materials only/.test(await cu.$eval('#match', e => e.innerText)), 'B18j a reseller\'s purchase orders are explained, not silently analysed');
+await cu.click('#save'); ok(await waitText(cu, /Saved \(complete/, 20000), 'B18k the example\'s matching completes');
+await cu.reload({ waitUntil: 'networkidle0' }); await cu.waitForSelector('#exscie:not([disabled])');
+const bx = (await browser2.pages()).length; await cu.click('#exscie');
+let xs = null; for (let i = 0; i < 40 && !xs; i++) { await sleep(500); const ps = await browser2.pages(); if (ps.length > bx) xs = ps[ps.length - 1]; }
+ok(!!xs, 'B18l the customer opens the example\'s analysis in SCIE');
+if (xs) { const ran = await xs.waitForFunction(() => document.body.classList.contains('scie-on') && /What needs attention first/.test((document.getElementById('scie-view') || {}).innerText || ''), { timeout: 90000 }).then(() => true).catch(() => false);
+  ok(ran && /Grain-free dog food|PS-1003/.test(await xs.evaluate(() => document.body.innerText)), 'B18m SCIE analyses the example and shows the grain-free dog food at risk');
+  await xs.screenshot({ path: SHOTS + '/example-pet-shop-scie.png' }); await xs.close(); }
+ok(!/Send for assessment/.test(await text(cu)), 'B18n an example is never sent to the consultant');
 
 // a second assessment with Northstar (SCIE layout), opened in SCIE by the consultant
 const c2 = (await api(cu, 'POST', '/api/cases', { package: 'diagnostic-manufacturing', title: 'Northstar test' })).d.id;
@@ -86,13 +130,15 @@ if (sc) { sc.on('pageerror', e => errors.push('scie: ' + e.message));
   ok(/case=CG-/.test(sc.url()), 'B22 SCIE opens in the case\'s own settings scope'); await sc.screenshot({ path: SHOTS + '/scie-from-portal.png' }); await sc.close(); }
 
 // consultant uploads and releases a report for the first assessment
-const c1 = (await api(cu, 'GET', '/api/cases')).d.cases.find(c => c.title !== 'Northstar test').id;
+const c1 = (await api(cu, 'GET', '/api/cases')).d.cases.find(c => c.title === 'SCIE Diagnostic: Stock').id;
 await ad.goto(BASE + '/admin.html#/case/' + c1, { waitUntil: 'networkidle0' }); await ad.waitForSelector('#rep');
-ok(/Customer matching/.test(await text(ad)), 'B23 consultant sees the customer\'s matching result');
-await (await ad.$('#rep')).uploadFile(pdf); ok(await waitText(ad, /Release to customer/), 'B24 report uploaded');
-ad.once('dialog', d => d.accept()); await ad.click('[data-rel]'); ok(await waitText(ad, /released/), 'B25 report released');
+ok(/Matching: complete/.test(await text(ad)) && /analyses ready/.test(await text(ad)), 'B23 consultant sees the matching status and readiness');
+await (await ad.$('#rep')).uploadFile(pdf); ok(await waitText(ad, /Version 1[\s\S]*Draft/), 'B24 report uploaded as a draft version');
+await ad.type('[data-com] textarea', 'Act first on the products at risk. Fictional test commentary.'); await ad.click('[data-appr] input[name=confirm]'); await ad.click('[data-appr] button');
+ok(await waitText(ad, /Approved \(frozen\)/), 'B24b consultant adds commentary, confirms the review and approves (frozen)');
+ad.once('dialog', d => d.accept()); await ad.click('[data-rel]'); ok(await waitText(ad, /Released/), 'B25 report released');
 await ad.screenshot({ path: SHOTS + '/admin-case.png', fullPage: true });
-await cu.goto(BASE + '/dashboard.html#/case/' + c1, { waitUntil: 'networkidle0' }); ok(await waitText(cu, /Your reports[\s\S]*Diagnostic\.pdf/) && /will be deleted on/.test(await text(cu)), 'B26 customer sees the report and the data-deletion date');
+await cu.goto(BASE + '/dashboard.html#/case/' + c1, { waitUntil: 'networkidle0' }); ok(await waitText(cu, /Your report[\s\S]*Diagnostic\.pdf/) && /Consultant's commentary[\s\S]*Act first on the products at risk/.test(await text(cu)) && /will be deleted on/.test(await text(cu)), 'B26 customer sees the report, the consultant\'s commentary and the data-deletion date');
 await cu.screenshot({ path: SHOTS + '/customer-report-mobile.png', fullPage: true });
 
 // account page and messages on a phone

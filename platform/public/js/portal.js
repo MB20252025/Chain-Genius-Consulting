@@ -37,19 +37,41 @@
       ${me.orgs.length > 1 ? `<label>Business <select name="orgId">${me.orgs.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>` : ''}
       <button class="cg-btn">Start</button><p class="cg-msg" id="new-msg"></p></form>
       <p class="cg-hint">Prices are confirmed in writing before any work starts. Starting an assessment commits you to nothing.</p></section>`;
+    let mf = []; try { mf = await (await fetch('/examples/manifest.json')).json(); } catch (e) { mf = []; }
+    if (mf.length) view.insertAdjacentHTML('beforeend', `<section class="cg-card" id="examples"><h2>Explore an example business</h2>
+      <p>Four invented businesses with realistic data. Choose one to see the whole process with its files: upload, checking, matching and SCIE's analysis. <strong>All examples are fictional demonstrations</strong>, not real businesses or results.</p>
+      <div class="cg-exgrid">${mf.map(b => `<article class="cg-ex"><h3>${esc(b.name)}</h3><p class="cg-hint">${esc(b.sector)} · ${esc(b.size)}</p><p>${esc(b.description)}</p>
+        <details><summary>What it contains and what is missing</summary><p><strong>Contains</strong></p><ul>${b.contains.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p><strong>Missing</strong></p><ul>${b.missing.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+        <details><summary>What SCIE should find</summary><ul>${b.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+        <button type="button" class="cg-btn cg-small" data-ex="${esc(b.id)}">Try this example</button> <span class="cg-msg" id="ex-${esc(b.id)}"></span></article>`).join('')}</div></section>`);
+    document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => tryExample(mf.find(x => x.id === b.dataset.ex), b));
     wireBanners();
     document.getElementById('new').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/cases', { method: 'POST', body: form(e.target) }); location.hash = '#/case/' + r.id; } catch (err) { msg(document.getElementById('new-msg'), err.message, 'err'); } };
   }
 
+  async function tryExample(b, btn) {
+    const m = document.getElementById('ex-' + b.id); busy(btn, true);
+    try { const r = await api('/api/cases', { method: 'POST', body: { package: b.package, example: b.id } });
+      for (const name of b.files) { msg(m, `Loading ${name}…`); const res = await fetch(`/examples/${encodeURIComponent(b.id)}/${encodeURIComponent(name)}`); const buf = await res.arrayBuffer(), file = new File([buf], name);
+        const pr = CGIntake.profile(name, buf), up = await upload(r.id, file, null, () => {}); await api(`/api/cases/${encodeURIComponent(r.id)}/files/${up.id}/profile`, { method: 'POST', body: pr }); }
+      location.hash = '#/case/' + r.id;
+    } catch (e) { msg(m, e.message, 'err'); busy(btn, false); }
+  }
   async function casePage(id) {
     const d = await api('/api/cases/' + encodeURIComponent(id)), c = d.case;
     if (cache.id !== id) cache = { id, files: {} };
     const data = d.files.filter(f => f.kind !== 'report'), reports = d.files.filter(f => f.kind === 'report');
     const open = ['draft', 'submitted', 'checking', 'more-data'].includes(c.status), editable = ['draft', 'more-data'].includes(c.status);
-    const live = data.filter(f => !f.deletedAt);
+    const live = data.filter(f => !f.deletedAt); let exm = null;
+    if (c.example) { try { exm = (await (await fetch('/examples/manifest.json')).json()).find(x => x.id === c.example); } catch (e) { exm = null; } }
     view.innerHTML = banners() + `<p><a href="#/">‹ All assessments</a></p><h1>${esc(c.title)}</h1><p class="cg-hint">${esc(c.packageName)} · ${esc(c.id)}</p>${stepper(c.status)}
+      ${exm ? `<div class="cg-banner"><strong>Fictional demonstration.</strong> ${esc(exm.label)} Explore each step as you would with your own files; nothing here is sent to the consultant.
+        <details><summary>What SCIE should find</summary><ul>${exm.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : ''}
       ${c.status === 'more-data' && c.statusNote ? `<div class="cg-banner"><strong>We need a little more:</strong> ${esc(c.statusNote)}</div>` : ''}
-      ${reports.length ? `<section class="cg-card"><h2>Your reports</h2><ul class="cg-files">${reports.map(f => `<li><a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> <span class="cg-hint">released ${date(f.releasedAt)}</span></li>`).join('')}</ul>
+      ${reports.length ? `<section class="cg-card"><h2>Your report</h2>${(() => { const rs = reports.slice().sort((a, b) => (b.version || 0) - (a.version || 0)), cur = rs.find(f => f.reportStatus !== 'superseded') || rs[0], old = rs.filter(f => f !== cur);
+          return `<p><a class="cg-btn" href="/api/cases/${esc(c.id)}/files/${esc(cur.id)}/download">Download ${esc(cur.name)}</a> <span class="cg-hint">${cur.version > 1 ? 'version ' + cur.version + ', ' : ''}released ${date(cur.releasedAt)}</span></p>
+          ${cur.commentary ? `<div class="cg-box"><h4>Consultant's commentary</h4><p class="cg-pre">${esc(cur.commentary)}</p></div>` : ''}
+          ${old.length ? `<details><summary>Earlier versions (${old.length})</summary><ul>${old.map(f => `<li><a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> <span class="cg-hint">version ${f.version}, released ${date(f.releasedAt)}, replaced</span></li>`).join('')}</ul></details>` : ''}`; })()}
         <p class="cg-hint">Want to go through it together, or book the next review? <a href="#" data-req="follow-up">Ask for follow-up work</a>.</p></section>` : ''}
       ${open ? `<section class="cg-card"><h2>1. Send your files</h2>
         <p>Excel (.xlsx, .xls) or CSV, up to 50 MB each. Send whatever your system exports; the <a href="/resources/data-requirements-guide.html" target="_blank" rel="noopener">data guide</a> explains what helps.</p>
@@ -58,47 +80,53 @@
         <details class="cg-more"><summary>Share from OneDrive, SharePoint or Google Drive instead</summary>
           <form id="link"><label>Sharing link to one file <input name="url" type="url" required placeholder="https://…"></label><button class="cg-btn cg-small">Add link</button></form>
           <p class="cg-hint">Set the file's sharing to "Anyone with the link can view" so we can collect it, then switch sharing off once the file shows below. Links that need a sign-in are kept, and we will contact you.</p><p class="cg-msg" id="link-msg"></p></details></section>` : ''}
-      <section class="cg-card"><h2>${open ? '2. ' : ''}Files</h2>${data.length ? `<table class="cg-table"><thead><tr><th>File</th><th>Size</th><th>From</th><th>Added</th><th></th></tr></thead><tbody>${data.map(f => `<tr class="${f.deletedAt ? 'cg-gone' : ''}"><td>${f.kind === 'link' ? esc(f.name) + `<br><span class="cg-hint">${esc(f.linkNote || '')}</span>` : f.deletedAt ? esc(f.name) : `<a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a>`}${f.profile ? `<br><span class="cg-hint">${f.profile.sheets.map(s => `${esc(s.name)}: ${s.rows} rows, ${s.columns} columns`).join('; ')}</span>` : ''}</td>
-          <td>${size(f.size)}</td><td>${esc(f.source)}</td><td>${f.deletedAt ? 'Deleted ' + date(f.deletedAt) : date(f.uploadedAt)}</td><td>${editable && !f.deletedAt ? `<button type="button" class="cg-link" data-del="${esc(f.id)}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p>No files yet.</p>'}
+      <section class="cg-card"><h2>${open ? '2. ' : ''}Files</h2>${data.length ? `<table class="cg-table"><thead><tr><th>File</th><th>Status</th><th>Added</th><th></th></tr></thead><tbody>${data.map(f => `<tr class="${f.deletedAt ? 'cg-gone' : ''}"><td>${f.kind === 'link' || f.deletedAt ? esc(f.name) : `<a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a>`} <span class="cg-hint">${size(f.size)}${f.source !== 'upload' ? ' · ' + esc(f.source) : ''}</span>${f.profile && f.profile.sheets ? `<br><span class="cg-hint">${f.profile.sheets.map(s => `${esc(s.name)}: ${s.rows} rows${s.guess && s.guess.type ? ' (probably ' + esc(s.guess.type.toLowerCase()) + ')' : ''}`).join('; ')}</span>` : ''}</td>
+          <td>${f.deletedAt ? esc(f.deletedReason || 'Deleted') : f.kind === 'link' ? esc(f.linkNote || 'Link') : FSTATUS(f)}</td><td>${date(f.deletedAt || f.uploadedAt)}</td>
+          <td>${open && !f.deletedAt ? `<button type="button" class="cg-link" data-rep="${esc(f.id)}">Replace</button>${editable ? ` · <button type="button" class="cg-link" data-del="${esc(f.id)}">Remove</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table><input type="file" id="rep-pick" accept=".xlsx,.xls,.xlsm,.csv" hidden>` : '<p>No files yet.</p>'}
         ${c.dataDeletedAt ? `<p class="cg-hint">Data files deleted on ${date(c.dataDeletedAt)}, as agreed.</p>` : c.deleteDataBy ? `<p class="cg-hint">Your data files will be deleted on ${date(c.deleteDataBy)}, as agreed.</p>` : ''}</section>
-      ${open && live.some(f => f.kind === 'data') ? `<section class="cg-card"><h2>3. Check and match your columns</h2><p>We read your files in your browser and suggest which of your columns hold each item SCIE uses. Please check the suggestions; it saves time and avoids misunderstandings.</p>
-        <button type="button" class="cg-btn" id="check">Check my files</button><div id="match"></div><div id="result"></div></section>` : ''}
-      ${editable ? `<section class="cg-card"><h2>4. Send for assessment</h2><form id="submit"><label>Anything we should know? (optional) <textarea name="message" maxlength="2000" rows="3"></textarea></label><button class="cg-btn"${live.length ? '' : ' disabled'}>Send for assessment</button><p class="cg-msg" id="submit-msg"></p></form></section>` : ''}
+      ${open && live.some(f => f.kind === 'data') ? `<section class="cg-card"><h2>3. Check and match your columns</h2><p>SCIE reads your files in your browser, works out what each sheet holds and suggests which of your columns hold each item it uses. Certain matches are accepted for you; please accept or change the rest. You can leave anything you are unsure about: we will check it.</p>
+        ${d.mapping ? `<p>Matching ${d.mapping.status === 'complete' ? '<strong>complete</strong>' : d.mapping.status === 'needs-confirmation' ? '<strong>waiting for confirmation</strong>' : 'started'} (${dateTime(d.mapping.updatedAt)}).</p>` : ''}
+        <button type="button" class="cg-btn" id="check">${d.mapping ? 'Review the matching' : 'Check my files'}</button><div id="match"></div><div id="result"></div></section>` : ''}
+      ${c.example ? `<section class="cg-card"><h2>4. See the analysis</h2><p>Once the matching is complete, open SCIE with this example. It runs in your browser.</p>
+        <button type="button" class="cg-btn" id="exscie"${d.mapping && d.mapping.status === 'complete' ? '' : ' disabled'}>Open the analysis in SCIE</button> <span class="cg-msg" id="exscie-msg">${d.mapping && d.mapping.status === 'complete' ? '' : 'Complete the matching first (step 3).'}</span></section>` : ''}
+      ${editable && !c.example ? `<section class="cg-card"><h2>4. Send for assessment</h2><form id="submit"><label>Anything we should know? (optional) <textarea name="message" maxlength="2000" rows="3"></textarea></label><button class="cg-btn"${live.length ? '' : ' disabled'}>Send for assessment</button><p class="cg-msg" id="submit-msg"></p></form></section>` : ''}
       <section class="cg-card"><h2>Messages about this assessment</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(TYPES[q.type])}</strong> <span class="cg-hint">${dateTime(q.createdAt)}</span><p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply"><strong>Reply:</strong> ${esc(q.response)}</p>` : '<p class="cg-hint">Awaiting reply</p>'}</div>`).join('') || '<p class="cg-hint">None yet.</p>'}
         <form id="req"><label>Type <select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label><label>Message <textarea name="message" required maxlength="4000" rows="3"></textarea></label><button class="cg-btn cg-small">Send message</button><p class="cg-msg" id="req-msg"></p></form></section>
       <section class="cg-card"><h2>History</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(EVENT[e.action] || e.action)}${e.action === 'case.status' && e.detail ? ': ' + esc(STATUS[e.detail] || e.detail) : ''}</li>`).join('')}</ul></section>`;
     wireBanners(); wireCase(c, d);
   }
+  const FSTATUS = f => f.checkStatus === 'unreadable' ? `<span class="cg-err">Could not be read.</span> <span class="cg-hint">${esc(f.checkNote || '')} Use Replace with a re-saved copy.</span>` : f.checkStatus === 'problem' ? `Received · <span class="cg-hint">worth a look: ${esc(f.checkNote || '')}</span>` : f.checkStatus === 'checked' ? 'Received and checked' : 'Received';
   const EVENT = { 'case.created': 'Assessment started', 'case.submitted': 'Data sent for assessment', 'file.uploaded': 'File uploaded', 'link.added': 'Shared link added',
     'link.fetched': 'File collected from a shared link', 'file.removed': 'File removed', 'mapping.saved': 'Column matching saved', 'case.status': 'Status changed',
-    'report.released': 'Report released', 'case.files.deleted': 'Data files deleted', 'request.created': 'Message sent', 'request.answered': 'Reply received' };
+    'report.released': 'Report released', 'case.files.deleted': 'Data files deleted', 'file.replaced': 'File replaced', 'request.created': 'Message sent', 'request.answered': 'Reply received' };
 
-  function upload(caseId, file, onProgress) {
+  function upload(caseId, file, replaces, onProgress) {
     return new Promise((res, rej) => { const x = new XMLHttpRequest();
-      x.open('POST', `/api/cases/${encodeURIComponent(caseId)}/files?name=${encodeURIComponent(file.name)}`); x.setRequestHeader('X-CG-Request', '1');
+      x.open('POST', `/api/cases/${encodeURIComponent(caseId)}/files?name=${encodeURIComponent(file.name)}${replaces ? '&replaces=' + encodeURIComponent(replaces) : ''}`); x.setRequestHeader('X-CG-Request', '1');
       x.upload.onprogress = e => e.lengthComputable && onProgress(Math.round(100 * e.loaded / e.total));
       x.onload = () => { let d = null; try { d = JSON.parse(x.responseText); } catch (e) { /* */ } x.status < 300 ? res(d) : rej(new Error((d && d.error) || 'Upload failed.')); };
       x.onerror = () => rej(new Error('The connection was interrupted. Please try again.')); x.send(file); });
   }
-  async function sendFiles(c, list) {
+  async function sendFiles(c, list, replaces) {
     const box = document.getElementById('up');
     for (const file of list) {
       const row = document.createElement('p'); row.className = 'cg-msg'; box.appendChild(row); row.textContent = `${file.name}: checking…`;
       try {
-        if (file.size > 50 * 1048576) throw new Error('larger than 50 MB. Split it, or send a sharing link.');
-        const buf = await file.arrayBuffer(); let prof = null;
-        try { prof = CGIntake.profile(file.name, buf); } catch (e) { throw new Error(e.message.replace(file.name + ': ', '')); }
-        const r = await upload(c.id, file, p => { row.textContent = `${file.name}: uploading ${p}%`; });
-        await api(`/api/cases/${encodeURIComponent(c.id)}/files/${r.id}/profile`, { method: 'POST', body: { profile: prof } });
-        cache.files[r.id] = { name: r.name, buf };
-        msg(row, `${file.name}: received (${prof.sheets.map(s => `${s.name}: ${s.rows} rows`).join(', ')})${r.duplicateOf ? `. This is the same as ${r.duplicateOf}, already sent.` : ''}`, 'ok');
+        if (file.size > 50 * 1048576) throw new Error('larger than 50 MB. Split it into smaller files, or send a sharing link.');
+        const buf = await file.arrayBuffer(), pr = CGIntake.profile(file.name, buf);
+        const r = await upload(c.id, file, replaces, p => { row.textContent = `${file.name}: uploading ${p}%`; });
+        await api(`/api/cases/${encodeURIComponent(c.id)}/files/${r.id}/profile`, { method: 'POST', body: pr });
+        if (pr.status !== 'unreadable') cache.files[r.id] = { name: r.name, buf };
+        if (replaces) delete cache.files[replaces];
+        const what = pr.status === 'unreadable' ? `received, but it could not be read. ${pr.note}` : `received (${pr.profile.sheets.map(s => `${s.name}: ${s.rows} rows${s.guess && s.guess.type ? ', probably ' + s.guess.type.toLowerCase() : ''}`).join('; ')})`;
+        msg(row, `${file.name}: ${what}${r.replaced ? `. It replaces ${r.replaced}, which has been deleted.` : ''}${r.duplicateOf ? `. This is the same as ${r.duplicateOf}, already sent.` : ''}`, pr.status === 'unreadable' ? 'err' : 'ok');
       } catch (e) { msg(row, `${file.name}: ${e.message}`, 'err'); }
     }
-    setTimeout(() => casePage(c.id), 900);
+    setTimeout(() => casePage(c.id), 1200);
   }
   async function loadFiles(c, d) {
     const out = [];
-    for (const f of d.files.filter(f => f.kind === 'data' && !f.deletedAt)) {
+    for (const f of d.files.filter(f => f.kind === 'data' && !f.deletedAt && f.checkStatus !== 'unreadable')) {
       if (!cache.files[f.id]) { const r = await fetch(`/api/cases/${encodeURIComponent(c.id)}/files/${f.id}/download`, { credentials: 'same-origin' }); if (!r.ok) throw new Error(`${f.name} could not be read.`); cache.files[f.id] = { name: f.name, buf: await r.arrayBuffer() }; }
       out.push(cache.files[f.id]);
     }
@@ -121,17 +149,27 @@
         msg(document.getElementById('link-msg'), r.fetched ? `Collected ${r.name} (${size(r.size)}). You can switch sharing off now.` : r.note, r.fetched ? 'ok' : 'err'); setTimeout(() => casePage(c.id), 1500);
       } catch (err) { msg(document.getElementById('link-msg'), err.message, 'err'); } finally { busy(b, false); } };
     document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Remove this file? It is deleted from our storage.')) return; await api(`/api/cases/${encodeURIComponent(c.id)}/files/${b.dataset.del}`, { method: 'DELETE' }); delete cache.files[b.dataset.del]; casePage(c.id); });
+    const rp = document.getElementById('rep-pick'); let repFor = null;
+    document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { repFor = b.dataset.rep; rp.click(); });
+    if (rp) rp.onchange = () => { if (rp.files[0]) { document.getElementById('up') || view.insertAdjacentHTML('beforeend', '<div id="up"></div>'); sendFiles(c, [rp.files[0]], repFor); } rp.value = ''; };
     const ck = document.getElementById('check'); if (ck) ck.onclick = async () => {
       busy(ck, true); const res = document.getElementById('result');
-      try { const files = await loadFiles(c, d), { wb, sources } = CGIntake.combine(files);
-        if (CGIntake.exact(wb) && files.length === 1) { res.innerHTML = '<p class="cg-msg cg-ok">Your file already uses the SCIE layout. Nothing to match.</p>'; await api(`/api/cases/${encodeURIComponent(c.id)}/mapping`, { method: 'PUT', body: { plan: [], result: { ok: true, exact: true, errors: [], warnings: [] } } }); return; }
-        const saved = d.mapping && d.mapping.plan && d.mapping.plan.length ? d.mapping : null, p = CGIntake.plan(wb, saved, c.package), m = CGIntake.matcher(document.getElementById('match'), wb, p, saved && saved.result && saved.result.opts ? saved.result.opts : CGIntake.defaultOpts(c.package));
-        res.innerHTML = `<p class="cg-hint">Read ${sources.length} file${sources.length > 1 ? 's' : ''}: ${sources.map(s => esc(s.file)).join(', ')}.</p><button type="button" class="cg-btn" id="save">Check and save matching</button><div id="vres"></div>`;
-        document.getElementById('save').onclick = async () => { const v = m.check(), sum = Object.assign(CGIntake.summary(v), { opts: m.opts, files: sources.map(s => s.file) });
-          showResult(document.getElementById('vres'), v); await api(`/api/cases/${encodeURIComponent(c.id)}/mapping`, { method: 'PUT', body: { plan: m.plan, result: sum } });
-          document.getElementById('vres').insertAdjacentHTML('beforeend', '<p class="cg-hint">Saved. You can come back and change it until you send the assessment.</p>'); };
-        if (d.mapping && d.mapping.result && !d.mapping.result.exact) showResult(document.getElementById('vres'), d.mapping.result);
+      try { const files = await loadFiles(c, d); if (!files.length) throw new Error('None of the files could be read. Replace them with re-saved copies.');
+        const { wb, sources } = CGIntake.combine(files);
+        const rem = d.mapping ? null : (await api(`/api/cases/${encodeURIComponent(c.id)}/remembered`)).remembered;
+        const st = CGIntake.plan(wb, d.mapping, rem, c.package), saved = d.mapping && d.mapping.result && d.mapping.result.opts;
+        const m = CGIntake.matcher(document.getElementById('match'), wb, st.plan, saved || (rem && rem.opts) || CGIntake.defaultOpts(c.package), { changes: st.changes });
+        res.innerHTML = `<p class="cg-hint">Read ${sources.length} file${sources.length > 1 ? 's' : ''}: ${sources.map(s => esc(s.file)).join(', ')}.</p><button type="button" class="cg-btn" id="save">Check and save</button><div id="vres"></div>`;
+        document.getElementById('save').onclick = async ev => { busy(ev.target, true);
+          try { const r = m.result(); CGIntake.showResult(document.getElementById('vres'), r);
+            const sv = await api(`/api/cases/${encodeURIComponent(c.id)}/mapping`, { method: 'PUT', body: { plan: CGIntake.forSave(m.plan), result: r, signatures: CGIntake.signatures(wb, m.plan) } });
+            document.getElementById('vres').insertAdjacentHTML('beforeend', `<p class="cg-hint">Saved (${sv.status === 'complete' ? 'complete; it will be offered again for your next assessment' : sv.status === 'needs-confirmation' ? 'some matches still wait for confirmation' : 'some items need attention'}). You can change it until you send the assessment.</p>`);
+          } catch (e) { document.getElementById('vres').innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; } finally { busy(ev.target, false); } };
+        if (d.mapping && d.mapping.result && d.mapping.result.readiness) CGIntake.showResult(document.getElementById('vres'), d.mapping.result);
       } catch (e) { res.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; } finally { busy(ck, false); } };
+    const xs = document.getElementById('exscie'); if (xs) xs.onclick = async () => { busy(xs, true);
+      try { const files = await loadFiles(c, d); await CGIntake.openInScie(c.id, c.title, files, d.mapping); msg(document.getElementById('exscie-msg'), 'Opened in a new tab.', 'ok'); }
+      catch (e) { msg(document.getElementById('exscie-msg'), e.message, 'err'); } finally { busy(xs, false); } };
     const sf = document.getElementById('submit'); if (sf) sf.onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true);
       try { await api(`/api/cases/${encodeURIComponent(c.id)}/submit`, { method: 'POST', body: form(e.target) }); casePage(c.id); } catch (err) { msg(document.getElementById('submit-msg'), err.message, 'err'); busy(b, false); } };
     document.getElementById('req').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.caseId = c.id;

@@ -78,7 +78,7 @@ r = await A.post('/api/auth/login', { email: 'alice@alpha.test', password: PW })
 r = await Bc.post('/api/auth/login', { email: 'bob@beta.test', password: PW }); ok(r.status === 200, 'R6 B signs in');
 r = await anon.post('/api/auth/login', { email: 'alice@alpha.test', password: PW + 'wrong' }); ok(r.status === 401, 'R7 wrong password refused');
 r = await A.get('/api/admin/overview'); ok(r.status === 403, 'R8 a customer cannot use the admin area');
-r = await A.get('/scie/'); ok(r.status === 302, 'R9 a customer cannot open the SCIE copy');
+r = await anon.get('/scie/'); ok(r.status === 302, 'R9 SCIE is not open to anyone who is not signed in');
 r = await admin.get('/scie/'); ok(r.status === 200 && /style-src 'self' 'unsafe-inline'/.test(r.headers.get('content-security-policy')), 'R10 the consultant can open SCIE');
 const lock = new Client(); await anon.post('/api/auth/register', { name: 'Lock', business: 'Lock Ltd', email: 'lock@lock.test', password: PW });
 for (let i = 0; i < 5; i++) await lock.post('/api/auth/login', { email: 'lock@lock.test', password: 'nope nope nope' });
@@ -119,6 +119,37 @@ r = await Bc.get('/api/cases'); ok(r.status === 200 && r.data.cases.length === 0
 r = await Bc.post('/api/cases', { package: 'health-check', orgId: me.orgs[0].id }); ok(r.status === 404, 'X8 B cannot start an assessment for A\'s business');
 r = await anon.get(`/api/cases/${caseA}`); ok(r.status === 401, 'X9 signed-out request refused');
 
+// --- mapping system: replace, file status, remembered matching
+r = await A.upload(caseA, 'stock-v2.xlsx', xlsx()); const v2 = r.data.id;
+r = await A.req('POST', `/api/cases/${caseA}/files?name=stock-v3.xlsx&replaces=${v2}`, xlsx(), { raw: true }); const v3 = r.data.id;
+ok(r.status === 201 && r.data.replaced === 'stock-v2.xlsx', 'F1 a file can be replaced; the answer names the file replaced');
+r = await A.get(`/api/cases/${caseA}`); const fv2 = r.data.files.find(f => f.id === v2), fv3 = r.data.files.find(f => f.id === v3);
+ok(fv2.deletedAt && /Replaced by stock-v3\.xlsx/.test(fv2.deletedReason) && fv3.replaces === v2, 'F2 the replaced file is deleted and the new one records what it replaced');
+r = await A.get(`/api/cases/${caseA}/files/${v2}/download`); ok(r.status === 404, 'F3 the replaced file is gone from storage');
+ok(r && (await A.get(`/api/cases/${caseA}`)).data.timeline.some(e => e.action === 'file.replaced'), 'F4 the replacement is in the customer\'s history');
+r = await Bc.req('POST', `/api/cases/${caseA}/files?name=x.xlsx&replaces=${v3}`, xlsx(), { raw: true }); ok(r.status === 403 || r.status === 404, 'F5 B cannot replace A\'s file');
+r = await A.req('POST', `/api/cases/${caseA}/files?name=x.xlsx&replaces=f_doesnotexist`, xlsx(), { raw: true }); ok(r.status === 404, 'F6 replacing an unknown file is refused');
+r = await A.post(`/api/cases/${caseA}/files/${v3}/profile`, { profile: { error: 'This file could not be read.', sheets: [] }, status: 'unreadable', note: 'This file could not be read.' });
+r = await A.get(`/api/cases/${caseA}`); ok(r.data.files.find(f => f.id === v3).checkStatus === 'unreadable', 'F7 a file that could not be read is recorded with its status and instructions');
+const goodPlan = [{ sheet: 'Inventory', src: 'Stock', cols: [{ name: 'Item_ID', src: 'Item code', accepted: true }] }];
+r = await A.put(`/api/cases/${caseA}/mapping`, { plan: goodPlan, result: { ok: true, toConfirm: 2, errors: [], warnings: [] }, signatures: { Stock: { sheet: 'Stock', headers: ['Item code'], key: 'stock|itemcode' } } });
+ok(r.data.status === 'needs-confirmation', 'F8 a matching with unconfirmed matches is saved as waiting for confirmation');
+r = await A.post('/api/cases', { package: 'quarterly-stock', title: 'Next quarter' }); const caseA2 = r.data.id;
+r = await A.get(`/api/cases/${caseA2}/remembered`); ok(r.status === 200 && r.data.remembered === null, 'F9 nothing is remembered from an unconfirmed matching');
+r = await A.put(`/api/cases/${caseA}/mapping`, { plan: goodPlan, result: { ok: true, toConfirm: 0, errors: [], warnings: [], opts: { productOnly: true } }, signatures: { Stock: { sheet: 'Stock', headers: ['Item code'], key: 'stock|itemcode' } } });
+ok(r.data.status === 'complete', 'F10 a confirmed matching that passes the checks is complete');
+r = await A.get(`/api/cases/${caseA2}/remembered`); ok(r.data.remembered && r.data.remembered.caseId === caseA && r.data.remembered.opts.productOnly === true, 'F11 the next assessment is offered the remembered matching');
+r = await Bc.get(`/api/cases/${caseA2}/remembered`); ok(r.status === 404, 'F12 B cannot read A\'s remembered matching');
+r = await A.get(`/api/cases/${caseA}/remembered`); ok(r.data.remembered === null, 'F13 an assessment is not offered its own matching as a "remembered" one');
+
+r = await A.post('/api/cases', { package: 'diagnostic-stock', example: 'pet-shop' }); const exA = r.data.id;
+ok(r.status === 201 && (await A.get(`/api/cases/${exA}`)).data.case.example === 'pet-shop' && /^Example: /.test((await A.get(`/api/cases/${exA}`)).data.case.title), 'E1 a customer can start an example business, labelled as an example');
+r = await A.get(`/api/cases/${exA}/remembered`); ok(r.data.remembered === null, 'E2 an example is never offered the customer\'s own remembered matching');
+await A.put(`/api/cases/${exA}/mapping`, { plan: goodPlan, result: { ok: true, toConfirm: 0, errors: [], warnings: [] }, signatures: { X: { sheet: 'X', headers: [], key: 'x|' } } });
+r = await A.get(`/api/cases/${caseA2}/remembered`); ok(r.data.remembered && r.data.remembered.caseId === caseA, 'E3 an example\'s matching is never remembered for the customer\'s real assessments');
+await A.upload(exA, 'x.csv', Buffer.from('a,b\n1,2')); r = await A.post(`/api/cases/${exA}/submit`, {}); ok(r.status === 400 && /Example/.test(r.data.error), 'E4 an example is never sent to the consultant');
+r = await A.post('/api/cases', { package: 'diagnostic-stock', example: 'not-an-example' }); ok(r.status === 400, 'E5 only the four known examples can be started');
+
 // --- matching and submit
 r = await A.put(`/api/cases/${caseA}/mapping`, { plan: [{ sheet: 'Inventory', src: 'Stock', cols: [] }], result: { ok: false, errors: ['x'], warnings: [] } }); ok(r.status === 200, 'P1 matching saved');
 r = await A.post(`/api/cases/${caseA}/submit`, { message: 'Thanks' }); ok(r.status === 200, 'P2 assessment sent');
@@ -129,6 +160,8 @@ r = await admin.get('/api/admin/outbox'); ok(r.data.outbox.some(m => m.to_email 
 
 // --- admin work
 r = await admin.get(`/api/admin/cases/${caseA}`); ok(r.status === 200 && r.data.files.length >= 4 && r.data.org.name === 'Alpha Ltd', 'W1 consultant sees the case, files and customer');
+r = await admin.req('PUT', `/api/admin/cases/${caseA}/mapping`, { plan: goodPlan, result: { ok: true, toConfirm: 0, errors: [], warnings: [] } }); ok(r.status === 200 && r.data.status === 'complete', 'W1b consultant can confirm and save the matching');
+r = await A.req('PUT', `/api/admin/cases/${caseA}/mapping`, { plan: goodPlan }); ok(r.status === 403, 'W1c a customer cannot use the consultant\'s matching route');
 r = await admin.get(`/api/cases/${caseA}/files/${fileA}/download`); ok(r.status === 200, 'W2 consultant downloads a file (recorded)');
 r = await admin.post(`/api/admin/cases/${caseA}/status`, { status: 'more-data', note: 'Please add supplier lead times.' }); ok(r.status === 200, 'W3 consultant asks for more data');
 r = await A.get(`/api/cases/${caseA}`); ok(r.data.case.status === 'more-data' && r.data.case.statusNote.includes('lead times'), 'W4 A sees the request for more data');
@@ -140,12 +173,26 @@ r = await admin.req('POST', `/api/admin/cases/${caseA}/reports?name=report.pdf`,
 r = await admin.req('POST', `/api/admin/cases/${caseA}/reports?name=x.pdf`, Buffer.from('not a pdf'), { raw: true }); ok(r.status === 400, 'W8 report must be PDF, Excel or a record file');
 r = await A.get(`/api/cases/${caseA}`); ok(!r.data.files.some(f => f.kind === 'report'), 'W9 an unreleased report is hidden from the customer');
 r = await A.get(`/api/cases/${caseA}/files/${rep}/download`); ok(r.status === 404, 'W10 and cannot be downloaded');
+r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/release`); ok(r.status === 400 && /Approve/.test(r.data.error), 'W10b a draft cannot be released');
+r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/commentary`, { commentary: 'Start with the three products at risk; costs for ten items are missing.' }); ok(r.status === 200, 'W10c consultant adds commentary to the draft');
+r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/approve`, {}); ok(r.status === 400, 'W10d approval needs the consultant to confirm the review');
+r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/approve`, { confirm: true }); ok(r.status === 200, 'W10e report approved');
+r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/commentary`, { commentary: 'changed' }); ok(r.status === 400 && /frozen/.test(r.data.error), 'W10f an approved version is frozen (commentary cannot change)');
+r = await A.post(`/api/admin/cases/${caseA}/reports/${rep}/approve`, { confirm: true }); ok(r.status === 403, 'W10g a customer cannot approve');
 r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/release`); ok(r.status === 200, 'W11 report released');
 r = await A.get(`/api/cases/${caseA}`); const dd = r.data.case.deleteDataBy;
 ok(r.data.case.status === 'report-ready' && r.data.files.some(f => f.kind === 'report'), 'W12 A sees the report');
 ok(dd && Math.abs(Date.parse(dd) - Date.now() - 30 * 864e5) < 3600e3, 'W13 data deletion set for 30 days after release');
 r = await A.get(`/api/cases/${caseA}/files/${rep}/download`); ok(r.status === 200 && r.data.slice(0, 4).toString() === '%PDF', 'W14 A downloads the report');
 r = await Bc.get(`/api/cases/${caseA}/files/${rep}/download`); ok(r.status === 404, 'W15 B cannot download A\'s report');
+r = await admin.req('POST', `/api/admin/cases/${caseA}/reports?name=report-v2.pdf`, pdf, { raw: true }); const rep2 = r.data.id; ok(r.data.version === 2, 'W16 a corrected report is uploaded as version 2');
+await admin.post(`/api/admin/cases/${caseA}/reports/${rep2}/commentary`, { commentary: 'Corrected costs.' }); await admin.post(`/api/admin/cases/${caseA}/reports/${rep2}/approve`, { confirm: true });
+r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep2}/release`); ok(r.status === 200, 'W17 version 2 released');
+r = await A.get(`/api/cases/${caseA}`); { const rs = r.data.files.filter(f => f.kind === 'report'); ok(rs.length === 2 && rs.find(f => f.version === 1).reportStatus === 'superseded' && rs.find(f => f.version === 2).reportStatus === 'released' && rs.find(f => f.version === 2).commentary === 'Corrected costs.', 'W18 the customer sees version 2 with its commentary; version 1 is kept as superseded'); }
+r = await admin.req('POST', `/api/admin/cases/${caseA}/reports?name=report-v3.pdf`, pdf, { raw: true }); const rep3 = r.data.id;
+r = await A.get(`/api/cases/${caseA}`); ok(!r.data.files.some(f => f.id === rep3), 'W19 a new draft is invisible to the customer');
+r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep3}/withdraw`); ok(r.status === 200 && (await admin.get(`/api/admin/cases/${caseA}`)).data.files.find(f => f.id === rep3).reportStatus === 'withdrawn', 'W20 a draft that will not be released can be withdrawn');
+r = await admin.get('/api/admin/audit'); ok(['report.uploaded', 'report.commentary', 'report.approved', 'report.released', 'report.withdrawn'].every(a => r.data.audit.some(x => x.action === a)), 'W21 every report step is in the audit log');
 
 // --- requests
 r = await A.post('/api/requests', { caseId: caseA, type: 'follow-up', message: 'Can we book a Findings Review?' }); const rq = r.data.id; ok(r.status === 201, 'Q1 A asks for follow-up work');
@@ -156,7 +203,7 @@ r = await Bc.get('/api/requests'); ok(!r.data.requests.length, 'Q4 B sees none o
 // --- retention
 r = await anon.post('/api/test/sweep?at=' + new Date(Date.now() + 29 * 864e5).toISOString()); ok(r.status === 200 && r.data.deleted === 0, 'T1 nothing deleted before 30 days');
 await admin.post(`/api/admin/cases/${caseA}/hold`, { reason: 'Customer asked to keep for next review' });
-r = await anon.post('/api/test/sweep?at=' + new Date(Date.now() + 31 * 864e5).toISOString()); ok(r.data.deleted === 0, 'T2 a hold with a reason stops automatic deletion');
+r = await anon.post('/api/test/sweep?at=' + new Date(Date.now() + 31 * 864e5).toISOString()); ok(!(await A.get(`/api/cases/${caseA}`)).data.case.dataDeletedAt && (await A.get(`/api/cases/${exA}`)).data.case.dataDeletedAt, 'T2 a hold with a reason stops automatic deletion (the example started the same day is deleted on time)');
 await admin.post(`/api/admin/cases/${caseA}/hold`, { reason: null });
 r = await anon.post('/api/test/sweep?at=' + new Date(Date.now() + 31 * 864e5).toISOString()); ok(r.data.deleted === 1, 'T3 data files deleted after 30 days');
 r = await A.get(`/api/cases/${caseA}/files/${fileA}/download`); ok(r.status === 404, 'T4 a deleted file cannot be downloaded');

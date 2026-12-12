@@ -5,8 +5,17 @@ upload of Excel and CSV files (several per assessment), files shared from OneDri
 checking, profiling and column matching, separate assessments with their own files, history and reports, follow-up
 requests, retention and deletion, and an admin area to run every customer and assessment.
 
-**Status (12 Dec 2026):** built and tested on the real Cloudflare runtime locally. **Not deployed.** Deployment needs the
-owner's decisions listed at the end. Pushing this folder to GitHub deploys nothing.
+**Status (12 Dec 2026)**
+
+| Stage | State |
+| --- | --- |
+| Built | Yes: everything in this document |
+| Tested locally | Yes, on Cloudflare's own runtime (workerd, through `wrangler dev`) with local D1 and R2: 210 checks |
+| Tested against the hosted runtime | **No**: needs deployment (an owner decision) |
+| Ready for launch | **No**: the decisions at the end, then one hosted test run |
+| Live | **No** |
+
+Pushing this folder to GitHub deploys nothing.
 
 ## Architecture
 
@@ -72,9 +81,38 @@ node tests/run.mjs           # static, links, API and browser tests, each on a f
 
 Create the first consultant locally by posting to `/api/setup` with the `SETUP_TOKEN` (see `tests/api.test.mjs`).
 
-Tests (12 Dec 2026): static 9, links 18, API 102, browser 30: **159 passed, 0 failed**. The browser test runs the whole
-journey in headless Chrome on a phone-sized screen and a desktop one, including the consultant opening a Northstar case in
-SCIE straight from the portal.
+Tests (12 Dec 2026): static 9, links 18, API 134, browser 49: **210 passed, 0 failed**, each file on a fresh local portal. The
+browser test runs the whole journey in headless Chrome on a phone-sized screen and a desktop one: registration, email
+confirmation, terms, multi-file upload with profiling, matching with Certain/Likely/Unsure, accepting, "not sent" sheets,
+readiness, sending, a damaged file and Replace, the remembered matching on the next assessment, an example business analysed
+in SCIE by the customer, the consultant's two-step set-up, opening Northstar in SCIE, report draft, commentary, approval and
+release, and the customer reading the report and the commentary.
+
+## Customer data: from upload to analysis
+
+1. **Upload**: several Excel and CSV files per assessment (50 MB each), or a OneDrive / SharePoint / Google Drive link. Each file
+   is profiled in the browser (sheets, rows, columns, kinds, blanks, repeats, odd values, date formats, what each sheet probably
+   is) and its status shown: checked, worth a look, or could not be read (with what to do). Replace swaps a file and deletes the
+   old one at once. Password-protected Excel is refused with instructions. CSV dates are kept as written (no US-order guess).
+2. **Matching**: SCIE proposes which sheet holds each kind of information and which column holds each field, with Certain /
+   Likely / Unsure, the reason and a preview. Certain is accepted; everything else waits for the customer or the consultant.
+   Shopify's one-column-per-location export can be converted, on request, to one row per location.
+3. **Checks**: SCIE's own matching checks, relationships between files, validation, and readiness by analysis (Ready / Ready with
+   limitations / More information required / Not supported), in plain language. A complete matching is remembered for the
+   customer's next assessment; changed headings must be confirmed again. Examples never mix with real matchings.
+4. **Analysis**: the consultant (or a customer exploring an example) opens SCIE with the files read into browser memory and
+   matched. Unconfirmed matches are never analysed.
+5. **Report**: SCIE's Diagnostic report, printed to PDF, uploaded as a draft version; the consultant adds commentary and approves
+   it, which freezes it (SHA-256); release checks the stored file against that fingerprint, emails the customer and starts the
+   30-day data-deletion clock. A later version supersedes the earlier one, which stays visible.
+
+## Example businesses
+
+Four fictional businesses, generated at build time from `applications/inventory-intelligence-engine/examples/generate.js`
+(fixed seeds): Paws & Claws Pet Supplies (25 products), Ridgeway Building Supplies (250 products, two branches), Calder
+Precision Engineering (2,500 items with bills of materials and works orders), Whiskers Corner (25 products, deliberately untidy).
+Customers choose one in the dashboard; its files go through the real upload, matching, checks and SCIE. Every "SCIE should
+find" statement is checked against the real engine by `tests/test-examples.js` (39 checks).
 
 ## Costs (Cloudflare list prices, checked 12 Dec 2026)
 
@@ -89,12 +127,16 @@ SCIE straight from the portal.
 1. **Spend:** the Cloudflare Workers Paid plan (US$5 a month).
 2. **Privacy:** customer data stored by Cloudflare (EU) instead of only on the laptop. Update the data-handling statement and
    engagement terms (the portal's `terms.html` is a draft marked as awaiting approval); record Cloudflare as a processor.
-3. **Address:** the portal's web address (for example `portal.` on the company domain).
+3. **Address:** the portal needs a web address. Options: a free `*.workers.dev` address (set `workers_dev = true`), or a
+   subdomain of a company domain (needs a domain and DNS change, which are owner decisions). The website's "Customer login"
+   page (`portal.html`) then links to it.
 4. **Email:** send from the outbox by hand, or add an email provider.
 5. **Deploy:** create the database and EU bucket, set `APP_URL`, `ADMIN_EMAIL` and the one-time `SETUP_TOKEN`, run
    `wrangler d1 migrations apply --remote` and `wrangler deploy`, create the consultant account, then remove the token.
 
 ## Not yet built
+
+- Automatic PDF generation on the server (needs Cloudflare Browser Rendering, a paid feature): reports are printed from SCIE.
 
 - Customer self-service OneDrive/Google Drive *pickers* (needs registered Microsoft and Google apps, an owner decision);
   sharing links work now.

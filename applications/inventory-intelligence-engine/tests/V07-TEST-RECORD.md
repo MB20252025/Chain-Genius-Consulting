@@ -2012,3 +2012,20 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   browser-retail-journey 45/45, browser-report-partial 44/44, browser-chrome 53/53, browser-cases 13/13; public-data library 56
   passed, 0 failed (AdventureWorks with its MakeFlag: 69 bought-in products recognised, nothing withheld).
 - Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.
+
+## Data intelligence, example businesses, export layouts (12 Dec 2026, owner brief; PENDING until the next baseline tag)
+- New `test-data-intel.js` (25): profiling (kinds, blanks, repeats, text numbers, date formats, codes), sheet-type guesses
+  including goods received and stock movements, Certain / Likely / Unsure with traps (Shopify Available/Committed, price vs
+  cost) never Certain, relationships (exact, tidy-only, unmatched; only files actually supplied), validation checks, readiness
+  per analysis, remembered matchings and changed-heading detection, CSV dates kept as written, Shopify location conversion.
+- New `test-examples.js` (39): the four fictional businesses generated, uploaded through matching and run through the real
+  engine; every expected finding checked (critical, excess, obsolete, branch rows summed once, bought-in manufacturer items, a
+  supplier action, unused materials, the messy shop's planted problems). No safeguard changed to make an example pass.
+- New `test-export-layouts.js` (16): Shopify (All states, Available, products), QuickBooks Online, Odoo and Business Central
+  headings from their published documentation; Available, Free to Use and similar never taken as on hand. Not a test of real
+  exports.
+- `test-a1-static` 42 -> 43; `check-protection` 521 -> 524.
+- Results: guard 12 passed, 0 failed; fast tier 77 tests passed (+ pre-flight), 0 FAIL; browser-journey (approved) 27/27,
+  browser-retail-journey 45/45, browser-report-partial 44/44, browser-chrome 53/53, browser-cases 13/13; public-data library 56
+  passed, 0 failed. Customer platform (local Cloudflare runtime): static 9, links 18, API 134, browser 49, all passed.
+- Nothing weakened or removed; no approved test, golden file, snapshot, calculation or expected result changed.

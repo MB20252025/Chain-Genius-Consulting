@@ -5,6 +5,7 @@
   let me = null;
   const PKG = { 'health-check': 'Free Health Check', 'diagnostic-stock': 'SCIE Diagnostic: Stock', 'diagnostic-manufacturing': 'SCIE Diagnostic: Manufacturing',
     'quarterly-stock': 'Quarterly Stock Review: Stock', 'quarterly-manufacturing': 'Quarterly Stock Review: Manufacturing', 'findings-review': 'Findings Review', 'custom': 'Custom Support' };
+  const RSTATUS = { draft: 'Draft', approved: 'Approved (frozen)', released: 'Released', superseded: 'Superseded', withdrawn: 'Withdrawn', deleted: 'Deleted' };
   const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
   const enc = encodeURIComponent;
   function nav() {
@@ -54,21 +55,11 @@
     const out = []; for (const f of files) { const r = await fetch(`/api/cases/${enc(c.id)}/files/${enc(f.id)}/download`, { credentials: 'same-origin' }); if (!r.ok) throw new Error(f.name + ' could not be read.'); out.push({ name: f.name, buf: await r.arrayBuffer() }); }
     return out;
   }
-  // Opens SCIE (served by the portal at /scie/) with this case's files, combined and matched in memory. Nothing is written to disk.
   async function analyse(c, d) {
-    const files = d.files.filter(f => f.kind === 'data' && !f.deletedAt); if (!files.length) throw new Error('No data files to analyse.');
-    const loaded = await fetchFiles(c, files), { wb } = CGIntake.combine(loaded); let bytes;
-    if (files.length === 1 && CGIntake.exact(wb)) bytes = new Uint8Array(loaded[0].buf);
-    else if (d.mapping && d.mapping.plan && d.mapping.plan.length && d.mapping.result && d.mapping.result.ok) bytes = CGIntake.build(wb, d.mapping.plan, d.mapping.result.opts || {});
-    else bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }); // SCIE's own matching screen opens for the consultant
-    const name = `${d.org.name} - ${c.id}.xlsx`.replace(/[\\/:*?"<>|]/g, ' '), w = window.open(`scie/?case=${enc(c.id)}`, '_blank');
-    if (!w) throw new Error('Allow pop-ups for this site to open SCIE.');
-    const t0 = Date.now(); await new Promise((res, rej) => { const tick = () => { try { const inp = w.document.getElementById('f');
-      if (inp && typeof inp.onchange === 'function' && w.document.readyState === 'complete') { const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], name)); inp.files = dt.files; inp.dispatchEvent(new w.Event('change')); return res(); } } catch (e) { /* loading */ }
-      if (Date.now() - t0 > 20000) return rej(new Error('SCIE did not open in time.')); setTimeout(tick, 200); }; tick(); });
+    const files = d.files.filter(f => f.kind === 'data' && !f.deletedAt && f.checkStatus !== 'unreadable'); if (!files.length) throw new Error('No data files to analyse.');
+    await CGIntake.openInScie(c.id, d.org.name, await fetchFiles(c, files), d.mapping);
     await api(`/api/admin/cases/${enc(c.id)}/notes`, { method: 'POST', body: { text: `Opened in SCIE (${files.length} file${files.length > 1 ? 's' : ''}).` } });
   }
-
   async function casePage(id) {
     const d = await api('/api/admin/cases/' + enc(id)), c = d.case, data = d.files.filter(f => f.kind !== 'report'), reps = d.files.filter(f => f.kind === 'report');
     const mres = d.mapping && d.mapping.result;
@@ -77,14 +68,19 @@
       <section class="cg-card"><h2>Status</h2><form id="st"><select name="status" aria-label="Status">${['draft', 'submitted', 'checking', 'more-data', 'analysing', 'closed', 'not-proceeding'].map(s => `<option value="${s}"${s === c.status ? ' selected' : ''}>${esc(STATUS[s])}</option>`).join('')}</select>
         <label>Note to the customer (shown for "More information needed"; emailed) <textarea name="note" rows="2" maxlength="2000">${esc(c.statusNote || '')}</textarea></label><label><input type="checkbox" name="notify"> Email the customer about this change</label><button class="cg-btn cg-small">Update</button><p class="cg-msg" id="st-msg"></p></form>
         <p class="cg-hint">"Report ready" is set by releasing a report below.</p></section>
-      <section class="cg-card"><h2>Data</h2>${data.length ? `<table class="cg-table"><tbody>${data.map(f => `<tr class="${f.deletedAt ? 'cg-gone' : ''}"><td>${f.deletedAt || !f.size ? esc(f.name) : `<a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a>`}${f.kind === 'link' ? `<br><span class="cg-hint">${esc(f.linkStatus)}: ${esc(f.linkNote || '')}</span>` : ''}${f.profile ? `<br><span class="cg-hint">${f.profile.sheets.map(s => `${esc(s.name)} ${s.rows}×${s.columns}`).join('; ')}</span>` : ''}</td><td>${size(f.size)}</td><td>${esc(f.source)}</td><td>${f.deletedAt ? 'deleted ' + date(f.deletedAt) : date(f.uploadedAt)}</td></tr>`).join('')}</tbody></table>` : '<p class="cg-hint">No files yet.</p>'}
-        <p>${mres ? (mres.exact ? 'File already in SCIE layout.' : `Customer matching ${mres.ok ? 'complete' : 'has ' + mres.errors.length + ' open item(s)'} (${dateTime(d.mapping.updatedAt)}).`) : 'No column matching saved yet.'}</p>
-        ${mres && !mres.exact && (mres.errors.length || mres.warnings.length) ? `<details><summary>Matching notes</summary><ul>${mres.errors.concat(mres.warnings).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
+      <section class="cg-card"><h2>Data</h2>${data.length ? `<table class="cg-table"><tbody>${data.map(f => `<tr class="${f.deletedAt ? 'cg-gone' : ''}"><td>${f.deletedAt || !f.size ? esc(f.name) : `<a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a>`}${f.kind === 'link' ? `<br><span class="cg-hint">${esc(f.linkStatus)}: ${esc(f.linkNote || '')}</span>` : ''}${f.profile && f.profile.sheets ? `<br><span class="cg-hint">${f.profile.sheets.map(s => `${esc(s.name)} ${s.rows}×${s.columns}${s.guess && s.guess.type ? ' ' + esc(s.guess.type.toLowerCase()) + ' (' + esc(s.guess.confidence) + ')' : ''}`).join('; ')}</span>` : ''}${f.checkStatus && f.checkStatus !== 'checked' ? `<br><span class="cg-hint ${f.checkStatus === 'unreadable' ? 'cg-err' : ''}">${esc(f.checkStatus)}: ${esc(f.checkNote || '')}</span>` : ''}${f.deletedReason ? `<br><span class="cg-hint">${esc(f.deletedReason)}</span>` : ''}</td><td>${size(f.size)}</td><td>${esc(f.source)}</td><td>${f.deletedAt ? 'deleted ' + date(f.deletedAt) : date(f.uploadedAt)}</td></tr>`).join('')}</tbody></table>` : '<p class="cg-hint">No files yet.</p>'}
+        <p>${mres ? (mres.exact ? 'File already in SCIE layout.' : `Matching: <strong>${esc({ complete: 'complete', 'needs-confirmation': 'waiting for confirmation', incomplete: 'incomplete' }[d.mapping.status] || 'saved')}</strong> (${dateTime(d.mapping.updatedAt)})${mres.readiness ? ` · ${esc(mres.readiness.label)}: ${esc(mres.readiness.summary)}` : ''}`) : 'No column matching saved yet.'}</p>
+        <button type="button" class="cg-btn cg-ghost cg-small" id="review"${data.some(f => !f.deletedAt && f.kind === 'data') ? '' : ' disabled'}>Review the matching</button> <div id="amatch"></div><div id="ares"></div>
         <button type="button" class="cg-btn" id="scie"${data.some(f => !f.deletedAt && f.kind === 'data') ? '' : ' disabled'}>Analyse in SCIE</button> <span class="cg-msg" id="scie-msg"></span>
         <p class="cg-hint">Opens SCIE in a new tab with these files, read in this browser's memory. Print the report to PDF there, then upload it below. Downloads are recorded, so the deletion record can list copies to remove.</p></section>
-      <section class="cg-card"><h2>Reports</h2>${reps.map(f => `<p><a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> ${f.deletedAt ? '(deleted)' : f.releasedAt ? `<span class="cg-hint">released ${date(f.releasedAt)}</span>` : `<button type="button" class="cg-btn cg-small" data-rel="${esc(f.id)}">Release to customer</button>`}</p>`).join('') || '<p class="cg-hint">None yet.</p>'}
-        <label class="cg-drop"><input type="file" id="rep" accept=".pdf,.xlsx,.scie,.json"><span>Upload a report (PDF, Excel or record file)</span></label><p class="cg-msg" id="rep-msg"></p>
-        <p class="cg-hint">Releasing a report emails the customer, marks the assessment "Report ready" and sets the data files to be deleted in 30 days.</p></section>
+      <section class="cg-card"><h2>Reports</h2>${reps.length ? reps.slice().sort((a, b) => (b.version || 0) - (a.version || 0)).map(f => { const st = f.deletedAt ? 'deleted' : f.reportStatus || (f.releasedAt ? 'released' : 'draft');
+          return `<div class="cg-req"><strong>Version ${f.version || '–'}</strong> <span class="cg-status cg-rs-${esc(st)}">${esc(RSTATUS[st] || st)}</span> <a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> <span class="cg-hint">${size(f.size)} · uploaded ${date(f.uploadedAt)}${f.approvedAt ? ' · approved ' + dateTime(f.approvedAt) : ''}${f.releasedAt ? ' · released ' + dateTime(f.releasedAt) : ''}</span>
+            ${st === 'draft' ? `<form data-com="${esc(f.id)}"><label>Consultant's commentary (shown to the customer with the report) <textarea name="commentary" rows="4" maxlength="20000">${esc(f.commentary || '')}</textarea></label><button class="cg-btn cg-small cg-ghost">Save commentary</button></form>
+              <form data-appr="${esc(f.id)}" class="cg-inline"><label><input type="checkbox" name="confirm" required> I have reviewed the findings, the data limitations and this report</label> <button class="cg-btn cg-small">Approve and freeze</button> <button type="button" class="cg-link" data-wd="${esc(f.id)}">Withdraw</button></form>`
+              : `${f.commentary ? `<p class="cg-reply">${esc(f.commentary)}</p>` : ''}`}
+            ${st === 'approved' ? `<p class="cg-hint">Frozen: file and commentary cannot change (SHA-256 ${esc(String(f.sha256 || '').slice(0, 16))}…). Release checks the file again.</p><button type="button" class="cg-btn cg-small" data-rel="${esc(f.id)}">Release to customer</button> <button type="button" class="cg-link" data-wd="${esc(f.id)}">Withdraw</button>` : ''}</div>`; }).join('') : '<p class="cg-hint">None yet.</p>'}
+        <label class="cg-drop"><input type="file" id="rep" accept=".pdf,.xlsx,.scie,.json"><span>Upload a report as a new draft version (PDF, Excel or record file)</span></label><p class="cg-msg" id="rep-msg"></p>
+        <p class="cg-hint">Generate the report in SCIE (Reports › Diagnostic report › print or save as PDF), upload it here, add your commentary, approve it, then release it. Releasing emails the customer; the first release also sets the data files to be deleted in 30 days. A later release replaces the earlier version, which the customer can still see.</p></section>
       </div><div>
       <section class="cg-card"><h2>Retention</h2><p>${c.dataDeletedAt ? 'Data files deleted ' + dateTime(c.dataDeletedAt) + '.' : c.deleteDataBy ? 'Data files deleted automatically on ' + date(c.deleteDataBy) + '.' : 'Deletion date set when a report is released or the customer does not proceed.'}</p>
         ${d.holdReason ? `<p class="cg-banner">Automatic deletion held: ${esc(d.holdReason)} <button type="button" class="cg-link" id="unhold">Remove hold</button></p>` : `<details><summary>Hold automatic deletion</summary><form id="hold"><label>Reason (for example, the customer asked us to keep the data for the next review) <input name="reason" required maxlength="500"></label><button class="cg-btn cg-small">Hold</button></form></details>`}
@@ -97,10 +93,24 @@
       </div></div>`;
     const P = (path, body) => api(`/api/admin/cases/${enc(id)}/${path}`, { method: 'POST', body });
     document.getElementById('st').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.notify = !!f.notify; try { await P('status', f); casePage(id); } catch (err) { msg(document.getElementById('st-msg'), err.message, 'err'); } };
+    document.getElementById('review').onclick = async ev => { busy(ev.target, true); const res = document.getElementById('ares');
+      try { const files = d.files.filter(f => f.kind === 'data' && !f.deletedAt && f.checkStatus !== 'unreadable'), loaded = await fetchFiles(c, files), { wb } = CGIntake.combine(loaded);
+        const rem = d.mapping ? null : (await api(`/api/cases/${enc(c.id)}/remembered`)).remembered, st = CGIntake.plan(wb, d.mapping, rem, c.package);
+        const m = CGIntake.matcher(document.getElementById('amatch'), wb, st.plan, (d.mapping && d.mapping.result && d.mapping.result.opts) || (rem && rem.opts) || CGIntake.defaultOpts(c.package), { changes: st.changes });
+        res.innerHTML = '<button type="button" class="cg-btn" id="asave">Check and save for the customer</button><div id="avres"></div>';
+        document.getElementById('asave').onclick = async () => { const r = m.result(); CGIntake.showResult(document.getElementById('avres'), r);
+          const sv = await api(`/api/admin/cases/${enc(c.id)}/mapping`, { method: 'PUT', body: { plan: CGIntake.forSave(m.plan), result: r, signatures: CGIntake.signatures(wb, m.plan) } });
+          document.getElementById('avres').insertAdjacentHTML('beforeend', `<p class="cg-hint">Saved: ${esc(sv.status)}.</p>`); };
+        if (mres && mres.readiness) CGIntake.showResult(document.getElementById('avres'), mres);
+      } catch (e) { res.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; } finally { busy(ev.target, false); } };
     document.getElementById('scie').onclick = async ev => { busy(ev.target, true); try { await analyse(c, d); msg(document.getElementById('scie-msg'), 'Opened in a new tab.', 'ok'); } catch (err) { msg(document.getElementById('scie-msg'), err.message, 'err'); } finally { busy(ev.target, false); } };
     document.getElementById('rep').onchange = async e => { const f = e.target.files[0]; if (!f) return;
       try { await api(`/api/admin/cases/${enc(id)}/reports?name=${enc(f.name)}`, { method: 'POST', body: await f.arrayBuffer() }); casePage(id); } catch (err) { msg(document.getElementById('rep-msg'), err.message, 'err'); } };
-    document.querySelectorAll('[data-rel]').forEach(b => b.onclick = async () => { if (!confirm('Release this report to the customer and email them?')) return; await P(`reports/${enc(b.dataset.rel)}/release`, {}); casePage(id); });
+    document.querySelectorAll('[data-rel]').forEach(b => b.onclick = async () => { if (!confirm('Release this report to the customer and email them?')) return; try { await P(`reports/${enc(b.dataset.rel)}/release`, {}); casePage(id); } catch (e) { msg(document.getElementById('rep-msg'), e.message, 'err'); } });
+    document.querySelectorAll('[data-com]').forEach(f => f.onsubmit = async e => { e.preventDefault(); await P(`reports/${enc(f.dataset.com)}/commentary`, form(f)); msg(document.getElementById('rep-msg'), 'Commentary saved.', 'ok'); });
+    document.querySelectorAll('[data-appr]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const cm = document.querySelector(`[data-com="${f.dataset.appr}"]`); if (cm) await P(`reports/${enc(f.dataset.appr)}/commentary`, form(cm));
+      try { await P(`reports/${enc(f.dataset.appr)}/approve`, { confirm: true }); casePage(id); } catch (err) { msg(document.getElementById('rep-msg'), err.message, 'err'); } });
+    document.querySelectorAll('[data-wd]').forEach(b => b.onclick = async () => { if (!confirm('Withdraw this version? It will not be released.')) return; await P(`reports/${enc(b.dataset.wd)}/withdraw`, {}); casePage(id); });
     const h = document.getElementById('hold'); if (h) h.onsubmit = async e => { e.preventDefault(); await P('hold', form(e.target)); casePage(id); };
     const uh = document.getElementById('unhold'); if (uh) uh.onclick = async () => { await P('hold', { reason: null }); casePage(id); };
     const dd = document.getElementById('deldata'); if (dd) dd.onsubmit = async e => { e.preventDefault(); if (!confirm('Delete all data files for this assessment from storage? This cannot be undone.')) return; try { await P('delete-data', form(e.target)); casePage(id); } catch (err) { msg(document.getElementById('deldata-msg'), err.message, 'err'); } };

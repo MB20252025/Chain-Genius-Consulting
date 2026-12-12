@@ -1,4 +1,4 @@
-import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, PACKAGES, STATUSES } from '../lib/util.js';
+import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, sha256Hex, PACKAGES, STATUSES } from '../lib/util.js';
 import { json, readJson } from '../lib/http.js';
 import { requireAdmin } from '../lib/auth.js';
 import { caseFor } from '../lib/access.js';
@@ -6,7 +6,7 @@ import { audit } from '../lib/audit.js';
 import { cleanName, keyFor, store, maxBytes } from '../lib/files.js';
 import { sendMail } from '../lib/mail.js';
 import { setDataDeadline, deleteCaseFiles, dueList } from '../lib/retention.js';
-import { caseDetail, caseOut } from './customer.js';
+import { caseDetail, caseOut, saveMapping } from './customer.js';
 import { createInvite } from './auth.js';
 
 const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
@@ -95,6 +95,9 @@ export function adminRoutes(r) {
       (st === 'more-data' ? 'We need a little more information for your assessment' : 'There is an update on your assessment') + ` "${c.title}".${note ? '\n\n' + note : ''}\n\nSign in to see it: ${appUrl(ctx)}/`);
     return json({ ok: true });
   });
+  r.on('PUT', '/api/admin/cases/:id/mapping', async (ctx, p) => { // the consultant confirms or corrects the matching
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id); return json(await saveMapping(ctx, u, c, await readJson(ctx.req, 768 * 1024)));
+  });
   r.on('POST', '/api/admin/cases/:id/notes', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), text = str((await readJson(ctx.req)).text, 'Note', { max: 5000 });
     await ctx.env.DB.prepare('INSERT INTO notes (id,case_id,author,text,created_at) VALUES (?,?,?,?,?)').bind(id('n_'), c.id, u.name, text, now()).run(); return json({ ok: true });
@@ -103,19 +106,43 @@ export function adminRoutes(r) {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), name = cleanName(new URL(ctx.req.url).searchParams.get('name'));
     const buf = await ctx.req.arrayBuffer(); if (buf.byteLength > maxBytes(ctx.env)) throw bad('That file is too large.'); if (!buf.byteLength) throw bad('That file is empty.');
     const ct = sniffReport(buf, name), fid = id('f_'), key = keyFor(c.org_id, c.id, 'report', fid), sha = await store(ctx.env, key, buf, ct);
-    await ctx.env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at) VALUES (?,?,?,'report',?,?,?,?,?,'admin',?,?)")
-      .bind(fid, c.id, c.org_id, name, buf.byteLength, sha, key, ct, u.id, now()).run();
-    await audit(ctx.env, ctx, 'report.uploaded', { org: c.org_id, case: c.id, detail: name }); return json({ id: fid }, 201);
+    const ver = ((await ctx.env.DB.prepare("SELECT max(version) v FROM files WHERE case_id=? AND kind='report'").bind(c.id).first()).v || 0) + 1;
+    await ctx.env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at,version,report_status) VALUES (?,?,?,'report',?,?,?,?,?,'admin',?,?,?,'draft')")
+      .bind(fid, c.id, c.org_id, name, buf.byteLength, sha, key, ct, u.id, now(), ver).run();
+    await audit(ctx.env, ctx, 'report.uploaded', { org: c.org_id, case: c.id, detail: `${name} (version ${ver}, draft)` }); return json({ id: fid, version: ver }, 201);
+  });
+  const reportOf = async (ctx, c, fid) => { const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE id=? AND case_id=? AND kind='report' AND deleted_at IS NULL").bind(fid, c.id).first(); if (!f) throw notFound('Report not found.'); return f; };
+  r.on('POST', '/api/admin/cases/:id/reports/:fid/commentary', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
+    if ((f.report_status || 'draft') !== 'draft') throw bad('This version is approved and frozen. Upload a new version to change it.');
+    const text = String((await readJson(ctx.req, 64 * 1024)).commentary || '').slice(0, 20000);
+    await ctx.env.DB.prepare('UPDATE files SET commentary=? WHERE id=?').bind(text || null, f.id).run(); await audit(ctx.env, ctx, 'report.commentary', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
+  });
+  r.on('POST', '/api/admin/cases/:id/reports/:fid/approve', async (ctx, p) => { // freezes the version: file and commentary can no longer change
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
+    if ((f.report_status || 'draft') !== 'draft') throw bad('Only a draft can be approved.');
+    if ((await readJson(ctx.req)).confirm !== true) throw bad('Confirm that you have reviewed the findings and the report.');
+    await ctx.env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by=? WHERE id=?").bind(now(), u.id, f.id).run();
+    await audit(ctx.env, ctx, 'report.approved', { org: c.org_id, case: c.id, detail: `${f.name} (version ${f.version}, SHA-256 ${f.sha256})` }); return json({ ok: true });
+  });
+  r.on('POST', '/api/admin/cases/:id/reports/:fid/withdraw', async (ctx, p) => { // a draft or approved version that will not be released
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
+    if (!['draft', 'approved'].includes(f.report_status || 'draft')) throw bad('A released report cannot be withdrawn here; release a corrected version instead.');
+    await ctx.env.DB.prepare("UPDATE files SET report_status='withdrawn' WHERE id=?").bind(f.id).run(); await audit(ctx.env, ctx, 'report.withdrawn', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/reports/:fid/release', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), t = now();
-    const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE id=? AND case_id=? AND kind='report' AND deleted_at IS NULL").bind(p.fid, c.id).first(); if (!f) throw notFound();
-    await ctx.env.DB.batch([ctx.env.DB.prepare('UPDATE files SET released_at=COALESCE(released_at,?) WHERE id=?').bind(t, f.id),
+    const f = await reportOf(ctx, c, p.fid);
+    if (f.report_status !== 'approved') throw bad('Approve this version before releasing it.');
+    const obj = await ctx.env.FILES.get(f.r2_key); if (!obj) throw bad('The report file is missing from storage.');
+    if (await sha256Hex(await obj.arrayBuffer()) !== f.sha256) throw bad('The stored file no longer matches the approved version. It has not been released.');
+    await ctx.env.DB.prepare("UPDATE files SET report_status='superseded' WHERE case_id=? AND kind='report' AND report_status='released' AND id<>?").bind(c.id, f.id).run();
+    await ctx.env.DB.batch([ctx.env.DB.prepare("UPDATE files SET released_at=COALESCE(released_at,?), report_status='released' WHERE id=?").bind(t, f.id),
       ctx.env.DB.prepare("UPDATE cases SET status='report-ready', released_at=COALESCE(released_at,?), updated_at=? WHERE id=?").bind(t, t, c.id),
       ctx.env.DB.prepare('UPDATE orgs SET last_service_at=? WHERE id=?').bind(t, c.org_id)]);
     if (!c.released_at) await setDataDeadline(ctx.env, c.id, t);
     await audit(ctx.env, ctx, 'report.released', { org: c.org_id, case: c.id, detail: f.name });
-    await emailMembers(ctx, c.org_id, `Your report is ready: ${c.title}`, `Your report for "${c.title}" is ready. Sign in to read and download it:\n\n${appUrl(ctx)}/\n\nAs agreed, the data files you sent will be deleted 30 days from today. Your report stays available in your account.`);
+    await emailMembers(ctx, c.org_id, `Your report is ready: ${c.title}`, `Your report for "${c.title}" is ready${f.version > 1 ? ` (version ${f.version}, which replaces the earlier version)` : ''}. Sign in to read and download it:\n\n${appUrl(ctx)}/\n\n${c.released_at ? '' : 'As agreed, the data files you sent will be deleted 30 days from today. '}Your report stays available in your account.`);
     return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/hold', async (ctx, p) => {

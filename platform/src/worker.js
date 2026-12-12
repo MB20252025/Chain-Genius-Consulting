@@ -34,9 +34,10 @@ export default {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) return withSecurity(await api(req, env));
     const res = url.pathname.startsWith('/scie/') ? null : await env.ASSETS.fetch(req);
-    if (url.pathname.startsWith('/scie/')) { // the SCIE app is for the signed-in consultant only
+    if (url.pathname.startsWith('/scie/')) { // the SCIE app: for the consultant, and for customers exploring the example businesses
       const ctx = { req, env, ip: clientIp(req), user: null }; await loadSession(ctx);
-      if (!ctx.user || ctx.user.role !== 'admin' || !ctx.user.totp_enabled || !ctx.session.mfa_ok) return withSecurity(Response.redirect(new URL('/', url).href, 302));
+      const mfaOk = ctx.user && (!ctx.user.totp_enabled || ctx.session.mfa_ok), adminOk = ctx.user && ctx.user.role === 'admin' && ctx.user.totp_enabled && ctx.session.mfa_ok;
+      if (!ctx.user || !mfaOk || (ctx.user.role === 'admin' && !adminOk)) return withSecurity(Response.redirect(new URL('/', url).href, 302));
       return withSecurity(await env.ASSETS.fetch(req), { scie: true, noStore: true });
     }
     return withSecurity(res, { noStore: /\.html$|\/$/.test(url.pathname) });

@@ -1,0 +1,251 @@
+Product code,Description,Category,Supplier code,Cost price,Trade price
+RBS00001,Sawn timber 47x100,Timber,S01,11.31,18.15
+RBS00002,CLS stud 38x63,Timber,S01,11.41,18.36
+RBS00003,Treated batten 25x38,Timber,S01,5.3,8.27
+RBS00004,Decking board 32x125,Timber,S01,7.46,11.21
+RBS00005,Plywood sheet 18mm,Timber,S01,17.27,24.02
+RBS00006,OSB board 11mm,Timber,S01,13.39,18.69
+RBS00007,MDF sheet 18mm,Timber,S01,23.95,38.49
+RBS00008,Fence post 75x75,Timber,S01,9.22,13.84
+RBS00009,Sawn timber 47x100 (B),Timber,S01,15.61,21.31
+RBS00010,CLS stud 38x63 (B),Timber,S01,14.71,20.98
+RBS00011,Treated batten 25x38 (B),Timber,S01,6.81,9.79
+RBS00012,Decking board 32x125 (B),Timber,S01,12.1,17.09
+RBS00013,Plywood sheet 18mm (B),Timber,S01,25.72,37.91
+RBS00014,OSB board 11mm (B),Timber,S01,14.92,23.28
+RBS00015,MDF sheet 18mm (B),Timber,S01,14.7,20.15
+RBS00016,Fence post 75x75 (B),Timber,S01,8.69,12.45
+RBS00017,Sawn timber 47x100 (C),Timber,S01,4.59,6.47
+RBS00018,CLS stud 38x63 (C),Timber,S01,24.39,40.1
+RBS00019,Treated batten 25x38 (C),Timber,S01,14.81,24.12
+RBS00020,Decking board 32x125 (C),Timber,S01,12.75,20.68
+RBS00021,Plywood sheet 18mm (C),Timber,S01,17.77,28.85
+RBS00022,OSB board 11mm (C),Timber,S01,29.95,47.3
+RBS00023,MDF sheet 18mm (C),Timber,S01,9.56,14.81
+RBS00024,Fence post 75x75 (C),Timber,S01,28.42,41.59
+RBS00025,Sawn timber 47x100 (D),Timber,S01,11.47,16.43
+RBS00026,CLS stud 38x63 (D),Timber,S01,27.73,40.06
+RBS00027,Treated batten 25x38 (D),Timber,S01,9.87,13.61
+RBS00028,Decking board 32x125 (D),Timber,S01,22.87,35.36
+RBS00029,Plywood sheet 18mm (D),Timber,S01,21.21,28.76
+RBS00030,OSB board 11mm (D),Timber,S01,16.88,25.66
+RBS00031,MDF sheet 18mm (D),Timber,S01,24.31,38.66
+RBS00032,Fence post 75x75 (D),Timber,S01,15.31,21.55
+RBS00033,Sawn timber 47x100 (E),Timber,S01,6.43,8.83
+RBS00034,CLS stud 38x63 (E),Timber,S01,13.59,19.05
+RBS00035,Treated batten 25x38 (E),Timber,S01,14.43,19.77
+RBS00036,Decking board 32x125 (E),Timber,S01,14.56,23.44
+RBS00037,Plywood sheet 18mm (E),Timber,S01,12.98,17.55
+RBS00038,OSB board 11mm (E),Timber,S01,27.03,43.61
+RBS00039,MDF sheet 18mm (E),Timber,S01,9.71,14.37
+RBS00040,Fence post 75x75 (E),Timber,S01,29.57,40.62
+RBS00041,Sharp sand bulk bag,Aggregates & cement,S02,29.64,46.1
+RBS00042,Building sand bulk bag,Aggregates & cement,S02,42.05,59.43
+RBS00043,MOT type 1 bulk bag,Aggregates & cement,S02,34.12,53.21
+RBS00044,Ballast bulk bag,Aggregates & cement,S02,39.73,62.34
+RBS00045,20mm gravel bulk bag,Aggregates & cement,S02,56.48,76.92
+RBS00046,Sharp sand bulk bag (B),Aggregates & cement,S02,47.5,75.31
+RBS00047,Building sand bulk bag (B),Aggregates & cement,S02,30.96,46.66
+RBS00048,MOT type 1 bulk bag (B),Aggregates & cement,S02,55.56,81.37
+RBS00049,Ballast bulk bag (B),Aggregates & cement,S02,48.57,70.7
+RBS00050,20mm gravel bulk bag (B),Aggregates & cement,S02,59.91,83.81
+RBS00051,Sharp sand bulk bag (C),Aggregates & cement,S02,44.19,66.32
+RBS00052,Building sand bulk bag (C),Aggregates & cement,S02,25.65,40.86
+RBS00053,MOT type 1 bulk bag (C),Aggregates & cement,S02,35.06,53.46
+RBS00054,Ballast bulk bag (C),Aggregates & cement,S02,48.18,76.74
+RBS00055,20mm gravel bulk bag (C),Aggregates & cement,S02,28.61,39.17
+RBS00056,Sharp sand bulk bag (D),Aggregates & cement,S02,32.55,47.31
+RBS00057,Building sand bulk bag (D),Aggregates & cement,S02,31.13,46.41
+RBS00058,MOT type 1 bulk bag (D),Aggregates & cement,S02,58.48,95.82
+RBS00059,Ballast bulk bag (D),Aggregates & cement,S02,35.59,48.77
+RBS00060,20mm gravel bulk bag (D),Aggregates & cement,S02,31.67,43.19
+RBS00061,Sharp sand bulk bag (E),Aggregates & cement,S02,39.98,57.37
+RBS00062,Building sand bulk bag (E),Aggregates & cement,S02,32.87,53.96
+RBS00063,MOT type 1 bulk bag (E),Aggregates & cement,S02,46.73,66.53
+RBS00064,Ballast bulk bag (E),Aggregates & cement,S02,49.07,77.1
+RBS00065,20mm gravel bulk bag (E),Aggregates & cement,S02,34.66,56.93
+RBS00066,General purpose cement 25kg,Cement,S03,8.54,11.79
+RBS00067,Rapid set cement 25kg,Cement,S03,4.56,6.3
+RBS00068,Multi-purpose plaster 25kg,Cement,S03,4.13,6.43
+RBS00069,Bonding coat 25kg,Cement,S03,6.78,10.01
+RBS00070,Hydrated lime 25kg,Cement,S03,4.2,6.42
+RBS00071,General purpose cement 25kg (B),Cement,S03,6.69,10.17
+RBS00072,Rapid set cement 25kg (B),Cement,S03,4.24,6.86
+RBS00073,Multi-purpose plaster 25kg (B),Cement,S03,6.27,8.53
+RBS00074,Bonding coat 25kg (B),Cement,S03,5.43,8.62
+RBS00075,Hydrated lime 25kg (B),Cement,S03,7.42,10.44
+RBS00076,Wood screws 4x40 box 200,Fixings,S04,6.08,10.01
+RBS00077,Masonry screws 7.5x100 box 50,Fixings,S04,7.68,12.45
+RBS00078,Wall plugs brown box 100,Fixings,S04,2.83,4.17
+RBS00079,Coach bolts M10 box 10,Fixings,S04,9.58,13.2
+RBS00080,Nails round wire 75mm 1kg,Fixings,S04,11.4,16.15
+RBS00081,Hinges 75mm pair,Fixings,S04,2.97,4.33
+RBS00082,Framing anchors box 25,Fixings,S04,9.47,14.39
+RBS00083,Wood screws 4x40 box 200 (B),Fixings,S04,1.41,2.24
+RBS00084,Masonry screws 7.5x100 box 50 (B),Fixings,S04,10.7,16.62
+RBS00085,Wall plugs brown box 100 (B),Fixings,S04,11.58,17.47
+RBS00086,Coach bolts M10 box 10 (B),Fixings,S04,9.9,16.19
+RBS00087,Nails round wire 75mm 1kg (B),Fixings,S04,3.29,5.42
+RBS00088,Hinges 75mm pair (B),Fixings,S04,6.38,8.82
+RBS00089,Framing anchors box 25 (B),Fixings,S04,11.85,16.04
+RBS00090,Wood screws 4x40 box 200 (C),Fixings,S04,3.79,5.33
+RBS00091,Masonry screws 7.5x100 box 50 (C),Fixings,S04,5.58,9.03
+RBS00092,Wall plugs brown box 100 (C),Fixings,S04,1.81,2.57
+RBS00093,Coach bolts M10 box 10 (C),Fixings,S04,1.5,2.31
+RBS00094,Nails round wire 75mm 1kg (C),Fixings,S04,11.8,16.74
+RBS00095,Hinges 75mm pair (C),Fixings,S04,5.8,8.23
+RBS00096,Framing anchors box 25 (C),Fixings,S04,11.87,16.47
+RBS00097,Wood screws 4x40 box 200 (D),Fixings,S04,2.79,3.99
+RBS00098,Masonry screws 7.5x100 box 50 (D),Fixings,S04,8.37,13.8
+RBS00099,Wall plugs brown box 100 (D),Fixings,S04,5.23,7.23
+RBS00100,Coach bolts M10 box 10 (D),Fixings,S04,1.87,2.7
+RBS00101,Nails round wire 75mm 1kg (D),Fixings,S04,8.44,13.58
+RBS00102,Hinges 75mm pair (D),Fixings,S04,11.38,15.9
+RBS00103,Framing anchors box 25 (D),Fixings,S04,5.69,7.97
+RBS00104,Wood screws 4x40 box 200 (E),Fixings,S04,7.8,11.9
+RBS00105,Masonry screws 7.5x100 box 50 (E),Fixings,S04,4.82,7.51
+RBS00106,Wall plugs brown box 100 (E),Fixings,S04,3.56,5.65
+RBS00107,Coach bolts M10 box 10 (E),Fixings,S04,2.31,3.48
+RBS00108,Nails round wire 75mm 1kg (E),Fixings,S04,1.25,1.94
+RBS00109,Hinges 75mm pair (E),Fixings,S04,4.56,6.43
+RBS00110,Framing anchors box 25 (E),Fixings,S04,9.84,15.2
+RBS00111,Wood screws 4x40 box 200 (F),Fixings,S04,3.05,4.73
+RBS00112,Masonry screws 7.5x100 box 50 (F),Fixings,S04,9.43,14.67
+RBS00113,Wall plugs brown box 100 (F),Fixings,S04,6.32,9.57
+RBS00114,Coach bolts M10 box 10 (F),Fixings,S04,4.92,6.88
+RBS00115,Nails round wire 75mm 1kg (F),Fixings,S04,6.17,8.4
+RBS00116,Hinges 75mm pair (F),Fixings,S04,2.15,3.42
+RBS00117,Framing anchors box 25 (F),Fixings,S04,10.39,16.18
+RBS00118,Wood screws 4x40 box 200 (G),Fixings,S04,3.26,4.5
+RBS00119,Masonry screws 7.5x100 box 50 (G),Fixings,S04,9.51,13.77
+RBS00120,Wall plugs brown box 100 (G),Fixings,S04,1.34,1.91
+RBS00121,Coach bolts M10 box 10 (G),Fixings,S04,4.07,6.44
+RBS00122,Nails round wire 75mm 1kg (G),Fixings,S04,7.36,11.85
+RBS00123,Hinges 75mm pair (G),Fixings,S04,5.32,7.35
+RBS00124,Framing anchors box 25 (G),Fixings,S04,7.91,10.84
+RBS00125,Wood screws 4x40 box 200 (H),Fixings,S04,10.54,14.89
+RBS00126,Masonry screws 7.5x100 box 50 (H),Fixings,S04,1.18,1.72
+RBS00127,Wall plugs brown box 100 (H),Fixings,S04,8.38,11.62
+RBS00128,Coach bolts M10 box 10 (H),Fixings,S04,10.14,16.42
+RBS00129,Nails round wire 75mm 1kg (H),Fixings,S04,1.28,2.01
+RBS00130,Hinges 75mm pair (H),Fixings,S04,9.84,16.21
+RBS00131,Copper pipe 15mm 3m,Plumbing,S05,18.56,26.72
+RBS00132,Push-fit elbow 15mm,Plumbing,S05,11.63,16.58
+RBS00133,Compression tee 22mm,Plumbing,S05,22.86,35.33
+RBS00134,Radiator valve pair,Plumbing,S05,15.17,24.13
+RBS00135,PTFE tape,Plumbing,S05,6.16,8.55
+RBS00136,Waste pipe 40mm 3m,Plumbing,S05,12.18,18.93
+RBS00137,Isolating valve 15mm,Plumbing,S05,24.6,40.29
+RBS00138,Copper pipe 15mm 3m (B),Plumbing,S05,2.34,3.3
+RBS00139,Push-fit elbow 15mm (B),Plumbing,S05,9.52,14.18
+RBS00140,Compression tee 22mm (B),Plumbing,S05,14.16,20.6
+RBS00141,Radiator valve pair (B),Plumbing,S05,20.12,28.32
+RBS00142,PTFE tape (B),Plumbing,S05,22.74,31.54
+RBS00143,Waste pipe 40mm 3m (B),Plumbing,S05,11.95,18.64
+RBS00144,Isolating valve 15mm (B),Plumbing,S05,21.85,32.89
+RBS00145,Copper pipe 15mm 3m (C),Plumbing,S05,6.73,10.65
+RBS00146,Push-fit elbow 15mm (C),Plumbing,S05,23.77,38.02
+RBS00147,Compression tee 22mm (C),Plumbing,S05,9.81,15.51
+RBS00148,Radiator valve pair (C),Plumbing,S05,8.4,11.41
+RBS00149,PTFE tape (C),Plumbing,S05,12.42,17.86
+RBS00150,Waste pipe 40mm 3m (C),Plumbing,S05,13.9,21.93
+RBS00151,Isolating valve 15mm (C),Plumbing,S05,19.54,31.45
+RBS00152,Copper pipe 15mm 3m (D),Plumbing,S05,12.58,18.49
+RBS00153,Push-fit elbow 15mm (D),Plumbing,S05,2.96,4.62
+RBS00154,Compression tee 22mm (D),Plumbing,S05,22.78,35.9
+RBS00155,Radiator valve pair (D),Plumbing,S05,14.48,21.48
+RBS00156,PTFE tape (D),Plumbing,S05,8.34,11.86
+RBS00157,Waste pipe 40mm 3m (D),Plumbing,S05,12.51,17.45
+RBS00158,Isolating valve 15mm (D),Plumbing,S05,9.86,15.98
+RBS00159,Copper pipe 15mm 3m (E),Plumbing,S05,10.87,16.38
+RBS00160,Push-fit elbow 15mm (E),Plumbing,S05,18.6,27.95
+RBS00161,Compression tee 22mm (E),Plumbing,S05,10.21,14.89
+RBS00162,Radiator valve pair (E),Plumbing,S05,18.38,28.85
+RBS00163,PTFE tape (E),Plumbing,S05,9.27,14.56
+RBS00164,Waste pipe 40mm 3m (E),Plumbing,S05,16.99,24.3
+RBS00165,Isolating valve 15mm (E),Plumbing,S05,16.42,25.89
+RBS00166,Copper pipe 15mm 3m (F),Plumbing,S05,22.99,31.46
+RBS00167,Push-fit elbow 15mm (F),Plumbing,S05,4.57,7.48
+RBS00168,Compression tee 22mm (F),Plumbing,S05,11.68,16.83
+RBS00169,Radiator valve pair (F),Plumbing,S05,11.57,15.72
+RBS00170,PTFE tape (F),Plumbing,S05,21.97,30.02
+RBS00171,Twin and earth 2.5mm 50m,Electrical,S06,57.8,92.8
+RBS00172,Double socket white,Electrical,S06,44.19,72.03
+RBS00173,Light switch 1-gang,Electrical,S06,47.08,68.55
+RBS00174,Junction box 30A,Electrical,S06,32.26,50.8
+RBS00175,LED downlight,Electrical,S06,8.16,13.1
+RBS00176,Consumer unit 10-way,Electrical,S06,58.48,89.19
+RBS00177,Cable clips box 100,Electrical,S06,54.61,75.7
+RBS00178,Twin and earth 2.5mm 50m (B),Electrical,S06,18.36,24.96
+RBS00179,Double socket white (B),Electrical,S06,51.23,80.87
+RBS00180,Light switch 1-gang (B),Electrical,S06,3.96,6.15
+RBS00181,Junction box 30A (B),Electrical,S06,19.01,28.57
+RBS00182,LED downlight (B),Electrical,S06,51.04,72.49
+RBS00183,Consumer unit 10-way (B),Electrical,S06,47.17,70.95
+RBS00184,Cable clips box 100 (B),Electrical,S06,19.63,26.95
+RBS00185,Twin and earth 2.5mm 50m (C),Electrical,S06,9.8,16.08
+RBS00186,Double socket white (C),Electrical,S06,50.13,72.08
+RBS00187,Light switch 1-gang (C),Electrical,S06,6,8.19
+RBS00188,Junction box 30A (C),Electrical,S06,35.75,55.66
+RBS00189,LED downlight (C),Electrical,S06,46.88,76.63
+RBS00190,Consumer unit 10-way (C),Electrical,S06,56.54,87.91
+RBS00191,Cable clips box 100 (C),Electrical,S06,50.18,74.88
+RBS00192,Twin and earth 2.5mm 50m (D),Electrical,S06,29,42.85
+RBS00193,Double socket white (D),Electrical,S06,8.56,12.02
+RBS00194,Light switch 1-gang (D),Electrical,S06,45.08,65.66
+RBS00195,Junction box 30A (D),Electrical,S06,24.26,34.97
+RBS00196,LED downlight (D),Electrical,S06,18.19,28.27
+RBS00197,Consumer unit 10-way (D),Electrical,S06,26.51,38.99
+RBS00198,Cable clips box 100 (D),Electrical,S06,49.98,74.6
+RBS00199,Twin and earth 2.5mm 50m (E),Electrical,S06,8.34,13.42
+RBS00200,Double socket white (E),Electrical,S06,15.38,23.85
+RBS00201,Light switch 1-gang (E),Electrical,S06,3.05,4.43
+RBS00202,Junction box 30A (E),Electrical,S06,20.44,28.04
+RBS00203,LED downlight (E),Electrical,S06,44.67,69.26
+RBS00204,Consumer unit 10-way (E),Electrical,S06,52.56,72.03
+RBS00205,Cable clips box 100 (E),Electrical,S06,7.53,10.25
+RBS00206,Claw hammer 20oz,Tools,S07,4.71,7.23
+RBS00207,Spirit level 1200mm,Tools,S07,35.87,58.71
+RBS00208,Hand saw 22in,Tools,S07,16.74,27.31
+RBS00209,Trowel brick 11in,Tools,S07,50.12,71.22
+RBS00210,Tape measure 8m,Tools,S07,23.82,33.29
+RBS00211,Utility knife,Tools,S07,47.85,76.49
+RBS00212,Cordless drill 18V,Tools,S07,41.05,59.83
+RBS00213,Claw hammer 20oz (B),Tools,S07,29.32,44.48
+RBS00214,Spirit level 1200mm (B),Tools,S07,29.35,47.55
+RBS00215,Hand saw 22in (B),Tools,S07,45.11,74.1
+RBS00216,Trowel brick 11in (B),Tools,S07,29.12,46.34
+RBS00217,Tape measure 8m (B),Tools,S07,51,76.86
+RBS00218,Utility knife (B),Tools,S07,32.63,44.28
+RBS00219,Cordless drill 18V (B),Tools,S07,35.92,50.31
+RBS00220,Claw hammer 20oz (C),Tools,S07,44.17,68.04
+RBS00221,Spirit level 1200mm (C),Tools,S07,15.93,24.03
+RBS00222,Hand saw 22in (C),Tools,S07,45.29,62.03
+RBS00223,Trowel brick 11in (C),Tools,S07,51.08,72.13
+RBS00224,Tape measure 8m (C),Tools,S07,45.05,61.25
+RBS00225,Utility knife (C),Tools,S07,56.71,84.83
+RBS00226,Cordless drill 18V (C),Tools,S07,24.12,39.42
+RBS00227,Claw hammer 20oz (D),Tools,S07,24.79,39.6
+RBS00228,Spirit level 1200mm (D),Tools,S07,62.33,86.21
+RBS00229,Hand saw 22in (D),Tools,S07,9.33,12.89
+RBS00230,Trowel brick 11in (D),Tools,S07,39.9,63.16
+RBS00231,Trade emulsion white 10L,Paint,S08,31.56,50.75
+RBS00232,Masonry paint 10L,Paint,S08,31.96,47.94
+RBS00233,Wood primer 2.5L,Paint,S08,12.01,18.21
+RBS00234,Gloss white 2.5L,Paint,S08,10.71,15.08
+RBS00235,Fence paint 5L,Paint,S08,13.57,19.66
+RBS00236,Trade emulsion white 10L (B),Paint,S08,14.43,23.65
+RBS00237,Masonry paint 10L (B),Paint,S08,21.1,29.66
+RBS00238,Wood primer 2.5L (B),Paint,S08,15.67,25.08
+RBS00239,Gloss white 2.5L (B),Paint,S08,30.8,47.78
+RBS00240,Fence paint 5L (B),Paint,S08,27.24,41.96
+RBS00241,Trade emulsion white 10L (C),Paint,S08,21.41,30.14
+RBS00242,Masonry paint 10L (C),Paint,S08,8.46,12.69
+RBS00243,Loft roll 200mm,Insulation,S09,22.2,35.69
+RBS00244,PIR board 50mm,Insulation,S09,14.23,21.1
+RBS00245,Loft roll 200mm (B),Insulation,S09,22.46,35.5
+RBS00246,PIR board 50mm (B),Insulation,S09,23.8,37.23
+RBS00247,Underground pipe 110mm 3m,Drainage,S10,12.72,18.2
+RBS00248,Inspection chamber 320mm,Drainage,S10,24.13,33.24
+RBS00249,Underground pipe 110mm 3m (B),Drainage,S10,32.18,49.25
+RBS00250,Inspection chamber 320mm (B),Drainage,S10,6.11,9.42

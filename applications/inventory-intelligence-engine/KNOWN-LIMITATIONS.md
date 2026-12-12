@@ -214,3 +214,14 @@ Verified facts are marked (V); things not tested are marked (NT).
       contains genuinely obsolete materials.
     - The 5% threshold rests on two synthetic datasets; review it after the first real manufacturer's data.
 
+34. **Purchase orders for products bought for resale are not analysed.** (Recorded 12 Dec 2026, from the example businesses.)
+    SCIE reads purchase orders for materials only: an order line whose item is a finished product is reported as "PO
+    references unknown supplier/material". For retailers and wholesalers this means supplier delivery performance and actual
+    lead times from order history are not measured; ordering advice still comes from stock, sales, stated lead times and
+    safety stock. The portal does not analyse a reseller's purchase-order file by default and says why; readiness marks
+    supplier performance "Not supported" and lead-time analysis "limited" for resellers. Engine support for resale purchase
+    orders is the deferred wholesale/resale decision (B14); nothing in the engine was changed.
+35. **Matching quality rests on documented headings and fictional examples.** (Recorded 12 Dec 2026.) Export layouts are
+    recognised from the headings each publisher documents and from four fictional businesses; no real customer export has
+    been matched yet. Certain / Likely / Unsure is a guide for review, not a guarantee: zero wrong Certain matches in these
+    tests is necessary, not sufficient. Real-export acceptance (the real-file policy) remains required.

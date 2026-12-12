@@ -1,89 +1,166 @@
-// Automated file checking, profiling and column matching, run in the browser with SCIE's own matching code
-// (vendor/customer-matching.js, copied from the SCIE app at build time). Several files are combined into one workbook,
-// each sheet named after its file, so one matching plan covers everything the customer sent.
+// Checking, profiling and column matching in the browser, with SCIE's own matching code (vendor/customer-matching.js) and
+// its data-intelligence rules (vendor/data-intel.js), both copied from the SCIE app at build time. Several files are combined
+// into one workbook, each sheet named after its file, so one matching covers everything the customer sent.
+// Certain matches are accepted automatically; Likely and Unsure ones wait for a person (customer or consultant).
 (function (G) {
   'use strict';
-  const X = G.XLSX, M = G.CGMap, L = M.logic, esc = G.CG.esc;
+  const X = G.XLSX, M = G.CGMap, L = M.logic, I = G.CGIntel, esc = G.CG.esc;
+  const NA = '__NOT_IN_DATA__';
   const base = n => String(n).replace(/\.[a-z0-9]+$/i, '');
   const clean = s => String(s).replace(/[\\/?*[\]:]/g, ' ').replace(/\s+/g, ' ').trim();
 
   function parse(name, buf) {
     const isCsv = /\.(csv|txt)$/i.test(name);
-    if (!isCsv && !L.isExcel(buf)) throw new Error(`${name}: not an Excel or CSV file.`);
-    const wb = isCsv ? X.read(new TextDecoder().decode(buf), { type: 'string', cellDates: true, raw: false }) : X.read(buf, { cellDates: true });
+    if (!isCsv && !L.isExcel(buf)) throw new Error('This is not an Excel or CSV file.');
+    let wb;
+    try { wb = isCsv ? I.readCsv(new TextDecoder().decode(buf)) : X.read(buf, { cellDates: true }); } // CSV: dates kept as written (no US-order guessing)
+    catch (e) { throw new Error('This file could not be read. It may be damaged or saved in an unusual format. Open it in Excel, choose File › Save As › Excel Workbook (.xlsx), and replace it with the new copy.'); }
+    if (!wb.SheetNames.length) throw new Error('This file has no worksheets.');
+    if (isCsv) { const ws = wb.Sheets[wb.SheetNames[0]]; wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, clean(base(name)).slice(0, 31) || 'Sheet'); }
     return { wb, isCsv };
   }
   function combine(files) { // files: [{name, buf}] → { wb, sources }
     const out = X.utils.book_new(), used = new Set(), sources = [], multi = files.length > 1;
     for (const f of files) {
-      const { wb, isCsv } = parse(f.name, f.buf), src = { file: f.name, sheets: [] };
+      const { wb } = parse(f.name, f.buf), src = { file: f.name, sheets: [] };
       for (const sn of wb.SheetNames) {
-        let nm = clean(isCsv ? base(f.name) : multi ? `${base(f.name).slice(0, 14)} - ${sn}` : sn).slice(0, 31) || 'Sheet';
-        let k = 2, cand = nm; while (used.has(cand.toLowerCase())) cand = nm.slice(0, 28) + ' ' + k++; used.add(cand.toLowerCase());
-        X.utils.book_append_sheet(out, wb.Sheets[sn], cand); src.sheets.push({ name: sn, as: cand });
+        let nm = clean(multi && wb.SheetNames.length > 1 ? `${base(f.name).slice(0, 14)} - ${sn}` : multi ? base(f.name) : sn).slice(0, 31) || 'Sheet';
+        let k = 2; const root = nm; while (used.has(nm.toLowerCase())) nm = root.slice(0, 28) + ' ' + k++; used.add(nm.toLowerCase());
+        X.utils.book_append_sheet(out, wb.Sheets[sn], nm); src.sheets.push({ name: sn, as: nm });
       }
       sources.push(src);
     }
     return { wb: out, sources };
   }
-  function profileSheet(ws) {
-    const headers = L.headersOf(ws).filter(Boolean), rows = X.utils.sheet_to_json(ws, { defval: null, raw: true }), n = rows.length;
-    const cols = headers.slice(0, 60).map(h => { let blank = 0, num = 0, dt = 0;
-      for (const r of rows) { const v = r[h]; if (v == null || (typeof v === 'string' && !v.trim())) blank++; else if (v instanceof Date) dt++; else if (typeof v === 'number') num++; }
-      return { name: String(h).slice(0, 80), blankPct: n ? Math.round(100 * blank / n) : 0, kind: dt > n / 2 ? 'date' : num > n / 2 ? 'number' : 'text' }; });
-    return { rows: n, columns: headers.length, cols };
-  }
-  // Column names, counts and blank shares only: no cell values leave the browser in the profile.
+  /* A file's profile (sheet names, headings, kinds, blanks, duplicates, odd values, what each sheet probably is). No cell
+     values are kept in it. Returns { profile, status, note }: status checked, problem (worth a look) or unreadable. */
   function profile(name, buf) {
-    const { wb, isCsv } = parse(name, buf);
-    return { type: isCsv ? 'csv' : 'excel', sheets: wb.SheetNames.slice(0, 40).map(sn => Object.assign({ name: isCsv ? base(name) : sn }, profileSheet(wb.Sheets[sn]))) };
+    let wb; try { wb = parse(name, buf).wb; } catch (e) { return { profile: { error: e.message, sheets: [] }, status: 'unreadable', note: e.message }; }
+    const p = I.profile(wb, name);
+    p.sheets.forEach(s => s.cols.forEach(c => { delete c.preview; }));
+    const problems = p.sheets.flatMap(s => s.issues.map(x => `${s.name}: ${x}`).concat(s.cols.filter(c => c.issues.length).map(c => `${s.name}, "${c.name}": ${c.issues[0]}`)));
+    return { profile: p, status: problems.length ? 'problem' : 'checked', note: problems.slice(0, 6).join('; ') || null };
   }
-  // Stock packages (retail, wholesale, e-commerce) have no materials, bill of materials or production: those start as
-  // "I don't have this", and the finished-products-only option starts ticked. The customer can change both.
   const STOCK = /^(diagnostic-stock|quarterly-stock|health-check)$/;
-  function plan(wb, saved, pkg) {
-    if (saved && Array.isArray(saved.plan) && saved.plan.length && saved.plan.every(p => !p.src || p.src === L.SKIP || wb.Sheets[p.src])) return JSON.parse(JSON.stringify(saved.plan));
-    const p = L.initialPlan(wb);
-    if (STOCK.test(pkg || '')) p.forEach(ps => { if (!ps.src && /^(Materials|BOM|Production Orders)$/.test(ps.sheet)) ps.src = L.SKIP; });
-    return p;
-  }
   const defaultOpts = pkg => STOCK.test(pkg || '') ? { productOnly: true } : {};
+  /* Starting point: this assessment's saved matching; else the customer's remembered matching (re-checked against the new
+     headings); else a fresh proposal from the files. Returns { plan, changes, from }. */
+  function plan(wb, saved, remembered, pkg) {
+    const fresh = L.initialPlan(wb);
+    if (saved && Array.isArray(saved.plan) && saved.plan.length && saved.plan.every(p => !p.src || p.src === L.SKIP || wb.Sheets[p.src])) {
+      const p = JSON.parse(JSON.stringify(saved.plan)); I.assess(wb, p); return { plan: p, changes: [], from: 'saved' };
+    }
+    if (remembered && remembered.plan && remembered.plan.length) {
+      const r = I.reuse(wb, remembered, fresh); I.propose(wb, r.plan);
+      const rp = (remembered.plan || []).find(q => q.sheet === 'Purchase Orders');
+      if (STOCK.test(pkg || '') && !(rp && rp.src && rp.src !== L.SKIP)) r.plan.forEach(ps => { if (ps.sheet === 'Purchase Orders') { ps.src = L.SKIP; ps.srcAccepted = true; } });
+      return { plan: r.plan, changes: r.changes, from: 'remembered' };
+    }
+    I.propose(wb, fresh);
+    if (STOCK.test(pkg || '')) fresh.forEach(ps => { if ((!ps.src && /^(Materials|BOM|Production Orders)$/.test(ps.sheet)) || ps.sheet === 'Purchase Orders') { ps.src = L.SKIP; ps.srcAccepted = true; } });
+    return { plan: fresh, changes: [], from: 'new' };
+  }
   const NEED = { required: 'Needed', recommended: 'Recommended', optional: 'Optional' };
-  // Renders the matching screen into el. Returns { plan, opts, check() }.
-  function matcher(el, wb, p, opts, onChange) {
-    const o = Object.assign({ gbp: false, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true }, opts || {});
-    const sheetOpts = (cur, skippable) => `<option value="">Choose…</option>${skippable ? `<option value="${L.SKIP}"${cur === L.SKIP ? ' selected' : ''}>I don't have this</option>` : ''}` +
-      wb.SheetNames.map(n => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
-    function colOpts(sp, c, hs) { return `<option value="">Not in my data</option>${sp.zeroOK ? `<option value="${L.ZERO}"${c.src === L.ZERO ? ' selected' : ''}>None (0 for every row)</option>` : ''}` + hs.map(h => `<option${h === c.src ? ' selected' : ''}>${esc(h)}</option>`).join(''); }
+  const badge = c => c ? `<span class="cg-conf cg-conf-${c.toLowerCase()}">${c}</span>` : '';
+  function refill(wb, p) { // a sheet chosen by hand: columns suggested afresh from names, then judged
+    const s = M.SPEC.find(q => q.sheet === p.sheet), hs = p.src && p.src !== L.SKIP && wb.Sheets[p.src] ? L.headersOf(wb.Sheets[p.src]) : [], used = new Set();
+    p.cols = s.cols.map(c => { const g = L.suggestCol(c, hs.filter(h => !used.has(h))), src = g.pick || g.suggest || null; if (src) used.add(src); return { name: c.name, src, how: src ? 'suggested' : null }; });
+  }
+  // Shopify "Available" exports (one column per location) converted to one row per location, when the person chose it.
+  // Applied to the in-memory copy each time the files are read; the stored file is never changed.
+  function applyWide(wb, opts) { ((opts && opts.wide) || []).forEach(n => { const w = I.wideLocations(wb, n); if (w) I.meltLocations(wb, w); }); return wb; }
+  // Renders the matching screen into el. Returns { plan, opts, accepted(), result() }.
+  function matcher(el, wb, p, opts, extra) {
+    const o = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, opts || {});
+    applyWide(wb, o);
+    const sheetProfiles = (extra && extra.profiles) || I.profile(wb).sheets, changes = (extra && extra.changes) || [], onChange = extra && extra.onChange;
+    const assigned = () => new Set(p.map(q => [q.src, ...(q.extra || [])]).flat().filter(x => x && x !== L.SKIP));
     function draw() {
-      el.innerHTML = `<div class="cg-opts">
-        <label><input type="checkbox" data-o="gbp"${o.gbp ? ' checked' : ''}> Money values are in pounds sterling (£)</label>
+      I.assess(wb, p);
+      const waiting = I.confirmations(p).length, likely = p.some(q => (q.srcAccepted === false && q.srcConf === 'Likely') || q.cols.some(c => c.src && !c.accepted && c.conf === 'Likely'));
+      const unused = sheetProfiles.filter(s => !assigned().has(s.name));
+      const wide = wb.SheetNames.map(n => I.wideLocations(wb, n)).filter(Boolean);
+      el.innerHTML = `${wide.map(w => `<div class="cg-banner"><strong>"${esc(w.sheet)}" has one column per location</strong> (${w.locations.slice(0, 6).map(esc).join(', ')}${w.locations.length > 6 ? ', …' : ''}). This looks like Shopify's "Available" inventory export: its figures are stock not committed to orders. SCIE can turn it into one row per location and add the locations up. Shopify's "All states" export is better if you can send it: it has stock on hand and committed orders. <button type="button" class="cg-btn cg-small" data-melt="${esc(w.sheet)}">Use one row per location</button></div>`).join('')}${changes.length ? `<div class="cg-banner"><strong>Matching from your last assessment.</strong><ul>${changes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      <div class="cg-opts">
         <label><input type="checkbox" data-o="productOnly"${o.productOnly ? ' checked' : ''}> We buy and sell finished products only (no materials or bill of materials)</label>
         <label><input type="checkbox" data-o="salesLines"${o.salesLines ? ' checked' : ''}> Our sales sheet has one row per sale or order line (add them up by month)</label>
         <label><input type="checkbox" data-o="sumLocations"${o.sumLocations ? ' checked' : ''}> Stock for the same item is listed at several locations (add them up)</label>
-        <label>Dates written as text <select data-o="dates"><option value="">We use Excel dates</option><option value="dmy"${o.dates === 'dmy' ? ' selected' : ''}>Day first (31/12/2026)</option><option value="ymd"${o.dates === 'ymd' ? ' selected' : ''}>Year first (2026-12-31)</option></select></label></div>` +
+        <label><input type="checkbox" data-o="caseFold"${o.caseFold ? ' checked' : ''}> Treat codes that differ only in capitals as the same</label>
+        <label><input type="checkbox" data-o="gbp"${o.gbp ? ' checked' : ''}> Money values are in pounds sterling (£)</label>
+        <label>Dates written as text <select data-o="dates"><option value="">We use Excel dates</option><option value="dmy"${o.dates === 'dmy' ? ' selected' : ''}>Day first (31/12/2026)</option><option value="ymd"${o.dates === 'ymd' ? ' selected' : ''}>Year first (2026-12-31)</option></select></label></div>
+      <p class="cg-legend">${badge('Certain')} accepted automatically ${badge('Likely')} ${badge('Unsure')} wait for you: accept each one, or choose another column.</p>
+      ${p.some(q => !q.src && (M.SPEC.find(s => s.sheet === q.sheet).skippable || (o.productOnly && /^(Materials|BOM)$/.test(q.sheet)))) ? '<p><button type="button" class="cg-btn cg-ghost cg-small" data-skip-rest="1">I haven\'t sent the remaining sheets</button> <span class="cg-hint">Marks each unanswered sheet as "I don\'t have this".</span></p>' : ''}
+      ${waiting ? `<p class="cg-banner"><strong>${waiting} match${waiting === 1 ? '' : 'es'} to confirm.</strong> ${likely ? '<button type="button" class="cg-btn cg-small" data-accept-likely="1">Accept all Likely matches</button>' : ''}</p>` : ''}` +
       p.map((ps, i) => { const sp = M.SPEC.find(s => s.sheet === ps.sheet), skippable = sp.skippable || (o.productOnly && /^(Materials|BOM)$/.test(sp.sheet));
-        const hs = ps.src && ps.src !== L.SKIP ? L.headersOf(wb.Sheets[ps.src]).filter(Boolean) : [];
-        const rows = ps.src && ps.src !== L.SKIP ? ps.cols.map((c, j) => { const sc = sp.cols[j]; return `<tr class="cg-need-${sc.need}"><th scope="row">${esc(sc.label)} <span class="cg-tag">${NEED[sc.need]}</span></th><td><select data-s="${i}" data-c="${j}" aria-label="${esc(sp.sheet + ': ' + sc.label)}">${colOpts(sc, c, hs)}</select>${c.how === 'exact' ? ' <span class="cg-ok">matched</span>' : c.src ? '' : c.suggest ? ` <button type="button" class="cg-link" data-sug="${i}:${j}">Use “${esc(c.suggest)}”?</button>` : ''}</td></tr>`; }).join('') : '';
+        const on = ps.src && ps.src !== L.SKIP && wb.Sheets[ps.src], hs = on ? L.headersOf(wb.Sheets[ps.src]).filter(Boolean) : [], usedCols = new Set(ps.cols.map(c => c.src));
+        const rows = on ? ps.cols.map((c, j) => { const sc = sp.cols[j], val = c.unavailable ? NA : c.src || '';
+          return `<tr class="cg-need-${sc.need}${c.src && !c.accepted ? ' cg-wait' : ''}"><th scope="row">${esc(sc.label)} <span class="cg-tag">${NEED[sc.need]}</span></th>
+            <td><select data-s="${i}" data-c="${j}" aria-label="${esc(sp.sheet + ': ' + sc.label)}"><option value="">Choose…</option><option value="${NA}"${val === NA ? ' selected' : ''}>Not in my data</option>${sc.zeroOK ? `<option value="${L.ZERO}"${c.src === L.ZERO ? ' selected' : ''}>None (0 for every row)</option>` : ''}${hs.map(h => `<option${h === c.src ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></td>
+            <td>${c.src && c.src !== L.ZERO ? badge(c.conf) : ''}${c.src && !c.accepted ? ` <button type="button" class="cg-btn cg-small" data-acc="${i}:${j}">Accept</button>` : ''}</td>
+            <td class="cg-why">${c.reason ? esc(c.reason) : ''}${c.preview && c.preview.length ? `<br><span class="cg-hint">e.g. ${c.preview.map(esc).join(' · ')}</span>` : ''}</td></tr>`; }).join('') : '';
+        const ignored = hs.filter(h => !usedCols.has(h));
         return `<fieldset class="cg-sheet"><legend>${esc(sp.sheet)}</legend><p class="cg-hint">${esc(sp.what || '')}</p>
-          <label>Which of your sheets? <select data-s="${i}" aria-label="${esc(sp.sheet)}: your sheet">${sheetOpts(ps.src, skippable)}</select></label>
-          ${ps.srcSuggest && !ps.src ? ` <button type="button" class="cg-link" data-sheet-sug="${i}">Use “${esc(ps.srcSuggest)}”?</button>` : ''}
-          ${rows ? `<table class="cg-map"><tbody>${rows}</tbody></table>` : ''}</fieldset>`; }).join('');
+          <label>Which of your sheets? <select data-s="${i}" aria-label="${esc(sp.sheet)}: your sheet"><option value="">Choose…</option>${skippable ? `<option value="${L.SKIP}"${ps.src === L.SKIP ? ' selected' : ''}>I don't have this</option>` : ''}${wb.SheetNames.map(n => `<option${n === ps.src ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+          ${on && ps.srcConf ? `<p>${badge(ps.srcConf)} <span class="cg-hint">${esc(ps.srcReason || '')}</span>${ps.srcAccepted === false ? ` <button type="button" class="cg-btn cg-small" data-acc-sheet="${i}">Accept</button>` : ''}</p>` : ''}
+          ${rows ? `<table class="cg-map"><thead><tr><th>SCIE uses</th><th>Your column</th><th>Match</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+          ${on && ignored.length ? `<p class="cg-hint">Not used: ${ignored.slice(0, 12).map(esc).join(', ')}${ignored.length > 12 ? ` and ${ignored.length - 12} more` : ''}.</p>` : ''}</fieldset>`; }).join('') +
+      (unused.length ? `<fieldset class="cg-sheet"><legend>Sheets not used</legend><ul>${unused.map(s => `<li><strong>${esc(s.name)}</strong> (${s.rows} rows)${s.guess && s.guess.type ? `: probably ${esc(s.guess.type.toLowerCase())}. ${esc(s.guess.type === 'Purchase Orders' && o.productOnly ? 'SCIE reads purchase orders for materials only; for products bought for resale they are kept for the consultant, and ordering advice comes from stock, sales, lead times and safety stock.' : s.guess.note || '')}` : ''}</li>`).join('')}</ul><p class="cg-hint">These are ignored. To use one, choose it above.</p></fieldset>` : '');
     }
+    const changed = () => { draw(); onChange && onChange(); };
     el.addEventListener('change', e => { const t = e.target;
-      if (t.dataset.o) { o[t.dataset.o] = t.type === 'checkbox' ? t.checked : t.value; draw(); onChange && onChange(); return; }
+      if (t.dataset.o) { o[t.dataset.o] = t.type === 'checkbox' ? t.checked : t.value; changed(); return; }
       if (t.dataset.s === undefined) return; const ps = p[+t.dataset.s];
-      if (t.dataset.c === undefined) { ps.src = t.value || null; ps.srcHow = 'chosen'; const hs = ps.src && ps.src !== L.SKIP ? L.headersOf(wb.Sheets[ps.src]) : [];
-        const sp = M.SPEC.find(s => s.sheet === ps.sheet); ps.cols = sp.cols.map(c => { const g = L.suggestCol(c, hs); return { name: c.name, src: g.pick, how: g.how, suggest: g.suggest || null }; }); draw(); }
-      else { const c = ps.cols[+t.dataset.c]; c.src = t.value || null; c.how = 'chosen'; }
-      onChange && onChange(); });
+      if (t.dataset.c === undefined) { ps.src = t.value || null; ps.srcHow = 'chosen'; ps.srcAccepted = true; ps.srcConf = ps.src && ps.src !== L.SKIP ? 'Certain' : null; ps.srcReason = ps.src && ps.src !== L.SKIP ? 'You chose this sheet.' : null; refill(wb, ps); }
+      else { const c = ps.cols[+t.dataset.c]; c.unavailable = t.value === NA; c.src = t.value && t.value !== NA ? t.value : null; c.how = 'chosen'; c.accepted = true; }
+      changed(); });
     el.addEventListener('click', e => { const t = e.target;
-      if (t.dataset.sug) { const [i, j] = t.dataset.sug.split(':').map(Number), c = p[i].cols[j]; c.src = c.suggest; c.how = 'chosen'; draw(); onChange && onChange(); }
-      if (t.dataset.sheetSug) { const ps = p[+t.dataset.sheetSug]; const s = el.querySelector(`select[data-s="${t.dataset.sheetSug}"]:not([data-c])`); s.value = ps.srcSuggest; s.dispatchEvent(new Event('change', { bubbles: true })); } });
+      if (t.dataset.acc) { const [i, j] = t.dataset.acc.split(':').map(Number); const c = p[i].cols[j]; c.accepted = true; c.how = 'chosen'; changed(); }
+      if (t.dataset.accSheet) { p[+t.dataset.accSheet].srcAccepted = true; changed(); }
+      if (t.dataset.melt) { const w = I.wideLocations(wb, t.dataset.melt); if (w) { I.meltLocations(wb, w); o.wide = [...new Set([...(o.wide || []), w.sheet])]; o.sumLocations = true; p.forEach(q => { if (q.src === w.sheet) refill(wb, q); }); } changed(); }
+      if (t.dataset.skipRest) { p.forEach(q => { const sp = M.SPEC.find(s => s.sheet === q.sheet); if (!q.src && (sp.skippable || (o.productOnly && /^(Materials|BOM)$/.test(q.sheet)))) { q.src = L.SKIP; q.srcAccepted = true; } }); changed(); }
+      if (t.dataset.acceptLikely) { p.forEach(q => { if (q.srcAccepted === false && q.srcConf === 'Likely') q.srcAccepted = true; q.cols.forEach(c => { if (c.src && !c.accepted && c.conf === 'Likely') { c.accepted = true; c.how = 'chosen'; } }); }); changed(); } });
     draw();
-    return { plan: p, opts: o, check: () => L.validate(wb, p, o) };
+    return { plan: p, opts: o, waiting: () => I.confirmations(p), result: () => check(wb, p, o) };
   }
-  function summary(v) { return { ok: v.ok, errors: v.errors.slice(0, 50), warnings: v.warnings.slice(0, 50), info: (v.info || []).slice(0, 50), checkedAt: new Date().toISOString() }; }
-  function build(wb, p, opts) { return X.write(L.build(wb, p, opts), { type: 'array', bookType: 'xlsx' }); }
-  G.CGIntake = { combine, profile, plan, defaultOpts, matcher, summary, build, exact: L.exactMatch };
+  // Everything after matching: SCIE's checks, matches still waiting, relationships, validation and readiness
+  function check(wb, p, o) {
+    const forL = p.map(q => Object.assign({}, q, { src: q.srcAccepted === false ? null : q.src, cols: q.cols.map(c => Object.assign({}, c, { src: c.accepted ? c.src : null })) }));
+    const v = L.validate(wb, forL, o), waiting = I.confirmations(p), rel = I.relationships(wb, forL, o), chk = I.checks(wb, forL, o), rd = I.readiness(wb, forL, o);
+    return { ok: v.ok && !waiting.length, toConfirm: waiting.length, waiting: waiting.slice(0, 60), errors: v.errors.slice(0, 60), warnings: v.warnings.slice(0, 60), info: (v.info || []).slice(0, 40),
+      relationships: rel.map(r => ({ link: r.link, status: r.status, message: r.message })), checks: chk, readiness: { overall: rd.overall, label: rd.label, summary: rd.summary, items: rd.items.map(i => ({ id: i.id, name: i.name, status: i.status, label: i.label, says: i.says, improve: i.improve })) },
+      opts: o, checkedAt: new Date().toISOString() };
+  }
+  const forSave = p => p.map(q => Object.assign({}, q, { cols: q.cols.map(c => { const x = Object.assign({}, c); delete x.preview; delete x.candidate; return x; }) }));
+  const STATUS_ICON = { ready: '✓', limited: '◐', 'more-info': '!', 'not-supported': '–' };
+  function showResult(el, r) { // plain-language results; used by the customer and the consultant
+    const fix = r.errors.concat(r.checks.filter(c => c.severity === 'fix').map(c => `${c.area}: ${c.text}`), r.relationships.filter(x => x.status === 'problem').map(x => `${x.link}: ${x.message}`));
+    const look = r.warnings.concat(r.checks.filter(c => c.severity === 'check').map(c => `${c.area}: ${c.text}`), r.relationships.filter(x => x.status === 'check').map(x => `${x.link}: ${x.message}`));
+    const ok = r.relationships.filter(x => x.status === 'ok');
+    el.innerHTML = `<h3>Result</h3>${r.ok && !fix.length ? '<p class="cg-msg cg-ok">The matching is complete and SCIE can read your data.</p>' : ''}
+      ${r.waiting.length ? `<div class="cg-box cg-box-wait"><h4>To confirm (${r.waiting.length})</h4><ul>${r.waiting.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      ${fix.length ? `<div class="cg-box cg-box-fix"><h4>Needs correcting (${fix.length})</h4><ul>${fix.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="cg-hint">Correct the file and use Replace, or tell us in a message.</p></div>` : ''}
+      ${look.length ? `<details class="cg-box"><summary>Points to check (${look.length})</summary><ul>${look.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
+      ${ok.length ? `<details class="cg-box"><summary>How your files link together</summary><ul>${ok.map(x => `<li>${esc(x.link)}: ${esc(x.message)}</li>`).join('')}</ul></details>` : ''}
+      <div class="cg-box"><h4>What SCIE can do with this data: ${esc(r.readiness.label)}</h4><p>${esc(r.readiness.summary)}</p>
+      <table class="cg-table cg-ready"><tbody>${r.readiness.items.map(i => `<tr class="cg-r-${i.status}"><td><span class="cg-ri">${STATUS_ICON[i.status]}</span> ${esc(i.name)}</td><td><strong>${esc(i.label)}</strong><br><span class="cg-hint">${esc(i.says)}${i.improve && i.improve.length ? ` To improve: ${i.improve.map(esc).join(', ')}.` : ''}</span></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function build(wb, p, opts) { // the matched workbook in SCIE's layout (accepted matches only)
+    const forL = p.map(q => Object.assign({}, q, { cols: q.cols.map(c => Object.assign({}, c, { src: c.accepted ? c.src : null })) }));
+    return X.write(L.build(wb, forL, opts), { type: 'array', bookType: 'xlsx' });
+  }
+  /* Opens SCIE (served by the portal at /scie/) in a new tab with the files read into this browser's memory, already matched
+     when the matching is complete. Nothing is written to disk. Unconfirmed matches are never analysed. */
+  async function openInScie(caseId, title, files, mapping) {
+    const { wb } = combine(files); applyWide(wb, mapping && mapping.result && mapping.result.opts); let bytes;
+    if (files.length === 1 && L.exactMatch(wb)) bytes = new Uint8Array(files[0].buf);
+    else if (mapping && mapping.plan && mapping.plan.length && mapping.status === 'complete') bytes = build(wb, mapping.plan, (mapping.result && mapping.result.opts) || {});
+    else if (mapping && mapping.status === 'needs-confirmation') throw new Error('Some matches still wait for confirmation. Review the matching first: unconfirmed matches are never analysed.');
+    else bytes = X.write(wb, { type: 'array', bookType: 'xlsx' }); // no matching saved: SCIE's own matching screen opens
+    const name = `${title} - ${caseId}.xlsx`.replace(/[\\/:*?"<>|]/g, ' '), w = window.open(`scie/?case=${encodeURIComponent(caseId)}`, '_blank');
+    if (!w) throw new Error('Allow pop-ups for this site to open SCIE.');
+    const t0 = Date.now(); await new Promise((res, rej) => { const tick = () => { try { const inp = w.document.getElementById('f');
+      if (inp && typeof inp.onchange === 'function' && w.document.readyState === 'complete') { const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], name)); inp.files = dt.files; inp.dispatchEvent(new w.Event('change')); return res(); } } catch (e) { /* loading */ }
+      if (Date.now() - t0 > 20000) return rej(new Error('SCIE did not open in time.')); setTimeout(tick, 200); }; tick(); });
+  }
+  G.CGIntake = { applyWide, openInScie, combine, profile, plan, defaultOpts, matcher, check, showResult, forSave, build, signatures: (wb, p) => I.signatures(wb, p), exact: L.exactMatch };
 })(window);
