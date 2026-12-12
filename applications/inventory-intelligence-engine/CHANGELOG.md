@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.7 Customer Resources, Stage 1 (12 Dec 2026, owner approval; NOT a release, no tag)
+- **Data template with instructions.** New button "Download the data template (with instructions)" on the welcome screen.
+  The workbook has a "Read me first" sheet (how to fill it in, which sheets each business needs, every column with whether it
+  is required and how to write it, and what each analysis needs), an "Examples" sheet with two fictional rows per sheet, and
+  the eight data sheets with SCIE's exact headings and no rows. Examples never sit on the data sheets, so they cannot be
+  analysed by mistake. A completed template goes straight into the analysis. The old headings-only template is kept as a
+  second button ("Headings only").
+- **Data requirements guide.** "What data do I need?" now shows, for each of nine analyses, the minimum, recommended and
+  optional information and what SCIE does when it is missing. The statements come from running the engine on the fictional
+  Northstar data with each kind of data removed, and a test checks them against the engine.
+- **One source of truth.** The template and the guide are built from the matching screen's field list, so they cannot
+  disagree with it. New file `js/resources/customer-resources.js`, loaded by the shell after the matching screen.
+- No calculation, ordering rule, finding, baseline or tag changed.
+
 ## v0.7 final report review (12 Dec 2026, fifth batch; NOT a release, no tag)
 - **Duplicate removed.** Findings 3 ("1 serious data issue to correct") and 4 ("Verify on-order quantities") described the
   same on-order difference. When the on-order finding is raised, that difference is no longer repeated as a serious data

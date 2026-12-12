@@ -281,13 +281,30 @@
   }
   /* Customer column matching (8 Dec 2026) lives with the import code: js/import/customer-matching.js, loaded here after the page */
   function loadMatching() { if (G.CGMap) return; const e = d.createElement('script'); e.src = 'js/import/customer-matching.js?v=3b-1'; e.async = false; d.head.appendChild(e); }
+  /* Customer Resources, Stage 1 (12 Dec 2026): the template with instructions and the data requirements guide, both built from the
+     matching screen's field list (js/resources/customer-resources.js, loaded after it so the field list is there first). */
+  function loadResources() { if (G.CGResources) return; const e = d.createElement('script'); e.src = 'js/resources/customer-resources.js?v=s1-1'; e.async = false; d.head.appendChild(e); }
+  const ready = () => G.CGResources && G.CGMap && G.CGMap.SPEC;
+  function resources() {
+    const box = d.getElementById('scie-req'), guide = d.querySelector('.scie-guide'), full = d.getElementById('tplFull'), msg = d.getElementById('st');
+    const render = () => { if (!box || box.dataset.done || !ready()) return; const h = G.CGResources.guideHTML(G.CGMap.SPEC); if (h) { box.innerHTML = h; box.dataset.done = '1'; } };
+    if (guide) guide.addEventListener('toggle', () => { if (guide.open) render(); });
+    G.addEventListener && G.addEventListener('load', render);
+    if (full) full.addEventListener('click', () => {
+      if (!ready() || !G.XLSX) { if (msg) msg.textContent = 'The template is still loading. Please try again in a moment.'; return; }
+      try { G.XLSX.writeFile(G.CGResources.buildTemplate(G.XLSX, G.CGMap.SPEC), 'SCIE-data-template.xlsx'); }
+      catch (e) { if (msg) msg.textContent = 'The template could not be created in this browser. Use "Headings only" instead.'; }
+    });
+  }
   /* Hosted demonstration (8 Dec 2026): a copy published inside the Claude artifact viewer carries <meta name="scie-hosted-demo">.
      That viewer blocks printing and downloads, so those buttons are hidden there and a note says why. Nothing else changes. */
   function hosted() { if (d.querySelector('meta[name="scie-hosted-demo"]')) d.body.classList.add('scie-hosted'); }
   function start() {
     hosted();
     loadMatching();
+    loadResources();
     welcome();
+    resources();
     build();
     const app = d.getElementById('app');
     const nav = d.getElementById('nav');

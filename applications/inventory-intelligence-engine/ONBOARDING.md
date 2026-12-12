@@ -21,6 +21,10 @@ The process has eight steps:
 
 ## 1. Request data
 
+If the customer would rather fill in a form than export their own layouts, send the data template (welcome screen ›
+What data do I need? › "Download the data template (with instructions)"). It explains every column and what each
+analysis needs, and a completed template loads without matching.
+
 Use the sector page from `DATA-REQUEST-PACK.md` (manufacturer, retailer, or wholesaler and distributor) when one fits; the
 general wording below covers the rest.
 

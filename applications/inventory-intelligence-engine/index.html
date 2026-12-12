@@ -18,6 +18,7 @@
 </div>
 <span id="st" class="note"></span>
 <details class="scie-guide"><summary>What data do I need?</summary>
+<div id="scie-req">
 <p>One workbook with these sheets. Using these exact sheet and column names (as in the template below) is quickest. If your own spreadsheet uses different names, SCIE shows a matching screen when you load it: same-named columns are matched for you, likely ones are suggested, and you confirm the rest. Dates as Excel dates; money in GBP. Item_Type is Finished_Good or Raw_Material.</p>
 <table><thead><tr><th scope="col">Sheet</th><th scope="col">One row per</th><th scope="col">Columns</th></tr></thead><tbody>
 <tr><td>Products</td><td>finished product</td><td>SKU, Product_Name, Product_Family, Unit_of_Measure, Standard_Cost_GBP, Selling_Price_GBP, Active_YN</td></tr>
@@ -29,8 +30,8 @@
 <tr><td>Purchase Orders</td><td>purchase-order line</td><td>PO_ID, Supplier_ID, Material_ID, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty, Unit_Cost_GBP, PO_Status</td></tr>
 <tr><td>Production Orders</td><td>production order</td><td>Production_Order_ID, SKU, Planned_Start_Date, Planned_Finish_Date, Actual_Start_Date, Actual_Finish_Date, Planned_Qty, Completed_Qty, Production_Line_ID, Order_Status</td></tr>
 </tbody></table>
-<p class="note">Missing or doubtful values are reported under Data quality rather than guessed. A blank safety stock means SCIE does not assess that item's ordering; a zero means order when stock reaches zero.</p>
-<button type="button" class="scie-btn scie-ghost" id="tpl">Download a blank template</button><p class="scie-hosted-note">In this online demonstration downloads are blocked by the viewer; the template download works in SCIE itself.</p></details>
+<p class="note">Missing or doubtful values are reported under Data quality rather than guessed. A blank safety stock means SCIE does not assess that item's ordering; a zero means order when stock reaches zero.</p></div>
+<p class="scie-tpl-row"><button type="button" class="scie-btn" id="tplFull">Download the data template (with instructions)</button> <button type="button" class="scie-btn scie-ghost" id="tpl">Headings only</button></p><p class="scie-hosted-note">In this online demonstration downloads are blocked by the viewer; the template download works in SCIE itself.</p></details>
 </div></div>
 <div id="app" hidden><nav id="nav"></nav><div id="v"></div></div>
 </main>

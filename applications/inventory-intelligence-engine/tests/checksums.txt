@@ -595,3 +595,5 @@ file 9d9e201d5e897c1988a50199d1988c4452c4f7598e48d6d009f6e8ed3f8aeb96 tests/test
 file 1133863ffb3eceb782a2f3941499f0833d848b022f49e2aac2fa6e279a68e707 tests/test-discontinued-reviews.js
 # Customer-safety review (12 Dec 2026, third batch; PENDING until the next baseline).
 file 4b4de3b9fb81b3a181e21a61a2ba038af8e2417cca9455baf3b2a9760153ef6d tests/test-customer-safety.js
+# Customer Resources Stage 1 (12 Dec 2026; PENDING until the next baseline).
+file 69ffae402e63b4d41d496360def751a850081dc6839fb39e0d696a0a616d348b tests/test-customer-resources.js

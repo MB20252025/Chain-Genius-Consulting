@@ -184,3 +184,12 @@ Verified facts are marked (V); things not tested are marked (NT).
       quarterly comparison leave them out.
     - Delivery is email-first: the consultant prints the report to PDF from the browser. This was checked in headless
       Chrome only (Diagnostic about 13 pages, Health Check 3 pages), not yet on the owner's Windows laptop.
+
+32. **Found while writing the data requirements guide.** (Recorded 12 Dec 2026; existing behaviour, not changed.)
+    - Without unit costs, no excess-stock finding is produced at all, even though excess quantities are known. The Excess
+      screen still lists them.
+    - A manufacturer who sends no bill of materials gets a greatly overstated excess value (materials look unused). The guide
+      says the bill of materials is essential; the data check does not yet warn about it.
+    - Short sales history (3 or 6 months) runs without a headline warning; forecasts are marked limited on the forecast
+      screens only.
+

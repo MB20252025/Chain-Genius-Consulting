@@ -1964,3 +1964,15 @@ New since Tag-12, all for the first customer release (owner instruction 8 Dec 20
 - Nothing weakened or removed; no golden file, snapshot or expected result changed.
 
 Switching (this commit): the three guard references (`.github/workflows/v07-tests.yml`, check-control `"tag"` in `tests/accepted-results.json`, default `--tag` in `tests/check-control.js`) now name `v0.7-tests-approved-13`; nothing else changes. Until the tag exists, the guard step fails with `couldn't find remote ref refs/tags/v0.7-tests-approved-13`; that is expected and is never "fixed" by another commit.
+
+## Customer Resources, Stage 1 (12 Dec 2026, owner approval; PENDING until the next baseline tag)
+- New `test-customer-resources.js` (20, fast and full): the template and guide match the field list; template layout; a
+  completed template gives exactly the same analysis as Northstar; a retailer's three-sheet template runs; seven missing-data
+  statements in the guide checked against the engine; guide text escaped; formula-like text stays text in Excel output.
+  Mutation: removing an escape, or changing a guide statement, fails the matching check.
+- `test-a1-static` 40 → 41 (rule 2 also covers js/resources/customer-resources.js); `check-protection` 517 → 518.
+- Results on this change: guard 12 passed, 0 failed (PENDING lines only); fast tier 72 tests passed (+ pre-flight), 0 FAIL,
+  after correcting the test-a1-static count above (the first run showed 41 against 40); browser-journey (approved, full tier)
+  27/27, so the headings-only template is unchanged. The full tier was not re-run: no engine or report code changed.
+- Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.
+

@@ -378,3 +378,15 @@ body.scie-hosted [data-act="record-save"] { display: none !important; }
 }
 
 .scie-glossary { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 0; } .scie-glossary dt { font-weight: 600; } .scie-glossary dd { margin: 0 0 4px; } @media (max-width: 640px) { .scie-glossary { grid-template-columns: 1fr; } }
+
+/* Customer Resources, Stage 1 (12 Dec 2026): data requirements guide and template buttons on the welcome screen */
+.scie-reqs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 8px 0 14px; }
+.scie-req { border: 1px solid rgba(127, 140, 141, .35); border-radius: 8px; padding: 10px 12px; }
+.scie-req h4 { margin: 0 0 6px; font-size: 1rem; }
+.scie-req dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; font-size: .9rem; }
+.scie-req dt { font-weight: 600; }
+.scie-req dd { margin: 0; }
+.scie-req-h { margin: 14px 0 4px; font-size: 1.05rem; }
+.scie-req-tbl { overflow-x: auto; }
+.scie-tpl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 520px) { .scie-req dl { grid-template-columns: 1fr; } .scie-req dt { margin-top: 4px; } }
