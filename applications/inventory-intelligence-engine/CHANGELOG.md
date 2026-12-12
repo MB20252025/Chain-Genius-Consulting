@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.7 report review fixes (12 Dec 2026, fourth batch; NOT a release, no tag)
+- **Per-material action.**
+  - Where the on-order figures disagree, each material's action reads "Verify before ordering" (the calculated action is
+    kept underneath).
+  - The quantity and value columns are headed "Indicative".
+  - The finding text says "Then order only what is still needed. SCIE's indicative quantities cover N orders".
+  - The wording is consistent across the summary, findings and tables.
+- **Executive summary reconciles.**
+  - The counts are counts of findings, and the summary says so.
+  - Every finding has exactly one status.
+  - A new "All findings by status" table lists every finding by its number, with a total.
+  - The lead says how many materials sit inside the findings to verify ("orders for 62 materials, 42 of them already due at
+    the snapshot") and that those are urgent too.
+  - Root cause of the confusion: findings to verify keep their urgency (42 materials Act now), but were counted only under
+    "Verify first". The status column now shows the urgency underneath.
+- **Dates in one style.** "31 Oct 2026" on the cover, the Health Check, the summary and the findings. Act-by dates read
+  "24 Oct 2026 (overdue by 7 days at snapshot)" in tables and "… 7 days before the snapshot, so already overdue then" in
+  sentences, rounded to the nearest day so the date and the day count agree. No ISO dates remain in the customer report.
+- **Plain English.**
+  - The summary gives each top finding a plain "What it means" and "What to do first".
+  - A "Key terms" list explains act-by date, stock snapshot, on order, minimum (safety) stock, lead time, data confidence
+    and sales at risk.
+  - The finding detail label "Consider" is now "What to do".
+  - All technical detail is kept.
+- **Tests.** test-customer-safety 21 → 26; browser-report-partial updated (count unchanged).
+- **Ideas investigated** (MARKET-AND-IDEAS.md): a historical backtest prototype (works mechanically; not yet safe to sell),
+  the year-end provision pack (recommended next) and the pre-purchase check (needs one new figure, so needs approval).
+
 ## v0.7 customer-safety review and report (12 Dec 2026, third batch; NOT a release, no tag)
 - **Verify before ordering.** When a material's on-order quantity in the stock records disagrees with the open purchase
   orders:

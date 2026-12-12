@@ -69,3 +69,68 @@ Not recommended:
 - **More analysis screens.** The customer sees the PDF, not the screens.
 - **A self-service web app for customers.** It would compete with established tools on their strengths.
 - **AI chat over the results.** It adds risk to accuracy and gives little proof of value.
+
+## Investigations (12 Dec 2026, fourth batch)
+
+### 1. Historical backtest ("what SCIE would have told you")
+
+**What was tried.** I built a prototype outside the repository on the fictional Northstar data:
+- roll finished-product stock back 1–4 months (stock + units sold since − units produced since);
+- cut the sales history at that date;
+- reopen purchase and production orders completed after it;
+- run SCIE as it would have run then;
+- compare the products it flagged with those below safety stock at the real snapshot.
+
+**What happened.**
+- The pipeline works end to end.
+- The results on Northstar are poor: it caught 0–1 of the 3 products in trouble, with 2–3 false alarms.
+- Northstar's shortages are planted data faults, not demand developing over time, so this says little about real data.
+- More importantly, SCIE's risk classes describe the position **now** (cover against lead time), not a forecast months ahead.
+  A backtest must use a horizon close to the lead time, or it will understate SCIE.
+- The finished-goods rollback needs complete production and receipt records. Materials need consumption from the bill of
+  materials, which is an estimate.
+
+**Verdict.**
+- Valuable as a **validation tool for us** on the first real customer's data, which needs their permission.
+- **Not yet safe to sell as proof of value.** A poor or misleading backtest would damage credibility.
+- Next step: run it on the first real workbook with a lead-time horizon, then decide.
+- Effort to productise: medium.
+
+### 2. Year-end stock provision evidence pack
+
+**What SCIE already has:**
+- stock class (excess, slow-moving, potentially obsolete, no demand);
+- uncommitted stock and value at cost;
+- months since the last sale;
+- excess value.
+
+**What is needed:**
+- age bands (for example 6–12 months and over 12 months without sales);
+- a one-page summary per band;
+- an evidence table auditors can sample;
+- a clear statement that **the provision percentage is the business's and auditor's decision, not SCIE's**.
+
+**Limits.**
+- Over-12-month bands need at least 24 months of sales history.
+- With 12 months (as in Northstar) it can only show "no sale in the supplied period".
+
+**Verdict.**
+- Low effort, a clear buyer (the finance director, at a fixed date) and no new calculations, only a report layout.
+- **Recommended as the next paid product after the Diagnostic.** Ask year-end customers for 24 months of sales.
+
+### 3. Pre-purchase stock check
+
+**What it would do.** The customer sends a planned order (items, quantities). SCIE shows for each line:
+- current stock, stock on order and recent usage;
+- weeks of cover before and after the order;
+- whether the order pushes the item into excess;
+- whether the on-order position is reliable (the new "verify" logic).
+
+**What is needed.** An order-lines input and one new figure, "cover after this order". That is a new customer-facing
+calculation, so it needs the owner's approval before it is built.
+
+**Verdict.**
+- A natural no-retainer service, and it directly reuses the "verify before ordering" logic.
+- Effort: low to medium.
+- **Recommended after the first customer.** Use it first as a manual service (run the analysis, write a short email) to test
+  demand before building anything.
