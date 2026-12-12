@@ -1,0 +1,11 @@
+{
+  "name": "chain-genius-portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && wrangler dev --var COOKIE_SECURE:false",
+    "test": "node build.mjs && node tests/run.mjs"
+  },
+  "devDependencies": { "wrangler": "4.173.1" }
+}

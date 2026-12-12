@@ -1,0 +1,32 @@
+# Chain Genius customer platform. Nothing here is deployed by pushing to GitHub: deployment is a deliberate
+# `npx wrangler deploy` by the owner after the steps in PLATFORM.md. The IDs below are placeholders until then.
+name = "chain-genius-portal"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = false
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "404-page"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chain-genius-portal"
+database_id = "00000000-0000-0000-0000-000000000000"   # replace with the ID from `wrangler d1 create` (location hint: weur)
+migrations_dir = "schema"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "chain-genius-portal-files"              # create with the EU jurisdiction: `wrangler r2 bucket create ... --jurisdiction eu`
+jurisdiction = "eu"
+
+[triggers]
+crons = ["17 3 * * *"]   # daily retention sweep, 03:17 UTC
+
+[vars]
+MAX_UPLOAD_MB = "50"
+# APP_URL = "https://portal.example"   set at deployment
+# ADMIN_EMAIL = "..."                   consultant notification address, set at deployment
+# Secrets (wrangler secret put): SETUP_TOKEN (first admin, remove after use); optional RESEND_API_KEY + MAIL_FROM

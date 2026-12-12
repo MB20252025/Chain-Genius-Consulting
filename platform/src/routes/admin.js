@@ -1,0 +1,166 @@
+import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, PACKAGES, STATUSES } from '../lib/util.js';
+import { json, readJson } from '../lib/http.js';
+import { requireAdmin } from '../lib/auth.js';
+import { caseFor } from '../lib/access.js';
+import { audit } from '../lib/audit.js';
+import { cleanName, keyFor, store, maxBytes } from '../lib/files.js';
+import { sendMail } from '../lib/mail.js';
+import { setDataDeadline, deleteCaseFiles, dueList } from '../lib/retention.js';
+import { caseDetail, caseOut } from './customer.js';
+import { createInvite } from './auth.js';
+
+const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
+async function membersOf(env, orgId) { return (await env.DB.prepare('SELECT u.id, u.email, u.name, u.email_verified_at, u.totp_enabled, u.disabled_at, u.terms_version, u.created_at, m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=?').bind(orgId).all()).results; }
+async function emailMembers(ctx, orgId, subject, body) { for (const m of await membersOf(ctx.env, orgId)) if (!m.disabled_at) await sendMail(ctx.env, m.email, subject, `Hello ${m.name},\n\n${body}\n\nChain Genius Consulting`); }
+function sniffReport(buf, name) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return 'application/pdf';
+  if (b[0] === 0x50 && b[1] === 0x4b && /\.xlsx$/i.test(name)) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (b[0] === 0x50 && b[1] === 0x4b && /\.scie$|\.json$/i.test(name)) return 'application/octet-stream';
+  if (/\.(json|scie)$/i.test(name) && b[0] === 0x7b) return 'application/json';
+  throw bad('Reports can be PDF, Excel (.xlsx) or an SCIE record file.');
+}
+
+export function adminRoutes(r) {
+  r.on('GET', '/api/admin/overview', async ctx => {
+    requireAdmin(ctx); const D = ctx.env.DB;
+    const byStatus = (await D.prepare('SELECT status, count(*) n FROM cases GROUP BY status').all()).results;
+    const openReq = (await D.prepare("SELECT count(*) n FROM requests WHERE status='open'").first()).n;
+    const outbox = (await D.prepare('SELECT count(*) n FROM outbox WHERE sent_at IS NULL').first()).n;
+    const unverified = (await D.prepare("SELECT count(*) n FROM users WHERE role='customer' AND email_verified_at IS NULL AND disabled_at IS NULL").first()).n;
+    const work = (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status IN ('submitted','checking','more-data','analysing') ORDER BY c.updated_at").all()).results;
+    return json({ byStatus, openRequests: openReq, outboxUnsent: outbox, unverified, work: work.map(c => ({ ...caseOut(c), orgName: c.org_name })), retention: await dueList(ctx.env),
+      email: ctx.env.RESEND_API_KEY ? 'provider' : 'manual' });
+  });
+
+  r.on('GET', '/api/admin/orgs', async ctx => {
+    requireAdmin(ctx);
+    const rows = (await ctx.env.DB.prepare('SELECT o.*, (SELECT count(*) FROM cases c WHERE c.org_id=o.id) cases, (SELECT count(*) FROM memberships m WHERE m.org_id=o.id) users FROM orgs o ORDER BY o.created_at DESC').all()).results;
+    return json({ orgs: rows });
+  });
+  r.on('POST', '/api/admin/orgs', async ctx => {
+    requireAdmin(ctx); const b = await readJson(ctx.req), name = str(b.name, 'Business name', { max: 150 }), oid = id('o_');
+    await ctx.env.DB.prepare('INSERT INTO orgs (id,name,created_at) VALUES (?,?,?)').bind(oid, name, now()).run();
+    await audit(ctx.env, ctx, 'org.created', { org: oid });
+    if (b.email) { const email = String(b.email).trim().toLowerCase(); if (!isEmail(email)) throw bad('Enter a valid email address.'); await createInvite(ctx, { id: oid, name }, email); await audit(ctx.env, ctx, 'org.invite', { org: oid, detail: email }); }
+    return json({ id: oid }, 201);
+  });
+  r.on('GET', '/api/admin/orgs/:id', async (ctx, p) => {
+    requireAdmin(ctx); const o = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(p.id).first(); if (!o) throw notFound();
+    const cases = (await ctx.env.DB.prepare('SELECT * FROM cases WHERE org_id=? ORDER BY created_at DESC').bind(o.id).all()).results.map(caseOut);
+    const reqs = (await ctx.env.DB.prepare('SELECT * FROM requests WHERE org_id=? ORDER BY created_at DESC').bind(o.id).all()).results;
+    return json({ org: o, members: await membersOf(ctx.env, o.id), cases, requests: reqs });
+  });
+  r.on('POST', '/api/admin/orgs/:id/invite', async (ctx, p) => {
+    requireAdmin(ctx); const o = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(p.id).first(); if (!o) throw notFound();
+    const email = String((await readJson(ctx.req)).email || '').trim().toLowerCase(); if (!isEmail(email)) throw bad('Enter a valid email address.');
+    await createInvite(ctx, o, email); await audit(ctx.env, ctx, 'org.invite', { org: o.id, detail: email }); return json({ ok: true });
+  });
+  r.on('POST', '/api/admin/users/:id/:action', async (ctx, p) => {
+    requireAdmin(ctx); const act = oneOf(p.action, ['verify', 'disable', 'enable'], 'Action');
+    const u = await ctx.env.DB.prepare("SELECT * FROM users WHERE id=? AND role='customer'").bind(p.id).first(); if (!u) throw notFound();
+    if (act === 'verify') await ctx.env.DB.prepare('UPDATE users SET email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(now(), u.id).run();
+    if (act === 'disable') { await ctx.env.DB.prepare('UPDATE users SET disabled_at=? WHERE id=?').bind(now(), u.id).run(); await ctx.env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(u.id).run(); }
+    if (act === 'enable') await ctx.env.DB.prepare('UPDATE users SET disabled_at=NULL WHERE id=?').bind(u.id).run();
+    await audit(ctx.env, ctx, 'user.' + act, { detail: u.id }); return json({ ok: true });
+  });
+
+  r.on('GET', '/api/admin/cases', async ctx => {
+    requireAdmin(ctx); const st = new URL(ctx.req.url).searchParams.get('status');
+    const rows = (st ? await ctx.env.DB.prepare('SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status=? ORDER BY c.updated_at DESC').bind(oneOf(st, STATUSES, 'Status')).all()
+      : await ctx.env.DB.prepare('SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id ORDER BY c.updated_at DESC LIMIT 500').all()).results;
+    return json({ cases: rows.map(c => ({ ...caseOut(c), orgName: c.org_name })) });
+  });
+  r.on('POST', '/api/admin/cases', async ctx => {
+    const u = requireAdmin(ctx), b = await readJson(ctx.req), o = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(String(b.orgId || '')).first(); if (!o) throw notFound('Business not found.');
+    const pkg = oneOf(b.package, Object.keys(PACKAGES), 'Package'), cid = newCaseId(), t = now();
+    await ctx.env.DB.prepare("INSERT INTO cases (id,org_id,title,package,status,created_by,created_at,updated_at) VALUES (?,?,?,?,'draft',?,?,?)").bind(cid, o.id, str(b.title || PACKAGES[pkg], 'Title', { max: 120 }), pkg, u.id, t, t).run();
+    await audit(ctx.env, ctx, 'case.created', { org: o.id, case: cid, detail: pkg }); return json({ id: cid }, 201);
+  });
+  r.on('GET', '/api/admin/cases/:id', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), d = await caseDetail(ctx.env, u, c);
+    d.org = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(c.org_id).first();
+    d.notes = (await ctx.env.DB.prepare('SELECT * FROM notes WHERE case_id=? ORDER BY created_at').bind(c.id).all()).results;
+    d.deletions = (await ctx.env.DB.prepare('SELECT * FROM deletions WHERE case_id=? ORDER BY at').bind(c.id).all()).results.map(x => ({ ...x, objects: JSON.parse(x.objects_json) }));
+    d.holdReason = c.hold_reason; d.members = await membersOf(ctx.env, c.org_id); return json(d);
+  });
+  r.on('POST', '/api/admin/cases/:id/status', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req);
+    const st = oneOf(b.status, STATUSES.filter(s => s !== 'report-ready'), 'Status'), note = b.note ? String(b.note).slice(0, 2000) : null, t = now();
+    await ctx.env.DB.prepare('UPDATE cases SET status=?, status_note=?, updated_at=?, closed_at=CASE WHEN ? IN (\'closed\',\'not-proceeding\') THEN ? ELSE closed_at END, closed_reason=CASE WHEN ?=\'not-proceeding\' THEN ? ELSE closed_reason END WHERE id=?')
+      .bind(st, note, t, st, t, st, note, c.id).run();
+    if (st === 'not-proceeding') await setDataDeadline(ctx.env, c.id, t);
+    await audit(ctx.env, ctx, 'case.status', { org: c.org_id, case: c.id, detail: st });
+    if (st === 'more-data' || b.notify) await emailMembers(ctx, c.org_id, `Update on your assessment ${c.id}`,
+      (st === 'more-data' ? 'We need a little more information for your assessment' : 'There is an update on your assessment') + ` "${c.title}".${note ? '\n\n' + note : ''}\n\nSign in to see it: ${appUrl(ctx)}/`);
+    return json({ ok: true });
+  });
+  r.on('POST', '/api/admin/cases/:id/notes', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), text = str((await readJson(ctx.req)).text, 'Note', { max: 5000 });
+    await ctx.env.DB.prepare('INSERT INTO notes (id,case_id,author,text,created_at) VALUES (?,?,?,?,?)').bind(id('n_'), c.id, u.name, text, now()).run(); return json({ ok: true });
+  });
+  r.on('POST', '/api/admin/cases/:id/reports', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), name = cleanName(new URL(ctx.req.url).searchParams.get('name'));
+    const buf = await ctx.req.arrayBuffer(); if (buf.byteLength > maxBytes(ctx.env)) throw bad('That file is too large.'); if (!buf.byteLength) throw bad('That file is empty.');
+    const ct = sniffReport(buf, name), fid = id('f_'), key = keyFor(c.org_id, c.id, 'report', fid), sha = await store(ctx.env, key, buf, ct);
+    await ctx.env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at) VALUES (?,?,?,'report',?,?,?,?,?,'admin',?,?)")
+      .bind(fid, c.id, c.org_id, name, buf.byteLength, sha, key, ct, u.id, now()).run();
+    await audit(ctx.env, ctx, 'report.uploaded', { org: c.org_id, case: c.id, detail: name }); return json({ id: fid }, 201);
+  });
+  r.on('POST', '/api/admin/cases/:id/reports/:fid/release', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), t = now();
+    const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE id=? AND case_id=? AND kind='report' AND deleted_at IS NULL").bind(p.fid, c.id).first(); if (!f) throw notFound();
+    await ctx.env.DB.batch([ctx.env.DB.prepare('UPDATE files SET released_at=COALESCE(released_at,?) WHERE id=?').bind(t, f.id),
+      ctx.env.DB.prepare("UPDATE cases SET status='report-ready', released_at=COALESCE(released_at,?), updated_at=? WHERE id=?").bind(t, t, c.id),
+      ctx.env.DB.prepare('UPDATE orgs SET last_service_at=? WHERE id=?').bind(t, c.org_id)]);
+    if (!c.released_at) await setDataDeadline(ctx.env, c.id, t);
+    await audit(ctx.env, ctx, 'report.released', { org: c.org_id, case: c.id, detail: f.name });
+    await emailMembers(ctx, c.org_id, `Your report is ready: ${c.title}`, `Your report for "${c.title}" is ready. Sign in to read and download it:\n\n${appUrl(ctx)}/\n\nAs agreed, the data files you sent will be deleted 30 days from today. Your report stays available in your account.`);
+    return json({ ok: true });
+  });
+  r.on('POST', '/api/admin/cases/:id/hold', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req);
+    const reason = b.reason == null || b.reason === '' ? null : str(b.reason, 'Reason', { max: 500 });
+    await ctx.env.DB.prepare('UPDATE cases SET hold_reason=? WHERE id=?').bind(reason, c.id).run();
+    await audit(ctx.env, ctx, reason ? 'retention.hold' : 'retention.release', { org: c.org_id, case: c.id, detail: reason }); return json({ ok: true });
+  });
+  r.on('POST', '/api/admin/cases/:id/delete-data', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req);
+    const rec = await deleteCaseFiles(ctx.env, c, { by: u.id, reason: str(b.reason, 'Reason', { max: 300 }) }); return json({ ok: true, deletion: rec.id });
+  });
+  r.on('POST', '/api/admin/orgs/:id/delete-records', async (ctx, p) => {
+    const u = requireAdmin(ctx), b = await readJson(ctx.req), reason = str(b.reason, 'Reason', { max: 300 });
+    if (b.confirm !== p.id) throw bad('Type the business reference to confirm.');
+    const cases = (await ctx.env.DB.prepare('SELECT * FROM cases WHERE org_id=?').bind(p.id).all()).results; const ids = [];
+    for (const c of cases) ids.push((await deleteCaseFiles(ctx.env, c, { by: u.id, reason, kinds: ['data', 'link', 'report'] })).id);
+    await ctx.env.DB.prepare("UPDATE orgs SET status='closed' WHERE id=?").bind(p.id).run();
+    await ctx.env.DB.prepare("UPDATE requests SET message='[deleted]', response=NULL WHERE org_id=?").bind(p.id).run();
+    await ctx.env.DB.prepare('DELETE FROM notes WHERE case_id IN (SELECT id FROM cases WHERE org_id=?)').bind(p.id).run();
+    await audit(ctx.env, ctx, 'org.records.deleted', { org: p.id, detail: reason }); return json({ ok: true, deletions: ids });
+  });
+
+  r.on('GET', '/api/admin/requests', async ctx => {
+    requireAdmin(ctx); const rows = (await ctx.env.DB.prepare("SELECT q.*, o.name org_name, u.name user_name, u.email user_email FROM requests q JOIN orgs o ON o.id=q.org_id JOIN users u ON u.id=q.user_id ORDER BY q.status='open' DESC, q.created_at DESC LIMIT 300").all()).results;
+    return json({ requests: rows });
+  });
+  r.on('POST', '/api/admin/requests/:id/answer', async (ctx, p) => {
+    const u = requireAdmin(ctx), b = await readJson(ctx.req), q = await ctx.env.DB.prepare('SELECT * FROM requests WHERE id=?').bind(p.id).first(); if (!q) throw notFound();
+    const resp = str(b.response, 'Answer', { max: 4000 });
+    await ctx.env.DB.prepare('UPDATE requests SET response=?, status=?, answered_at=?, answered_by=? WHERE id=?').bind(resp, b.close ? 'closed' : 'answered', now(), u.id, q.id).run();
+    await audit(ctx.env, ctx, 'request.answered', { org: q.org_id, case: q.case_id });
+    const who = await ctx.env.DB.prepare('SELECT email, name FROM users WHERE id=?').bind(q.user_id).first();
+    if (who) await sendMail(ctx.env, who.email, 'Reply to your message', `Hello ${who.name},\n\nWe have replied to your message. Sign in to read it: ${appUrl(ctx)}/\n\nChain Genius Consulting`);
+    return json({ ok: true });
+  });
+
+  r.on('GET', '/api/admin/outbox', async ctx => { requireAdmin(ctx); return json({ outbox: (await ctx.env.DB.prepare('SELECT * FROM outbox ORDER BY created_at DESC LIMIT 200').all()).results }); });
+  r.on('POST', '/api/admin/outbox/:id/sent', async (ctx, p) => { requireAdmin(ctx); await ctx.env.DB.prepare("UPDATE outbox SET sent_at=COALESCE(sent_at,?), provider=COALESCE(provider,'by hand') WHERE id=?").bind(now(), p.id).run(); return json({ ok: true }); });
+  r.on('GET', '/api/admin/retention', async ctx => { requireAdmin(ctx); return json(await dueList(ctx.env)); });
+  r.on('GET', '/api/admin/deletions', async ctx => { requireAdmin(ctx); return json({ deletions: (await ctx.env.DB.prepare('SELECT d.*, o.name org_name FROM deletions d LEFT JOIN orgs o ON o.id=d.org_id ORDER BY d.at DESC LIMIT 300').all()).results }); });
+  r.on('GET', '/api/admin/audit', async ctx => {
+    requireAdmin(ctx); const q = new URL(ctx.req.url).searchParams;
+    const rows = q.get('org') ? await ctx.env.DB.prepare('SELECT * FROM audit WHERE org_id=? ORDER BY id DESC LIMIT 500').bind(q.get('org')).all()
+      : await ctx.env.DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 500').all();
+    return json({ audit: rows.results });
+  });
+}

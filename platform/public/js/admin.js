@@ -1,0 +1,163 @@
+// Consultant admin area: every customer and assessment, data handling, reports, requests, retention, outbox and audit.
+(function () {
+  'use strict';
+  const { api, esc, date, dateTime, size, STATUS, msg, form, busy } = CG, view = document.getElementById('view');
+  let me = null;
+  const PKG = { 'health-check': 'Free Health Check', 'diagnostic-stock': 'SCIE Diagnostic: Stock', 'diagnostic-manufacturing': 'SCIE Diagnostic: Manufacturing',
+    'quarterly-stock': 'Quarterly Stock Review: Stock', 'quarterly-manufacturing': 'Quarterly Stock Review: Manufacturing', 'findings-review': 'Findings Review', 'custom': 'Custom Support' };
+  const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
+  const enc = encodeURIComponent;
+  function nav() {
+    document.getElementById('topnav').innerHTML = ['#/|Work', '#/customers|Customers', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
+      .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
+    document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
+  }
+  const caseRow = c => `<tr><td><a href="#/case/${esc(c.id)}">${esc(c.id)}</a></td><td>${esc(c.orgName || '')}</td><td>${esc(c.title)}</td><td>${badge(c.status)}</td><td>${date(c.updatedAt)}</td></tr>`;
+  const caseTable = cs => cs.length ? `<table class="cg-table"><thead><tr><th>Case</th><th>Customer</th><th>Assessment</th><th>Status</th><th>Updated</th></tr></thead><tbody>${cs.map(caseRow).join('')}</tbody></table>` : '<p class="cg-hint">None.</p>';
+
+  async function work() {
+    const o = await api('/api/admin/overview'), r = o.retention;
+    view.innerHTML = `<h1>Work</h1><div class="cg-kpis">${['submitted', 'checking', 'more-data', 'analysing', 'report-ready'].map(s => `<div><strong>${(o.byStatus.find(x => x.status === s) || { n: 0 }).n}</strong>${esc(STATUS[s])}</div>`).join('')}
+      <div><strong>${o.openRequests}</strong><a href="#/requests">Open requests</a></div><div><strong>${o.outboxUnsent}</strong><a href="#/outbox">Emails to send</a></div></div>
+      ${o.email === 'manual' && o.outboxUnsent ? '<p class="cg-banner">No email provider is set up, so emails wait in the <a href="#/outbox">outbox</a> for you to send by hand.</p>' : ''}
+      ${o.unverified ? `<p class="cg-hint">${o.unverified} customer account(s) have not confirmed their email yet (see Customers).</p>` : ''}
+      <section class="cg-card"><h2>Needs action</h2>${caseTable(o.work)}</section>
+      <section class="cg-card"><h2>Retention</h2>${r.data.length ? `<p>Data deletions due within 7 days or held:</p><ul>${r.data.map(x => `<li><a href="#/case/${esc(x.id)}">${esc(x.id)}</a> ${esc(x.org)}: ${x.hold_reason ? 'held: ' + esc(x.hold_reason) : 'deleted automatically on ' + date(x.delete_data_by)}</li>`).join('')}</ul>` : '<p class="cg-hint">No data deletions due this week.</p>'}
+        ${r.records.length ? `<p>Records past 12 months since last service: ${r.records.map(x => `<a href="#/customer/${esc(x.id)}">${esc(x.name)}</a>`).join(', ')}</p>` : ''}</section>
+      <section class="cg-card"><h2>All assessments</h2><div id="all"></div></section>`;
+    const { cases } = await api('/api/admin/cases'); document.getElementById('all').innerHTML = caseTable(cases);
+  }
+
+  async function customers() {
+    const { orgs } = await api('/api/admin/orgs');
+    view.innerHTML = `<h1>Customers</h1><table class="cg-table"><thead><tr><th>Business</th><th>Users</th><th>Assessments</th><th>Since</th><th>Status</th></tr></thead><tbody>${orgs.map(o => `<tr><td><a href="#/customer/${esc(o.id)}">${esc(o.name)}</a></td><td>${o.users}</td><td>${o.cases}</td><td>${date(o.created_at)}</td><td>${esc(o.status)}</td></tr>`).join('')}</tbody></table>
+      <section class="cg-card"><h2>Add a customer</h2><form id="neworg"><label>Business name <input name="name" required maxlength="150"></label><label>Contact email (sends an invitation) <input name="email" type="email"></label><button class="cg-btn">Add customer</button><p class="cg-msg" id="neworg-msg"></p></form></section>`;
+    document.getElementById('neworg').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/admin/orgs', { method: 'POST', body: form(e.target) }); location.hash = '#/customer/' + r.id; } catch (err) { msg(document.getElementById('neworg-msg'), err.message, 'err'); } };
+  }
+  async function customer(id) {
+    const d = await api('/api/admin/orgs/' + enc(id)), o = d.org;
+    view.innerHTML = `<p><a href="#/customers">‹ Customers</a></p><h1>${esc(o.name)}</h1><p class="cg-hint">${esc(o.id)} · since ${date(o.created_at)} · last service ${date(o.last_service_at) || 'none'} · ${esc(o.status)}</p>
+      <section class="cg-card"><h2>People</h2><table class="cg-table"><tbody>${d.members.map(m => `<tr><td>${esc(m.name)}<br><span class="cg-hint">${esc(m.email)}</span></td><td>${m.email_verified_at ? 'Email confirmed' : `Not confirmed <button type="button" class="cg-link" data-u="verify:${esc(m.id)}">Mark confirmed</button>`}</td><td>${m.totp_enabled ? 'Two-step on' : 'Two-step off'}</td><td>${m.terms_version ? 'Terms ' + esc(m.terms_version) : 'Terms not accepted'}</td><td>${m.disabled_at ? `Disabled <button type="button" class="cg-link" data-u="enable:${esc(m.id)}">Enable</button>` : `<button type="button" class="cg-link" data-u="disable:${esc(m.id)}">Disable</button>`}</td></tr>`).join('')}</tbody></table>
+        <form id="inv" class="cg-inline"><input name="email" type="email" required placeholder="email@business.co.uk" aria-label="Email to invite"> <button class="cg-btn cg-small">Invite someone</button> <span class="cg-msg" id="inv-msg"></span></form></section>
+      <section class="cg-card"><h2>Assessments</h2>${caseTable(d.cases.map(c => Object.assign(c, { orgName: o.name })))}
+        <form id="newcase" class="cg-inline"><select name="package" aria-label="Package">${Object.entries(PKG).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select> <input name="title" placeholder="Title (optional)" aria-label="Title"> <button class="cg-btn cg-small">Start assessment</button></form></section>
+      <section class="cg-card"><h2>Requests</h2>${d.requests.map(q => `<p><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.created_at)}<br>${esc(q.message)}</p>`).join('') || '<p class="cg-hint">None.</p>'}</section>
+      <details class="cg-card cg-danger"><summary>Delete all records for this customer</summary><p>Deletes every data file and report in storage for all their assessments, closes the account and records the deletion. Use at the end of the 12-month retention period or on request.</p>
+        <form id="delorg"><label>Reason <input name="reason" required maxlength="300"></label><label>Type <code>${esc(o.id)}</code> to confirm <input name="confirm" required></label><button class="cg-btn cg-danger-btn">Delete all records</button><p class="cg-msg" id="delorg-msg"></p></form></details>`;
+    document.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => { const [a, u] = b.dataset.u.split(':'); await api(`/api/admin/users/${enc(u)}/${a}`, { method: 'POST' }); customer(id); });
+    document.getElementById('inv').onsubmit = async e => { e.preventDefault(); try { await api(`/api/admin/orgs/${enc(id)}/invite`, { method: 'POST', body: form(e.target) }); msg(document.getElementById('inv-msg'), 'Invitation in the outbox.', 'ok'); e.target.reset(); } catch (err) { msg(document.getElementById('inv-msg'), err.message, 'err'); } };
+    document.getElementById('newcase').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.orgId = id; const r = await api('/api/admin/cases', { method: 'POST', body: f }); location.hash = '#/case/' + r.id; };
+    document.getElementById('delorg').onsubmit = async e => { e.preventDefault(); if (!confirm('Delete every file and report for this customer? This cannot be undone.')) return; try { await api(`/api/admin/orgs/${enc(id)}/delete-records`, { method: 'POST', body: form(e.target) }); customer(id); } catch (err) { msg(document.getElementById('delorg-msg'), err.message, 'err'); } };
+  }
+
+  async function fetchFiles(c, files) {
+    const out = []; for (const f of files) { const r = await fetch(`/api/cases/${enc(c.id)}/files/${enc(f.id)}/download`, { credentials: 'same-origin' }); if (!r.ok) throw new Error(f.name + ' could not be read.'); out.push({ name: f.name, buf: await r.arrayBuffer() }); }
+    return out;
+  }
+  // Opens SCIE (served by the portal at /scie/) with this case's files, combined and matched in memory. Nothing is written to disk.
+  async function analyse(c, d) {
+    const files = d.files.filter(f => f.kind === 'data' && !f.deletedAt); if (!files.length) throw new Error('No data files to analyse.');
+    const loaded = await fetchFiles(c, files), { wb } = CGIntake.combine(loaded); let bytes;
+    if (files.length === 1 && CGIntake.exact(wb)) bytes = new Uint8Array(loaded[0].buf);
+    else if (d.mapping && d.mapping.plan && d.mapping.plan.length && d.mapping.result && d.mapping.result.ok) bytes = CGIntake.build(wb, d.mapping.plan, d.mapping.result.opts || {});
+    else bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }); // SCIE's own matching screen opens for the consultant
+    const name = `${d.org.name} - ${c.id}.xlsx`.replace(/[\\/:*?"<>|]/g, ' '), w = window.open(`scie/?case=${enc(c.id)}`, '_blank');
+    if (!w) throw new Error('Allow pop-ups for this site to open SCIE.');
+    const t0 = Date.now(); await new Promise((res, rej) => { const tick = () => { try { const inp = w.document.getElementById('f');
+      if (inp && typeof inp.onchange === 'function' && w.document.readyState === 'complete') { const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], name)); inp.files = dt.files; inp.dispatchEvent(new w.Event('change')); return res(); } } catch (e) { /* loading */ }
+      if (Date.now() - t0 > 20000) return rej(new Error('SCIE did not open in time.')); setTimeout(tick, 200); }; tick(); });
+    await api(`/api/admin/cases/${enc(c.id)}/notes`, { method: 'POST', body: { text: `Opened in SCIE (${files.length} file${files.length > 1 ? 's' : ''}).` } });
+  }
+
+  async function casePage(id) {
+    const d = await api('/api/admin/cases/' + enc(id)), c = d.case, data = d.files.filter(f => f.kind !== 'report'), reps = d.files.filter(f => f.kind === 'report');
+    const mres = d.mapping && d.mapping.result;
+    view.innerHTML = `<p><a href="#/customer/${esc(c.orgId)}">‹ ${esc(d.org.name)}</a></p><h1>${esc(c.title)} ${badge(c.status)}</h1><p class="cg-hint">${esc(c.id)} · ${esc(c.packageName)} · started ${date(c.createdAt)}${c.submittedAt ? ' · sent ' + date(c.submittedAt) : ''}</p>
+      <div class="cg-cols"><div>
+      <section class="cg-card"><h2>Status</h2><form id="st"><select name="status" aria-label="Status">${['draft', 'submitted', 'checking', 'more-data', 'analysing', 'closed', 'not-proceeding'].map(s => `<option value="${s}"${s === c.status ? ' selected' : ''}>${esc(STATUS[s])}</option>`).join('')}</select>
+        <label>Note to the customer (shown for "More information needed"; emailed) <textarea name="note" rows="2" maxlength="2000">${esc(c.statusNote || '')}</textarea></label><label><input type="checkbox" name="notify"> Email the customer about this change</label><button class="cg-btn cg-small">Update</button><p class="cg-msg" id="st-msg"></p></form>
+        <p class="cg-hint">"Report ready" is set by releasing a report below.</p></section>
+      <section class="cg-card"><h2>Data</h2>${data.length ? `<table class="cg-table"><tbody>${data.map(f => `<tr class="${f.deletedAt ? 'cg-gone' : ''}"><td>${f.deletedAt || !f.size ? esc(f.name) : `<a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a>`}${f.kind === 'link' ? `<br><span class="cg-hint">${esc(f.linkStatus)}: ${esc(f.linkNote || '')}</span>` : ''}${f.profile ? `<br><span class="cg-hint">${f.profile.sheets.map(s => `${esc(s.name)} ${s.rows}×${s.columns}`).join('; ')}</span>` : ''}</td><td>${size(f.size)}</td><td>${esc(f.source)}</td><td>${f.deletedAt ? 'deleted ' + date(f.deletedAt) : date(f.uploadedAt)}</td></tr>`).join('')}</tbody></table>` : '<p class="cg-hint">No files yet.</p>'}
+        <p>${mres ? (mres.exact ? 'File already in SCIE layout.' : `Customer matching ${mres.ok ? 'complete' : 'has ' + mres.errors.length + ' open item(s)'} (${dateTime(d.mapping.updatedAt)}).`) : 'No column matching saved yet.'}</p>
+        ${mres && !mres.exact && (mres.errors.length || mres.warnings.length) ? `<details><summary>Matching notes</summary><ul>${mres.errors.concat(mres.warnings).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
+        <button type="button" class="cg-btn" id="scie"${data.some(f => !f.deletedAt && f.kind === 'data') ? '' : ' disabled'}>Analyse in SCIE</button> <span class="cg-msg" id="scie-msg"></span>
+        <p class="cg-hint">Opens SCIE in a new tab with these files, read in this browser's memory. Print the report to PDF there, then upload it below. Downloads are recorded, so the deletion record can list copies to remove.</p></section>
+      <section class="cg-card"><h2>Reports</h2>${reps.map(f => `<p><a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> ${f.deletedAt ? '(deleted)' : f.releasedAt ? `<span class="cg-hint">released ${date(f.releasedAt)}</span>` : `<button type="button" class="cg-btn cg-small" data-rel="${esc(f.id)}">Release to customer</button>`}</p>`).join('') || '<p class="cg-hint">None yet.</p>'}
+        <label class="cg-drop"><input type="file" id="rep" accept=".pdf,.xlsx,.scie,.json"><span>Upload a report (PDF, Excel or record file)</span></label><p class="cg-msg" id="rep-msg"></p>
+        <p class="cg-hint">Releasing a report emails the customer, marks the assessment "Report ready" and sets the data files to be deleted in 30 days.</p></section>
+      </div><div>
+      <section class="cg-card"><h2>Retention</h2><p>${c.dataDeletedAt ? 'Data files deleted ' + dateTime(c.dataDeletedAt) + '.' : c.deleteDataBy ? 'Data files deleted automatically on ' + date(c.deleteDataBy) + '.' : 'Deletion date set when a report is released or the customer does not proceed.'}</p>
+        ${d.holdReason ? `<p class="cg-banner">Automatic deletion held: ${esc(d.holdReason)} <button type="button" class="cg-link" id="unhold">Remove hold</button></p>` : `<details><summary>Hold automatic deletion</summary><form id="hold"><label>Reason (for example, the customer asked us to keep the data for the next review) <input name="reason" required maxlength="500"></label><button class="cg-btn cg-small">Hold</button></form></details>`}
+        ${c.dataDeletedAt ? '' : `<details class="cg-danger"><summary>Delete data files now</summary><form id="deldata"><label>Reason <input name="reason" required maxlength="300" placeholder="Customer asked for deletion"></label><button class="cg-btn cg-danger-btn">Delete data files</button><p class="cg-msg" id="deldata-msg"></p></form></details>`}
+        ${d.deletions.map(x => `<div class="cg-req"><strong>Deletion record</strong> ${dateTime(x.at)} · ${esc(x.reason)}<br>${x.objects.objects.length} object(s) removed from storage: ${x.objects.objects.map(o => esc(o.name)).join(', ') || 'none'}.
+          ${x.objects.downloads.length ? `<br><strong>Downloaded copies to delete on the computers used:</strong> ${x.objects.downloads.map(dl => `${dateTime(dl.at)} ${esc(JSON.parse(dl.detail || '{}').name || '')}`).join('; ')}` : '<br>No downloads were recorded.'}<br><span class="cg-hint">${esc(x.remaining)}</span></div>`).join('')}</section>
+      <section class="cg-card"><h2>Messages</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.createdAt)}<p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p class="cg-hint">None.</p>'}</section>
+      <section class="cg-card"><h2>Consultant notes</h2>${d.notes.map(n => `<p><span class="cg-hint">${dateTime(n.created_at)} ${esc(n.author)}</span><br>${esc(n.text)}</p>`).join('')}<form id="note"><textarea name="text" rows="2" required aria-label="Note"></textarea><button class="cg-btn cg-small">Add note</button></form><p class="cg-hint">Never shown to the customer.</p></section>
+      <section class="cg-card"><h2>Audit</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(e.action)} ${e.detail ? '<span class="cg-hint">' + esc(e.detail) + '</span>' : ''}</li>`).join('')}</ul></section>
+      </div></div>`;
+    const P = (path, body) => api(`/api/admin/cases/${enc(id)}/${path}`, { method: 'POST', body });
+    document.getElementById('st').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.notify = !!f.notify; try { await P('status', f); casePage(id); } catch (err) { msg(document.getElementById('st-msg'), err.message, 'err'); } };
+    document.getElementById('scie').onclick = async ev => { busy(ev.target, true); try { await analyse(c, d); msg(document.getElementById('scie-msg'), 'Opened in a new tab.', 'ok'); } catch (err) { msg(document.getElementById('scie-msg'), err.message, 'err'); } finally { busy(ev.target, false); } };
+    document.getElementById('rep').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+      try { await api(`/api/admin/cases/${enc(id)}/reports?name=${enc(f.name)}`, { method: 'POST', body: await f.arrayBuffer() }); casePage(id); } catch (err) { msg(document.getElementById('rep-msg'), err.message, 'err'); } };
+    document.querySelectorAll('[data-rel]').forEach(b => b.onclick = async () => { if (!confirm('Release this report to the customer and email them?')) return; await P(`reports/${enc(b.dataset.rel)}/release`, {}); casePage(id); });
+    const h = document.getElementById('hold'); if (h) h.onsubmit = async e => { e.preventDefault(); await P('hold', form(e.target)); casePage(id); };
+    const uh = document.getElementById('unhold'); if (uh) uh.onclick = async () => { await P('hold', { reason: null }); casePage(id); };
+    const dd = document.getElementById('deldata'); if (dd) dd.onsubmit = async e => { e.preventDefault(); if (!confirm('Delete all data files for this assessment from storage? This cannot be undone.')) return; try { await P('delete-data', form(e.target)); casePage(id); } catch (err) { msg(document.getElementById('deldata-msg'), err.message, 'err'); } };
+    document.querySelectorAll('[data-ans]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const v = form(f); await api(`/api/admin/requests/${enc(f.dataset.ans)}/answer`, { method: 'POST', body: { response: v.response, close: !!v.close } }); casePage(id); });
+    document.getElementById('note').onsubmit = async e => { e.preventDefault(); await P('notes', form(e.target)); casePage(id); };
+  }
+
+  async function requests() {
+    const { requests } = await api('/api/admin/requests');
+    view.innerHTML = `<h1>Requests</h1>${requests.map(q => `<div class="cg-card"><strong>${esc(q.type)}</strong> · ${esc(q.status)} · <a href="#/customer/${esc(q.org_id)}">${esc(q.org_name)}</a>${q.case_id ? ` · <a href="#/case/${esc(q.case_id)}">${esc(q.case_id)}</a>` : ''} · ${esc(q.user_name)} &lt;${esc(q.user_email)}&gt; · ${dateTime(q.created_at)}<p>${esc(q.message)}</p>
+      ${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p>No requests.</p>'}`;
+    document.querySelectorAll('[data-ans]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const v = form(f); await api(`/api/admin/requests/${enc(f.dataset.ans)}/answer`, { method: 'POST', body: { response: v.response, close: !!v.close } }); requests(); });
+  }
+  async function outbox() {
+    const { outbox } = await api('/api/admin/outbox');
+    view.innerHTML = `<h1>Outbox</h1><p class="cg-hint">Every email the portal sends is listed here. Without an email provider, send them from your own email: open, check, send, then mark as sent. Links in them work once and expire.</p>
+      ${outbox.map(m => `<div class="cg-card"><strong>${esc(m.subject)}</strong> to ${esc(m.to_email)} · ${dateTime(m.created_at)} · ${m.sent_at ? 'sent ' + dateTime(m.sent_at) + (m.provider ? ' (' + esc(m.provider) + ')' : '') : '<strong>not sent</strong>'}${m.error ? ' · ' + esc(m.error) : ''}
+        <pre class="cg-mail">${esc(m.body)}</pre>${m.sent_at ? '' : `<a class="cg-btn cg-small" href="mailto:${esc(m.to_email)}?subject=${enc(m.subject)}&body=${enc(m.body)}">Open in email app</a> <button type="button" class="cg-btn cg-small cg-ghost" data-sent="${esc(m.id)}">Mark as sent</button>`}</div>`).join('') || '<p>Empty.</p>'}`;
+    document.querySelectorAll('[data-sent]').forEach(b => b.onclick = async () => { await api(`/api/admin/outbox/${enc(b.dataset.sent)}/sent`, { method: 'POST' }); outbox(); });
+  }
+  async function retention() {
+    const r = await api('/api/admin/retention'), { deletions } = await api('/api/admin/deletions');
+    view.innerHTML = `<h1>Retention</h1><p>Data files are deleted automatically 30 days after a report is released or the customer does not proceed (daily, 03:17). Reports and records are listed here 12 months after a customer's last service, for you to delete from the customer's page.</p>
+      <section class="cg-card"><h2>Due within 7 days, or held</h2>${r.data.map(x => `<p><a href="#/case/${esc(x.id)}">${esc(x.id)}</a> ${esc(x.org)}: ${x.hold_reason ? 'held: ' + esc(x.hold_reason) : date(x.delete_data_by)}</p>`).join('') || '<p class="cg-hint">Nothing due.</p>'}<button type="button" class="cg-btn cg-small" id="run">Run the daily deletion now</button> <span class="cg-msg" id="run-msg"></span></section>
+      <section class="cg-card"><h2>Records past 12 months</h2>${r.records.map(x => `<p><a href="#/customer/${esc(x.id)}">${esc(x.name)}</a> last service ${date(x.last_service_at)}</p>`).join('') || '<p class="cg-hint">None.</p>'}</section>
+      <section class="cg-card"><h2>Deletion records</h2><table class="cg-table"><tbody>${deletions.map(x => `<tr><td>${dateTime(x.at)}</td><td>${esc(x.org_name || x.org_id)}</td><td>${x.case_id ? `<a href="#/case/${esc(x.case_id)}">${esc(x.case_id)}</a>` : ''}</td><td>${esc(x.reason)}</td><td>${JSON.parse(x.objects_json).objects.length} object(s)</td></tr>`).join('')}</tbody></table></section>`;
+    document.getElementById('run').onclick = async () => { const x = await api('/api/admin/retention/run', { method: 'POST' }); msg(document.getElementById('run-msg'), `${x.deleted} assessment(s) cleared.`, 'ok'); };
+  }
+  async function audit() {
+    const { audit } = await api('/api/admin/audit');
+    view.innerHTML = `<h1>Audit log</h1><p class="cg-hint">The latest 500 events.</p><table class="cg-table"><thead><tr><th>When</th><th>Action</th><th>User</th><th>Customer</th><th>Case</th><th>Detail</th><th>IP</th></tr></thead><tbody>${audit.map(a => `<tr><td>${dateTime(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.user_id || '')}</td><td>${esc(a.org_id || '')}</td><td>${esc(a.case_id || '')}</td><td>${esc(a.detail || '')}</td><td>${esc(a.ip || '')}</td></tr>`).join('')}</tbody></table>`;
+  }
+  async function account(forced) {
+    view.innerHTML = `<h1>Account</h1><section class="cg-card"><p><strong>${esc(me.user.name)}</strong> · ${esc(me.user.email)} · consultant</p></section>
+      <section class="cg-card"><h2>Two-step sign-in</h2>${me.user.mfaEnabled ? '<p>On. It cannot be turned off for the consultant account.</p>' : `<p>${forced ? '<strong>Required before you can use the admin area.</strong> ' : ''}Set up an authenticator app now.</p><div id="mfa-set"></div>`}</section>
+      <section class="cg-card"><h2>Change password</h2><form id="pw"><label>Current password <input type="password" name="current" required></label><label>New password <input type="password" name="password" minlength="12" required></label><button class="cg-btn">Change</button><p class="cg-msg" id="pw-msg"></p></form></section>`;
+    if (!me.user.mfaEnabled) mfa(document.getElementById('mfa-set'));
+    document.getElementById('pw').onsubmit = async e => { e.preventDefault(); try { await api('/api/auth/password', { method: 'POST', body: form(e.target) }); msg(document.getElementById('pw-msg'), 'Changed.', 'ok'); e.target.reset(); } catch (err) { msg(document.getElementById('pw-msg'), err.message, 'err'); } };
+  }
+  async function mfa(el) {
+    const s = await api('/api/auth/mfa/setup', { method: 'POST' });
+    el.innerHTML = `<ol><li>In your authenticator app, add an account with this key (time-based): <code class="cg-key" id="mfa-secret">${esc(s.secret.replace(/(.{4})/g, '$1 ').trim())}</code></li><li>Enter the code it shows:</li></ol><form id="mfa-en"><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required aria-label="Code"> <button class="cg-btn cg-small">Turn on</button><p class="cg-msg" id="mfa-msg"></p></form>`;
+    document.getElementById('mfa-en').onsubmit = async e => { e.preventDefault(); try { await api('/api/auth/mfa/enable', { method: 'POST', body: form(e.target) }); me = await api('/api/auth/me'); nav(); location.hash = '#/'; route(); } catch (err) { msg(document.getElementById('mfa-msg'), err.message, 'err'); } };
+  }
+
+  async function route() {
+    if (!me.user.mfaEnabled) { document.getElementById('topnav').innerHTML = ''; return account(true); }
+    const h = location.hash || '#/'; let m;
+    try {
+      if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
+      else ({ '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
+    } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; }
+  }
+  (async () => {
+    try { me = await api('/api/auth/me'); } catch (e) { me = { user: null }; }
+    if (!me.user || me.mfaPending) { location.href = 'index.html'; return; }
+    if (me.user.role !== 'admin') { location.href = 'dashboard.html'; return; }
+    if (me.user.mfaEnabled) nav(); addEventListener('hashchange', route); route();
+  })();
+})();

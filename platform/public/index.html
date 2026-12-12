@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#142B3E">
+<title>Sign in | Chain Genius Consulting</title><link rel="stylesheet" href="css/portal.css"></head>
+<body data-page="index">
+<header class="cg-top"><div class="cg-wrap cg-topin"><a class="cg-brand" href="/"><span class="cg-mark">CG</span><span>Chain Genius<small>Customer portal</small></span></a><nav id="topnav" class="cg-topnav"></nav></div></header>
+<main class="cg-wrap" id="main">
+
+<section class="cg-card cg-narrow" id="signin-box">
+<h1>Customer portal</h1>
+<p>Send data securely, follow your assessment and read your reports.</p>
+<div class="cg-tabs" role="tablist"><button type="button" role="tab" data-tab="in" aria-selected="true">Sign in</button><button type="button" role="tab" data-tab="reg" aria-selected="false">Create account</button><button type="button" role="tab" data-tab="fp" aria-selected="false">Forgotten password</button></div>
+<div data-panel="in"><form id="login"><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button class="cg-btn">Sign in</button><p id="login-msg" class="cg-msg" role="status"></p></form></div>
+<div data-panel="reg" hidden><form id="register"><label>Your name <input name="name" autocomplete="name" required maxlength="100"></label><label>Business name <input name="business" autocomplete="organization" required maxlength="150"></label><label>Work email <input name="email" type="email" autocomplete="email" required></label><label>Password <input name="password" type="password" autocomplete="new-password" minlength="12" required></label><label>Repeat password <input name="password2" type="password" autocomplete="new-password" minlength="12" required></label><p class="cg-hint">At least 12 characters. A short phrase of three or four words works well.</p><button class="cg-btn">Create account</button><p id="register-msg" class="cg-msg" role="status"></p></form>
+<p class="cg-hint">Creating an account is free and commits you to nothing. No data is shared until you accept the <a href="terms.html">terms and data-handling statement</a>.</p></div>
+<div data-panel="fp" hidden><form id="forgot"><label>Email <input name="email" type="email" autocomplete="email" required></label><button class="cg-btn">Send reset link</button><p id="forgot-msg" class="cg-msg" role="status"></p></form></div>
+</section>
+<section class="cg-card cg-narrow" id="mfa-box" hidden><h1>Two-step sign-in</h1><form id="mfa"><label>Code from your authenticator app <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="cg-btn">Continue</button><p id="mfa-msg" class="cg-msg" role="status"></p></form></section>
+
+</main>
+<footer class="cg-foot"><div class="cg-wrap">Chain Genius Consulting · <a href="terms.html">Terms and data handling</a></div></footer>
+<script src="js/common.js"></script><script src="js/signin.js"></script>
+</body></html>
