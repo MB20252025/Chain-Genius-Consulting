@@ -204,8 +204,10 @@ Verified facts are marked (V); things not tested are marked (NT).
 33. **Left by the financial safeguards.** (Recorded 12 Dec 2026.)
     - SCIE cannot tell a product the business makes from one it buys in ready-made, so bought-in products count as "no bill
       of materials". AdventureWorks (69 bought-in accessories and clothing lines, 5.4% of sales value) therefore has its
-      material figures withheld. The finding asks the customer to say which products are bought in; an optional "made or
-      bought in" column would remove this (proposed for Stage 3, needs approval).
+      material figures withheld. **Resolved where the data says so (Stage 3, owner approval 12 Dec 2026):** the optional
+      Products column "Made or bought in" marks bought-in products, which then need no bill of materials. With
+      AdventureWorks' own MakeFlag passed through, exactly its 69 bought-in products are recognised, no product is left
+      without a bill of materials, and nothing is withheld. Without the column, the behaviour is as before.
     - The What to buy screen still shows the engine's ordering status for materials whose usage is not recorded; the
       "Not assessed: usage not recorded" label is applied in the findings and the report, not yet on that screen.
     - The "usage not recorded / no recorded use" rule is tested on a constructed obsolete material only; no dataset so far

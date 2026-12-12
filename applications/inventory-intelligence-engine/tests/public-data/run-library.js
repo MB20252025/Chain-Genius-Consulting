@@ -67,7 +67,7 @@ function analyse(label, wb, p, opts, extra) {
   else for (const [flatten, itemPolicy] of [[false, false], [true, false], [true, true]]) {
     const c = CONV.adventureWorks(dir, { flatten }), wb = book(c.sheets);
     const p = plan(wb, {
-      Products: ['Product Master', { SKU: 'Product No', Product_Name: 'Name', Product_Family: 'Subcategory', Standard_Cost_GBP: 'Standard Cost', Selling_Price_GBP: 'List Price' }],
+      Products: ['Product Master', { SKU: 'Product No', Product_Name: 'Name', Product_Family: 'Subcategory', Standard_Cost_GBP: 'Standard Cost', Selling_Price_GBP: 'List Price', Made_or_Bought: 'Make or Buy' }],
       Materials: ['Components', { Material_ID: 'Component No', Material_Name: 'Name', Standard_Cost_GBP: 'Standard Cost', Default_Supplier_ID: 'Vendor', Lead_Time_Days: 'Avg Lead Time', Minimum_Order_Qty: 'Min Order Qty' }],
       BOM: ['Bill of Materials', { SKU: 'Assembly No', Material_ID: 'Component No', Qty_Per_Finished_Unit: 'Qty Per' }],
       'Demand History': ['Sales Order Lines', { Month_Start: 'Order Date', SKU: 'Product No', Units_Sold: 'Order Qty' }],
@@ -82,6 +82,8 @@ function analyse(label, wb, p, opts, extra) {
     const out = analyse(label, wb, p, opts, { real: false });
     if (out) { out.row.facts = c.facts; out.row.onOrderCheck = out.r.e.result.po.status + ' (gap ' + out.r.e.result.po.gap + ', cancelled ' + out.r.e.result.po.PC.can.q + ' units)';
       ok(out.row.mrp.orderNow + out.row.mrp.orderSoon + out.row.mrp.notAssessed >= 1 && out.row.suppliersScored >= 1, `${label}: purchase orders give supplier scores and materials get ordering statuses`, { mrp: out.row.mrp, scored: out.row.suppliersScored });
+      { const G = SH.safeguards(); out.row.boughtIn = G.bom.boughtIn; out.row.bomLevel = G.bom.level;
+        ok(G.bom.boughtIn > 0 && G.bom.level !== 'withhold' && !G.bom.noBom.length, `${label}: products the ERP marks as bought (MakeFlag) need no bill of materials, so material figures are no longer withheld (Stage 3)`, { boughtIn: G.bom.boughtIn, level: G.bom.level, noBom: G.bom.noBom.length }); }
       const lt = out.row.leadTimeSources; ok(Object.keys(lt).some(k => /Calculated|Supplied/.test(k)), `${label}: lead times come from the data (supplied or calculated), not only assumed`, lt);
       if (!flatten) out.row.note = `${c.facts.subAssembliesInBom} of the ${c.facts.materials} "materials" are sub-assemblies the company makes; they have no supplier or lead time, so SCIE cannot plan them (multi-level BOM not supported)`;
     } } }

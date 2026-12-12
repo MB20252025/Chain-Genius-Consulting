@@ -2000,3 +2000,15 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   browser-journey (approved) 27/27, browser-chrome 53/53, browser-recheck 36/36, browser-retail-journey 45/45,
   browser-report-partial 44/44.
 - Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.
+
+## Stage 3 matching: made or bought in, export layouts (12 Dec 2026, owner approval; PENDING until the next baseline tag)
+- New `test-stage3-matching.js` (10, fast and full): MB1 no column or blank column unchanged; MB2/MB2b a 5% gap marked
+  Bought: nothing withheld, a note, no serious data issue; MB3 partly marked: the rest still count; MB4 "Made", other words and
+  bought-in products with a bill of materials change nothing; MB5 material quantities identical in every case; MB6 matching
+  offers the optional column; EX1-EX3 Shopify, Xero, Sage 50 and Unleashed headings suggested correctly, Shopify "Available"
+  never suggested as on hand. `check-protection` 520 -> 521.
+- `test-customer-resources` unchanged at 20 (the new column passes R1, one source of truth).
+- Results: guard 12 passed, 0 failed; fast tier 74 tests passed (+ pre-flight), 0 FAIL; browser-journey (approved) 27/27,
+  browser-retail-journey 45/45, browser-report-partial 44/44, browser-chrome 53/53, browser-cases 13/13; public-data library 56
+  passed, 0 failed (AdventureWorks with its MakeFlag: 69 bought-in products recognised, nothing withheld).
+- Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.

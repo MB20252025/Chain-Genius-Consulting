@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.7 Stage 3 matching: made or bought in, export layouts (12 Dec 2026, owner approval; NOT a release, no tag)
+- **Made or bought in.** New optional Products column. Products marked "Bought" (also B, Bought in, Purchased, Resale) need no
+  bill of materials and no longer count towards the bill-of-materials gap that qualifies or withholds material figures; a note
+  says how many. Blank or other values: exactly as before. Presentation only: quantities identical. Template, examples and
+  data guide updated. Evidence: AdventureWorks' own MakeFlag identifies its 69 bought-in products; nothing is withheld.
+- **Export layouts.** Column headings documented by Shopify, Xero, Sage 50 and Unleashed are suggested for the right SCIE
+  columns (suggestions only). Shopify "Available" is not suggested as quantity on hand.
+- Test: tests/test-stage3-matching.js (10, fast and full).
+
+## Customer platform (12 Dec 2026; platform/, not the app; NOT deployed)
+Cloudflare Worker portal and API with D1 and R2 (EU): registration, sign-in with optional two-step for customers and compulsory
+two-step for the consultant, dashboard, multi-file Excel/CSV upload, OneDrive/SharePoint/Google Drive sharing links, in-browser
+checking, profiling and column matching with SCIE's own matching code, separate assessments, reports, messages, consultant
+admin area (customers, assessments, status, reports, notes, requests, outbox, retention, audit), "Analyse in SCIE" from the admin
+area, automatic 30-day data deletion with deletion records. 159 platform checks. See platform/PLATFORM.md.
+
 ## v0.7 Customer cases, Stage 2 (12 Dec 2026, owner approval; NOT a release, no tag)
 Each customer engagement is a separate case, kept only in the browser on the consultant's own computer (IndexedDB). No
 calculation, ordering rule, baseline or protected file changed; with no case open the app behaves exactly as before.

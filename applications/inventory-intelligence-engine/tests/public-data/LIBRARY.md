@@ -171,3 +171,10 @@ Inventory Qty, Variant Price or Cost per item in a Shopify product export, sugge
 active / draft / archived, miss Sage's Item ID, and cannot read Shopify's one-column-per-location inventory export. These
 layouts are proposed as the core of the Stage 3 matching benchmark.
 
+**Stage 3 (12 Dec 2026):** the headings documented for Shopify (product, inventory, orders), Xero Items, Sage 50 inventory items
+and Unleashed products are now suggested for the right SCIE columns (test-stage3-matching.js, EX1-EX3); Shopify "Available" is
+deliberately not suggested as quantity on hand. Shopify's one-column-per-location inventory export is still not readable: use the
+"All states" export (one row per location) with "add up locations". AdventureWorks now passes the ERP's MakeFlag as "Make or
+Buy" into the new "Made or bought in" column: its 69 bought-in products are recognised and its material figures are no longer
+withheld (library 56 passed, 0 failed).
+

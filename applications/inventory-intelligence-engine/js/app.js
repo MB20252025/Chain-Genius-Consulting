@@ -130,7 +130,7 @@ const CGShared=Object.freeze({
       difference is not repeated as a "serious data issue"; its full text moves into the on-order finding. The Data quality
       list and the headline count of high-severity issues are unchanged. */
    const onoRaised=CGShared.summaryModel().rec.some(r=>/^Verify on-order/.test(r[0])),isRecon=q=>q.kind==='Reconciliation'&&q.sheet==='Inventory vs POs',reconQ=onoRaised?(R.dq||[]).filter(q=>q.sev==='High'&&isRecon(q)):[];
-   const bomRaised=['warn','withhold'].includes(SG.bom.level),isNoBom=q=>q.sheet==='BOM'&&/^Products with no BOM/.test(String(q.msg||'')),/* safeguards: the products-without-BOM issue has its own finding (DATA-BOM) */
+   const bomRaised=['warn','withhold'].includes(SG.bom.level)||(SG.bom.boughtIn>0&&!SG.bom.noBom.length)/* Stage 3: every product without a bill of materials is bought in */,isNoBom=q=>q.sheet==='BOM'&&/^Products with no BOM/.test(String(q.msg||'')),/* safeguards: the products-without-BOM issue has its own finding (DATA-BOM) */
    dqh=(R.dq||[]).filter(q=>q.sev==='High'&&!isNS(q)&&!(onoRaised&&isRecon(q))&&!(bomRaised&&isNoBom(q)));if(dqh.length)out.push({id:'DATA-HIGH',kind:'Data',tier:'Act this week',title:`${dqh.length} serious data issue${dqh.length>1?'s':''} to correct`,affected:list(dqh.map(q=>q.sheet+': '+q.msg),4)+'.',
      why:'These issues can change stock positions, demand or supply, so recommendations that depend on them may be wrong. Fix them before relying on the findings above.',impact:'Not a money figure: it affects how far other findings can be trusted.',stakeGBP:null,stakeKind:'',rankGBP:null,rankWhy:'data issues are listed after money findings of the same tier',
      action:'Correct the source data and load the workbook again.',evidence:list(dqh.map(q=>q.ex||''),3)||'Data quality checks',confidence:'High',confWhy:'direct checks on the loaded data',limits:'Only the most serious data checks are listed here; see Data quality for all.',drillArea:'data',drillView:'quality',prodCount:0,itemCount:dqh.length,products:[]});
@@ -297,6 +297,12 @@ const CGShared=Object.freeze({
   markDiscontinued:(r,wb)=>{const rows=n=>wb&&wb.Sheets&&wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:null}):[],no=v=>v!==null&&v!==undefined&&/^(n|no)$/i.test(String(v).trim()),pD=new Set(),mD=new Set();
    rows('Products').forEach(p=>{if(p.SKU!==null&&p.SKU!==undefined&&no(p.Active_YN))pD.add(String(p.SKU))});rows('Materials').forEach(m=>{if(m.Material_ID!==null&&m.Material_ID!==undefined&&no(m.Active_YN))mD.add(String(m.Material_ID))});
    (r&&r.fg||[]).forEach(x=>{x.disc=pD.has(String(x.id))});
+   /* Stage 3, made or bought in (owner approval 12 Dec 2026): Products Made_or_Bought "Bought" (or B, Bought in, Purchased, Resale)
+      marks a product the business buys ready-made, which needs no bill of materials. Only the BOM-coverage safeguard reads it; a
+      blank or any other value keeps today's behaviour (the product is expected to have a bill of materials). */
+   const bought=new Set(),isB=v=>v!==null&&v!==undefined&&/^(b|bought|bought[ -]?in|buy|purchased|purchase|resale|resold|traded)$/i.test(String(v).trim());
+   rows('Products').forEach(p=>{if(p.SKU!==null&&p.SKU!==undefined&&isB(p.Made_or_Bought))bought.add(String(p.SKU))});
+   (r&&r.fg||[]).forEach(x=>{x.bought=bought.has(String(x.id))});
    (r&&r.rm||[]).forEach(x=>{const ina=mD.has(String(x.id)),users=ina?[...new Set(((r.bom||{})[x.id]||[]).map(b=>String(b.SKU)))].filter(k=>!pD.has(k)).sort():[];x.inactive=ina;x.neededBy=users;x.disc=ina&&!users.length});
    /* Financial safeguards (owner approval 12 Dec 2026, limitation 32b): a material counts as recently purchased when a purchase-order
       line for it was ordered or received in the 12 months up to the stock snapshot, or is still open. Used only to tell "usage not
@@ -312,7 +318,7 @@ const CGShared=Object.freeze({
        excess     the excess figure the findings may show: valued items only, without materials whose usage is unknown
        history    months of sales history: ok | short12 | short6 */
   safeguards:()=>{const fin=v=>typeof v==='number'&&isFinite(v),fg=R.fg||[],rm=R.rm||[],bomS=R.bomS||{},bom=R.bom||{},add=(a,f)=>a.reduce((q,x)=>q+f(x),0),
-    hasMat=rm.length>0,bomLines=add(Object.values(bomS),a=>(a||[]).length),selling=fg.filter(x=>!x.disc&&fin(x.m)&&x.m>0),noBom=selling.filter(x=>!(bomS[x.id]||[]).length),
+    hasMat=rm.length>0,bomLines=add(Object.values(bomS),a=>(a||[]).length),selling=fg.filter(x=>!x.disc&&fin(x.m)&&x.m>0),noBom=selling.filter(x=>!(bomS[x.id]||[]).length&&!x.bought),boughtIn=selling.filter(x=>x.bought&&!(bomS[x.id]||[]).length),
     priced=selling.length>0&&selling.every(x=>fin(x.price)&&x.price>0),w=x=>priced?x.m*x.price:x.m,tot=add(selling,w),share=tot>0?add(noBom,w)/tot:0,
     level=!hasMat?'none':bomLines===0?'nobom':share>=0.05?'withhold':noBom.length?'warn':'ok',
     notInBom=hasMat&&level!=='nobom'?rm.filter(x=>!x.inactive&&!(bom[x.id]||[]).length&&fin(x.oh)&&x.oh>0):[],
@@ -326,9 +332,10 @@ const CGShared=Object.freeze({
    if(level==='nobom')notes.push('No bill of materials was supplied, so material ordering and material excess are not assessed.');
    else if(level==='withhold')notes.push(`${noBom.length} product${noBom.length>1?'s':''} sold ${noBom.length>1?'have':'has'} no bill of materials (${(share*100).toFixed(1)}% of ${priced?'sales value':'units sold'}): material excess and order values are withheld, and material requirements are understated.`);
    else if(level==='warn')notes.push(`${noBom.length} product${noBom.length>1?'s':''} sold ${noBom.length>1?'have':'has'} no bill of materials (${(share*100).toFixed(1)}% of ${priced?'sales value':'units sold'}): material figures are shown with reduced confidence and material requirements may be understated.`);
+   if(boughtIn.length&&level!=='none')notes.push(`${boughtIn.length} product${boughtIn.length>1?'s are':' is'} marked as bought in, so ${boughtIn.length>1?'they need':'it needs'} no bill of materials and ${boughtIn.length>1?'are':'is'} not counted as missing one.`);
    if(changed&&noCost.length)notes.push(`${noCost.length} item${noCost.length>1?'s':''} with excess stock ${noCost.length>1?'have':'has'} no unit cost, so the excess value is a lower bound ("at least").`);
    if(hist!=='ok')notes.push(`Sales history covers ${months} month${months===1?'':'s'}: demand-based figures are ${hist==='short6'?'rough indications only':'less reliable'}.`);
-   return {bom:{level,share,priced,selling:selling.length,noBom:noBom.map(x=>({id:x.id,name:x.name||''})),unrec:unrec.map(x=>({id:x.id,name:x.name||'',val:fin(x.val)?x.val:null})),noUse:noUse.map(x=>({id:x.id,name:x.name||'',val:fin(x.val)?x.val:null})),unrecVal:sumVal(unrec),noUseVal:sumVal(noUse)},
+   return {bom:{level,share,priced,selling:selling.length,noBom:noBom.map(x=>({id:x.id,name:x.name||''})),boughtIn:boughtIn.length,unrec:unrec.map(x=>({id:x.id,name:x.name||'',val:fin(x.val)?x.val:null})),noUse:noUse.map(x=>({id:x.id,name:x.name||'',val:fin(x.val)?x.val:null})),unrecVal:sumVal(unrec),noUseVal:sumVal(noUse)},
     excess:{changed,value:valued.length?add(valued,x=>x.exVal):null,valued:valued.length,of:exIn.length,ofAll:exAll.length,noCost:noCost.map(x=>x.id),excludedRM:exclRM,lowerBound:noCost.length>0||exclRM,
      top:valued.slice().sort((p,q)=>q.exVal-p.exVal).slice(0,5).map(x=>({id:x.id,val:x.exVal}))},
     history:{months,level:hist},notes}},

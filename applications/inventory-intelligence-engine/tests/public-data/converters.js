@@ -48,7 +48,7 @@ function adventureWorks(dir, opts) {
   const lastSale = SOD.reduce((m, d) => { const x = isoDay(SOH.get(d.SalesOrderID).OrderDate); return x > m ? x : m; }, ''); // stock taken as at the last sale (the ERP's stock table has no date)
   const mats = P.filter(p => matIds.has(p.ProductNumber));
   const wb = {
-    'Product Master': fg.map(p => ({ 'Product No': p.ProductNumber, Name: p.Name, Subcategory: sub.get(p.ProductSubcategoryID) || '', 'Standard Cost': num(p.StandardCost), 'List Price': num(p.ListPrice), 'Safety Stock Level': num(p.SafetyStockLevel), 'Reorder Point': num(p.ReorderPoint) })),
+    'Product Master': fg.map(p => ({ 'Product No': p.ProductNumber, Name: p.Name, Subcategory: sub.get(p.ProductSubcategoryID) || '', 'Make or Buy': +p.MakeFlag ? 'Make' : 'Buy' /* the ERP's own MakeFlag, as its screens show it */, 'Standard Cost': num(p.StandardCost), 'List Price': num(p.ListPrice), 'Safety Stock Level': num(p.SafetyStockLevel), 'Reorder Point': num(p.ReorderPoint) })),
     'Components': mats.map(p => { const v = pv1.get(p.ProductID); return { 'Component No': p.ProductNumber, Name: p.Name, 'Standard Cost': num(p.StandardCost), 'Make Flag': p.MakeFlag, Vendor: v ? v.BusinessEntityID : null, 'Avg Lead Time': v ? num(v.AverageLeadTime) : null, 'Min Order Qty': v ? num(v.MinOrderQty) : null }; }),
     'Bill of Materials': bom,
     'Sales Order Lines': SOD.filter(d => byId.get(d.ProductID) && byId.get(d.ProductID).FinishedGoodsFlag === '1').map(d => ({ 'Order Date': isoDay(SOH.get(d.SalesOrderID).OrderDate), 'Product No': code(d.ProductID), 'Order Qty': num(d.OrderQty) })),

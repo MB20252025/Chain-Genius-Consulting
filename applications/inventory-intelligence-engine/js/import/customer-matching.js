@@ -22,15 +22,17 @@
      type: id | text | number | date | yn | fraction. alt: common alternative names (suggestions only). */
   const SPEC = [
     { sheet: 'Products', skippable: true, what: 'Your finished products: one row per product.', alt: ['finished goods', 'items', 'skus', 'product list', 'product master'], cols: [
-      ['SKU', 'Product code', 'required', 'id', ['product code', 'product id', 'item code', 'item number', 'part number', 'sku code', 'code', 'product no']],
-      ['Product_Name', 'Product name', 'recommended', 'text', ['name', 'description', 'product description', 'item name', 'item description']],
+      ['SKU', 'Product code', 'required', 'id', ['product code', 'product id', 'item code', 'item number', 'part number', 'sku code', 'code', 'product no', 'variant sku', 'item id']],
+      ['Product_Name', 'Product name', 'recommended', 'text', ['name', 'description', 'product description', 'item name', 'item description', 'title']],
       ['Product_Family', 'Product family or group', 'optional', 'text', ['family', 'category', 'group', 'product group', 'product category', 'range']],
       ['Unit_of_Measure', 'Unit of measure', 'optional', 'text', ['uom', 'unit', 'units']],
-      ['Standard_Cost_GBP', 'Standard cost (£ per unit)', 'recommended', 'number', ['cost', 'unit cost', 'standard cost', 'cost price', 'std cost']],
-      ['Selling_Price_GBP', 'Selling price (£ per unit)', 'recommended', 'number', ['price', 'selling price', 'sale price', 'list price', 'unit price', 'rrp']],
+      ['Standard_Cost_GBP', 'Standard cost (£ per unit)', 'recommended', 'number', ['cost', 'unit cost', 'standard cost', 'cost price', 'std cost', 'cost per item', 'purchases unit price', 'default purchase price', 'purchase price']],
+      ['Selling_Price_GBP', 'Selling price (£ per unit)', 'recommended', 'number', ['price', 'selling price', 'sale price', 'list price', 'unit price', 'rrp', 'variant price', 'sales unit price', 'default sell price', 'sell price']],
       ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status', 'is active']],
-      ['Minimum_Order_Qty', 'Minimum order quantity', 'optional', 'number', ['moq', 'min order qty', 'minimum order']],
-      ['Pack_Size', 'Pack size', 'optional', 'number', ['pack', 'pack qty', 'case size', 'pack quantity']]] },
+      ['Minimum_Order_Qty', 'Minimum order quantity', 'optional', 'number', ['moq', 'min order qty', 'minimum order', 'minimum order quantity']],
+      ['Pack_Size', 'Pack size', 'optional', 'number', ['pack', 'pack qty', 'case size', 'pack quantity']],
+      // Stage 3 (owner approval 12 Dec 2026): "Made" or "Bought" in; bought-in products need no bill of materials
+      ['Made_or_Bought', 'Made or bought in', 'optional', 'text', ['made or bought', 'make or buy', 'make/buy', 'made/bought', 'bought in', 'procurement type', 'supply type']]] },
     { sheet: 'Materials', what: 'Raw materials and components you buy: one row per material.', alt: ['raw materials', 'components', 'parts', 'material list', 'material master'], cols: [
       ['Material_ID', 'Material code', 'required', 'id', ['material code', 'material', 'component code', 'part number', 'part code', 'item code', 'code']],
       ['Material_Name', 'Material name', 'recommended', 'text', ['name', 'description', 'material description', 'component name']],
@@ -38,7 +40,7 @@
       ['Standard_Cost_GBP', 'Standard cost (£ per unit)', 'recommended', 'number', ['cost', 'unit cost', 'standard cost', 'cost price', 'price']],
       ['Default_Supplier_ID', 'Main supplier code', 'recommended', 'id', ['supplier', 'supplier id', 'supplier code', 'vendor', 'vendor id', 'main supplier']],
       ['Lead_Time_Days', 'Lead time (days)', 'recommended', 'number', ['lead time', 'leadtime', 'lt days', 'lead days']],
-      ['Minimum_Order_Qty', 'Minimum order quantity', 'optional', 'number', ['moq', 'min order qty', 'minimum order']],
+      ['Minimum_Order_Qty', 'Minimum order quantity', 'optional', 'number', ['moq', 'min order qty', 'minimum order', 'minimum order quantity']],
       ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status', 'is active']]] },
     { sheet: 'BOM', what: 'Bill of materials: one row for each material used in each product.', alt: ['bill of materials', 'bom lines', 'recipes', 'structure', 'components used'], cols: [
       ['SKU', 'Product code', 'required', 'id', ['product code', 'product', 'parent', 'parent code', 'finished good', 'item code']],
@@ -46,16 +48,16 @@
       ['Qty_Per_Finished_Unit', 'Quantity of material per product unit', 'required', 'number', ['quantity', 'qty', 'qty per', 'quantity per', 'usage', 'qty per unit']],
       ['Scrap_Factor_Pct', 'Scrap allowance (as a fraction, e.g. 0.02 for 2%)', 'optional', 'fraction', ['scrap', 'scrap factor', 'waste', 'scrap %', 'scrap pct']]] },
     { sheet: 'Demand History', what: 'Units sold per product per month (at least 12 months is best).', alt: ['sales history', 'sales', 'demand', 'monthly sales', 'sales by month'], cols: [
-      ['Month_Start', 'Month (any date in the month)', 'required', 'date', ['month', 'period', 'date', 'month start', 'sale date', 'sales date', 'date sold', 'order date', 'invoice date', 'transaction date']],
-      ['SKU', 'Product code', 'required', 'id', ['product code', 'product', 'item code', 'item']],
-      ['Units_Sold', 'Units sold', 'required', 'number', ['qty sold', 'quantity sold', 'sales units', 'units', 'quantity', 'sales qty', 'demand']],
+      ['Month_Start', 'Month (any date in the month)', 'required', 'date', ['month', 'period', 'date', 'month start', 'sale date', 'sales date', 'date sold', 'order date', 'invoice date', 'transaction date', 'created at']],
+      ['SKU', 'Product code', 'required', 'id', ['product code', 'product', 'item code', 'item', 'lineitem sku', 'variant sku']],
+      ['Units_Sold', 'Units sold', 'required', 'number', ['qty sold', 'quantity sold', 'sales units', 'units', 'quantity', 'sales qty', 'demand', 'lineitem quantity']],
       ['Customer_Orders', 'Number of customer orders', 'optional', 'number', ['orders', 'order count', 'number of orders']],
       ['Forecast_Units', 'Your forecast (units)', 'optional', 'number', ['forecast', 'forecast qty', 'forecast units']]] },
     { sheet: 'Inventory', what: 'Stock on hand at one date: one row per product and per material.', alt: ['stock', 'stock levels', 'stock on hand', 'inventory levels', 'soh'], cols: [
       ['Snapshot_Date', 'Stock date', 'recommended', 'date', ['date', 'stock date', 'as at', 'as of', 'snapshot']],
       ['Item_Type', 'Item type (Finished_Good or Raw_Material)', 'recommended', 'text', ['type', 'item type', 'category']],
-      ['Item_ID', 'Product or material code', 'required', 'id', ['item code', 'code', 'sku', 'item', 'part number', 'product code', 'material code']],
-      ['On_Hand_Qty', 'Quantity on hand', 'required', 'number', ['on hand', 'stock', 'qty on hand', 'soh', 'quantity', 'stock qty', 'free stock']],
+      ['Item_ID', 'Product or material code', 'required', 'id', ['item code', 'code', 'sku', 'item', 'part number', 'product code', 'material code', 'variant sku', 'item id']],
+      ['On_Hand_Qty', 'Quantity on hand', 'required', 'number', ['on hand', 'stock', 'qty on hand', 'soh', 'quantity', 'stock qty', 'free stock', 'on hand (current)', 'quantity on hand', 'qty in stock', 'in stock', 'variant inventory qty']],
       ['Allocated_Qty', 'Quantity allocated or reserved', 'required', 'number', ['allocated', 'reserved', 'committed', 'qty allocated'], true],
       ['On_Order_Qty', 'Quantity on order', 'recommended', 'number', ['on order', 'qty on order', 'incoming']],
       ['Reorder_Point_Qty', 'Your reorder point', 'recommended', 'number', ['reorder point', 'rop', 'reorder level', 'min stock', 'minimum stock']],
@@ -91,6 +93,9 @@
       ['Completed_Qty', 'Completed quantity', 'recommended', 'number', ['completed', 'qty completed', 'produced', 'qty made']],
       ['Production_Line_ID', 'Production line', 'optional', 'text', ['line', 'work centre', 'work center', 'resource']],
       ['Order_Status', 'Status', 'recommended', 'text', ['status', 'job status']]] }
+  /* Stage 3 (owner approval 12 Dec 2026): alternatives also cover the column headings in the publishers' documentation for
+     Shopify (product, inventory and order exports), Xero Items, Sage 50 inventory items and Unleashed products. Suggestions only:
+     the customer confirms each one. Shopify "Available" is not offered for quantity on hand (it is stock after committed orders). */
   ].map(s => Object.assign(s, { cols: s.cols.map(([name, label, need, type, alt, zeroOK]) => ({ name, label, need, type, alt, zeroOK: !!zeroOK })) }));
 
   const ZERO = '__none0__', SKIP = '__skip__';
