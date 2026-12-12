@@ -160,7 +160,7 @@
       ${isFG && cr ? sec('Forecast accuracy', row('Accuracy %', cr.acc, 'n1'), row('Bias %', cr.bias, 'n1'), row('Verdict', cr.verdict), row('Confidence', cr.conf)) : ''}
       ${m ? sec('What to buy (MRP)', row('Status', m.st), row('Net requirement', m.net, 'n0'), row('Suggested quantity', m.qty, 'n0'), row('Value', m.val, '£'), row('Order by', m.by)) : ''}
       ${sup ? sec('Supplier', row('Supplier', `${sup.id} · ${sup.name}`), row('Score', sup.score, 'n0'), row('Risk class', sup.cat), row('On-time %', sup.otd, 'n1'), row('Fill %', sup.fill, 'n1')) : ''}
-      ${sec('Excess stock', row('Stock class', x.cls), row('Uncommitted', x.uncomm, 'n0'), row('Potential excess value', x.exVal, '£'))}
+      ${sec('Excess stock', row('Stock class', CGShared.clsText(x)), row('Uncommitted', x.uncomm, 'n0'), row('Potential excess value', x.exVal, '£'))}
       ${sec('Confidence', row('Confidence', x.conf), row('Basis', x.confWhy), row('Suggested action', x.act))}
       <p class="scie-note">All values come from the engine for this item; nothing here is recalculated. Unknown values are shown as "Unavailable".</p>`;
     panel.classList.add('scie-open');

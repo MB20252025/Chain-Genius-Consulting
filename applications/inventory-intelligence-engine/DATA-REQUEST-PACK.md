@@ -77,6 +77,10 @@ You do not need materials, bills of materials or production orders.
 **For every business:** if you don't record lead times or safety stock, send what you have. We will tell you which results
 are less certain because of it.
 
+**Discontinued products (every business).** If your product list says which products are discontinued, include that column.
+Products marked as discontinued are not reported as at risk of running out; they are listed separately so you can check them.
+A product with no status is treated as still sold.
+
 ## What happens next (the same for every business)
 
 1. You send the export. Any format your system produces is fine.

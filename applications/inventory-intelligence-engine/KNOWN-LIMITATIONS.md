@@ -164,12 +164,14 @@ Verified facts are marked (V); things not tested are marked (NT).
       template buttons are hidden with a note. They work when SCIE is opened from its own address or folder.
 
 30. **Found by the public dataset library.** (Recorded 12 Dec 2026.)
-    - The risk findings ignore the Active (Y/N) column. A discontinued product with no stock can show as at critical risk of
-      running out (Northwind: 4 of 5 critical products). Matching says so.
-    - Purchase- and production-order statuses other than Received, Closed, Complete, Completed and Cancelled are read as
-      still open. A "Rejected" or "Void" order counts as stock on order. Matching names each such word.
-    - "Verify on-order quantities before ordering" is always raised. With no purchase orders it reads "exceeds… by 0 units";
-      when purchase orders exceed the stock table the figure is negative.
+    - *Resolved 12 Dec 2026 (owner approval):*
+      - discontinued products (Active = N or No) are left out of the critical finding and listed separately;
+      - exact "Rejected" and "Void" purchase orders are cancelled;
+      - the on-order check is raised only for a measurable difference;
+      - the no-demand wording says what the data covers.
+    - Other unrecognised purchase- and production-order statuses (for example "Deleted") are still read as open. Matching
+      names each one.
+    - Materials marked inactive are still assessed; only finished products are left out.
     - A multi-level bill of materials (sub-assemblies the business makes) is not supported. Sub-assemblies are treated as
       purchased materials, so the BOM must be flattened to purchased parts first.
-    - Changing any of these is a business-rule change and needs the owner's approval. See tests/public-data/LIBRARY.md.
+    - Changing these is a business-rule change and needs the owner's approval. See tests/public-data/LIBRARY.md.

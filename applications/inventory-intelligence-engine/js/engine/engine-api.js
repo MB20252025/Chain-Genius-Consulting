@@ -50,7 +50,7 @@ const CGEngine=(()=>{
       keys.forEach(k=>{CFG[k]=over[k]});
       WB=wb;
       // --- the calculation sequence of app.js run(), without the screen updates ---
-      R=analyse();
+      R=analyse();CGShared.markDiscontinued(R,WB);
       const p0=CFG.pol;CFG.pol=p0?0:1;try{R.alt=analyse()}finally{CFG.pol=p0}
       const s0=CFG.sup;CFG.sup=s0===1?0:1;try{R.altS=analyse()}finally{CFG.sup=s0}
       link();

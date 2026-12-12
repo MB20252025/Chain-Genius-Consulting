@@ -580,7 +580,7 @@ file b5a1b2fd88a70e0f59f193b159c3bbe23c160da29acee32728cb8307b95549b1 tests/test
 file 78608105f3b96e57e855a0200fd672c7165dac7ea706b6eff10a7ae17eb4049d tests/browser-journey-chrome.js
 # Onboarding preparation options (master development directive, 11 Dec 2026; PENDING until the next baseline).
 file 73241976cf0bfb154047be32b1bc9ef752bfe41d22c9de46b15221b3ca710256 tests/test-onboarding-prep.js
-file 824b4c9b5817ebcdb20c0ce7175a794ebdf9c036a4ba5afbfeece4ec0cfd5ce6 tests/browser-retail-journey-chrome.js
+file e70a47e24458bc8253c89e961b8ffb55d882091b1c7aefbe9e2817196e6a3404 tests/browser-retail-journey-chrome.js
 file dc3c5f1a813d093dfad0044428f64c457e80391a01f0950c8a264fdae5d87cf0 tests/browser-report-partial-chrome.js
 file 6e3967173fab5620f09a3915de18ecf5b7fdea46b7976b853a67aeba946c9832 tests/test-fg-buyby-shadow.js
 file 56f02dfd294a3ba082e9d54178708c15faa9b28d795593cc5d241f37c1dad8e9 tests/test-recheck.js
@@ -588,4 +588,6 @@ file d3c73ce4445326dbd217235c01b12f4c507726895a7b325e9d9e93c0f4899bbc tests/brow
 file adeb88e50dee7048f18b5ddc85a76c0bd92dd07598fc19096f486b7974af36ff tests/test-ss-calc-shadow.js
 file 6c97603ffbc75d9beb5490f57022e32beaf10a4aae135d0c0bbed56139a403da tests/test-customer-sim.js
 # Import checks from the public dataset library (12 Dec 2026; PENDING until the next baseline).
-file 1f7c0d36c01e8da4dd5839f1cbbd00e2d8404f1631c12f25604df30760ea6fd4 tests/test-import-checks.js
+file d2f348e060e9329348689092e0f8d8b164f14c1c91c7d5a2edc7f7ce82baf3eb tests/test-import-checks.js
+# Owner-approved rule changes (12 Dec 2026; PENDING until the next baseline).
+file a36577a31d7a44a34b42ffd566a6cd83d8695255f9ec62f44ceba6f2c0179b7e tests/test-approved-rules-20261212.js

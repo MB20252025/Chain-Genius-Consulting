@@ -51,7 +51,9 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-retail-')), CUST = path.
     { const page = await browser.newPage(); await page.setViewport({ width: 1280, height: 800 });
       await page.goto(URL, { waitUntil: 'networkidle0' }); await (await page.$('#f')).uploadFile(HAND); await analysed(page);
       reference = findingTitles(await go(page, 'scenarios/recommendations')); await page.close(); }
-    chk('reference: the hand-prepared workbook gives priority findings', reference.length >= 3, reference);
+    /* 12 Dec 2026 (owner approval): with no purchase orders the on-order check is no longer raised as a finding, so this retailer
+       has two priority findings, not three; the check now also proves that bogus finding is gone. */
+    chk('reference: the hand-prepared workbook gives priority findings, and no on-order discrepancy without purchase orders', reference.length >= 2 && !reference.some(t => /Verify on-order/.test(t)), reference);
     for (const mode of ['desktop', 'mobile']) {
       console.log('\n===== ' + mode.toUpperCase() + (mode === 'mobile' ? ' (Pixel 5 EMULATION)' : ' (1280x800)') + ' =====');
       const page = await browser.newPage(), errs = [];

@@ -58,8 +58,9 @@ These are on SupplyGraph, an export shaped like a typical ERP one: no costs, pri
 
 ## Real manufacturing data with bills of materials
 
-A search on 11 Dec 2026 found no real, openly licensed dataset with bills of materials, production orders and stock together.
-The published "BOM datasets" are simulated, or are research examples generated from the literature. Real manufacturing data
+**Corrected 12 Dec 2026:** a real, openly licensed BOM dataset does exist. The Mendeley automotive production network (CC BY
+4.0) has 28,049 items over several levels, stock by site and lead times. It is blocked here (data.mendeley.com) and lacks sales
+history and purchase orders; see LIBRARY.md. The 11 Dec statement that none exists was wrong. Real manufacturing data
 in this programme is therefore SupplyGraph's (real demand, production and issues, no BOM). The BOM and MRP side stays tested on
 the fictional Northstar and the synthetic scenarios. The first real customer workbook will be the first real BOM test.
 

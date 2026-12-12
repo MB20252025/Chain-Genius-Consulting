@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.7 owner-approved rule changes (12 Dec 2026; NOT a release, no tag)
+- **Discontinued products.** Products marked Active = N or No are left out of the critical-risk finding and listed in a new
+  Monitor finding ("N discontinued products at critical risk left out of the risk findings"). A blank or unclear status
+  counts as still sold. Risk classes, scores, ordering advice and headline counts are unchanged.
+- **On-order check.** It is raised only for a measurable difference:
+  - without purchase orders or on-order quantities: "On-order quantities not checked… not evidence that they agree";
+  - when the quantities agree: "agree";
+  - a negative difference is worded the right way round;
+  - the wording of a positive difference is unchanged.
+- **Rejected and Void.** Exact "Rejected" and "Void" purchase-order statuses are cancelled, never outstanding supply.
+- **No-demand wording.** Customers read "No demand recorded in the supplied period", or "No demand in the last 12 months"
+  when 12 months of data cover the window. The internal class is unchanged.
+- **Chart fix.** The Inventory area's "Listed items by stock class" chart filtered on class names the engine never uses, so its
+  Obsolete and No demand bars always showed 0. They now show the real counts.
+- **Tests.** New test-approved-rules-20261212 (30; it fails on the previous engine). check-protection 514 → 515. The public
+  dataset library now has 53 checks.
+- **Correction.** A real open BOM dataset exists: the Mendeley automotive network (CC BY 4.0). It is blocked here and only
+  partly suitable; see LIBRARY.md.
+
 ## v0.7 public dataset library (12 Dec 2026; NOT a release, no tag)
 - **Library.** Four public datasets ran through matching and the engine, with 48 checks in a new runner (run-library.js). The
   record is tests/public-data/LIBRARY.md:

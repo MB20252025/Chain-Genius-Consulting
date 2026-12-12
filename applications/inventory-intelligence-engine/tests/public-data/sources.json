@@ -111,6 +111,17 @@
       "licence": "to confirm (competition terms)",
       "real": "REAL: daily unit sales and weekly prices 2011 to 2016",
       "status": "BLOCKED: the official repository holds code only; the data is on Google Drive (drive.google.com), not on the network allow-list"
+    },
+    {
+      "id": "mendeley-automotive-network",
+      "business": "automotive manufacturer and suppliers (1 OEM, 4 first-tier and 2 second-tier suppliers)",
+      "name": "Data for: Optimisation model for multi-item multi-echelon supply chains with nested multi-level products (Moetz et al.)",
+      "url": "https://data.mendeley.com/datasets/pr3sdy5vp3/1",
+      "doi": "10.17632/pr3sdy5vp3.1",
+      "licence": "CC BY 4.0 (dataset page)",
+      "real": "REAL according to the paper (EJOR 2021: 'real industry data'); anonymisation not described on the dataset page",
+      "contents": "multi-level product structure of 28,049 items; 12 nodes with assigned products, initial and maximum inventory; 11 arcs with lead times, capacities and initial flows; bills of materials; car demand over 14 days",
+      "status": "BLOCKED: data.mendeley.com not on the network allow-list (official host refused by the proxy, 12 Dec 2026). Suitability: partial (BOM scale and structure; no monthly sales history, costs, purchase orders or supplier history)"
     }
   ]
 }

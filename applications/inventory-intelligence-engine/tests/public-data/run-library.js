@@ -78,9 +78,9 @@ function analyse(label, wb, p, opts, extra) {
     const label = (flatten ? 'AdventureWorks, bill of materials flattened to purchased parts (consultant preparation)' : 'AdventureWorks, multi-level bill of materials as exported') + (itemPolicy ? ', reorder point and safety stock used once per item' : '');
     const opts = { gbp: true, dates: 'ymd', salesLines: true, sumLocations: true, itemPolicy }, v0 = L.validate(wb, p, opts);
     if (!itemPolicy) ok(v0.warnings.some(w => /exactly the same reorder point and safety stock on every location row/.test(w)), `${label}: matching warns that item-level reorder points repeated per location would be added up`);
-    ok(v0.warnings.some(w => /"Rejected".*read as still open/.test(w)), `${label}: matching warns that "Rejected" purchase orders are read as still open`);
+    ok(!v0.warnings.some(w => /"Rejected".*read as still open/.test(w)), `${label}: "Rejected" purchase orders are recognised as cancelled (no open-status warning)`);
     const out = analyse(label, wb, p, opts, { real: false });
-    if (out) { out.row.facts = c.facts;
+    if (out) { out.row.facts = c.facts; out.row.onOrderCheck = out.r.e.result.po.status + ' (gap ' + out.r.e.result.po.gap + ', cancelled ' + out.r.e.result.po.PC.can.q + ' units)';
       ok(out.row.mrp.orderNow + out.row.mrp.orderSoon + out.row.mrp.notAssessed >= 1 && out.row.suppliersScored >= 1, `${label}: purchase orders give supplier scores and materials get ordering statuses`, { mrp: out.row.mrp, scored: out.row.suppliersScored });
       const lt = out.row.leadTimeSources; ok(Object.keys(lt).some(k => /Calculated|Supplied/.test(k)), `${label}: lead times come from the data (supplied or calculated), not only assumed`, lt);
       if (!flatten) out.row.note = `${c.facts.subAssembliesInBom} of the ${c.facts.materials} "materials" are sub-assemblies the company makes; they have no supplier or lead time, so SCIE cannot plan them (multi-level BOM not supported)`;
@@ -97,13 +97,23 @@ function analyse(label, wb, p, opts, extra) {
       Suppliers: ['Suppliers', { Supplier_ID: 'Supplier ID', Supplier_Name: 'Company Name', Country: 'Country' }] }, ['Materials', 'BOM', 'Purchase Orders', 'Production Orders']);
     const vN = L.validate(wb, p, { gbp: true, productOnly: true, dates: 'ymd', salesLines: true });
     ok(vN.warnings.some(w => /"Discontinued" is matched to "Active \(Y\/N\)", but its name suggests the opposite/.test(w)), 'Northwind: matching warns that a "Discontinued" column has the opposite meaning to "Active"');
-    ok(vN.info.some(i => /does not yet leave inactive or discontinued items out/.test(i)), 'Northwind: matching says that the active flag is not yet used in the risk findings');
-    const out = analyse('Northwind (wholesaler)', wb, p, { gbp: true, productOnly: true, dates: 'ymd', salesLines: true }, { real: false });
+    // the consultant, warned, prepares the column: Active = N for a discontinued product (a recorded preparation step)
+    const prepared = Object.assign({}, c.sheets, { Products: c.sheets.Products.map(x => Object.assign({}, x, { Active: x.Discontinued === 'Y' ? 'N' : 'Y' })) }), wbP = book(prepared);
+    const pP = plan(wbP, { Products: ['Products', { SKU: 'Product ID', Product_Name: 'Product Name', Product_Family: 'Category', Selling_Price_GBP: 'Unit Price', Active_YN: 'Active' }],
+      'Demand History': ['Order Details', { Month_Start: 'Order Date', SKU: 'Product ID', Units_Sold: 'Quantity' }],
+      Inventory: ['Stock Levels', { Snapshot_Date: 'As At', Item_ID: 'Product ID', On_Hand_Qty: 'Units In Stock', Allocated_Qty: L.ZERO, On_Order_Qty: 'Units On Order', Reorder_Point_Qty: 'Reorder Level' }],
+      Suppliers: ['Suppliers', { Supplier_ID: 'Supplier ID', Supplier_Name: 'Company Name', Country: 'Country' }] }, ['Materials', 'BOM', 'Purchase Orders', 'Production Orders']);
+    ok(!L.validate(wbP, pP, { gbp: true, productOnly: true, dates: 'ymd', salesLines: true }).warnings.some(w => /opposite meaning/.test(w)), 'Northwind prepared: an "Active" column raises no opposite-meaning warning');
+    const out = analyse('Northwind (wholesaler), Active column prepared from Discontinued', wbP, pP, { gbp: true, productOnly: true, dates: 'ymd', salesLines: true }, { real: false });
     if (out) { out.row.facts = c.facts; const t = JSON.stringify(out.r.F.rows);
       ok(out.r.rec.kpis.inventoryValue === null, 'Northwind: no cost prices, so stock value is unknown, not £0', out.r.rec.kpis.inventoryValue);
       const disc = out.r.e.result.fg.filter(x => ['5', '9', '17', '24', '28', '29', '42', '53'].includes(String(x.id)));
       out.row.discontinued = disc.map(x => `${x.id}: sev ${x.sev}`).join(', ');
-      const discCrit = disc.filter(x => x.sev === 3).length; out.row.note = `${discCrit} of the ${disc.length} discontinued products are at critical risk of running out (stock 0): SCIE does not use the active flag in its risk findings`; } } }
+      const discCrit = disc.filter(x => x.sev === 3).map(x => String(x.id)), fc = out.r.F.rows.find(x => x.id === 'FG-CRITICAL'), fx = out.r.F.rows.find(x => x.id === 'DISCONTINUED-EXCLUDED');
+      ok(discCrit.length > 0 && fx && discCrit.every(id => fx.products.map(String).includes(id)) && (!fc || discCrit.every(id => !fc.products.map(String).includes(id))), `Northwind: the ${discCrit.length} discontinued products at critical risk are left out of the critical finding and listed separately`);
+      ok(fc && out.r.e.result.fg.filter(x => x.sev === 3 && !x.disc).every(x => fc.products.map(String).includes(String(x.id))), 'Northwind: every critical product still sold stays in the critical finding');
+      ok(!out.r.F.rows.some(x => x.id === 'DATA-ONORDER'), 'Northwind: no purchase orders, so no on-order discrepancy finding');
+      out.row.note = `${discCrit.length} of the ${disc.length} discontinued products were at critical risk (stock 0); they are now listed separately, not as critical`; } } }
 
 // ---- 3. Olist: REAL e-commerce marketplace orders (Brazil, 2016–2018) ----------------------------------------------------------
 { const s = SOURCES.find(x => x.id === 'olist'), dir = s && fetchGit('olist_work-at-olist-data', s.repository, s.commit, ['datasets']);
@@ -127,7 +137,8 @@ function analyse(label, wb, p, opts, extra) {
       if (out) { const fg = out.r.e.result.fg, m = fg.map(x => (x.h || []).filter(v => v > 0).length).sort((a, b) => a - b), cls = {};
         fg.forEach(x => { cls[x.cls] = (cls[x.cls] || 0) + 1; }); out.row.stockClasses = cls; out.row.medianMonthsWithSales = m[Math.floor(m.length / 2)]; out.row.months = (fg[0].h || []).length;
         out.row.note = 'Stock is invented (one month of average sales per product), so risk classes here say nothing about Olist; this run tests scale, timing and how SCIE treats real intermittent marketplace demand';
-        ok(out.row.seconds < 120, `Olist ${n}: the analysis finishes within two minutes (${out.row.seconds} s)`); } }
+        ok(out.row.seconds < 120, `Olist ${n}: the analysis finishes within two minutes (${out.row.seconds} s)`);
+        ok(!out.r.F.rows.some(x => x.id === 'DATA-ONORDER'), `Olist ${n}: no purchase orders or on-order quantities, so no on-order discrepancy finding`); } }
     results.find(r => /sales only/.test(r.label)).facts = c.facts; } }
 
 // ---- record -------------------------------------------------------------------------------------------------------------------

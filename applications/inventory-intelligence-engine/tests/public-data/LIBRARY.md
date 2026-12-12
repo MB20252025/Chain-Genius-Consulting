@@ -30,7 +30,7 @@ All licences permit testing. Olist permits use beyond testing under MIT only fro
 
 ## Results (12 Dec 2026)
 
-`run-library.js`: 48 checks passed, 0 failed, 0 blocked. `run-public-data.js` (SupplyGraph): 19 passed.
+`run-library.js`: 53 checks passed, 0 failed, 0 blocked (after the owner-approved rule changes of 12 Dec 2026). `run-public-data.js` (SupplyGraph): 19 passed.
 
 ### AdventureWorks (synthetic manufacturer)
 
@@ -51,9 +51,10 @@ All licences permit testing. Olist permits use beyond testing under MIT only fro
    - Matching now warns: "221 of the 221 items… have exactly the same reorder point and safety stock on every location row".
    - A new tick-box, off unless the consultant chooses it, uses such a figure once.
    - Figures that differ between locations are still added up.
-2. **Status words SCIE does not recognise are read as open.** "Rejected" purchase orders (106 lines) counted as stock on
-   order. Matching now names each unrecognised word and says it is read as still open. The analysis recognises only
-   Received, Closed, Complete, Completed and Cancelled. Changing that would be a business-rule change, so it is a proposal.
+2. **Status words SCIE does not recognise are read as open.** Matching now names each unrecognised word and says it is read as
+   still open. **Approved and done (12 Dec):** the exact statuses "Rejected" and "Void" are now cancelled, so they never count
+   as stock on order. AdventureWorks's rejected lines had already been received before the snapshot, so its figures did not
+   change.
 
 **Could not handle:**
 - **The multi-level bill of materials as exported.** 141 of the 199 "materials" are sub-assemblies the company makes. They
@@ -71,14 +72,14 @@ All licences permit testing. Olist permits use beyond testing under MIT only fro
 - It ran in 0.2 s.
 
 **Found:**
-- **Discontinued products shown as critical.** Four of the five "critical risk of running out" products are discontinued
-  items with no stock. SCIE records an Active (Y/N) column but its risk findings do not use it. Matching now says so. It
-  also warns when a column named like "Discontinued" (the opposite meaning) is matched to Active. Leaving inactive items out
-  of the findings is a business-rule change, so it is a proposal.
-- **"Verify on-order quantities before ordering"** is raised as an Act-this-week finding even when no purchase orders were
-  supplied. In that case it reads "exceeds… by 0 units". It is also raised when the purchase orders exceed the stock table,
-  with a negative "exceeds" figure (AdventureWorks). This is an existing customer-facing finding, so the correction is a
-  proposal and has not been made.
+- **Discontinued products shown as critical.** Four of the five "critical risk of running out" products were discontinued
+  items with no stock. Matching warns when a column named like "Discontinued" (the opposite meaning) is matched to Active.
+  **Approved and done (12 Dec):** products marked Active = N or No are left out of the critical finding and listed in their
+  own Monitor finding. With the column prepared correctly, the critical finding now names 1 product, not 5.
+- **"Verify on-order quantities before ordering"** was raised even when no purchase orders were supplied ("exceeds… by 0
+  units"), and with a negative "exceeds" figure when purchase orders exceeded the stock table (AdventureWorks). **Approved and
+  done (12 Dec):** it is raised only for a measurable difference. A negative difference reads "Snapshot-dated POs exceed
+  inventory on-order by …". Without purchase orders or on-order quantities, the summary says the check could not be made.
 
 ### Olist (real e-commerce)
 
@@ -91,7 +92,9 @@ All licences permit testing. Olist permits use beyond testing under MIT only fro
 **Found:**
 - **Real marketplace demand is very intermittent.** Among the 3,000 best sellers, the median product sold in only 6 of 24
   months. Products that sold 65 to 73 units and then stopped are classed "No recorded demand". The class is driven by recent
-  demand, but the label reads as if the product never sold. The wording is a proposal: "No demand in the last 12 months".
+  demand, but the label read as if the product never sold. **Approved and done (12 Dec):** customers now read "No demand
+  recorded in the supplied period" when the item never sold in the data, or "No demand in the last 12 months" when it sold
+  earlier and 12 months of data cover the window (the window's real length if the setting or the data make it shorter).
 - SCIE offers nothing to a business that has sales but no stock records (common in e-commerce). A sales-only demand and
   forecast report is a product idea, not a defect.
 
@@ -117,5 +120,27 @@ was used.
 | Demand Prediction in Retail | Real | e-commerce weekly SKUs | demandprediction.github.io |
 | Kaggle datasets (supply-chain, DataCo, store-item demand) | mixed | many | need the owner's own Kaggle sign-in; I will not enter credentials |
 
-No real, openly licensed dataset with bills of materials, production orders and stock together has been found. The first real
-customer workbook will be SCIE's first real BOM test.
+### Correction (12 Dec 2026): a real, open bill-of-materials dataset does exist
+
+The earlier statement that no real open BOM dataset exists was wrong. The **Mendeley "Automotive production network"** dataset
+qualifies: "Data for: Optimisation model for multi-item multi-echelon supply chains with nested multi-level products",
+Moetz et al., DOI 10.17632/pr3sdy5vp3.1, published 9 May 2020.
+- **Status: available, but blocked here.** It is published and downloadable under CC BY 4.0, which permits testing.
+  data.mendeley.com is not on this session's network allow-list (one attempt on the official host was refused by the proxy),
+  and no official copy exists on an allowed host.
+- **Real?** The paper (European Journal of Operational Research, 2021) says it uses real industry data from a multi-stage
+  automotive network. The dataset page itself does not say how the data was anonymised.
+- **Contents:**
+  - a product structure of 28,049 items over several levels (cars, engines, gears);
+  - 12 sites with their assigned products, starting and maximum stock;
+  - 11 transport links with lead times and capacities;
+  - bills of materials;
+  - car demand over 14 days.
+- **Suitability for SCIE:** partial, and still valuable.
+  - It is the best available real test of BOM scale and multi-level structure.
+  - It cannot test the full workflow: there is no monthly sales history (only 14 days of demand), no costs or prices, no
+    purchase-order or supplier performance history, and the network has several sites.
+  - SCIE would need the multi-level BOM flattened first, which is a known limitation.
+
+To use it: allow `data.mendeley.com` in Settings › Capabilities. I would then add a converter: flatten the BOM to purchased
+parts, take one plant's stock, and treat the 14-day demand as a short demand history clearly labelled as such.

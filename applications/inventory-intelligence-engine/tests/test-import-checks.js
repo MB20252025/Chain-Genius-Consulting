@@ -3,10 +3,10 @@
 //   1. Stock at several locations where the system repeats an item-level reorder point and safety stock on every row
 //      (AdventureWorks does this). By default these are still added up like stock (unchanged); matching now warns, and a new
 //      option, chosen by the consultant, uses such a figure once. Figures that differ between locations are still added up.
-//   2. Purchase-order and production-order status words SCIE does not recognise (for example "Rejected", "Void") are read as
-//      still open; matching now says so. Recognised words raise no warning.
+//   2. Purchase-order and production-order status words SCIE does not recognise (for example "Deleted") are read as still open;
+//      matching now says so. Recognised words raise no warning (Rejected and Void are cancelled from 12 Dec 2026).
 //   3. An "Active (Y/N)" column matched to a column named like "Discontinued" (opposite meaning) is warned about, and matching
-//      says the active flag is not yet used in the risk findings.
+//      says how the active flag is used (from 12 Dec 2026: N or No leaves a product out of the critical-risk findings).
 // No calculation changes: every check here is a matching message or an option that is off unless chosen.
 // Run: NODE_PATH=<node_modules with the pinned test packages> node test-import-checks.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -56,10 +56,10 @@ ok(sig(run(L.build(orig, L.initialPlan(orig), Object.assign({ gbp: true }, { ite
 // --- 2. status words -----------------------------------------------------------------------------------------------------
 const st = load(), po = rows(st, 'Purchase Orders'), pr = rows(st, 'Production Orders');
 ok(L.validate(st, L.initialPlan(st), { gbp: true }).warnings.every(w => !/read as still open/.test(w)), 'Northstar statuses are all recognised: no status warning');
-setSheet(st, 'Purchase Orders', po.map((r, i) => i === 0 ? Object.assign({}, r, { PO_Status: 'Rejected' }) : i === 1 ? Object.assign({}, r, { PO_Status: 'Void' }) : i === 2 ? Object.assign({}, r, { PO_Status: 'Partially received' }) : r));
+setSheet(st, 'Purchase Orders', po.map((r, i) => i === 0 ? Object.assign({}, r, { PO_Status: 'Deleted' }) : i === 1 ? Object.assign({}, r, { PO_Status: 'Withdrawn' }) : i === 3 ? Object.assign({}, r, { PO_Status: 'Rejected' }) : i === 4 ? Object.assign({}, r, { PO_Status: ' void ' }) : i === 2 ? Object.assign({}, r, { PO_Status: 'Partially received' }) : r));
 setSheet(st, 'Production Orders', pr.map((r, i) => i === 0 ? Object.assign({}, r, { Order_Status: 'Scrapped' }) : r));
 const v3 = L.validate(st, L.initialPlan(st), { gbp: true }), wp = v3.warnings.find(w => /^Purchase Orders: the status/.test(w)), wq = v3.warnings.find(w => /^Production Orders: the status/.test(w));
-ok(wp && /"Rejected"/.test(wp) && /"Void"/.test(wp) && /\(2 rows\)/.test(wp) && /count as stock on order/.test(wp) && !/Partially received/.test(wp), 'purchase orders: "Rejected" and "Void" are named as read as open (2 rows); "Partially received" is recognised');
+ok(wp && /"Deleted"/.test(wp) && /"Withdrawn"/.test(wp) && /\(2 rows\)/.test(wp) && /count as stock on order/.test(wp) && !/Partially received|Rejected|void/i.test(wp.split('. SCIE')[0]), 'purchase orders: "Deleted" and "Withdrawn" are named as read as open (2 rows); "Partially received", "Rejected" and "Void" are recognised');
 ok(wq && /"Scrapped"/.test(wq) && /\(1 rows\)/.test(wq), 'production orders: an unrecognised status is named');
 ok(v3.ok, 'status messages are warnings only: the workbook can still be analysed');
 
@@ -69,7 +69,7 @@ setSheet(ac, 'Products', prod.map(r => { const x = Object.assign({}, r); delete 
 const pa = L.initialPlan(ac); pa.find(q => q.sheet === 'Products').cols.find(c => c.name === 'Active_YN').src = 'Discontinued';
 const v4 = L.validate(ac, pa, { gbp: true });
 ok(v4.warnings.some(w => /"Discontinued" is matched to "Active \(Y\/N\)", but its name suggests the opposite meaning/.test(w)), 'a column named "Discontinued" matched to Active (Y/N) is warned about');
-ok(v4.info.some(i => /^Products: "Active \(Y\/N\)" is recorded, but SCIE does not yet leave inactive or discontinued items out/.test(i)), 'matching says the active flag is not yet used in the risk findings');
+ok(v4.info.some(i => /^Products: products marked N \(or No\) in "Active \(Y\/N\)" are treated as discontinued/.test(i) && /A blank or any other value counts as still sold/.test(i)), 'matching says how the active flag is used (N or No = discontinued; anything else = still sold)');
 const v5 = L.validate(load(), L.initialPlan(load()), { gbp: true });
 ok(!v5.warnings.some(w => /opposite meaning/.test(w)), 'a column named "Active_YN" raises no opposite-meaning warning');
 

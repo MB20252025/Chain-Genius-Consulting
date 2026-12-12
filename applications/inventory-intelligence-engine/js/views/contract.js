@@ -68,7 +68,7 @@
       excess: ex,
       exRows: ex.a.map(x => Object.assign({}, x, {
         unc: ex.uc(x), alShown: ex.alK(x) ? x.al : null, usable: isNum(x.ua) ? x.ua : x.oh,
-        negOH: ex.neg(x), valShown: ex.neg(x) ? null : x.val
+        negOH: ex.neg(x), valShown: ex.neg(x) ? null : x.val, clsText: c.shared.clsText(x)
       }))
     });
   }
