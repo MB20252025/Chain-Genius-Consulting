@@ -54,7 +54,7 @@ ok(() => { const r = run(noAct); return find(r, 'FG-CRITICAL').affected === crit
 
 // --- 2. on-order check ------------------------------------------------------------------------------------------------------
 const oo = find(base, 'DATA-ONORDER'), P = base.R.po;
-ok(oo && P.gap > 0 && oo.affected === 'Inventory on-order exceeds snapshot-dated POs by ' + Number(P.gap).toLocaleString('en-GB') + ' units (raw materials).', 'Northstar: a genuine positive difference is raised, worded exactly as before');
+ok(oo && P.gap > 0 && oo.affected === 'Your stock records show ' + Number(P.invRM).toLocaleString('en-GB') + ' units of materials on order, ' + Number(P.gap).toLocaleString('en-GB') + ' more than the ' + Number(P.snap).toLocaleString('en-GB') + ' units on purchase orders still open at the snapshot.', 'Northstar: a genuine positive difference is raised, in plain words with both figures (wording simplified 12 Dec 2026, final review)');
 const noPO = load(); setSheet(noPO, 'Purchase Orders', [], Object.keys(rows(load(), 'Purchase Orders')[0]));
 const r2 = run(noPO), rec2 = r2.S.rec.find(r => /on-order/i.test(r[0]));
 ok(!find(r2, 'DATA-ONORDER') && rec2 && rec2[0] === 'On-order quantities not checked' && /No purchase orders were supplied/.test(rec2[1]) && /not evidence that they agree/.test(rec2[1]), 'no purchase orders: no discrepancy finding, and the summary says the check could not be made (not zero, not agreement)');
@@ -65,7 +65,7 @@ const agree = load(); setSheet(agree, 'Purchase Orders', poRows.map(r => Object.
 setSheet(agree, 'Inventory', rows(agree, 'Inventory').map(r => (r.Item_Type === 'Raw_Material' ? Object.assign({}, r, { On_Order_Qty: 0 }) : r)));
 ok(() => { const r = run(agree), rc = r.S.rec.find(q => /on-order/i.test(q[0])); return r.R.po.gap === 0 && r.R.po.mis === 0 && !find(r, 'DATA-ONORDER') && rc[0] === 'On-order quantities agree with purchase orders'; }, 'inventory on-order equal to outstanding purchase orders: no finding, and the summary says they agree');
 const neg = load(); setSheet(neg, 'Inventory', rows(neg, 'Inventory').map(r => (r.Item_Type === 'Raw_Material' ? Object.assign({}, r, { On_Order_Qty: 0 }) : r)));
-ok(() => { const r = run(neg), f = find(r, 'DATA-ONORDER'); return r.R.po.gap < 0 && f && f.affected === 'Snapshot-dated POs exceed inventory on-order by ' + Number(-r.R.po.gap).toLocaleString('en-GB') + ' units (raw materials).'; }, 'purchase orders above inventory on-order: raised, worded the right way round (no negative "exceeds")');
+ok(() => { const r = run(neg), f = find(r, 'DATA-ONORDER'); return r.R.po.gap < 0 && f && f.affected === 'Purchase orders still open at the snapshot cover ' + Number(r.R.po.snap).toLocaleString('en-GB') + ' units of materials, ' + Number(-r.R.po.gap).toLocaleString('en-GB') + ' more than the ' + Number(r.R.po.invRM).toLocaleString('en-GB') + ' units your stock records show on order.'; }, 'purchase orders above inventory on-order: raised, worded the right way round (no negative "exceeds")');
 
 // --- 3. Rejected and Void ----------------------------------------------------------------------------------------------------
 // an open order placed before the snapshot and not yet received: outstanding supply, unless its status says it was cancelled

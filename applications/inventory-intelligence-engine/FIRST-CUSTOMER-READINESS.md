@@ -13,8 +13,8 @@ Status key:
 
 | Item | Status | Evidence and what to do |
 | --- | --- | --- |
-| Terms of engagement, liability limit, invoice and payment terms | **Blocker** (owner) | Nothing in place. A one-page engagement letter is needed: scope, delivery by email, data handling, "SCIE suggests, the business decides", no liability for ordering decisions, payment terms |
-| Data handling statement (UK GDPR) | **Blocker** (owner) | The pack promises the file is not uploaded to an online service for analysis, but the file arrives by email. State where files are kept (an encrypted laptop), who sees them, and when they are deleted (for example 30 days after delivery). Usually no personal data is involved; say so, and ask customers not to send any |
+| Terms of engagement, liability limit, invoice and payment terms | **Draft ready** (owner to complete and have reviewed) | Drafted 12 Dec 2026 as a private doc, outside this public repository. Earlier note: A one-page engagement letter is needed: scope, delivery by email, data handling, "SCIE suggests, the business decides", no liability for ordering decisions, payment terms |
+| Data handling statement (UK GDPR) | **Draft ready** (owner to complete and have reviewed): private doc, 12 Dec 2026 | The pack promises the file is not uploaded to an online service for analysis, but the file arrives by email. State where files are kept (an encrypted laptop), who sees them, and when they are deleted (for example 30 days after delivery). Usually no personal data is involved; say so, and ask customers not to send any |
 | Data request pack | Ready | Sector pages, email-first, accurate about what SCIE covers (12 Dec revision) |
 | Unusual exports (CSV, several files, two-row headings, US dates) | Risk | Matching handles messy single workbooks (customer simulation, 16 checks). CSV and several files are combined by hand (ONBOARDING step 3). Time the first preparation; quote anything over half a day as extra |
 

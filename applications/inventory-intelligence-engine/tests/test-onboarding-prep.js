@@ -109,14 +109,14 @@ const NA = run(load());
 ok((L.suggestCol(M.SPEC.find(s => s.sheet === 'Demand History').cols.find(c => c.name === 'Month_Start'), ['Sale Date', 'Product Code', 'Qty Sold']) || {}).suggest === 'Sale Date', 'a "Sale Date" column is suggested for the month');
 
 // 5. Northstar's findings are unchanged by the not-supplied split; GBP confirmation
-ok(!NA.F.rows.some(x => x.id === 'DATA-NOTSUPPLIED') && NA.F.rows.filter(x => x.id === 'DATA-HIGH').length === 1 && NA.F.rows.length === 9, 'Northstar: 9 findings as before, no "not supplied" finding');
+ok(!NA.F.rows.some(x => x.id === 'DATA-NOTSUPPLIED') && NA.F.rows.filter(x => x.id === 'DATA-HIGH').length === 0 && NA.F.rows.some(x => x.id === 'DATA-ONORDER') && NA.F.rows.length === 8, 'Northstar: 8 findings (since 12 Dec 2026 the on-order difference is no longer repeated as a serious data issue), no "not supplied" finding');
 { const wb = load(), plan = planFor(wb); ok(L.validate(wb, plan, {}).warnings.some(x => /pounds sterling \(GBP\)/.test(x)) && !L.validate(wb, plan, G).warnings.some(x => /pounds sterling/.test(x)), 'without the GBP confirmation the check reminds that all money is treated as pounds sterling'); }
 // 6. P2 (owner, 11 Dec 2026): unknown values are never presented as zero
 { const T = NA.F.totals; ok(Math.round(T.newOrderSpendGBP) === 1988107 && T.newOrderValuedN === T.newOrderN && T.newOrderN > 0, 'P2: with every cost recorded the suggested purchasing value is unchanged (£1,988,107)', T.newOrderSpendGBP);
   const wb = load(); setSheet(wb, 'Inventory', rows(wb, 'Inventory').map(r => Object.assign({}, r, { Unit_Cost_GBP: null }))); setSheet(wb, 'Materials', rows(wb, 'Materials').map(r => Object.assign({}, r, { Standard_Cost_GBP: null })));
   const r = run(wb), t = r.F.totals, sup = r.F.rows.filter(x => x.kind === 'Supply');
   ok(t.newOrderN > 0 && t.newOrderValuedN === 0 && t.newOrderSpendGBP === null, 'P2: with no unit costs the suggested purchasing value is unknown (null), not £0', [t.newOrderN, t.newOrderValuedN, t.newOrderSpendGBP]);
-  ok(sup.length && sup.every(x => !/Suggested new orders: £0/.test(x.impact)) && sup.some(x => /Suggested new orders: value not available/.test(x.impact)), 'P2: supply findings say the order value is not available instead of £0'); }
+  ok(sup.length && sup.every(x => !/(Suggested new orders|Indicative new orders, to verify first): £0/.test(x.impact)) && sup.some(x => /(Suggested new orders|Indicative new orders, to verify first): value not available/.test(x.impact)) /* 'Indicative …' since 12 Dec 2026 where on-order figures disagree */, 'P2: supply findings say the order value is not available instead of £0'); }
 // 7. found by the public-data programme (11 Dec 2026): selling prices missing, product names missing, no supplier list
 { const base = NA.F.totals.uniqueSalesGBP; ok(Math.round(base) === 1010247, 'Northstar monthly sales of products affected unchanged (£1,010,247)', base);
   const wb = load(); setSheet(wb, 'Products', rows(wb, 'Products').map(r => Object.assign({}, r, { Selling_Price_GBP: null, Product_Name: null })));

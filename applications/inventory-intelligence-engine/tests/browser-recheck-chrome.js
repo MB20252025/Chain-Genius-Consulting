@@ -49,7 +49,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scie-recheck-')), LATER = pat
       const type = async (id, field, v) => { const el = await page.$(`input[data-agree="${id}"][data-field="${field}"]`); if (field === 'due') await el.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); else await el.type(v); };
       await type(ids[0], 'action', 'Place the urgent purchase orders today'); await type(ids[0], 'owner', 'Purchasing'); await type(ids[0], 'due', '2026-11-07');
       await type(ids[1], 'action', 'Expedite the two critical products'); await sleep(800);
-      chk(mode + ': every finding can have an agreed action, who and by when', ids.length === 9 && /Saved with this analysis/.test(await text(page)), ids.length);
+      chk(mode + ': every finding can have an agreed action, who and by when', ids.length === 8 /* 9 until 12 Dec 2026: the on-order duplicate was removed */ && /Saved with this analysis/.test(await text(page)), ids.length);
       await act(page, 'doc-diagnostic'); const dA = await text(page);
       chk(mode + ': the report lists the agreed actions as its last section', /6\. Agreed actions/.test(dA) && /Place the urgent purchase orders today/.test(dA.split('6. Agreed actions')[1] || '') && /Purchasing/.test(dA) && /2026-11-07/.test(dA), dA.slice(-500));
       await act(page, 'doc-close');

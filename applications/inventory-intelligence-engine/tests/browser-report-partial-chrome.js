@@ -53,7 +53,7 @@ const NO_COSTS = variant('no-costs', (n, r) => (n === 'Inventory' ? r.map(x => O
         if (mode === 'desktop') { await page.type('input[data-report-for]', 'Northstar Components Ltd'); await sleep(300); const cv = await text(page); await page.evaluate(() => { const i = document.querySelector('input[data-report-for]'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
           chk(mode + ': the cover names the customer typed by the consultant and shows the issue date', /Prepared for Northstar Components Ltd/.test(cv) && /Issued: \d{1,2} \w+ \d{4}/.test(cv), cv.slice(0, 400)); }
         chk(mode + ': the report opens with an executive summary: the five most important findings, status, next steps and how to read it', /Executive summary/.test(d) && /What needs doing first/.test(d) && /All findings by status/.test(d) && /Verify first/.test(d) && /Recommended next steps/.test(d) && /What SCIE knows/.test(d) && /What SCIE works out/.test(d) && /What needs checking/.test(d) && /Key terms/.test(d) && d.indexOf('Executive summary') < d.indexOf('1. Headline figures'));
-        chk(mode + ': the report lists the same priority findings as the findings screen', JSON.stringify(titles(d)) === JSON.stringify(fi) && fi.length === 9, { report: titles(d), screen: fi });
+        chk(mode + ': the report lists the same priority findings as the findings screen', JSON.stringify(titles(d)) === JSON.stringify(fi) && fi.length === 8 /* 9 until 12 Dec 2026: the on-order duplicate was removed */, { report: titles(d), screen: fi });
         const kv = t => (t.match(/£[\d,.]+[mk]?\nInventory value/) || [''])[0];
         chk(mode + ': the headline figures match the Overview', kv(d) && kv(d) === kv(ov), [kv(d), kv(ov)]);
         chk(mode + ': the older summary counts are not in the report (one set of figures)', !/Management summary counts/.test(d));
@@ -94,7 +94,7 @@ const NO_COSTS = variant('no-costs', (n, r) => (n === 'Inventory' ? r.map(x => O
         chk('no costs: unknown money figures read "Value not available", never £0 or a bare dash', /Value not available\nInventory value/.test(ov) && !/£0\nInventory value/.test(ov));
         const fi = await go(page, 'scenarios/recommendations');
         chk('no costs: the suggested purchasing value is "Value not available", not £0', /Value not available\nSuggested purchasing value/.test(fi) && !/£0\nSuggested purchasing value/.test(fi));
-        chk('no costs: findings say the order value is not available instead of £0', /Suggested new orders: value not available \(no unit cost recorded for these materials\)/.test(fi) && !/Suggested new orders: £0/.test(fi));
+        chk('no costs: findings say the order value is not available instead of £0', /(Suggested new orders|Indicative new orders, to verify first): value not available \(no unit cost recorded for these materials\)/.test(fi) && !/(Suggested new orders|Indicative new orders, to verify first): £0/.test(fi) /* 'Indicative …' since 12 Dec 2026 where on-order figures disagree */);
         chk('no costs: no browser errors', errs.length === 0, errs); await page.close(); }
     }
   } catch (e) { chk('checks ran to the end', false, String(e && e.stack || e).slice(0, 300)); }

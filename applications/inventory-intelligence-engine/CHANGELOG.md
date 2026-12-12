@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.7 final report review (12 Dec 2026, fifth batch; NOT a release, no tag)
+- **Duplicate removed.** Findings 3 ("1 serious data issue to correct") and 4 ("Verify on-order quantities") described the
+  same on-order difference. When the on-order finding is raised, that difference is no longer repeated as a serious data
+  issue. The on-order finding gives both figures in plain words and says it is the issue counted in the headline figures.
+  Other serious data issues keep their own finding. The Data quality list and the headline count are unchanged. Northstar
+  now has 8 findings, not 9.
+- **Wording.**
+  - Urgent ordering findings whose on-order figures disagree read "42 materials need ordering now (15 suppliers): urgent,
+    but check what is already on order before buying". Monitor-tier findings don't say "urgent".
+  - The impact line reads "Indicative new orders, to verify first".
+  - Plain wording: "minimum (safety) stock you recorded", "Act-by dates from SCIE's material planning".
+  - "The action list" replaces "This week's action list", since the snapshot can be weeks old.
+  - "Upper bound" is used everywhere.
+- **PDF.** Long findings flow across pages instead of leaving a near-empty page; 19 pages.
+- **Tests.**
+  - test-customer-safety 26 → 28.
+  - test-onboarding-prep, browser-report-partial and browser-recheck now expect 8 findings.
+  - test-approved-rules now checks the plain on-order wording.
+
 ## v0.7 report review fixes (12 Dec 2026, fourth batch; NOT a release, no tag)
 - **Per-material action.**
   - Where the on-order figures disagree, each material's action reads "Verify before ordering" (the calculated action is
