@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.7 Customer cases, Stage 2 (12 Dec 2026, owner approval; NOT a release, no tag)
+Each customer engagement is a separate case, kept only in the browser on the consultant's own computer (IndexedDB). No
+calculation, ordering rule, baseline or protected file changed; with no case open the app behaves exactly as before.
+- **Cases.** Case board (new case, list, restore) and a case page: stage, files, Analyse, email tick, report sent / not
+  proceeding, log. Case numbers `CG-YYYYMMDD-XXXX`. Opening `?case=<id>` keeps that case's saved settings apart from every other
+  case and from the no-case workspace.
+- **Files.** Excel and CSV only. Password-protected Excel files are refused with the instruction to open them in Excel and save
+  an unprotected copy (no decryption in SCIE).
+- **Retention reminders.** Data files due for deletion 30 days after the report is sent or the customer does not proceed;
+  inactive cases reminded at 45 days, due at 60; the case record at 365 days; unticked email copies; incomplete deletions.
+- **Deletion records.** Deleting data files records what was deleted and lists every backup held. The deletion is complete only
+  when each backup is marked destroyed, or "cannot destroy" with a reason. A case cannot be deleted for good while a backup is
+  unaccounted for. Deleted cases go to a 14-day bin first.
+- **Encrypted backups.** AES-256-GCM with a key from PBKDF2-SHA-256 (600,000 iterations), using the browser's own Web Crypto (no
+  crypto written here); passphrase of 12+ characters; each backup verified by decrypting it, and recorded with fingerprint and
+  location. Restore refuses a case already present or deleted for good, and drops any file already deleted or past its
+  deletion date, so a restore cannot bring back deleted data.
+- Test: tests/browser-cases-chrome.js (13 checks, full tier).
+
+## Website: packages, process, data protection, resources (12 Dec 2026; repository root, not the app)
+New pages packages, how-it-works, data-protection, resources and terms (summary), added to the navigation and footer of every
+page. Prices read "Fixed price, confirmed in writing" until the owner approves published figures. Resources holds two sample
+Diagnostics built from fictional, labelled demonstration data, the data template and the data requirements guide (both
+generated from the app's own field list).
+
 ## v0.7 Financial safeguards (12 Dec 2026, owner approval; NOT a release, no tag)
 Money figures that missing data would make misleading are qualified or withheld (KNOWN-LIMITATIONS 32a-c). Findings, the
 Health Check and Diagnostic headline tiles and their wording only; no calculation, ordering rule or baseline changed. With

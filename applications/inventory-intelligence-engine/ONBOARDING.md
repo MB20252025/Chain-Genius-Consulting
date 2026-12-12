@@ -60,6 +60,11 @@ Send the following, adapted to the business.
 
 ## 2. Receive and look
 
+**Open a case first.** In SCIE, open **Customer cases** › **New case**, then add the customer's files to that case (Excel or CSV only). If a
+file is password-protected, SCIE refuses it: open it in Excel on this laptop, save an unprotected copy, add that copy, and
+delete the unprotected copy once it is loaded. Tick the email box when the email that carried the data is deleted and the Gmail Bin emptied. Use
+**Analyse** on the case page so the work stays inside that case.
+
 Open each file and note:
 - where each item from the list is;
 - whether sales are monthly totals or individual lines;
@@ -172,6 +177,11 @@ Offer optional one-off Custom Support where relevant:
 - Improvement Support.
 
 Keep the matched workbook only as long as the engagement letter allows.
+
+**Close the case.** Mark **Report sent today** (or **Customer not proceeding**). The case page then shows when the data files are due for
+deletion (30 days). When due, use **Delete data files now**, then mark every listed backup as destroyed (or "cannot destroy", with
+the reason). The deletion record is complete only when every backup is accounted for. Check the case board for reminders
+weekly.
 
 **After each engagement, record for the product backlog:**
 - What had to be prepared by hand in step 3, and how long it took.

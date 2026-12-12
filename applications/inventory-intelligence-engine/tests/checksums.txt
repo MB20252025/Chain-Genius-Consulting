@@ -599,3 +599,5 @@ file 4b4de3b9fb81b3a181e21a61a2ba038af8e2417cca9455baf3b2a9760153ef6d tests/test
 file 7d7a162b2497f68faff0f0b76b7be4888056b3e41bff78263a3ebbaca0880d87 tests/test-customer-resources.js
 # Financial safeguards (12 Dec 2026; PENDING until the next baseline).
 file 0fd051adcfbfeb1148236ebe38998d6b0fdd86d9c91e170cabb1498b2b398de7 tests/test-safeguards.js
+# Customer cases Stage 2 (12 Dec 2026; PENDING until the next baseline).
+file 7272651960ed36e5256d688829b708251c80db55397602a543663f3be0c10126 tests/browser-cases-chrome.js

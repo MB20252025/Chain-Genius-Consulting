@@ -394,3 +394,21 @@ body.scie-hosted [data-act="record-save"] { display: none !important; }
 /* Financial safeguards note under the headline figures (12 Dec 2026) */
 .scie-safeguard-note { border-left: 4px solid #b7791f; background: rgba(183, 121, 31, .08); padding: 8px 12px; margin: 10px 0; border-radius: 4px; font-size: .92rem; break-inside: avoid; }
 .scie-safeguard-note ul { margin: 4px 0 0 18px; padding: 0; }
+
+/* Customer cases, Stage 2 (12 Dec 2026): consultant workspace on the welcome screen */
+.scie-cases-box { max-width: 1100px; margin: 16px auto; padding: 16px; background: var(--cg-card, #fff); border: 1px solid var(--cg-line, #d9dee5); border-radius: 10px; }
+.scie-cases-box h2 { margin: 0 0 6px; }
+.scie-case-new { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.scie-case-new input, .scie-cases-box input[type=password], .scie-cases-box select { min-height: 40px; padding: 6px 10px; border: 1px solid var(--cg-line, #d9dee5); border-radius: 6px; font: inherit; }
+table.scie-cases { width: 100%; border-collapse: collapse; margin: 8px 0; }
+table.scie-cases th, table.scie-cases td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--cg-line, #e3e7ec); vertical-align: top; }
+table.scie-cases tr.due td { background: rgba(183, 121, 31, .07); }
+table.scie-cases ul { margin: 0; padding-left: 16px; }
+.scie-case-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #13294b; color: #fff; border-radius: 8px; }
+.scie-case-bar .note { color: #c8d3e3; }
+.scie-case-msg { min-height: 1.2em; } .scie-case-msg.bad { color: #b42318; font-weight: 600; }
+@media print { .scie-cases-box { display: none !important; } }
+table.scie-cases td { overflow-wrap: anywhere; }
+.scie-case-bar .scie-btn.scie-ghost { color: #fff; border-color: rgba(255, 255, 255, .6); }
+@media (max-width: 640px) { table.scie-cases { display: block; overflow-x: auto; } table.scie-cases th:nth-child(4), table.scie-cases td:nth-child(4) { min-width: 6em; } }
+.scie-cases-box select { min-width: 12em; max-width: 100%; }

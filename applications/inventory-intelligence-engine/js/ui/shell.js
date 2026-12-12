@@ -299,8 +299,25 @@
   /* Hosted demonstration (8 Dec 2026): a copy published inside the Claude artifact viewer carries <meta name="scie-hosted-demo">.
      That viewer blocks printing and downloads, so those buttons are hidden there and a note says why. Nothing else changes. */
   function hosted() { if (d.querySelector('meta[name="scie-hosted-demo"]')) d.body.classList.add('scie-hosted'); }
+  /* Customer cases, Stage 2 (owner approval 12 Dec 2026). With ?case=<id> in the address, every SCIE browser-storage key ("scie.*")
+     is kept under that case ("scie.case.<id>.*"), so matching, decisions, record files and the report name never mix between
+     customers. Installed before anything reads storage. Off outside the consultant workspace addresses (js/cases/cases.js). */
+  function scopeStorage() {
+    let id = '';
+    try { id = new G.URLSearchParams(G.location.search).get('case') || ''; } catch (e) { id = ''; }
+    if (!/^CG-[0-9]{8}-[A-Z0-9]{4}$/.test(id)) return;
+    let ls; try { ls = G.localStorage; } catch (e) { return; }
+    const P = Object.getPrototypeOf(ls), get = P.getItem, set = P.setItem, rem = P.removeItem;
+    const map = k => (typeof k === 'string' && k.indexOf('scie.') === 0 && k.indexOf('scie.case.') !== 0 && k.indexOf('scie.ws.') !== 0 ? `scie.case.${id}.${k.slice(5)}` : k);
+    P.getItem = function (k) { return get.call(this, this === ls ? map(k) : k); };
+    P.setItem = function (k, v) { return set.call(this, this === ls ? map(k) : k, v); };
+    P.removeItem = function (k) { return rem.call(this, this === ls ? map(k) : k); };
+    G.CGCaseScope = Object.freeze({ id });
+  }
+  function loadCases() { if (G.CGCases) return; const e = d.createElement('script'); e.src = 'js/cases/cases.js?v=s2-1'; e.async = false; d.head.appendChild(e); }
   function start() {
     hosted();
+    loadCases();
     loadMatching();
     loadResources();
     welcome();
@@ -312,5 +329,6 @@
     sync();
   }
   G.CGShell = Object.freeze({ go, state: () => JSON.parse(JSON.stringify({ area: st.area, sub: st.sub, mode: st.mode, filters: st.filters })), openItem });
+  scopeStorage();
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(typeof window !== 'undefined' ? window : globalThis);

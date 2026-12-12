@@ -1989,3 +1989,14 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   KNOWN-LIMITATIONS 33).
 - Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.
 
+
+## Customer cases, Stage 2 (12 Dec 2026, owner approval; PENDING until the next baseline tag)
+- New `browser-cases-chrome.js` (13, full tier): C1-C8 cover case creation and separation (settings under `?case=` kept apart,
+  fresh profile sees nothing), Excel/CSV only, protected Excel refused with the Excel instruction, retention reminders, deletion
+  records that stay incomplete until every backup is accounted for, purge refused while a backup is held, encrypted backup
+  verified and wrong passphrase refused, restore refusing deleted cases and dropping deleted files. `check-protection` 519 ->
+  520; `a1-static` 41 -> 42 (one new js file).
+- Results: guard 12 passed, 0 failed (PENDING lines only); fast tier 73 tests passed (+ pre-flight), 0 FAIL; browser-cases 13/13,
+  browser-journey (approved) 27/27, browser-chrome 53/53, browser-recheck 36/36, browser-retail-journey 45/45,
+  browser-report-partial 44/44.
+- Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.
