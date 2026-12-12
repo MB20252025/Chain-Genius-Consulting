@@ -1,6 +1,6 @@
 # First-customer readiness review
 
-12 Dec 2026. This review asks what could stop us onboarding a first paying customer, analysing their data and delivering a
+12 Dec 2026 (updated after the second review the same day). This review asks what could stop us onboarding a first paying customer, analysing their data and delivering a
 professional written report by email. It reflects evidence from this repository's tests, the public dataset library and a
 PDF of the customer report printed in headless Chrome. It contains no prices; those are kept privately.
 
@@ -33,9 +33,12 @@ Status key:
 
 | Item | Status | Evidence and what to do |
 | --- | --- | --- |
-| Diagnostic report as a PDF | Ready (headless Chrome) | Northstar: 13 pages. A retailer-shaped workbook: 8 pages. The cover names the customer and the issue date. No blank pages; tables wrap. Print it once from the Windows laptop before the first customer |
+| Diagnostic report as a PDF | Ready (headless Chrome) | Northstar: 19 pages including the executive summary. A retailer-shaped workbook: 8 pages. The cover names the customer and the issue date. No blank pages; tables wrap. Print it once from the Windows laptop before the first customer |
 | Health Check as a PDF | Ready (headless Chrome) | 3 pages, names the customer, tables wrap |
-| Report wording for a non-specialist | Risk | Findings are dense (material codes, "MRP", "PO"). The covering email should explain the three money measures in two lines and point to the top three findings |
+| Report wording for a non-specialist | Improved | The report now opens with an executive summary: plain-language lead, the five most important findings with status (Act now, Act this week, Verify first, Monitor), why each matters, the first step, recommended next steps, and what SCIE knows, estimates, lacks and needs checking. The detailed findings are still dense (material codes) |
+| Orders when the on-order data disagrees | Improved | Affected ordering findings say "Verify before ordering" with both on-order figures, and word the orders as conditional. Quantities, tiers and ranking are unchanged |
+| Dates | Improved | Act-by dates read "N days before the snapshot"; the report warns when the stock figures are more than 14 days old; the issue date is on the cover |
+| Page numbers | Ready (headless Chrome) | "Page N of M" and the consultancy name in the footer |
 | Overview headline count includes discontinued items | Decision | Findings and quarterly comparisons leave them out; the Overview tile does not |
 | Optional Findings Review | Ready | Wording in the pack and ONBOARDING |
 | A worked example to show prospects | Risk | Only the fictional Northstar demo exists. An anonymised case study after the first customer (founding-customer terms) closes this gap |

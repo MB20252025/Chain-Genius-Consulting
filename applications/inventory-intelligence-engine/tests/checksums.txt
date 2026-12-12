@@ -581,7 +581,7 @@ file 78608105f3b96e57e855a0200fd672c7165dac7ea706b6eff10a7ae17eb4049d tests/brow
 # Onboarding preparation options (master development directive, 11 Dec 2026; PENDING until the next baseline).
 file 73241976cf0bfb154047be32b1bc9ef752bfe41d22c9de46b15221b3ca710256 tests/test-onboarding-prep.js
 file e70a47e24458bc8253c89e961b8ffb55d882091b1c7aefbe9e2817196e6a3404 tests/browser-retail-journey-chrome.js
-file 05014411817c78f4f3d62fda7f1f52751c87a7b168c10d8f3101dabec6bcafd3 tests/browser-report-partial-chrome.js
+file fd8592fefc85faf61631d4d12c60529d381f81dabb8ef0ed3539d4ba8ef657d3 tests/browser-report-partial-chrome.js
 file 6e3967173fab5620f09a3915de18ecf5b7fdea46b7976b853a67aeba946c9832 tests/test-fg-buyby-shadow.js
 file 56f02dfd294a3ba082e9d54178708c15faa9b28d795593cc5d241f37c1dad8e9 tests/test-recheck.js
 file d3c73ce4445326dbd217235c01b12f4c507726895a7b325e9d9e93c0f4899bbc tests/browser-recheck-chrome.js
@@ -593,3 +593,5 @@ file d2f348e060e9329348689092e0f8d8b164f14c1c91c7d5a2edc7f7ce82baf3eb tests/test
 file 81442bb818f02b78274acdfe80d2a4d781dc7d11ef5e390d19575ac0e5ed7bfa tests/test-approved-rules-20261212.js
 # Discontinued items in quarterly reviews and inactive materials (owner instruction 12 Dec 2026, second batch; PENDING until the next baseline).
 file 1133863ffb3eceb782a2f3941499f0833d848b022f49e2aac2fa6e279a68e707 tests/test-discontinued-reviews.js
+# Customer-safety review (12 Dec 2026, third batch; PENDING until the next baseline).
+file 76e0dfa826255db4240ac45764a634e8daaac6b56d7ff2b659a092ea93f5b9c0 tests/test-customer-safety.js

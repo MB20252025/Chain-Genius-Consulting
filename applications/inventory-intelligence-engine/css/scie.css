@@ -366,3 +366,13 @@ body.scie-hosted [data-act="record-save"] { display: none !important; }
 .scie-agree-row input { font: inherit; padding: 6px 8px; border: 1px solid var(--cg-line); border-radius: 6px; min-width: 0; }
 @media (min-width: 760px) { .scie-agree-row { grid-template-columns: 3fr 1fr 1fr; } .scie-agree-row legend { grid-column: 1 / -1; } }
 @media print { .scie-agree { display: none; } }
+
+/* Customer-readiness review (12 Dec 2026): status chips, executive summary layout, page numbers in print */
+.scie-fstatus { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: var(--cg-fs-s); font-weight: 600; border: 1px solid currentColor; margin-right: 6px; white-space: nowrap; }
+.scie-fstatus[data-status="verify"] { color: #6b2fa3; background: #f4ecfb; } .scie-fstatus[data-status="act"] { color: #b42318; background: #fdecea; } .scie-fstatus[data-status="monitor"] { color: #1d4f91; background: #eaf1fb; }
+.scie-report table .scie-note { font-size: .92em; } .scie-exec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; } .scie-exec-grid h4 { margin: 8px 0 4px; font-size: 1rem; }
+@media (max-width: 640px) { .scie-exec-grid { grid-template-columns: 1fr; } }
+@media print {
+  body.scie-print-diagnostic .scie-report-exec { break-before: page; } body.scie-print-diagnostic .scie-exec-top tr { break-inside: avoid; } body.scie-print-diagnostic .scie-report table .scie-note { font-size: inherit; }
+  @page { margin: 14mm 12mm 16mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 8pt; color: #4b5a68; } @bottom-left { content: "Chain Genius Consulting · SCIE"; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 8pt; color: #4b5a68; } }
+}

@@ -309,7 +309,7 @@
     },
     'Data confidence'(S) {
       return [
-        V.table(S, { id: 'dc-areas', area: 'Data Management', title: 'How much can you rely on these results?', question: 'How much weight can each result bear?', unit: 'text', trace: { rows: 'conf', where: [] }, columns: [{ field: 'area', label: 'Area' }, { field: 'rating', label: 'Confidence' }, { field: 'why', label: 'Why' }], provenance: calc('evidence behind each area of the analysis', ['conf']) })
+        V.table(S, { id: 'dc-areas', area: 'Data Management', title: 'How much can you rely on these results?', question: 'How much weight can each result bear?', unit: 'text', trace: { rows: 'conf', where: [] }, columns: [{ field: 'area', label: 'Area' }, { field: 'rating', label: 'Data confidence (quality of evidence)' }, { field: 'why', label: 'Why' }], provenance: calc('evidence behind each area of the analysis', ['conf']) })
       ];
     },
     Summary(S) {

@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.7 customer-safety review and report (12 Dec 2026, third batch; NOT a release, no tag)
+- **Verify before ordering.** When a material's on-order quantity in the stock records disagrees with the open purchase
+  orders:
+  - its ordering finding is marked "Verify before ordering", with both figures and the reason (which supply source SCIE
+    counted);
+  - the title adds "verify on-order quantities first";
+  - the orders are worded as conditional ("Then place the orders that are still needed: up to N");
+  - the material table shows "On order: records / POs".
+
+  Order quantities, values, tiers and ranking are unchanged (presentation only).
+- **Executive summary** at the start of the Diagnostic:
+  - a plain-language lead;
+  - the five most important findings, each with a status (Act now, Act this week, Verify first, Monitor), why it matters,
+    the money involved and the first step;
+  - recommended next steps;
+  - what SCIE knows, estimates, lacks and needs checking;
+  - what evidence quality means and the three money measures.
+
+  The full findings follow unchanged.
+- **Wording.** Data confidence is now defined everywhere a customer sees it as "the quality of the evidence … not a rating
+  of a supplier, product or team" (cards, findings legend, executive summary, confidence table column). The label itself
+  stays "Data confidence" because an approved test protects it; renaming it is a decision for the owner. The on-order action
+  is in plain English.
+- **Dates.**
+  - Act-by dates read "N days before the snapshot" (never "ago"), and the finding says it is measured at the snapshot.
+  - The report warns when the stock figures are more than 14 days older than the issue date.
+- **PDF.** "Page N of M" and the consultancy name are in the footer, and the material tables are more compact. The customer
+  report was checked page by page in headless Chrome.
+- **Tests.** New test-customer-safety (21). browser-report-partial 42 → 44. check-protection 516 → 517.
+- **Records.** MARKET-AND-IDEAS.md (verified competitor evidence kept separate from assumptions, and ideas);
+  FIRST-CUSTOMER-READINESS.md updated.
+
 ## v0.7 discontinued items in reviews, inactive materials, email-first service (12 Dec 2026; NOT a release, no tag)
 - **Quarterly reviews.**
   - Records leave discontinued items out of the high/critical and critical counts and count them separately
