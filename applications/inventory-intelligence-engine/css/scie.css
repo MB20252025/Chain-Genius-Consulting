@@ -322,7 +322,8 @@ body.scie-hosted [data-act="print"], body.scie-hosted [data-act="print-findings"
   /* Health Check: a short summary - headline figures, the top findings, highest-risk products and how far to rely on them. */
   body.scie-print-overview .scie-panel:not([data-vm="ov-findings"]):not([data-vm="ov-top-fg"]):not([data-vm="ov-confidence"]) { display: none !important; }
   body.scie-print-overview .scie-panel[data-vm="ov-top-fg"], body.scie-print-overview .scie-panel[data-vm="ov-confidence"] { grid-column: 1 / -1; width: 100%; max-width: none; }
-  body.scie-print-overview .scie-panel button, body.scie-print-overview .scie-actions, body.scie-print-overview .scie-head { display: none !important; } body.scie-print-overview .scie-hosted-note { display: none !important; }
+  body.scie-print-overview .scie-panel button, body.scie-print-overview .scie-actions, body.scie-print-overview .scie-head { display: none !important; }
+  body.scie-print-overview .w { overflow: visible !important; } body.scie-print-overview td, body.scie-print-overview th { white-space: normal !important; overflow-wrap: break-word; } /* 12 Dec 2026: tables wrap instead of being cut off */ body.scie-print-overview .scie-hosted-note { display: none !important; }
 }
 body.scie-hosted [data-act="print-overview"] { display: none !important; }
 
@@ -341,8 +342,14 @@ body.scie-hosted [data-act="print-diagnostic"] { display: none !important; }
 @media print {
   body.scie-print-diagnostic .scie-report-cover { border: 0; min-height: 80vh; padding-top: 30vh; }
   body.scie-print-diagnostic .scie-report-sec { break-before: page; } body.scie-print-diagnostic .scie-hosted-note { display: none !important; }
-  body.scie-print-diagnostic .scie-finding { break-inside: avoid; }
+  /* first-customer readiness (12 Dec 2026): a long finding may run on to the next page instead of leaving a blank page; its
+     table rows stay whole, tables fit the page width, and screen-only hints and inputs are not printed */
+  body.scie-print-diagnostic .scie-finding { break-inside: auto; } body.scie-print-diagnostic .scie-finding tr { break-inside: avoid; }
+  body.scie-print-diagnostic .scie-report .w { overflow: visible !important; } body.scie-print-diagnostic .scie-report table { width: 100%; table-layout: auto; font-size: 7.5pt; }
+  body.scie-print-diagnostic .scie-report .scie-q, body.scie-print-diagnostic .scie-report-for-input, body.scie-print-diagnostic .scie-report .scie-actions, body.scie-print-diagnostic .scie-report .scie-link { display: none !important; }
+  body.scie-print-diagnostic .scie-report td, body.scie-print-diagnostic .scie-report th { white-space: normal !important; overflow-wrap: break-word; }
 }
+.scie-report-for-input { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; font-size: var(--cg-fs-s); } .scie-report-for-input input { min-width: 16em; }
 
 /* P2: unknown money figures (11 Dec 2026) */
 .scie-v-na { font-size: 1rem; font-weight: 600; color: var(--cg-muted, #4b5a68); }

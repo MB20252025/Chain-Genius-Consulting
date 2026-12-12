@@ -127,6 +127,12 @@
   d.addEventListener('input', e => { const el = e.target; if (!el || !el.matches || !el.matches('input[data-agree]')) return;
     const id = el.dataset.agree, k = el.dataset.field; st.actions = st.actions || {}; (st.actions[id] || (st.actions[id] = {}))[k] = String(el.value || '').slice(0, 300);
     G.clearTimeout(agreeTimer); agreeTimer = G.setTimeout(() => { const S = source(); if (S) keepRecord(S); const m = d.querySelector('[data-agree-status]'); if (m) m.textContent = 'Saved with this analysis.'; }, 400); });
+  /* first-customer readiness (12 Dec 2026): the customer's name for the report cover, typed by the consultant. Kept in this
+     browser per workbook title; the cover updates as it is typed. Text only: nothing is calculated. */
+  d.addEventListener('input', e => { const el = e.target; if (!el || !el.matches || !el.matches('input[data-report-for]')) return;
+    const v = String(el.value || '').slice(0, 120), t = el.dataset.reportFor || '';
+    try { const m = JSON.parse(G.localStorage.getItem('scie.reportFor.v1') || '{}'); if (v) m[t] = v; else delete m[t]; G.localStorage.setItem('scie.reportFor.v1', JSON.stringify(m)); } catch (x) { /* storage unavailable: the cover still updates */ }
+    d.querySelectorAll('[data-cover-for]').forEach(c => { c.textContent = v ? `Prepared for ${v}` : c.dataset.coverFile; }); });
   function go(areaId, subId) {
     if (areaId === 'settings') { st.area = 'settings'; st.sub = 'thresholds'; openOriginal('Settings', true); return; }
     if (areaId !== st.area) { st.filters = {}; U.resetRows(); } // filters and 'show all rows' reset between areas (never global)

@@ -175,3 +175,12 @@ Verified facts are marked (V); things not tested are marked (NT).
     - A multi-level bill of materials (sub-assemblies the business makes) is not supported. Sub-assemblies are treated as
       purchased materials, so the BOM must be flattened to purchased parts first.
     - Changing these is a business-rule change and needs the owner's approval. See tests/public-data/LIBRARY.md.
+
+31. **Found in the first-customer readiness review.** (Recorded 12 Dec 2026.)
+    - Finished products always use a standard replenishment time (7 days, labelled as an assumption) unless production orders
+      exist. Supplier or product lead times and purchase orders for products are not used for products. A retailer or
+      wholesaler gets risk classes and supplier reliability, but no reorder dates or order quantities. The pack says so.
+    - The Overview headline "items at high or critical risk" still includes discontinued items. Only the findings and the
+      quarterly comparison leave them out.
+    - Delivery is email-first: the consultant prints the report to PDF from the browser. This was checked in headless
+      Chrome only (Diagnostic about 13 pages, Health Check 3 pages), not yet on the owner's Windows laptop.

@@ -29,7 +29,9 @@ const setSheet = (wb, n, rs, hdr) => { wb.Sheets[n] = rs.length ? X.utils.json_t
 const rt = wb => X.read(X.write(wb, { type: 'buffer', bookType: 'xlsx' }), { cellDates: true });
 const run = (wb, settings) => { const e = E.runEngine({ workbook: rt(wb), settings }); ctx.__setR(e.result); return { e, R: e.result, F: SH.findingsModel(), S: SH.summaryModel(), M: ctx.__mrp(), K: SH.recheckRecord().kpis }; };
 const find = (r, id) => r.F.rows.find(x => x.id === id);
-const sig = r => JSON.stringify({ fg: r.R.fg.map(x => [x.id, x.sev, x.cat, x.score, x.cls]), rm: r.R.rm.map(x => [x.id, x.sev, x.cat, x.score, x.cls]), mrp: r.M.map(m => [m.x.id, m.st, m.qty, m.by]), k: r.K });
+/* the quarterly-review headline counts are left out of this signature: from the owner's second instruction of 12 Dec 2026 they
+   count discontinued items separately (tested in test-discontinued-reviews.js) */
+const sig = r => JSON.stringify({ fg: r.R.fg.map(x => [x.id, x.sev, x.cat, x.score, x.cls]), rm: r.R.rm.map(x => [x.id, x.sev, x.cat, x.score, x.cls]), mrp: r.M.map(m => [m.x.id, m.st, m.qty, m.by]) });
 const withActive = (map) => { const wb = load(); setSheet(wb, 'Products', rows(wb, 'Products').map(p => (p.SKU in map ? Object.assign({}, p, { Active_YN: map[p.SKU] }) : p))); return wb; };
 
 const base = run(load());
@@ -40,7 +42,7 @@ ok(crit0 && /FG003/.test(crit0.affected) && /FG027/.test(crit0.affected) && !fin
 const d1 = run(withActive({ FG003: 'N' })), c1 = find(d1, 'FG-CRITICAL'), x1 = find(d1, 'DISCONTINUED-EXCLUDED');
 ok(c1 && /^1 finished product is at critical risk/.test(c1.title) && /FG027/.test(c1.affected) && !/FG003/.test(c1.affected), 'FG003 discontinued (N): left out of the critical finding; FG027, still sold, stays in it');
 ok(x1 && x1.tier === 'Monitor' && /^1 discontinued product at critical risk left out of the risk findings/.test(x1.title) && /FG003/.test(x1.affected) && x1.products.join() === 'FG003', 'the discontinued product is named in its own finding, so nothing disappears silently');
-ok(sig(d1) === sig(base), 'risk classes, health scores, ordering advice and headline counts are unchanged (only the findings list differs)');
+ok(sig(d1) === sig(base), 'risk classes, health scores and ordering advice are unchanged (only the findings list differs)');
 ok(JSON.stringify(d1.F.rows.filter(r => r.kind === 'Supply').map(r => [r.id, r.title, r.affected])) === JSON.stringify(base.F.rows.filter(r => r.kind === 'Supply').map(r => [r.id, r.title, r.affected])), 'material (supply) findings are unchanged: genuine material risks are not suppressed');
 ok(['No', ' n ', 'no'].every(v => { const r = run(withActive({ FG003: v })); return !/FG003/.test(find(r, 'FG-CRITICAL').affected) && find(r, 'DISCONTINUED-EXCLUDED'); }), '"No", " n " and "no" are explicit discontinued values');
 ok([null, '', '  ', '?', 'Inactive', 'Discontinued', '0', 'TBC', 'Y'].every(v => { const r = run(withActive({ FG003: v })); return /FG003/.test(find(r, 'FG-CRITICAL').affected) && !find(r, 'DISCONTINUED-EXCLUDED'); }), 'a blank, unclear or other status (blank, "?", "Inactive", "Discontinued", "0", "TBC", "Y") is never read as discontinued');

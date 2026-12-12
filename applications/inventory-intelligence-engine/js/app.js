@@ -48,7 +48,7 @@ const CGShared=Object.freeze({
      calculation. Money: each finding states ONE measure and its kind (monthly sales of affected products = exposure, not a loss;
      new-order spend at standard cost; stock value above need = upper bound). Measures of different kinds are never added together,
      and the overall sales exposure counts each product once across all findings (totals.uniqueSalesGBP). */
-  findingsModel:()=>{const M=mrp(),fgm=R.fgm||{},bom=R.bom||{},fin=v=>typeof v==='number'&&isFinite(v),sales=sku=>{const p=fgm[sku];return p&&fin(p.m)&&fin(p.price)?p.m*p.price:0},
+  findingsModel:()=>{const M0=mrp(),M=M0.filter(r=>!r.x.inactive)/* 12 Dec 2026: inactive materials are reported in their own findings below, never in the ordering findings */,fgm=R.fgm||{},bom=R.bom||{},fin=v=>typeof v==='number'&&isFinite(v),sales=sku=>{const p=fgm[sku];return p&&fin(p.m)&&fin(p.price)?p.m*p.price:0},
    /* P2 extended (owner rule 11 Dec 2026: unknown values never presented as zero): products without a selling price or demand have
       no known sales value. A sentence that would say "£0 a month" says the value is not available; a partial total says how many
       products it covers. Ranking still uses the known values. */
@@ -82,10 +82,21 @@ const CGShared=Object.freeze({
    // 2. finished goods that could run out (critical risk class)
    /* owner approval 12 Dec 2026: explicitly discontinued products (Active_YN N or No) are left out of the risk findings and listed
       in their own finding, so nothing disappears silently. The risk classification itself is unchanged. */
-   const discAtRisk=(R.fg||[]).filter(x=>x.disc&&x.sev===3),crit=(R.fg||[]).filter(x=>x.sev===3&&!x.disc);
-   if(discAtRisk.length)out.push({id:'DISCONTINUED-EXCLUDED',kind:'Data',tier:'Monitor',title:`${discAtRisk.length} discontinued product${discAtRisk.length>1?'s':''} at critical risk left out of the risk findings`,affected:`Products: ${list(discAtRisk.map(x=>x.id+(x.name?' '+x.name:'')),6)}.`,
-     why:'These products are marked as discontinued (Active = N) in your product list, so running low on them is not treated as a risk. Products whose status is blank or unclear are not left out.',impact:'Not a money figure.',stakeGBP:null,stakeKind:'',rankGBP:null,rankWhy:'information about the scope of the findings is listed last',
-     action:'Check these products really are discontinued. If any is still sold, set its Active value to Y and load the workbook again.',evidence:'Products sheet, Active_YN = N; risk class from Stock health.',confidence:'High',confWhy:'direct check of the loaded data',limits:'Only finished products are left out; materials are assessed as before.',drillArea:'inventory',drillView:'health',prodCount:discAtRisk.length,itemCount:discAtRisk.length,products:discAtRisk.map(x=>x.id)});
+   const discAtRisk=(R.fg||[]).filter(x=>x.disc&&x.sev===3),crit=(R.fg||[]).filter(x=>x.sev===3&&!x.disc),
+    discM=M0.filter(r=>r.x.disc&&(urg(r)||r.st==='Not Assessed')),needM=M0.filter(r=>r.x.inactive&&!r.x.disc);
+   /* 12 Dec 2026 (second batch): an inactive material still used by an active product is a supply risk in its own finding, at the
+      urgency of its ordering advice, so it is never dropped; the products listed are the active ones that use it. */
+   if(needM.length){const items=needM.map(r=>{const ps=r.x.neededBy||[],sp=(R.sup||[]).find(q=>q.id===r.x.sup);return {id:r.x.id,name:r.x.name,sup:r.x.sup||'',supName:sp?sp.name:(r.x.sup||'Unknown supplier'),supOtd:sp&&fin(sp.otd)?sp.otd:null,act:r.act,qty:fin(r.qty)?r.qty:null,valGBP:fin(r.val)?r.val:null,by:r.by,obDays:r.obDays,products:ps,salesGBP:ps.reduce((q,k)=>q+sales(k),0),conf:r.x.conf||'Not rated',lt:r.x.ltInfo&&r.x.ltInfo.label||'',st:r.st,when:fin(r.obDays)?(r.obDays<0?`passed ${f(-r.obDays)} day${r.obDays===-1?'':'s'} ago`:r.obDays===0?'today':`in ${f(r.obDays)} day${r.obDays===1?'':'s'}`):''}}).sort((p,q)=>q.salesGBP-p.salesGBP||(p.id<q.id?-1:1)),
+     tier=['Act now','Act this week','Monitor'].find(t=>needM.some(r=>urg(r)&&fin(r.obDays)&&tierOf(r)===t))||'Monitor',prods=[...new Set(items.flatMap(i=>i.products))],sal=prods.reduce((q,k)=>q+sales(k),0),c=worst(needM.map(r=>r.x));
+    out.push({id:'INACTIVE-MATERIAL-NEEDED',kind:'Supply',tier,title:`${needM.length} inactive material${needM.length>1?'s are':' is'} still needed by products you sell`,affected:items.map(i=>`${i.id}${i.name?' '+i.name:''} (used by ${list(i.products,4)}; ${i.st==='ORDER NOW'||i.st==='Order soon'?'ordering advice: '+i.act.toLowerCase()+(i.when?', act by '+i.when:''):'status: '+String(i.st||'not assessed').toLowerCase()})`).slice(0,4).join('; ')+(items.length>4?` and ${items.length-4} more`:'')+'.',
+     why:'These materials are marked inactive (Active = N) in your materials list, but products that are not marked discontinued still use them in their bill of materials. If the materials really can no longer be bought, those products cannot be made.',impact:salesSay(prods,sal,'Products using these materials','sales at risk if supply stops, not a loss'),stakeGBP:sal,stakeKind:SALES,rankGBP:items.length?items[0].salesGBP:0,rankWhy:'ranked by the sales of the products that still need these materials',
+     action:'Confirm whether each material is really inactive. If it is, agree a replacement and update the bill of materials, or mark the products discontinued. If it is still bought, set its Active value to Y. Until then, follow the ordering advice shown.',evidence:'Materials sheet Active_YN = N; bill of materials; MRP status for each material.',confidence:c.level,confWhy:c.why,
+     limits:'Only products not marked discontinued are counted as needing the material; a product with a blank status counts as still sold.',drillArea:'procurement',drillView:'buy',prodCount:prods.length,itemCount:needM.length,products:prods,items})}
+   if(discAtRisk.length||discM.length){const p=discAtRisk.length,q=discM.length,pl=(n,a,b)=>n+' '+(n>1?b:a);
+    out.push({id:'DISCONTINUED-EXCLUDED',kind:'Data',tier:'Monitor',title:q&&!p?`${pl(q,'inactive material','inactive materials')} left out of the ordering findings`:p&&!q?`${pl(p,'discontinued product','discontinued products')} at critical risk left out of the risk findings`:`${pl(p,'discontinued product','discontinued products')} and ${pl(q,'inactive material','inactive materials')} left out of the risk findings`,
+     affected:[p?`Products: ${list(discAtRisk.map(x=>x.id+(x.name?' '+x.name:'')),6)}.`:'',q?`Materials (used by no active product): ${list(discM.map(r=>r.x.id+(r.x.name?' '+r.x.name:'')),6)}.`:''].filter(Boolean).join(' '),
+     why:`${p?'These products are marked as discontinued (Active = N) in your product list, so running low on them is not treated as a risk. ':''}${q?'These materials are marked inactive (Active = N) and no product that is still sold uses them, so they are left out of the ordering advice. ':''}Items whose status is blank or unclear are not left out.`,impact:'Not a money figure.',stakeGBP:null,stakeKind:'',rankGBP:null,rankWhy:'information about the scope of the findings is listed last',
+     action:'Check these items really are discontinued. If any is still sold or bought, set its Active value to Y and load the workbook again.',evidence:`${p?'Products':''}${p&&q?' and ':''}${q?'Materials':''} sheet, Active_YN = N${p?'; risk class from Stock health':''}${q?'; MRP status for each material':''}.`,confidence:'High',confWhy:'direct check of the loaded data',limits:'Inactive materials that an active product still uses are not left out: they have their own finding.',drillArea:'inventory',drillView:'health',prodCount:p,itemCount:p+q,products:discAtRisk.map(x=>x.id)})}
    if(crit.length){const ids=crit.map(x=>x.id),sal=ids.reduce((q,k)=>q+sales(k),0),c=worst(crit);
     out.push({id:'FG-CRITICAL',kind:'Stock',tier:'Act now',title:`${crit.length} finished product${crit.length>1?'s are':' is'} at critical risk of running out`,affected:`Products: ${list(crit.map(x=>x.id+(x.name?' '+x.name:'')),6)}.`,
      why:`No available stock, stock below the ${SSL}, or not enough cover to last until replenishment arrives (the Health classification).`,impact:salesSay(ids,sal,'These products','sales at risk, not a loss'),stakeGBP:sal,stakeKind:SALES,rankGBP:Math.max(0,...ids.map(sales)),rankWhy:'ranked by the best-selling product at risk',
@@ -138,8 +149,8 @@ const CGShared=Object.freeze({
     uniqueSalesGBP:[...supP].some(known)?uS:null,uniqueProducts:supP.size,productsWithSales:allP.length,totalSalesGBP:allP.length?allS:null,salesSharePct:allS>0?100*uS/allS:null,
     /* P2 (owner approval 11 Dec 2026): unknown values are never presented as zero. New orders without a recorded unit cost are
        counted, not valued at £0; when none of them has a cost the total is unknown (null). Unchanged when costs are present. */
-    newOrderSpendGBP:(o=>o.length&&!o.some(r=>fin(r.val))?null:o.reduce((q,r)=>q+(fin(r.val)?r.val:0),0))(M.filter(r=>urg(r)&&r.act==='Place a new order')),
-    newOrderN:M.filter(r=>urg(r)&&r.act==='Place a new order').length,newOrderValuedN:M.filter(r=>urg(r)&&r.act==='Place a new order'&&fin(r.val)).length,excessGBP:fin(R.exV)?R.exV:null}}},
+    newOrderSpendGBP:(o=>o.length&&!o.some(r=>fin(r.val))?null:o.reduce((q,r)=>q+(fin(r.val)?r.val:0),0))(M0.filter(r=>!r.x.disc&&urg(r)&&r.act==='Place a new order')),
+    newOrderN:M0.filter(r=>!r.x.disc&&urg(r)&&r.act==='Place a new order').length,newOrderValuedN:M0.filter(r=>!r.x.disc&&urg(r)&&r.act==='Place a new order'&&fin(r.val)).length,/* 12 Dec 2026: an inactive material no active product needs is not suggested purchasing; one still needed is */excessGBP:fin(R.exV)?R.exV:null}}},
   /* S1 Health: overall health, simple average of the scored items */
   healthMean:sc=>mean(sc.map(x=>x.score)),
   /* S2 Overview: stock turnover (est. annual usage × cost ÷ on-hand value) */
@@ -162,46 +173,70 @@ const CGShared=Object.freeze({
     emptyS=new Set((R.dq||[]).filter(q=>q.sev==='High'&&q.msg==='Sheet is empty').map(q=>q.sheet)),
     dqHigh=(R.dq||[]).filter(q=>q.sev==='High'&&!(q.msg==='Sheet is empty'||(q.sheet==='BOM'&&emptyS.has('BOM')&&/no BOM/i.test(q.msg)))).length,
     sum=k=>a.some(x=>fin(x[k]))?a.reduce((q,x)=>q+(fin(x[k])?x[k]:0),0):null;
-   return {format:'scie-analysis-record',version:1,title:String(R.title||''),snapshot:R.snap instanceof Date&&!isNaN(R.snap)?R.snap.toISOString().slice(0,10):null,made:new Date().toISOString(),demo:!!R.demo,
-    kpis:{inventoryValue:fin(R.tot)?R.tot:sum('val'),excessValue:fin(R.exV)?R.exV:null,highOrCritical:a.filter(x=>x.sev>=2).length,critical:a.filter(x=>x.sev===3).length,
-     materialsOrderNow:M.filter(r=>r.st==='ORDER NOW').length,highRiskSuppliers:(R.sup||[]).filter(s=>s.cat==='High risk').length,seriousDataIssues:dqHigh,
+   /* owner instruction 12 Dec 2026: discontinued products and inactive materials that no active product needs (x.disc) are left
+      out of the risk headline counts and counted separately; the counts with them (…All) are kept so that a record made before
+      this change can be compared like for like. countBasis says how this record counts. */
+   const cnt=a.filter(x=>!x.disc),dsc=a.filter(x=>x.disc);
+   return {format:'scie-analysis-record',version:1,countBasis:'discontinued-separate',title:String(R.title||''),snapshot:R.snap instanceof Date&&!isNaN(R.snap)?R.snap.toISOString().slice(0,10):null,made:new Date().toISOString(),demo:!!R.demo,
+    kpis:{inventoryValue:fin(R.tot)?R.tot:sum('val'),excessValue:fin(R.exV)?R.exV:null,highOrCritical:cnt.filter(x=>x.sev>=2).length,critical:cnt.filter(x=>x.sev===3).length,
+     highOrCriticalAll:a.filter(x=>x.sev>=2).length,criticalAll:a.filter(x=>x.sev===3).length,discontinued:dsc.length,discontinuedAtRisk:dsc.filter(x=>x.sev>=2).length,
+     materialsOrderNow:M.filter(r=>r.st==='ORDER NOW'&&!r.x.disc).length,materialsOrderNowAll:M.filter(r=>r.st==='ORDER NOW').length,highRiskSuppliers:(R.sup||[]).filter(s=>s.cat==='High risk').length,seriousDataIssues:dqHigh,
      salesAtRisk:fin(F.totals.uniqueSalesGBP)?F.totals.uniqueSalesGBP:null,suggestedPurchasing:fin(F.totals.newOrderSpendGBP)?F.totals.newOrderSpendGBP:null,items:a.length},
     findings:F.rows.map(x=>({id:x.id,kind:x.kind,tier:x.tier,title:x.title,confidence:x.confidence||null,count:fin(x.itemCount)?x.itemCount:fin(x.prodCount)?x.prodCount:null})),
-    items:a.map(x=>({id:x.id,name:x.name||'',type:x.type||'',sev:fin(x.sev)?x.sev:null,cover:fin(x.cover)?Math.round(x.cover*10)/10:null}))}},
+    items:a.map(x=>Object.assign({id:x.id,name:x.name||'',type:x.type||'',sev:fin(x.sev)?x.sev:null,cover:fin(x.cover)?Math.round(x.cover*10)/10:null},x.disc?{disc:true}:{}))}},
   recheckCompare:(prev,cur)=>{const fin=v=>typeof v==='number'&&isFinite(v),RANK={'Act now':0,'Act this week':1,'Monitor':2},SEV=['Low','Medium','High','Critical'],
     K=[['inventoryValue','Inventory value','£',null],['excessValue','Potential excess stock value (upper bound)','£',-1],['highOrCritical','Items at high or critical risk','n',-1],['critical','Items at critical risk','n',-1],
      ['materialsOrderNow','Materials to order now','n',-1],['highRiskSuppliers','High-risk suppliers','n',-1],['seriousDataIssues','Serious data issues','n',-1],['salesAtRisk','Monthly sales of products affected (exposure)','£',-1],['suggestedPurchasing','Suggested purchasing value','£',null]],
-    kpis=K.map(([k,label,unit,good])=>{const p=prev.kpis[k],c=cur.kpis[k],ok=fin(p)&&fin(c),d=ok?c-p:null;return {key:k,label,unit,prev:fin(p)?p:null,cur:fin(c)?c:null,change:d,sign:fin(d)&&d>0?'+':'',direction:!ok||d===0||good===null?(ok&&d===0?'same':null):(d*good>0?'better':'worse')}}),
+    /* owner instruction 12 Dec 2026: like-for-like counts. An item discontinued in either analysis (D) is left out of the risk
+       counts and item lists on BOTH sides and listed separately; when there is any such item the risk counts are recounted from the
+       two records' items, so an earlier record made before discontinued items were counted separately compares on the same items. Measures that a change
+       of status can move but cannot be recounted here (sales exposure, purchasing, materials to order) are shown without a
+       direction when such a change is involved. */
+    basisP=prev.countBasis==='discontinued-separate',D=new Set([...prev.items,...cur.items].filter(x=>x&&x.disc).map(x=>x.id)),
+    typeOf=id=>((cur.items.find(x=>x.id===id)||prev.items.find(x=>x.id===id)||{}).type),dMat=[...D].some(id=>typeOf(id)==='RM'),
+    hc=(rec,lim)=>rec.items.filter(x=>fin(x.sev)&&x.sev>=lim&&!D.has(x.id)).length,
+    val=(rec,k)=>D.size&&k==='highOrCritical'?hc(rec,2):D.size&&k==='critical'?hc(rec,3):k==='materialsOrderNow'&&rec===cur&&!basisP&&fin(cur.kpis.materialsOrderNowAll)?cur.kpis.materialsOrderNowAll:rec.kpis[k],
+    unjudged=k=>(D.size&&(k==='salesAtRisk'||k==='suggestedPurchasing'))||(k==='materialsOrderNow'&&basisP&&dMat),
+    kpis=[...K,['discontinued','Discontinued items (counted separately, not in the risk counts)','n',null]].map(([k,label,unit,good])=>{const p=val(prev,k),c=val(cur,k),ok=fin(p)&&fin(c),d=ok?c-p:null,g=unjudged(k)?null:good;return {key:k,label,unit,prev:fin(p)?p:null,cur:fin(c)?c:null,change:d,sign:fin(d)&&d>0?'+':'',direction:!ok||d===0||g===null?(ok&&d===0&&k!=='discontinued'?'same':null):(d*g>0?'better':'worse')}}),
     pFind=new Map(prev.findings.map(x=>[x.id,x])),cFind=new Map(cur.findings.map(x=>[x.id,x])),
     resolved=prev.findings.filter(x=>!cFind.has(x.id)),added=cur.findings.filter(x=>!pFind.has(x.id)),
     continuing=cur.findings.filter(x=>pFind.has(x.id)).map(x=>{const p=pFind.get(x.id),r=(RANK[x.tier]??9)-(RANK[p.tier]??9);return Object.assign({},x,{prevTier:p.tier,prevTitle:p.title,change:r<0?'more urgent':r>0?'less urgent':'same urgency'})}),
     pItem=new Map(prev.items.map(x=>[x.id,x])),cItem=new Map(cur.items.map(x=>[x.id,x])),both=cur.items.filter(x=>pItem.has(x.id)),
     lab=v=>fin(v)?SEV[v]:'Not Assessed',row=(x,p)=>({id:x.id,name:x.name,type:x.type,before:lab(p.sev),now:lab(x.sev),coverBefore:p.cover,coverNow:x.cover}),
-    improved=both.filter(x=>fin(x.sev)&&fin(pItem.get(x.id).sev)&&x.sev<pItem.get(x.id).sev).map(x=>row(x,pItem.get(x.id))),
-    worsened=both.filter(x=>fin(x.sev)&&fin(pItem.get(x.id).sev)&&x.sev>pItem.get(x.id).sev).map(x=>row(x,pItem.get(x.id))),
-    newRisk=cur.items.filter(x=>fin(x.sev)&&x.sev>=2&&!(pItem.has(x.id)&&fin(pItem.get(x.id).sev)&&pItem.get(x.id).sev>=2)).map(x=>row(x,pItem.get(x.id)||{sev:null,cover:null})),
-    riskResolved=both.filter(x=>fin(x.sev)&&x.sev<2&&fin(pItem.get(x.id).sev)&&pItem.get(x.id).sev>=2).map(x=>row(x,pItem.get(x.id))),
+    live=x=>!D.has(x.id),
+    improved=both.filter(live).filter(x=>fin(x.sev)&&fin(pItem.get(x.id).sev)&&x.sev<pItem.get(x.id).sev).map(x=>row(x,pItem.get(x.id))),
+    worsened=both.filter(live).filter(x=>fin(x.sev)&&fin(pItem.get(x.id).sev)&&x.sev>pItem.get(x.id).sev).map(x=>row(x,pItem.get(x.id))),
+    newRisk=cur.items.filter(live).filter(x=>fin(x.sev)&&x.sev>=2&&!(pItem.has(x.id)&&fin(pItem.get(x.id).sev)&&pItem.get(x.id).sev>=2)).map(x=>row(x,pItem.get(x.id)||{sev:null,cover:null})),
+    riskResolved=both.filter(live).filter(x=>fin(x.sev)&&x.sev<2&&fin(pItem.get(x.id).sev)&&pItem.get(x.id).sev>=2).map(x=>row(x,pItem.get(x.id))),
+    discontinued=[...cur.items.filter(x=>D.has(x.id)).map(x=>Object.assign(row(x,pItem.get(x.id)||{sev:null,cover:null}),{discNow:!!x.disc,discBefore:!!(pItem.get(x.id)||{}).disc})),...prev.items.filter(x=>D.has(x.id)&&!cItem.has(x.id)).map(x=>Object.assign(row({id:x.id,name:x.name,type:x.type,sev:null,cover:null},x),{discNow:false,discBefore:!!x.disc}))],
     order=(p,q)=>(SEV.indexOf(q.now)-SEV.indexOf(p.now))||(p.id<q.id?-1:1),notes=[];
    if(prev.snapshot&&cur.snapshot&&prev.snapshot>=cur.snapshot)notes.push(prev.snapshot===cur.snapshot?'Both analyses have the same stock date, so this may be the same data analysed twice.':'The earlier record has a later stock date than this analysis: check that the records are the right way round.');
    const gone=prev.items.filter(x=>!cItem.has(x.id)).length,fresh=cur.items.filter(x=>!pItem.has(x.id)).length;if(gone||fresh)notes.push(`${fresh} item${fresh===1?' appears':'s appear'} only in this analysis and ${gone} only in the earlier one; item comparisons cover the ${both.length} items in both.`);
    if(prev.demo!==cur.demo)notes.push('One of the two analyses uses demonstration data.');
+   if(!basisP&&cur.countBasis==='discontinued-separate')notes.push('The earlier record was made before discontinued items were counted separately. Both analyses are compared on the same items, so this change of method does not show as an improvement or a deterioration.');
+   if(D.size)notes.push(`${D.size} discontinued item${D.size===1?' is':'s are'} (${[...D].slice(0,6).join(', ')}${D.size>6?' and others':''}) left out of the risk comparison on both sides and listed separately, so a change of status is not shown as an improvement or a new risk.${D.size?' Sales exposure and suggested purchasing can also move because of them, so their direction is not judged.':''}`);
    /* agreed actions recorded at the last review, each with what this analysis shows about its finding (no judgement of the
       business's work: only whether the finding is still raised, and how urgent it is now) */
    const actions=(Array.isArray(prev.actions)?prev.actions:[]).filter(x=>x&&x.findingId&&(x.action||x.owner||x.due)).map(x=>{const c=cFind.get(x.findingId),p=pFind.get(x.findingId);
      return {findingId:x.findingId,title:x.title||(p&&p.title)||x.findingId,action:String(x.action||''),owner:String(x.owner||''),due:String(x.due||''),
       evidence:!c?'Finding no longer raised':(()=>{const r=(RANK[c.tier]??9)-(RANK[(p&&p.tier)||x.tier]??9);return `Still raised: ${c.tier}${r<0?' (more urgent)':r>0?' (less urgent)':''}`})(),resolved:!c,now:c?c.title:null}});
    return {prev:{title:prev.title,snapshot:prev.snapshot,made:prev.made,demo:prev.demo},cur:{title:cur.title,snapshot:cur.snapshot,made:cur.made,demo:cur.demo},kpis,
-    actions,findings:{resolved,added,continuing},items:{improved:improved.sort(order),worsened:worsened.sort(order),newRisk:newRisk.sort(order),riskResolved:riskResolved.sort(order),compared:both.length},notes}},
+    actions,findings:{resolved,added,continuing},items:{improved:improved.sort(order),worsened:worsened.sort(order),newRisk:newRisk.sort(order),riskResolved:riskResolved.sort(order),discontinued:discontinued.sort((p,q)=>p.id<q.id?-1:1),compared:both.length},notes}},
   /* a record from a file or the browser, checked before use: wrong or damaged files are refused with the reason */
   recheckValid:r=>!!r&&typeof r==='object'&&r.format==='scie-analysis-record'&&r.version===1&&r.kpis&&typeof r.kpis==='object'&&Array.isArray(r.findings)&&Array.isArray(r.items)&&(r.actions===undefined||Array.isArray(r.actions)),
   /* owner approval 12 Dec 2026 (wording only; the class itself is unchanged): the no-demand class says what the data shows. No sale
      anywhere in the supplied history: "in the supplied period"; sales earlier but none in the recent window: that window's real
      length, so "the last 12 months" appears only when 12 months of data cover it. */
   clsText:x=>{if(!x||x.cls!=='No recorded demand')return x?x.cls:'';const n=Array.isArray(x.hc)?x.hc.slice(-CFG.basis).filter(v=>v!==null).length:Math.min(CFG.basis,(x.h||[]).length);return x.msl==null||!n?'No demand recorded in the supplied period':'No demand in the last '+n+' month'+(n===1?'':'s')},
-  /* owner approval 12 Dec 2026: marks finished products the business has explicitly discontinued (Products Active_YN "N" or "No";
-     a blank or any other value is never read as discontinued). A flag for the findings only: no figure or class uses it. */
-  markDiscontinued:(r,wb)=>{const ws=wb&&wb.Sheets&&wb.Sheets.Products,act={};if(ws)XLSX.utils.sheet_to_json(ws,{defval:null}).forEach(p=>{if(p.SKU!==null&&p.SKU!==undefined)act[String(p.SKU)]=p.Active_YN});
-   (r&&r.fg||[]).forEach(x=>{const v=act[String(x.id)];x.disc=v!==null&&v!==undefined&&/^(n|no)$/i.test(String(v).trim())})},
+  /* owner approvals 12 Dec 2026: marks what the business has explicitly discontinued. Products: Products Active_YN "N" or "No".
+     Materials: Materials Active_YN "N" or "No" (x.inactive); such a material still used in the bill of materials of any product
+     that is not explicitly discontinued keeps those products in x.neededBy and stays a supply risk; only an inactive material
+     that no active product uses is set aside (x.disc). A blank or any other value is never read as discontinued. Flags for the
+     findings and the review counts only: no figure or class uses them. */
+  markDiscontinued:(r,wb)=>{const rows=n=>wb&&wb.Sheets&&wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:null}):[],no=v=>v!==null&&v!==undefined&&/^(n|no)$/i.test(String(v).trim()),pD=new Set(),mD=new Set();
+   rows('Products').forEach(p=>{if(p.SKU!==null&&p.SKU!==undefined&&no(p.Active_YN))pD.add(String(p.SKU))});rows('Materials').forEach(m=>{if(m.Material_ID!==null&&m.Material_ID!==undefined&&no(m.Active_YN))mD.add(String(m.Material_ID))});
+   (r&&r.fg||[]).forEach(x=>{x.disc=pD.has(String(x.id))});
+   (r&&r.rm||[]).forEach(x=>{const ina=mD.has(String(x.id)),users=ina?[...new Set(((r.bom||{})[x.id]||[]).map(b=>String(b.SKU)))].filter(k=>!pD.has(k)).sort():[];x.inactive=ina;x.neededBy=users;x.disc=ina&&!users.length})},
   summaryModel:()=>{const a=[...R.fg,...R.rm],nA=a.filter(x=>x.sev==null),cr=a.filter(x=>x.sev===3),m=mrp(),on=m.filter(r=>r.st==='ORDER NOW').length,P=R.po,ws=R.sup.filter(s=>s.cat==='High risk'),ex=a.filter(x=>x.fEx),ins=a.filter(x=>x.verdict==='Existing ROP insufficient').length,expo=R.fg.filter(x=>x.sev===3).reduce((q,x)=>q+x.m*x.price,0),F=feas().rows,sn=Math.min(...R.sup.filter(s=>s.score!==null).map(s=>Math.min(s.nOtd,s.nLt,s.nFill)),Infinity),na=R.sup.filter(s=>s.score===null).length,
  nCk=a.filter(x=>['Existing ROP insufficient','Existing ROP possibly excessive','Broadly aligned'].includes(x.verdict)).length,nNoRop=a.filter(x=>x.verdict==='No reorder point configured').length,
  rec=[cr.length?['Secure supply for the '+cr.length+' critical items ('+cr.slice(0,6).map(x=>x.id).join(', ')+')','No available stock, or position cover below lead time. Finished goods affected carry about '+gbp(expo)+' of monthly sales value (exposure, not a loss).','Expedite or place orders for the listed items; confirm supplier dates.',minC(cr)]:['No critical items','No assessed item has zero available stock or position cover below its lead time'+(nA.length?' ('+nA.length+' item(s) are Not Assessed and not counted).':'.'),'No urgent supply action indicated.','Medium'],

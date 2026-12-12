@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.7 discontinued items in reviews, inactive materials, email-first service (12 Dec 2026; NOT a release, no tag)
+- **Quarterly reviews.**
+  - Records leave discontinued items out of the high/critical and critical counts and count them separately
+    (`kpis.discontinued`, `discontinuedAtRisk`). They keep the counts with them (`…All`) and say how they count
+    (`countBasis`).
+  - Comparisons are like for like: an item discontinued in either analysis is left out of both sides and listed under
+    "Discontinued items". An earlier-format record is compared on the same items. Sales exposure and purchasing get no
+    better/worse verdict when a status change is involved.
+- **Inactive materials.** Only Materials Active_YN "N" or "No" counts.
+  - A material still used by a product not marked discontinued gets a new finding at its ordering urgency
+    ("N inactive materials are still needed by products you sell"), naming the products. It is never dropped.
+  - A material used by no active product leaves the ordering findings, the materials-to-order count and suggested
+    purchasing, and is listed.
+- **Tests first.** test-discontinued-reviews (28) was written before the change: on the previous code it had 5 failures and
+  then crashed. check-protection 515 → 516. test-approved-rules signature no longer includes the review counts.
+- **Email-first service.** Data request pack, ONBOARDING and QUARTERLY-STOCK-REVIEW now say:
+  - Health Check: a short written summary by email;
+  - Paid Diagnostic: a full written report as a PDF;
+  - Findings Review: an optional call or meeting, priced separately;
+  - no meeting is required.
+- **Data request pack accuracy.** For retailers and wholesalers the pack:
+  - no longer claims lead times decide reorder timing;
+  - states what the Stock Diagnostic covers (no reorder dates or quantities for finished products yet);
+  - drops pack size and minimum order quantity for products.
+
+  It also says how discontinued materials are treated.
+- **Report readiness.**
+  - The Diagnostic cover and the Health Check name the customer (typed by the consultant, kept per workbook in the browser)
+    and show the issue date.
+  - In print, long findings no longer leave blank pages, tables wrap instead of being cut off, and screen hints are hidden.
+  - browser-report-partial 39 → 42.
+
 ## v0.7 owner-approved rule changes (12 Dec 2026; NOT a release, no tag)
 - **Discontinued products.** Products marked Active = N or No are left out of the critical-risk finding and listed in a new
   Monitor finding ("N discontinued products at critical risk left out of the risk findings"). A blank or unclear status

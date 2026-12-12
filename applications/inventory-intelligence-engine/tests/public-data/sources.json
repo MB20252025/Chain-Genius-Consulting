@@ -121,7 +121,18 @@
       "licence": "CC BY 4.0 (dataset page)",
       "real": "REAL according to the paper (EJOR 2021: 'real industry data'); anonymisation not described on the dataset page",
       "contents": "multi-level product structure of 28,049 items; 12 nodes with assigned products, initial and maximum inventory; 11 arcs with lead times, capacities and initial flows; bills of materials; car demand over 14 days",
-      "status": "BLOCKED: data.mendeley.com not on the network allow-list (official host refused by the proxy, 12 Dec 2026). Suitability: partial (BOM scale and structure; no monthly sales history, costs, purchase orders or supplier history)"
+      "status": "BLOCKED: data.mendeley.com not on the network allow-list (official host refused by the proxy; the official file listing could not be read either, 12 Dec 2026). Needs the owner to allow data.mendeley.com. Suitability: partial (BOM scale and structure; no monthly sales history, costs, purchase orders or supplier history)"
+    },
+    {
+      "id": "dataco-smart-supply-chain",
+      "business": "global retailer and distributor (clothing, sports, electronics): orders, shipping, delivery performance",
+      "name": "DataCo SMART SUPPLY CHAIN FOR BIG DATA ANALYSIS (Constante, Silva, Pereira)",
+      "url": "https://data.mendeley.com/datasets/8gx2fvg2k6/5",
+      "doi": "10.17632/8gx2fvg2k6.5",
+      "licence": "to confirm on the dataset page (not shown in the search result)",
+      "real": "described as the supply chain data of the company DataCo Global; independent reviewers note noise and inconsistencies",
+      "contents": "order lines with dates, products, categories, quantities, prices, shipping mode, scheduled and real shipping days, late-delivery flags; a clickstream file",
+      "status": "BLOCKED: data.mendeley.com (same host as the automotive BOM dataset). Suitability: sales lines and delivery performance; no stock positions"
     }
   ]
 }

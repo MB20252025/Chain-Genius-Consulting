@@ -50,6 +50,8 @@ const NO_COSTS = variant('no-costs', (n, r) => (n === 'Inventory' ? r.map(x => O
         await act(page, 'doc-diagnostic'); const d = await text(page);
         chk(mode + ': the report has a cover and five numbered sections', /Supply Chain Diagnostic/.test(d) && ['1. Headline figures', '2. Priority findings', '3. How far to rely on the results', '4. Questions for the business', '5. Scope and method'].every(h => d.includes(h)), d.slice(0, 300));
         chk(mode + ': the cover names the workbook and says it is demonstration data', /Chain_Genius_Project_001_Northstar_Dataset_1/.test(d) && /demonstration data: simulated, not a real client/.test(d));
+        if (mode === 'desktop') { await page.type('input[data-report-for]', 'Northstar Components Ltd'); await sleep(300); const cv = await text(page); await page.evaluate(() => { const i = document.querySelector('input[data-report-for]'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
+          chk(mode + ': the cover names the customer typed by the consultant and shows the issue date', /Prepared for Northstar Components Ltd/.test(cv) && /Issued: \d{1,2} \w+ \d{4}/.test(cv), cv.slice(0, 400)); }
         chk(mode + ': the report lists the same priority findings as the findings screen', JSON.stringify(titles(d)) === JSON.stringify(fi) && fi.length === 9, { report: titles(d), screen: fi });
         const kv = t => (t.match(/£[\d,.]+[mk]?\nInventory value/) || [''])[0];
         chk(mode + ': the headline figures match the Overview', kv(d) && kv(d) === kv(ov), [kv(d), kv(ov)]);
@@ -62,6 +64,13 @@ const NO_COSTS = variant('no-costs', (n, r) => (n === 'Inventory' ? r.map(x => O
         chk(mode + ': printing opens every finding in full', opened);
         const pdf = await page.pdf({ format: 'A4' }), pages = Math.max(0, ...[...Buffer.from(pdf).toString('latin1').matchAll(/\/Count (\d+)/g)].map(x => +x[1]));
         chk(mode + ': the report prints to a multi-page PDF', pages >= 5, pages);
+        /* first-customer readiness (12 Dec 2026): in print, the headline tiles still show, the customer-name input and screen-only
+           hints do not, and tables are not cut off at the page edge */
+        const pr = await page.evaluate(() => { const vis = el => !!el && getComputedStyle(el).display !== 'none'; const ws = [...document.querySelectorAll('.scie-report .w')];
+          return { tiles: [...document.querySelectorAll('.scie-report-sec')][0].innerText.includes('Inventory value'), input: vis(document.querySelector('.scie-report-for-input')), hint: [...document.querySelectorAll('.scie-report .scie-q')].some(vis), clip: ws.some(w => getComputedStyle(w).overflowX !== 'visible') }; });
+        await page.evaluate(() => document.body.classList.add('scie-print-findings', 'scie-print-diagnostic')); // as the print button sets them (printing above has already finished)
+        await page.emulateMediaType('print'); const prm = await page.evaluate(() => { const vis = el => !!el && getComputedStyle(el).display !== 'none'; return { tilesShown: [...document.querySelectorAll('.scie-report-sec')][0].querySelectorAll('.scie-kpi, [class*="kpi"]').length > 0 && [...[...document.querySelectorAll('.scie-report-sec')][0].querySelectorAll('.scie-kpi, [class*="kpi"]')].some(vis), input: vis(document.querySelector('.scie-report-for-input')), hint: [...document.querySelectorAll('.scie-report .scie-q')].some(vis), clip: [...document.querySelectorAll('.scie-report .w')].some(w => getComputedStyle(w).overflowX !== 'visible') }; }); await page.emulateMediaType('screen');
+        chk(mode + ': in print the headline figures show, and the cover input, screen hints and table clipping do not', pr.tiles && prm.tilesShown && !prm.input && !prm.hint && !prm.clip, prm);
         await page.evaluate(() => document.body.classList.remove('scie-print-findings', 'scie-print-diagnostic'));
         await act(page, 'doc-close'); chk(mode + ': "Back to reports" returns to the Management report screen', /Open the diagnostic report/.test(await text(page)));
         chk(mode + ': no browser errors (report)', errs.length === 0, errs); await page.close(); }

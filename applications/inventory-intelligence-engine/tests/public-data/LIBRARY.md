@@ -142,5 +142,11 @@ Moetz et al., DOI 10.17632/pr3sdy5vp3.1, published 9 May 2020.
     purchase-order or supplier performance history, and the network has several sites.
   - SCIE would need the multi-level BOM flattened first, which is a known limitation.
 
+**Access attempt (12 Dec, second batch):** the official site is still refused here, and its file listing cannot be read
+through any allowed route. No mirror is used.
+
+The same host also serves **DataCo SMART supply chain** (DOI 10.17632/8gx2fvg2k6.5): order lines with delivery performance
+from a retailer and distributor. Allowing one host would therefore open two datasets.
+
 To use it: allow `data.mendeley.com` in Settings › Capabilities. I would then add a converter: flatten the BOM to purchased
 parts, take one plant's stock, and treat the 14-day demand as a short demand history clearly labelled as such.

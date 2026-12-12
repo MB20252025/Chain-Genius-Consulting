@@ -14,7 +14,7 @@ The process has eight steps:
 | 4. Load and match | The matching screen in SCIE | 10–20 min |
 | 5. Check | Read the checks and the Data quality screen | 15 min |
 | 6. Analyse and review | Overview and Priority findings | 30–60 min |
-| 7. Present | Health Check or findings report | 45 min meeting |
+| 7. Deliver | Health Check or Diagnostic report, by email (PDF) | 15 min (optional Findings Review: 45 min) |
 | 8. Hand over | Files, notes and next steps | 15 min |
 
 ---
@@ -116,7 +116,7 @@ Before showing the customer, check four things:
    - "Potential excess stock value" is an upper bound.
 
    Say this every time.
-4. **Anything surprising.** Trace it from the finding's "See the detail" link before the meeting.
+4. **Anything surprising.** Trace it from the finding's "See the detail" link before the report goes out.
 
 **Businesses that buy and sell finished products** (retailers, wholesalers, pet shops): there are no materials, so What to
 buy, the on-order check and the policy comparison each say so instead of showing results. The stock-risk list (Inventory ›
@@ -127,7 +127,8 @@ products; say so if asked.
 
 **Free Health Check.**
 - Overview → **Print Health Check (PDF)**.
-- One meeting: what SCIE found, what it is based on, and what a paid analysis would add.
+- Send it by email with a short covering note: what SCIE found, what it is based on, and what a paid analysis would add. No
+  meeting is needed.
 
 **Paid SCIE analysis.**
 - Reports → Management report → **Open the diagnostic report**, then **Print or save as PDF**. This is **the** customer document: cover, headline figures, every finding in full, how far to rely on the results, questions for the business, and scope and method.
@@ -136,6 +137,10 @@ products; say so if asked.
 - Reports → **Excel export** gives the detailed tables.
 - Walk through the findings in the order Act now, Act this week, Monitor.
 - For each finding cover what, why, money, action and confidence.
+- Send the PDF by email. The standard service is written: the report must make sense on its own, so read it once as the
+  customer would before sending.
+- **Findings Review** is an optional, separately priced call or meeting to walk through the report and agree actions. Offer
+  it; never make it a condition.
 
 **Always say:**
 - SCIE suggests and the business decides. SCIE never places orders.
