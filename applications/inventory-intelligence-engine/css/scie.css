@@ -390,3 +390,7 @@ body.scie-hosted [data-act="record-save"] { display: none !important; }
 .scie-req-tbl { overflow-x: auto; }
 .scie-tpl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 @media (max-width: 520px) { .scie-req dl { grid-template-columns: 1fr; } .scie-req dt { margin-top: 4px; } }
+
+/* Financial safeguards note under the headline figures (12 Dec 2026) */
+.scie-safeguard-note { border-left: 4px solid #b7791f; background: rgba(183, 121, 31, .08); padding: 8px 12px; margin: 10px 0; border-radius: 4px; font-size: .92rem; break-inside: avoid; }
+.scie-safeguard-note ul { margin: 4px 0 0 18px; padding: 0; }

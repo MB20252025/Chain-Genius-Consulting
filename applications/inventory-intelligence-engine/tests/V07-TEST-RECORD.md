@@ -1976,3 +1976,16 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   27/27, so the headings-only template is unchanged. The full tier was not re-run: no engine or report code changed.
 - Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.
 
+## Financial safeguards (12 Dec 2026, owner approval; PENDING until the next baseline tag)
+- New `test-safeguards.js` (13, fast and full): complete Northstar unchanged; missing unit costs (non-excess item, excess item,
+  none); bill of materials (materials missing, gap under 5%, 5% or more, none, constructed obsolete material); 3 and 6 months
+  of sales; a retailer unaffected; report and Health Check tiles guarded. Mutation: moving the 5% threshold fails F7; removing
+  the report guard fails F13.
+- `test-customer-resources` stays at 20: its two R4 checks now describe the approved new behaviour (quantity-only excess
+  without costs; material figures withheld without a bill of materials). `check-protection` 518 -> 519.
+- Results: guard 12 passed, 0 failed (PENDING lines only); fast tier 73 tests passed (+ pre-flight), 0 FAIL; browser-journey
+  (approved) 27/27, browser-report-partial 44/44, browser-retail-journey 45/45; public-data library 53 passed, 0 failed
+  (AdventureWorks now shows "69 products you sell have no bill of materials (5.4% of sales value)": bought-in products,
+  KNOWN-LIMITATIONS 33).
+- Nothing weakened or removed; no approved test, golden file, snapshot or expected result changed.
+

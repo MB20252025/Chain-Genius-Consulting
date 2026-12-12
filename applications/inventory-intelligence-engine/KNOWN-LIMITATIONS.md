@@ -198,3 +198,17 @@ Verified facts are marked (V); things not tested are marked (NT).
       materials: £392,627 (3.7 times), with only a general data warning.
     - **32c. Short sales history gives no headline warning.** With 3 months of sales, excess is £132,268 (+24%) and no
       finding mentions the short history; forecasts are marked limited on the forecast screens only.
+    - **Status (12 Dec 2026):** safeguards implemented as approved (CHANGELOG "Financial safeguards"); the engine figures
+      themselves are unchanged.
+
+33. **Left by the financial safeguards.** (Recorded 12 Dec 2026.)
+    - SCIE cannot tell a product the business makes from one it buys in ready-made, so bought-in products count as "no bill
+      of materials". AdventureWorks (69 bought-in accessories and clothing lines, 5.4% of sales value) therefore has its
+      material figures withheld. The finding asks the customer to say which products are bought in; an optional "made or
+      bought in" column would remove this (proposed for Stage 3, needs approval).
+    - The What to buy screen still shows the engine's ordering status for materials whose usage is not recorded; the
+      "Not assessed: usage not recorded" label is applied in the findings and the report, not yet on that screen.
+    - The "usage not recorded / no recorded use" rule is tested on a constructed obsolete material only; no dataset so far
+      contains genuinely obsolete materials.
+    - The 5% threshold rests on two synthetic datasets; review it after the first real manufacturer's data.
+

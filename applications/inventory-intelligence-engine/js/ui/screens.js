@@ -58,6 +58,22 @@
         tables.map(v => U.panel({ id: v.id, title: v.title, q: v.question, icon: 'table', body: U.table(v, { fmt: FMT_ITEM, items: true }), badges: U.badges(v) })).join(''))}`;
   }
 
+  /* Financial safeguards (owner approval 12 Dec 2026, KNOWN-LIMITATIONS 32a-c): the headline tiles take the safeguarded figures from
+     CGShared.safeguards() (computed there, never here), and a visible note says what is qualified or withheld and why. */
+  const SGd = S => (S.shared && typeof S.shared.safeguards === 'function' ? S.shared.safeguards() : null);
+  function guardKpi(S, vm) {
+    const G = SGd(S);
+    if (!vm || !G) return vm;
+    if (vm.id === 'ov-excess' && G.excess.changed) return Object.assign({}, vm, {
+      value: G.excess.valued ? G.excess.value : null,
+      title: G.excess.excludedRM ? 'Potential excess value (products only)' : 'Potential excess value',
+      completeness: G.excess.lowerBound && G.excess.valued ? { status: 'partial', included: G.excess.valued, of: G.excess.ofAll, reasons: G.notes } : (G.excess.valued ? vm.completeness : { status: 'unavailable', reasons: ['no unit costs were supplied for the items with excess stock'] }) });
+    if (vm.id === 'ov-order-now' && (G.bom.level === 'warn' || G.bom.level === 'withhold')) return Object.assign({}, vm, { title: 'Materials needing action now (may be understated)' });
+    if (vm.id === 'ov-order-now' && G.bom.level === 'nobom') return Object.assign({}, vm, { value: null, title: 'Materials needing action now (not assessed: no bill of materials)', completeness: { status: 'unavailable', reasons: ['no bill of materials was supplied'] } });
+    return vm;
+  }
+  const guardNote = S => { const G = SGd(S); return G && G.notes.length ? `<div class="scie-safeguard-note"><b>Read these figures with care:</b><ul>${G.notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''; };
+
   /* ---- Overview: executive dashboard ----------------------------------------------------------------------------------- */
   function overview(ctx) {
     const S = ctx.S, vms = V.forSub(S, 'overview', 'dashboard'), v = id => pick(vms, id);
@@ -68,7 +84,7 @@
     return `${head('Executive dashboard', `Snapshot analysis of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}. Every figure is calculated by the engine; select a card to see the detail behind it.`, ['Overview'])}
       <div class="scie-actions"><button type="button" class="scie-btn" data-act="print-overview">Print Health Check (PDF)</button> <label class="scie-report-for-input">Customer name for the Health Check <input type="text" data-report-for="${esc(title)}" value="${esc(forName)}" maxlength="120" placeholder="for example Smith Engineering Ltd"></label></div><p class="scie-hosted-note">This online demonstration runs inside a viewer that blocks printing and downloads. The Health Check prints from SCIE itself.</p>
       <div class="scie-printonly"><h2>SCIE Health Check</h2><p class="scie-report-for" data-cover-for data-cover-file="${esc(title)}">${forName ? `Prepared for ${esc(forName)}` : esc(title)}</p><p>Issued: ${esc(issued)} · Prepared by Chain Genius Consulting</p><p>A short summary of the loaded workbook${demo ? ' (demonstration data: simulated, not a real client)' : ''}: inventory position, the findings that need attention first, and the money involved. Money figures are exposure, purchasing value or an upper bound, never losses or savings. SCIE suggests; the business decides.</p></div>
-      ${kpis([U.kpi(v('ov-value'), 'navy', 'value'), U.kpi(v('ov-high-risk'), 'orange', 'alert'), U.kpi(v('ov-excess'), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(v('ov-order-now'), 'blue', 'cart'), U.kpi(v('ov-sup-high'), 'red', 'handshake'), U.kpi(v('ov-dq-high'), 'teal', 'db')])}
+      ${kpis([U.kpi(v('ov-value'), 'navy', 'value'), U.kpi(v('ov-high-risk'), 'orange', 'alert'), U.kpi(guardKpi(S, v('ov-excess')), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(guardKpi(S, v('ov-order-now')), 'blue', 'cart'), U.kpi(v('ov-sup-high'), 'red', 'handshake'), U.kpi(v('ov-dq-high'), 'teal', 'db')])}${guardNote(S)}
       ${grid(U.panel({ id: 'ov-findings', title: 'What needs attention first', q: 'The top five priority findings, most urgent first.', icon: 'bulb', body: `${findingCards(v('ov-findings'), 0, false, true)}<button type="button" class="scie-btn" data-go="scenarios/recommendations">All priority findings</button>` }))}
       ${grid(
         U.panel({ id: 'ov-health', title: 'Overall stock health', q: v('ov-health').question, icon: 'heart', span: 'scie-span-4', body: `${U.ring(v('ov-health'), 'health score')}<p class="scie-note">${esc(v('ov-health').provenance.basis)}</p><button type="button" class="scie-link" data-go="inventory/health">Stock health &amp; ABC →</button>`, badges: U.badges(v('ov-health')) }),
@@ -187,7 +203,7 @@
         <p>Start with the executive summary on the next page; the numbered sections hold the full detail and evidence.</p><ol class="scie-report-toc">${cmp ? '<li>Changes since the last review</li>' : ''}<li>Headline figures</li><li>Priority findings</li><li>How far to rely on the results</li><li>Questions for the business</li><li>Scope and method</li>${agreed ? '<li>Agreed actions</li>' : ''}</ol></section>
       ${exec}
       ${cmp ? sec(1, 'Changes since the last review', compareBody(cmp)) : ''}
-      ${sec(n(1), 'Headline figures', kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(ovv('ov-excess'), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(ovv('ov-order-now'), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')]))}
+      ${sec(n(1), 'Headline figures', `${kpis([U.kpi(ovv('ov-value'), 'navy', 'value'), U.kpi(ovv('ov-high-risk'), 'orange', 'alert'), U.kpi(guardKpi(S, ovv('ov-excess')), 'purple', 'box'), noMaterials(S) ? '' : U.kpi(guardKpi(S, ovv('ov-order-now')), 'blue', 'cart'), U.kpi(ovv('ov-sup-high'), 'red', 'handshake'), U.kpi(ovv('ov-dq-high'), 'teal', 'db')])}${guardNote(S)}`)}
       ${sec(n(2), 'Priority findings', findings(sub('scenarios', 'recommendations')))}
       ${sec(n(3), 'How far to rely on the results', generic(sub('data', 'confidence'), V.forSub(S, 'data', 'confidence'), ''))}
       ${sec(n(4), 'Questions for the business', generic(sub('data', 'questions'), V.forSub(S, 'data', 'questions'), ''))}

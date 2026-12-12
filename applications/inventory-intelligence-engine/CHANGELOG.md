@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.7 Financial safeguards (12 Dec 2026, owner approval; NOT a release, no tag)
+Money figures that missing data would make misleading are qualified or withheld (KNOWN-LIMITATIONS 32a-c). Findings, the
+Health Check and Diagnostic headline tiles and their wording only; no calculation, ordering rule or baseline changed. With
+complete data (full Northstar) the findings are exactly as before.
+- **Missing unit costs.** One blank cost no longer removes the excess finding. If items with excess have no cost, the figure
+  reads "At least £X" and names them; with no costs at all, "N items hold more than 90 days of need" with no £ figure.
+- **Bill of materials.** Share of sales value from products sold without a bill of materials (units if prices are missing):
+  - above 0% and under 5%: a data finding names the products, material findings are capped at Medium confidence and say
+    requirements may be understated (results below 5% are not treated as accurate);
+  - 5% or more: material order quantities, order values and material excess are withheld; materials flagged to order stay
+    listed;
+  - no bill of materials at all: material ordering findings are withheld, with a data finding.
+  Materials in stock but in no bill of materials: "usage not recorded" when bought, received or ordered in the 12 months to
+  the snapshot (or when products lack a bill of materials), ordering not assessed; otherwise "no recorded use", shown
+  separately as possibly obsolete. Neither counts towards excess.
+- **Short sales history.** Under 12 months: a Monitor warning and demand-based confidence at most Medium; under 6 months: an
+  Act this week warning and confidence Low.
+- **Headline figures.** The excess and "materials needing action now" tiles use the safeguarded figures, and a "Read these
+  figures with care" note under the tiles says what is qualified or withheld.
+- Threshold of 5% chosen after comparing 5, 10, 15 and 20% on Northstar and AdventureWorks (135 runs); evidence in the owner's
+  design document of 12 Dec 2026.
+
 ## v0.7 Customer Resources, Stage 1 (12 Dec 2026, owner approval; NOT a release, no tag)
 - **Data template with instructions.** New button "Download the data template (with instructions)" on the welcome screen.
   The workbook has a "Read me first" sheet (how to fill it in, which sheets each business needs, every column with whether it
