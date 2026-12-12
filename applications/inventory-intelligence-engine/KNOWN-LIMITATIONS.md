@@ -185,11 +185,16 @@ Verified facts are marked (V); things not tested are marked (NT).
     - Delivery is email-first: the consultant prints the report to PDF from the browser. This was checked in headless
       Chrome only (Diagnostic about 13 pages, Health Check 3 pages), not yet on the owner's Windows laptop.
 
-32. **Found while writing the data requirements guide.** (Recorded 12 Dec 2026; existing behaviour, not changed.)
-    - Without unit costs, no excess-stock finding is produced at all, even though excess quantities are known. The Excess
-      screen still lists them.
-    - A manufacturer who sends no bill of materials gets a greatly overstated excess value (materials look unused). The guide
-      says the bill of materials is essential; the data check does not yet warn about it.
-    - Short sales history (3 or 6 months) runs without a headline warning; forecasts are marked limited on the forecast
-      screens only.
-
+32. **IMPORTANT: financial findings can mislead when essential data is missing.** (Found 12 Dec 2026 while writing the data
+    requirements guide; owner instruction 12 Dec 2026 to record as important. Existing behaviour, not yet changed: options
+    await the owner's approval and must not change approved calculations, ordering rules or baselines without it.)
+    Measured on the fictional Northstar data (excess at 90 days; Northstar's true figure is £106,934):
+    - **32a. One missing unit cost removes the excess-stock finding.** A single blank unit cost on one stock row, even an
+      item with no excess, makes the total excess value unknown, and the finding is then not produced at all. With 10% of
+      costs blank, the same. The Excess screen still lists the items.
+    - **32b. A missing or incomplete bill of materials greatly overstates excess and understates ordering.** No bill of
+      materials: excess £1,429,163 (13 times the true figure) and 13 materials to order instead of 62. A third of materials
+      missing from the bill of materials: £658,199 (6 times), with no warning. Half the products without a bill of
+      materials: £392,627 (3.7 times), with only a general data warning.
+    - **32c. Short sales history gives no headline warning.** With 3 months of sales, excess is £132,268 (+24%) and no
+      finding mentions the short history; forecasts are marked limited on the forecast screens only.
