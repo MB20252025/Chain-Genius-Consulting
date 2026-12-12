@@ -22,6 +22,8 @@ workbook.
   - the shadow buy-by calculation behaves.
 - A source that cannot be reached is reported as **BLOCKED**, never as passed.
 
+**The full library record (every dataset, real or synthetic, licence, results and limitations) is in [LIBRARY.md](LIBRARY.md).**
+
 ## Sources (11 Dec 2026)
 
 | Source | Business type | Status |
@@ -65,7 +67,11 @@ the fictional Northstar and the synthetic scenarios. The first real customer wor
 
 ```
 NODE_PATH=<pinned test node_modules> node tests/public-data/run-public-data.js
+NODE_PATH=<pinned test node_modules> PUBLIC_DATA_DIR=<cache outside the repository> node tests/public-data/run-library.js
 ```
+
+`run-library.js` takes about two and a half minutes. It fetches only the folders it needs from the Microsoft samples
+repository, which is several gigabytes in all.
 
 The first run needs git and network access. The exit code is 0 when every reachable source passed, 1 when a check failed,
 and 3 when nothing could be run. It is not part of the fast or full tiers, because those must not depend on the network.

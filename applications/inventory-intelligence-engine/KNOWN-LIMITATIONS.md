@@ -162,3 +162,14 @@ Verified facts are marked (V); things not tested are marked (NT).
 29. **The hosted online demonstration cannot print or download.** (Recorded 8 Dec 2026.)
     - *What happens:* the Claude artifact viewer blocks printing and downloads, so in that copy the print, PDF, Excel export and
       template buttons are hidden with a note. They work when SCIE is opened from its own address or folder.
+
+30. **Found by the public dataset library.** (Recorded 12 Dec 2026.)
+    - The risk findings ignore the Active (Y/N) column. A discontinued product with no stock can show as at critical risk of
+      running out (Northwind: 4 of 5 critical products). Matching says so.
+    - Purchase- and production-order statuses other than Received, Closed, Complete, Completed and Cancelled are read as
+      still open. A "Rejected" or "Void" order counts as stock on order. Matching names each such word.
+    - "Verify on-order quantities before ordering" is always raised. With no purchase orders it reads "exceeds… by 0 units";
+      when purchase orders exceed the stock table the figure is negative.
+    - A multi-level bill of materials (sub-assemblies the business makes) is not supported. Sub-assemblies are treated as
+      purchased materials, so the BOM must be flattened to purchased parts first.
+    - Changing any of these is a business-rule change and needs the owner's approval. See tests/public-data/LIBRARY.md.

@@ -587,3 +587,5 @@ file 56f02dfd294a3ba082e9d54178708c15faa9b28d795593cc5d241f37c1dad8e9 tests/test
 file d3c73ce4445326dbd217235c01b12f4c507726895a7b325e9d9e93c0f4899bbc tests/browser-recheck-chrome.js
 file adeb88e50dee7048f18b5ddc85a76c0bd92dd07598fc19096f486b7974af36ff tests/test-ss-calc-shadow.js
 file 6c97603ffbc75d9beb5490f57022e32beaf10a4aae135d0c0bbed56139a403da tests/test-customer-sim.js
+# Import checks from the public dataset library (12 Dec 2026; PENDING until the next baseline).
+file 1f7c0d36c01e8da4dd5839f1cbbd00e2d8404f1631c12f25604df30760ea6fd4 tests/test-import-checks.js

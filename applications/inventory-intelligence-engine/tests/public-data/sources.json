@@ -66,6 +66,51 @@
       "licence": "CC BY 4.0, marked ready for commercial and non-commercial use (dataset card)",
       "real": "daily store-product sales with hourly stock-status (stockout) flags, discounts and weather; sales are normalised (scaled), not raw units",
       "status": "BLOCKED: huggingface.co not on the network allow-list (not tested: listed for the owner to allow). Note: scaled sales and no costs, so it tests demand and stockout handling, not money figures"
+    },
+    {
+      "id": "adventureworks",
+      "business": "manufacturer (bicycles; multi-level BOM, purchased parts, works orders, several stock locations)",
+      "name": "AdventureWorks OLTP sample database (Microsoft SQL Server samples)",
+      "repository": "https://github.com/microsoft/sql-server-samples",
+      "commit": "f0c567a6bd948c94685f3b7fbe6fedbebfe1c883",
+      "licence": "MIT (license.txt in the repository)",
+      "real": "SYNTHETIC: a fictional company built by Microsoft for demonstrations. Never real-world evidence",
+      "contents": "266 products sold; a bill of materials over several levels (2,143 lines, 141 sub-assemblies); stock by location (637 rows, 13 locations); 4,189 purchase-order lines with order, due and ship dates and received/rejected quantities; vendor average lead times and minimum order quantities; 43,420 work orders; 121,317 sales order lines",
+      "derived_or_assumed": "stock date taken as the last sale (the stock table has no date); the purchase-order ship date stands in for the received date; money is in US dollars, treated as £ only to exercise the calculations",
+      "status": "available (official GitHub repository)"
+    },
+    {
+      "id": "northwind",
+      "business": "wholesaler and distributor (speciality foods; 77 products, 29 suppliers)",
+      "name": "Northwind Traders sample database (Microsoft SQL Server samples, instnwnd.sql)",
+      "repository": "https://github.com/microsoft/sql-server-samples",
+      "commit": "f0c567a6bd948c94685f3b7fbe6fedbebfe1c883",
+      "licence": "MIT (license.txt in the repository)",
+      "real": "SYNTHETIC: a fictional company built by Microsoft. Never real-world evidence",
+      "contents": "products with selling price, units in stock, units on order, reorder level and discontinued flag; 830 orders with 2,155 lines (Jul 1996 to May 1998); suppliers",
+      "derived_or_assumed": "stock date taken as the last order date; no cost prices exist",
+      "status": "available (official GitHub repository)"
+    },
+    {
+      "id": "olist",
+      "business": "e-commerce marketplace (Brazil; many independent sellers)",
+      "name": "Brazilian E-Commerce Public Dataset by Olist (work-at-olist-data)",
+      "repository": "https://github.com/olist/work-at-olist-data",
+      "commit": "d9e49802f3e92d09ee94ab9ccc5e457f207a8959",
+      "licence": "MIT on the official GitHub repository (the Kaggle copy is CC BY-NC-SA 4.0; the GitHub copy is the one used)",
+      "real": "REAL, anonymised: about 99,000 orders placed on the Olist marketplace, 2016 to 2018",
+      "contents": "order items with product, seller, price and freight; order timestamps (purchase, approval, carrier, delivery, estimated delivery); 32,951 products with category and dimensions; sellers; reviews",
+      "derived_or_assumed": "no stock, cost or purchase data exist; one unit per order-item row; the median sale price stands in for the selling price",
+      "status": "available (official GitHub repository)"
+    },
+    {
+      "id": "m5",
+      "business": "retailer (Walmart: 3,049 products, 10 stores, 3 US states)",
+      "name": "M5 forecasting competition data (University of Nicosia M Open Forecasting Center)",
+      "url": "https://github.com/Mcompetitions/M5-methods (data linked from its README on Google Drive)",
+      "licence": "to confirm (competition terms)",
+      "real": "REAL: daily unit sales and weekly prices 2011 to 2016",
+      "status": "BLOCKED: the official repository holds code only; the data is on Google Drive (drive.google.com), not on the network allow-list"
     }
   ]
 }

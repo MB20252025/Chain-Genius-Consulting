@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.7 public dataset library (12 Dec 2026; NOT a release, no tag)
+- **Library.** Four public datasets ran through matching and the engine, with 48 checks in a new runner (run-library.js). The
+  record is tests/public-data/LIBRARY.md:
+  - Olist e-commerce (real);
+  - SupplyGraph (real, run earlier);
+  - AdventureWorks manufacturer (synthetic);
+  - Northwind wholesaler (synthetic).
+
+  No data is in the repository.
+- **Import checks (no calculation change):**
+  - Matching warns when every location row repeats the same reorder point and safety stock, which would otherwise be added
+    up. A new tick-box, off by default, uses such figures once. On AdventureWorks the repeats had raised high-risk items from
+    45 to 215.
+  - Matching names purchase- and production-order status words SCIE reads as still open, such as "Rejected" and "Void".
+  - Matching warns about an Active column whose name means the opposite ("Discontinued"), and says the active flag is not
+    yet used in the risk findings.
+  - New test-import-checks (16; 8 fail on the previous code). check-protection 513 → 514.
+- **Proposals, not changed (customer-facing rules):**
+  - leave discontinued items out of the risk findings;
+  - raise "Verify on-order quantities" only when there is a real difference;
+  - read "Rejected" and "Void" as cancelled;
+  - reword "No recorded demand" when the product sold earlier.
+
 ## v0.7 first-customer readiness batch (11 Dec 2026; NOT a release, no tag)
 - **Customer simulation.** Three realistic exports went through matching and the engine:
   - a report-style wholesaler export (title rows, Total rows, stray spaces, lower-case codes, £ text, UK dates, sales lines,
