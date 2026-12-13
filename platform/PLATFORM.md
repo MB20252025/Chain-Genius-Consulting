@@ -139,15 +139,17 @@ find" statement is checked against the real engine by `tests/test-examples.js` (
 
 ## Costs (Cloudflare list prices, checked 12 Dec 2026)
 
-- Workers Paid plan: **US$5 a month** minimum per account. Needed: password hashing uses more processing per request than
-  the free plan allows.
+- **Now: nothing.** Workers Free (owner decision 13 Dec 2026: no platform spending until at least two paying customers). The
+  platform was adjusted to fit: 20,000 password rounds plus a secret pepper, 3 MB uploads, files in D1 (no R2), one report
+  build per scheduled run. See STAGING-GUIDE.md, "What Free cannot prove in advance".
+- Later, if needed: Workers Paid plan, **US$5 a month** minimum per account (longer processing, 30 days of database history).
 - D1: first 5 GB included. R2: 10 GB a month free, then about US$0.015 per GB-month; no download charges.
 - At 1-2 customers a month the expected total is **US$5 a month**. Optional email provider (for example Resend): a free tier
   exists; it would be a new data processor for customer email addresses.
 
 ## Owner decisions before going live
 
-1. **Spend:** the Cloudflare Workers Paid plan (US$5 a month).
+1. **Spend:** none until at least two paying customers (owner decision 13 Dec 2026); Workers Free meanwhile.
 2. **Privacy:** customer data stored by Cloudflare (EU) instead of only on the laptop. Update the data-handling statement and
    engagement terms (the portal's `terms.html` is a draft marked as awaiting approval); record Cloudflare as a processor.
 3. **Address:** the portal needs a web address. Options: a free `*.workers.dev` address (set `workers_dev = true`), or a
@@ -203,7 +205,7 @@ reports held by rule, turnaround, failed builds, revenue by month, subscriptions
 **Scale: designed, not demonstrated.** Customer separation is enforced in every query (`lib/access.js`), processing is in
 background jobs with a concurrency limit, files are deleted 30 days after release, and nothing depends on one browser session or
 one person. Capacity has not been measured on Cloudflare: only single-customer runs have been tested (local runtime). Limits to
-know: Browser Rendering (free plan 10 browser-minutes a day, about 60 reports; Workers Paid 10 hours a month included), D1 10 GB
+know: Browser Rendering (free plan 10 browser-minutes a day, reports per day measured at the first staging builds; Workers Paid 10 hours a month included), D1 10 GB
 per database on Workers Paid, uploads 50 MB per file, a report build reads all of a case's files into one browser page.
 
 ## Integrations ready for live accounts (13 Dec 2026)

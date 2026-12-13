@@ -8,7 +8,7 @@ only), then production once staging has passed.
 
 | Decision | Options | Recommendation |
 | --- | --- | --- |
-| Cloudflare plan | Workers Free; Workers Paid (about US$5 a month) | **Paid, for staging too.** Free allows 10 ms of processing per request; signing in (password hashing at 100,000 rounds) takes several times that, so sign-ins would fail at random on Free. Paid also gives 30 days of database recovery instead of 7 and 10 browser-hours a month for reports |
+| Cloudflare plan | Workers Free; Workers Paid (about US$5 a month) | **Free** (owner decision 13 Dec 2026: no platform spending until at least two paying customers). Made to fit: password rounds 20,000 plus a secret pepper, uploads capped at 3 MB, files in D1 instead of R2, one report build per scheduled run; every request measured within 10 ms locally. Report-build processing on Cloudflare is measured at the first staging build; fallback is a manual PDF upload. Previous recommendation, kept for reference: **Paid, for staging too.** Free allows 10 ms of processing per request; signing in (password hashing at 100,000 rounds) takes several times that, so sign-ins would fail at random on Free. Paid also gives 30 days of database recovery instead of 7 and 10 browser-hours a month for reports |
 | Portal address | `*.workers.dev` (free, no DNS) or a subdomain of the company domain (DNS change) | workers.dev for staging; a company subdomain for customers |
 | Email | Send by hand from the outbox; or an email provider (Resend: a further processor) | By hand for the first customers; decide after |
 | Real data | Only after the privacy pack's checklist is complete (legal review, Cloudflare DPA, ICO fee question) | Staging never holds real data |

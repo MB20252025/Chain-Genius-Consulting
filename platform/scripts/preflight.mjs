@@ -7,7 +7,10 @@ const toml = readFileSync(join(here, 'wrangler.toml'), 'utf8'), lines = [], bad 
 const sect = envName ? (toml.split(new RegExp(`^\\[env\\.${envName}\\]`, 'm'))[1] || '') : toml.split(/^\[env\./m)[0];
 const has = (re, s = sect) => re.test(s), check = (cond, ok, fix, who) => { (cond ? lines : (who === 'owner' ? owner : bad)).push(cond ? '✓ ' + ok : '✗ ' + fix); };
 check(!has(/database_id\s*=\s*"0{8}-/), 'D1 database ID set', 'D1 database ID is still the placeholder: create the database (wrangler d1 create ... --location weur) and paste its ID', 'owner');
-check(has(/jurisdiction\s*=\s*"eu"/), 'R2 bucket in the EU jurisdiction', 'R2 bucket must have jurisdiction = "eu"');
+const live = sect.replace(/^\s*#.*$/gm, '');
+if (/r2_buckets\]\]/.test(live)) check(/jurisdiction\s*=\s*"eu"/.test(live), 'R2 bucket in the EU jurisdiction', 'R2 bucket must have jurisdiction = "eu"');
+else lines.push('· file storage: in the D1 database (no R2 bucket; Workers Free). Uploads limited to ' + ((live.match(/MAX_UPLOAD_MB\s*=\s*"(\d+)"/) || [])[1] || '50') + ' MB');
+lines.push('· password rounds: ' + ((live.match(/PBKDF2_ITERATIONS\s*=\s*"(\d+)"/) || [])[1] || '100000') + ' (with the PASSWORD_PEPPER secret)');
 check(!has(/workers_dev\s*=\s*true/) || envName === 'staging', 'not published on workers.dev', 'workers_dev = true outside staging: the address is an owner decision', 'owner');
 check(has(/\[browser\][\s\S]*?binding\s*=\s*"BROWSER"/, toml), 'Browser Rendering binding (automatic PDF reports)', 'no [browser] binding: reports would be uploaded by hand');
 check(/nodejs_compat/.test(toml), 'nodejs_compat flag (needed by @cloudflare/puppeteer)', 'add compatibility_flags = ["nodejs_compat"]');

@@ -25,4 +25,17 @@ if (!existsSync(join(dist, 'scie', 'index.html'))) throw new Error('SCIE app cop
 // the four fictional example businesses, generated from their definitions and seeds (applications/.../examples/generate.js)
 execFileSync(process.execPath, [join(app, 'examples', 'generate.js'), join(dist, 'examples')], { stdio: 'ignore' });
 if (!existsSync(join(dist, 'examples', 'manifest.json'))) throw new Error('examples missing');
+// The company website, as a private preview for reviewers on STAGING only (the worker serves /site/ only when ENVIRONMENT is
+// "staging"). The website files are not changed: the home page's one inline script is moved into a file here, because the
+// portal's security policy allows no inline scripts; inline styles are allowed under /site/ only.
+{ const root = join(here, '..'), site = join(dist, 'site'), { readdirSync } = await import('node:fs'); mkdirSync(site, { recursive: true });
+  const banner = '<div role="note" style="background:#b00020;color:#fff;text-align:center;padding:6px 10px;font:600 14px/1.3 system-ui,sans-serif">PRIVATE PREVIEW for reviewers: not the live website. Please do not share the address.</div>';
+  for (const f of readdirSync(root).filter(f => f.endsWith('.html'))) {
+    let h = readFileSync(join(root, f), 'utf8'), n = 0;
+    h = h.replace(/<script>([\s\S]*?)<\/script>/g, (m, code) => { const name = `inline-${f.replace(/\.html$/, '')}-${++n}.js`; writeFileSync(join(site, name), code); return `<script src="${name}" defer></script>`; });
+    if (/<script>/.test(h)) throw new Error('inline script left in ' + f);
+    h = h.replace(/<body([^>]*)>/, `<body$1>${banner}`).replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
+    writeFileSync(join(site, f), h); }
+  for (const f of ['script.js', 'styles.css']) cpSync(join(root, f), join(site, f));
+  cpSync(join(root, 'resources'), join(site, 'resources'), { recursive: true }); }
 console.log('built', dist);

@@ -22,6 +22,10 @@ const FILES = { // file: [sha256 prefix, system, layout]
   'quickbooks-team23.csv': ['af2715fe8968830a', 'QuickBooks Online', 'products and services export, 2,965 items'],
   'odoo-products-isgalvez.csv': ['ee398583b23ac88c', 'Odoo', 'product list export (Odoo\'s default list columns, with Forecasted Quantity)'],
   'odoo-count-harrybird.csv': ['c6af15ffc7d866e3', 'Odoo', 'stock count export, products as "[internal reference] name"'] };
+const SALES_FILES = { // sales history exports (13 Dec 2026): personal columns removed before caching (LIBRARY.md); fictional or demonstration businesses
+  'shopify-orders-xeno-stripped.csv': ['feebeda8b86cc61e', 'Shopify', 'orders export (one row per order line), customer columns removed'],
+  'odoo-docs-order-lines.csv': ['c39a02908e8005b1', 'Odoo', 'quotations with order lines (Odoo documentation sample: related lines under each order)'],
+  'xero-sales-invoices-runpantry.csv': ['490c6b81333b48ce', 'Xero', 'sales invoices export (fictional .example businesses), with drafts, voided invoices and a credit note'] };
 if (!process.env.PUBLIC_DATA_DIR || !fs.existsSync(DIR)) { console.log('BLOCKED: PUBLIC_DATA_DIR/exports not found (the real export files are fetched, not stored in the repository)'); process.exit(3); }
 const ctx = vm.createContext({ TextDecoder, Uint8Array, Buffer, console, Date }); ctx.globalThis = ctx;
 vm.runInContext(read('assets/xlsx.mini.min.js'), ctx); ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
@@ -38,7 +42,7 @@ const run = (f, choose) => { const { wb, sha } = load(f), n = wb.SheetNames[0], 
 const anyMoneyAsQty = r => r.plan.some(p => p.src && p.src !== L.SKIP && p.cols.some(c => /_Qty$/.test(c.name) && c.src && /price|cost|rate|value/i.test(c.src)));
 const availAsOnHand = r => { const c = r.get('Inventory', 'On_Hand_Qty'); return c && /available|free to use|committed/i.test(c.src) && c.conf !== 'Unsure'; };
 
-for (const [f, [sha]] of Object.entries(FILES)) ok(() => fs.existsSync(path.join(DIR, f)) && load(f).sha === sha, `RX0 ${f}: present and unchanged since recorded (SHA-256 ${sha}…)`);
+for (const [f, [sha]] of Object.entries({ ...FILES, ...SALES_FILES })) ok(() => fs.existsSync(path.join(DIR, f)) && load(f).sha === sha, `RX0 ${f}: present and unchanged since recorded (SHA-256 ${sha}…)`);
 // Shopify, older layout
 { const r = run('shopify-old-bandisha.csv', { keys: true });
   ok(!r.wide && r.prof.sheets[0].guess.type === 'Inventory' && r.prof.sheets[0].guess.confidence === 'Certain', 'RX1 Shopify older layout: recognised as stock (one row per product and location), not mistaken for the one-column-per-location layout');
@@ -76,6 +80,24 @@ for (const [f, locs] of [['shopify-available-omar.csv', 3], ['shopify-available-
   I.addDisplayCodes(before.wb, d); const plan = L.initialPlan(before.wb); I.propose(before.wb, plan); const inv = plan.find(p => p.sheet === 'Inventory'), f = n => (inv.cols.find(c => c.name === n) || {}).src;
   const rows = X.utils.sheet_to_json(before.wb.Sheets[before.n], { defval: null });
   ok(f('Item_ID') === 'Internal Reference' && f('On_Hand_Qty') === 'inventoried quantity' && rows.every(x => x['Internal Reference'] && !/[\[\]]/.test(x['Internal Reference'])) && rows.some(x => x.Name === 'M8 SS316 nut, bolt, washer (qty 50)'), 'RX23 after the split: each code on its own (no brackets), names kept, the counted quantity matched as stock on hand'); }
+// Sales history exports (13 Dec 2026): read as the portal reads them, then added up by month as SCIE's import does
+const monthly = (wb, plan, dates) => { const dh = plan.find(p => p.sheet === 'Demand History'); dh.srcAccepted = true; dh.cols.forEach(c => { if (c.src) c.accepted = true; });
+  return L.prepare(wb, [dh], { salesLines: true, dates }).sheets['Demand History'].rows.filter(r => r.Units_Sold != null).map(r => ({ m: r.Month_Start.getFullYear() + '-' + String(r.Month_Start.getMonth() + 1).padStart(2, '0'), sku: r.SKU, u: r.Units_Sold })); };
+{ const r = run('shopify-orders-xeno-stripped.csv'), d = I.dateOrder(r.wb, r.plan);
+  ok(r.get('Demand History', 'Month_Start').src === 'Created at' && r.get('Demand History', 'SKU').src === 'Lineitem sku' && r.get('Demand History', 'Units_Sold').src === 'Lineitem quantity', 'RX24 Shopify orders export: order date, line SKU and line quantity matched as sales history');
+  ok(d && d.order === 'ymd' && d.values === 12 && monthly(r.wb, r.plan, '').length === 0, 'RX25 Shopify writes dates as text ("2025-09-13 02:06:18 -0400"): without a date order nothing is read (never guessed); the dates themselves show year-first, and SCIE offers that', d);
+  const m = monthly(r.wb, r.plan, d.order); ok(m.length === 10 && m.every(x => x.m === '2025-09') && m.reduce((a, x) => a + x.u, 0) === 12, 'RX26 read year-first: 12 units across 10 products, all in September 2025 (the local order date, not shifted by the time zone)', m); }
+{ const r = run('odoo-docs-order-lines.csv'), rl = I.relatedLines(r.wb, r.n);
+  ok(rl && rl.prefix === 'Order Lines/' && rl.continuation === 3 && rl.rows === 5, 'RX27 Odoo related-lines export: 3 of 5 lines have the order\'s date and reference blank (they belong to the order above); copying them down is offered', rl);
+  I.fillRelated(r.wb, rl); const plan = L.initialPlan(r.wb); I.propose(r.wb, plan); const rows = X.utils.sheet_to_json(r.wb.Sheets[r.n], { defval: null }), d = I.dateOrder(r.wb, plan);
+  ok(rows.every(x => x['Order Date']) && rows.filter(x => x['Order Reference'] === rows[0]['Order Reference']).length > 1 && 'Quantity' in rows[0] && 'Product' in rows[0], 'RX28 after copying: every line has its order\'s date and reference; line columns named without the prefix (Quantity, Product)');
+  const m = monthly(r.wb, plan, d && d.order); ok(d && d.order === 'ymd' && m.reduce((a, x) => a + x.u, 0) === 70 && m.some(x => x.sku === '[FURN_7777] Office Chair'), 'RX29 read by month: all 70 units counted; a product exported as "[code] name" stays as written here and is offered for splitting only when most rows have a code (1 of 5 here: services have none)', m); }
+{ const r = run('xero-sales-invoices-runpantry.csv'), iv = I.invoiceLines(r.wb, r.n), d = I.dateOrder(r.wb, r.plan);
+  ok(iv && iv.excluded === 2 && iv.credits === 1 && iv.excludedStatuses.includes('Voided') && iv.excludedStatuses.includes('Draft'), 'RX30 Xero sales invoices: the draft and voided invoices (never issued) and the credit note are found, and "keep issued invoices; credit notes as returns" is offered', iv);
+  const before = X.utils.sheet_to_json(r.wb.Sheets[r.n], { defval: null }); I.keepIssued(r.wb, iv); const after = X.utils.sheet_to_json(r.wb.Sheets[r.n], { defval: null }), cn = after.find(x => /credit/i.test(x[iv.type]));
+  ok(after.length === before.length - 2 && cn && Number(cn[iv.qty]) < 0 && !after.some(x => /draft|void/i.test(x[iv.status])), 'RX31 after the conversion: 2 rows fewer, the credit note counted as a negative quantity (a return)', cn);
+  ok(d && d.monthFirst && !d.order && monthly(r.wb, r.plan, 'dmy').length === 0, 'RX32 month-first (US) dates such as "06/30/2026" are recognised and refused with an explanation, never read the wrong way round', d);
+  ok(!r.get('Demand History', 'SKU'), 'RX33 these invoices carry no item code (services), so SCIE cannot join them to products and does not pretend to: no product code is matched'); }
 // across every file
 { const all = Object.keys(FILES).map(f => run(f, { melt: true, keys: true }));
   ok(all.every(r => !anyMoneyAsQty(r)), 'RX17 no money column is matched to a quantity in any file (QuickBooks "Sales Price / Rate" was once suggested as allocated)');

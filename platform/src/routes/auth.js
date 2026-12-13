@@ -1,6 +1,6 @@
 import { now, addDays, id, randomToken, sha256Hex, str, isEmail, bad, denied, forbidden, HttpError } from '../lib/util.js';
 import { json, readJson } from '../lib/http.js';
-import { hashPassword, verifyPassword, passwordProblem, newTotpSecret, checkTotp, safeEqual } from '../lib/crypto.js';
+import { hashPassword, newPasswordHash, targetIter, needsRehash, verifyPassword, passwordProblem, newTotpSecret, checkTotp, safeEqual } from '../lib/crypto.js';
 import { createSession, endSession, endAllSessions, requireUser } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
 import { hit } from '../lib/rate.js';
@@ -38,9 +38,9 @@ export async function createInvite(ctx, org, email, role = 'owner') {
 }
 
 async function newUser(env, { email, name, password, role, verified }) {
-  const p = await hashPassword(password); const u = { id: id('u_'), email, name, role };
-  await env.DB.prepare('INSERT INTO users (id,email,name,role,pw_hash,pw_salt,pw_iter,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-    .bind(u.id, email, name, role, p.hash, p.salt, p.iter, verified ? now() : null, now()).run();
+  const p = await newPasswordHash(env, password); const u = { id: id('u_'), email, name, role };
+  await env.DB.prepare('INSERT INTO users (id,email,name,role,pw_hash,pw_salt,pw_iter,pw_v,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .bind(u.id, email, name, role, p.hash, p.salt, p.iter, p.v, verified ? now() : null, now()).run();
   return env.DB.prepare('SELECT * FROM users WHERE id=?').bind(u.id).first();
 }
 export function publicUser(u) {
@@ -87,15 +87,16 @@ export function authRoutes(r) {
     const email = String(b.email || '').trim().toLowerCase(), pw = String(b.password || '');
     const u = email ? await ctx.env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first() : null;
     const fail = () => { throw denied('That email address and password do not match.'); };
-    if (!u) { await hashPassword(pw || 'x'); fail(); } // spend the same time as a real check
+    if (!u) { await hashPassword(pw || 'x', null, targetIter(ctx.env), ctx.env.PASSWORD_PEPPER || null); fail(); } // spend the same time as a real check
     if (u.disabled_at) fail();
     if (u.locked_until && Date.parse(u.locked_until) > Date.now()) throw new HttpError(429, 'This account is locked for 15 minutes after several failed attempts.', 'locked');
-    if (!await verifyPassword(pw, u)) {
+    if (!await verifyPassword(pw, u, ctx.env)) {
       const n = u.failed_logins + 1;
       await ctx.env.DB.prepare('UPDATE users SET failed_logins=?, locked_until=? WHERE id=?').bind(n >= 5 ? 0 : n, n >= 5 ? new Date(Date.now() + 15 * 60e3).toISOString() : null, u.id).run();
       ctx.user = u; await audit(ctx.env, ctx, 'user.login.failed'); ctx.user = null; fail();
     }
     await ctx.env.DB.prepare('UPDATE users SET failed_logins=0, locked_until=NULL WHERE id=?').bind(u.id).run();
+    if (needsRehash(u, ctx.env)) { const p = await newPasswordHash(ctx.env, pw); await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=? WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, u.id).run(); } // stronger settings: upgraded now
     const cookie = await createSession(ctx, u, !u.totp_enabled); ctx.user = u; await audit(ctx.env, ctx, 'user.login');
     return json({ ok: true, mfaRequired: !!u.totp_enabled, mfaSetupRequired: u.role === 'admin' && !u.totp_enabled }, 200, { 'Set-Cookie': cookie });
   });
@@ -141,8 +142,8 @@ export function authRoutes(r) {
   r.on('POST', '/api/auth/reset', async ctx => {
     const b = await readJson(ctx.req); const t = await takeToken(ctx.env, b.token, 'reset');
     const u = await ctx.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(t.user_id).first(); const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
-    const p = await hashPassword(b.password);
-    await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, failed_logins=0, locked_until=NULL, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(p.hash, p.salt, p.iter, now(), u.id).run();
+    const p = await newPasswordHash(ctx.env, b.password);
+    await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=?, failed_logins=0, locked_until=NULL, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, now(), u.id).run();
     await endAllSessions(ctx.env, u.id); ctx.user = u; await audit(ctx.env, ctx, 'user.password.reset'); return json({ ok: true });
   });
 
@@ -160,9 +161,9 @@ export function authRoutes(r) {
 
   r.on('POST', '/api/auth/password', async ctx => {
     const u = requireUser(ctx), b = await readJson(ctx.req);
-    if (!await verifyPassword(String(b.current || ''), u)) throw bad('Your current password is not right.', 'password');
+    if (!await verifyPassword(String(b.current || ''), u, ctx.env)) throw bad('Your current password is not right.', 'password');
     const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
-    const p = await hashPassword(b.password); await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=? WHERE id=?').bind(p.hash, p.salt, p.iter, u.id).run();
+    const p = await newPasswordHash(ctx.env, b.password); await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=? WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, u.id).run();
     await endAllSessions(ctx.env, u.id, ctx.sessionHash); await audit(ctx.env, ctx, 'user.password.changed'); return json({ ok: true });
   });
 
@@ -181,7 +182,7 @@ export function authRoutes(r) {
   });
   r.on('POST', '/api/auth/mfa/disable', async ctx => {
     const u = requireUser(ctx), b = await readJson(ctx.req); if (u.role === 'admin') throw forbidden('Two-step sign-in cannot be turned off for the consultant account.');
-    if (!await verifyPassword(String(b.password || ''), u)) throw bad('Your password is not right.', 'password');
+    if (!await verifyPassword(String(b.password || ''), u, ctx.env)) throw bad('Your password is not right.', 'password');
     await ctx.env.DB.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_last_step=NULL WHERE id=?').bind(u.id).run();
     await audit(ctx.env, ctx, 'user.mfa.disabled'); return json({ ok: true });
   });

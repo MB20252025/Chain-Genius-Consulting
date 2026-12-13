@@ -2,19 +2,33 @@
 import { enc, hex, b64url, randomBytes } from './util.js';
 
 export const PBKDF2_ITER = 100000; // the Workers runtime's maximum for PBKDF2
-export async function hashPassword(pw, saltB64 = null, iter = PBKDF2_ITER) {
-  const salt = saltB64 ? Uint8Array.from(atob(saltB64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((saltB64.length + 3) % 4)), c => c.charCodeAt(0)) : randomBytes(16);
-  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256);
-  return { hash: b64url(bits), salt: b64url(salt), iter };
+/* Workers Free (owner decision 13 Dec 2026: no paid plan until two paying customers) allows 10 ms of processing per request;
+   100,000 rounds take about 13-21 ms, so the rounds are a setting (PBKDF2_ITERATIONS, 10,000-100,000; staging uses 20,000,
+   about 3 ms). To keep a stolen database hard to crack at fewer rounds, a secret pepper (PASSWORD_PEPPER, a Worker secret
+   kept apart from the database) is mixed in first: HMAC-SHA256(pepper, password), then PBKDF2. Each stored hash records its
+   rounds and whether it is peppered, and is upgraded at the next sign-in when the settings are raised. */
+export const targetIter = env => Math.max(10000, Math.min(PBKDF2_ITER, Math.round(+(env && env.PBKDF2_ITERATIONS) || PBKDF2_ITER)));
+async function material(pw, pepper) {
+  if (!pepper) return enc.encode(pw);
+  const k = await crypto.subtle.importKey('raw', enc.encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(pw)));
 }
+export async function hashPassword(pw, saltB64 = null, iter = PBKDF2_ITER, pepper = null) {
+  const salt = saltB64 ? Uint8Array.from(atob(saltB64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((saltB64.length + 3) % 4)), c => c.charCodeAt(0)) : randomBytes(16);
+  const key = await crypto.subtle.importKey('raw', await material(pw, pepper), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256);
+  return { hash: b64url(bits), salt: b64url(salt), iter, v: pepper ? 2 : 1 };
+}
+export const newPasswordHash = (env, pw) => hashPassword(pw, null, targetIter(env), (env && env.PASSWORD_PEPPER) || null);
 export function safeEqual(a, b) { // constant-time for equal lengths
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
   let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0;
 }
-export async function verifyPassword(pw, user) {
-  const { hash } = await hashPassword(pw, user.pw_salt, user.pw_iter); return safeEqual(hash, user.pw_hash);
+export async function verifyPassword(pw, user, env) {
+  const peppered = user.pw_v === 2; if (peppered && !(env && env.PASSWORD_PEPPER)) return false; // the pepper is needed and missing: never accept
+  const { hash } = await hashPassword(pw, user.pw_salt, user.pw_iter, peppered ? env.PASSWORD_PEPPER : null); return safeEqual(hash, user.pw_hash);
 }
+export const needsRehash = (user, env) => user.pw_iter < targetIter(env) || (!!(env && env.PASSWORD_PEPPER) && user.pw_v !== 2);
 export function passwordProblem(pw, email) {
   if (typeof pw !== 'string' || pw.length < 12) return 'Use at least 12 characters.';
   if (pw.length > 200) return 'That password is too long.';

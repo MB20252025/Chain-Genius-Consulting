@@ -234,6 +234,9 @@ are right for a real business. Not commercial validation.
 | quickbooks-team23.csv | QuickBooks Online products and services | nalvarez508/team23-backend `OO3_Inventory.csv` | 8be7424 | 2,965 | af2715fe8968830a |
 | odoo-products-isgalvez.csv | Odoo product list export (default list columns) | isgalvez24/odoo-mqtt-addon `demo_data/demo_data_3.csv` | 7093abb | 6 | ee398583b23ac88c |
 | odoo-count-harrybird.csv | Odoo stock count, products as "[internal reference] name" | harrybirdnz/dev `.config/Code/User/History/11a46fdd/wzVQ.csv` | 27dbeaa | 41 | c6af15ffc7d866e3 |
+| shopify-orders-xeno-stripped.csv | Shopify orders export (sales history, one row per order line) | Sanskar325/backend-xeno `orders_export_1.csv` | d1d61a5 | 12 | feebeda8b86cc61e |
+| odoo-docs-order-lines.csv | Odoo quotations with related order lines (official documentation sample) | odoo/documentation `content/applications/essentials/export_import_data/o2m-quotations-order-lines.csv` | 40b252c | 5 | c39a02908e8005b1 |
+| xero-sales-invoices-runpantry.csv | Xero sales invoices export (fictional `.example` businesses; drafts, voided, credit note) | just-every/run-pantry `fixtures/xero/sales-invoices.csv` | dc439a4 | 8 | 490c6b81333b48ce |
 
 **What the real files found (all fixed, 13 Dec 2026), which the heading-only tests had missed:**
 1. Shopify's older export (Location, Incoming, Unavailable, Committed, Available, On hand) and the "All states" export were taken
@@ -247,6 +250,19 @@ are right for a real business. Not commercial validation.
 6. Shopify products without a SKU had no code. SCIE now offers the handle and option values as the code (the person chooses).
 7. After the location conversion the sheet was guessed as a bill of materials; it is now recognised as stock, and "Available"
    is offered for stock on hand only as Unsure, with the reason.
+
+**Sales history exports (13 Dec 2026, RX24–RX33).** Three genuine sales layouts, cached with personal data removed: the Shopify
+orders file had its 30 customer, address, email and payment columns stripped before caching (49 columns kept); the Odoo file is
+Odoo's own documentation sample; the Xero file names only fictional `.example` businesses. What they found (all fixed):
+8. Text dates were never read without the person choosing the order, so all three gave no monthly sales by default. SCIE now
+   reads the dates themselves: all year-first (Shopify, Odoo) or day-first with a day over 12 → it offers that order; month-first
+   (US, as in the Xero file) → it explains and asks for a re-export; anything ambiguous still asks. Nothing is guessed.
+9. Odoo exports related lines under their order with the order's date blank on every line after the first. "Copy each order's
+   details to its lines" is now offered.
+10. Xero invoice exports include drafts and voided invoices (never issued) and credit notes (positive quantities). "Keep issued
+    invoices; count credit notes as returns" is now offered.
+Not yet covered: Shopify cancelled or refunded orders (the cached file has none), and invoices without item codes (services only;
+SCIE says no product code is matched rather than inventing one).
 
 **Result:** `run-exports.js` 36 passed, 0 failed. The engine is not run on these files: they hold no sales history.
 

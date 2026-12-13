@@ -9,6 +9,8 @@ import { renderRoutes } from './routes/render.js';
 import { billingRoutes } from './routes/billing.js';
 import { jobFromToken, runQueue } from './lib/render-jobs.js';
 import { learnOrigin } from './lib/site.js';
+import { d1Files } from './lib/d1-files.js';
+import { counted, record, report as queryReport } from './lib/measure.js';
 import { retryOutbox } from './lib/mail.js';
 import { remind } from './lib/reminders.js';
 import { sweep } from './lib/retention.js';
@@ -22,6 +24,7 @@ router.on('GET', '/api/health', async ctx => json({ ok: true, db: !!(await ctx.e
 const testRouter = new Router();
 testRouter.on('POST', '/api/test/sweep', async ctx => json(await sweep(ctx.env, new URL(ctx.req.url).searchParams.get('at'))));
 testRouter.on('POST', '/api/test/jobs-due', async ctx => json((await ctx.env.DB.prepare("UPDATE render_jobs SET next_attempt_at=NULL WHERE status='queued'").run()).meta)); // test only: skip the back-off wait
+testRouter.on('GET', '/api/test/query-counts', async () => json(queryReport()));
 testRouter.on('POST', '/api/test/queue', async ctx => json(await runQueue(ctx.env)));
 testRouter.on('POST', '/api/test/mail-retry', async ctx => { const b = await ctx.req.json().catch(() => ({})); return json(await retryOutbox(ctx.env, { at: b.at ? Date.parse(b.at) : Date.now() })); });
 testRouter.on('POST', '/api/test/error', async () => { throw new Error('test failure'); });
@@ -45,8 +48,19 @@ async function api(req, env, exec) {
 
 export default {
   async fetch(req, env, exec) {
+    env = withStorage(env); const qc = env.TEST_MODE === '1' ? { n: 0 } : null; if (qc) env = { ...env, DB: counted(env.DB, qc) };
+    try { return await handle(req, env, exec); } finally { if (qc) record(req.method + ' ' + new URL(req.url).pathname, qc.n); }
+  },
+  async scheduled(event, env, ctx) { return scheduled(event, withStorage(env), ctx); }
+};
+// files in R2 when the portal has a bucket; otherwise in the D1 database (Workers Free, no payment method: lib/d1-files.js)
+const withStorage = env => env.FILES && env.FILES_IN_D1 !== '1' ? env : { ...env, FILES: d1Files(env.DB) };
+async function handle(req, env, exec) {
     const url = new URL(req.url); await learnOrigin(env, req);
     if (url.pathname.startsWith('/api/')) return withSecurity(await api(req, env, exec));
+    if (url.pathname === '/site' || url.pathname.startsWith('/site/')) { // website preview for reviewers: staging only
+      if (env.ENVIRONMENT !== 'staging') return withSecurity(new Response('Not found', { status: 404 }));
+      return withSecurity(await env.ASSETS.fetch(req), { site: true, noStore: true }); }
     const res = url.pathname.startsWith('/scie/') ? null : await env.ASSETS.fetch(req);
     if (url.pathname.startsWith('/scie/')) { // the SCIE app: for the consultant (and the platform's own report renderer)
       // the platform's own report renderer, holding a running job's token, may open SCIE (it reads only that job's case)
@@ -58,13 +72,12 @@ export default {
       return withSecurity(await env.ASSETS.fetch(req), { scie: true, noStore: true });
     }
     return withSecurity(res, { noStore: /\.html$|\/$/.test(url.pathname) });
-  },
-  // 03:17 daily: retention sweep and customer reminders. Every 5 minutes: queued report builds and retries (lib/render-jobs.js).
-  async scheduled(event, env, ctx) {
+}
+// 03:17 daily: retention sweep and customer reminders. Every 5 minutes: queued report builds and retries (lib/render-jobs.js).
+async function scheduled(event, env, ctx) {
     const beat = (name, detail) => env.DB.prepare('INSERT INTO heartbeats (name,at,detail) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, detail=excluded.detail').bind(name, new Date().toISOString(), String(detail).slice(0, 500)).run();
     const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env)]).then(([s, r]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}`))
-      : Promise.all([runQueue(env).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`)),
+      : Promise.all([runQueue(env, { limit: Math.max(1, Math.min(5, +env.QUEUE_JOBS_PER_RUN || 5)) }).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`)),
           retryOutbox(env).then(r => r.retried ? beat('email', `retried ${r.retried}, sent ${r.sent}`) : null)]);
     ctx.waitUntil(work.catch(e => beat('error', String(e && e.message || e)).catch(() => null)));
-  }
-};
+}

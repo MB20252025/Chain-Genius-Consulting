@@ -486,6 +486,58 @@
     const rows = rowsOf(ws).filter(r => !isBlank(r[m.column]) && k.sale.test(String(r[m.column]).trim())).map(r => { const n = Number(r[m.qty]); if (m.negative && Number.isFinite(n)) r[m.qty] = -n; return r; });
     wb.Sheets[m.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: hs, cellDates: true }); return rows.length;
   }
+  /* Text dates (13 Dec 2026, genuine Shopify and Odoo exports): a CSV keeps dates as text, and SCIE never guesses their order.
+     Where the text itself settles it, SCIE now says so: every date written year-first (2025-09-13, with or without a time and
+     time zone) is year-first; day/month dates where some first number is over 12 and no second number is are day-first. Where
+     it cannot tell (every number 12 or under), it still asks the person. Month-first (US) dates are recognised and refused. */
+  function dateOrder(wb, plan) {
+    const vals = [];
+    for (const p of plan) { if (!p.src || p.src === SKIP || !wb.Sheets[p.src]) continue; const s = SPEC.find(q => q.sheet === p.sheet), rows = rowsOf(wb.Sheets[p.src]);
+      p.cols.forEach((c, j) => { if (c.src && s.cols[j] && s.cols[j].type === 'date') rows.forEach(r => { const v = r[c.src]; if (typeof v === 'string' && v.trim()) vals.push(v.trim()); }); }); }
+    if (!vals.length) return null;
+    if (vals.every(v => /^\d{4}[/.\-]\d{1,2}[/.\-]\d{1,2}(?:[T ].*)?$/.test(v))) return { order: 'ymd', sample: vals[0], values: vals.length };
+    const m = vals.map(v => /^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2}|\d{4})(?:[T ].*)?$/.exec(v)); if (!m.every(Boolean)) return null;
+    const first = m.some(x => +x[1] > 12), second = m.some(x => +x[2] > 12);
+    if (first && !second) return { order: 'dmy', sample: vals[0], values: vals.length };
+    if (second && !first) return { order: null, monthFirst: true, sample: vals[0], values: vals.length };
+    return { order: null, ambiguous: true, sample: vals[0], values: vals.length };
+  }
+  /* Related-record exports (Odoo and similar): an order's lines exported as "Order Lines/Quantity", "Order Lines/Product"...
+     with the order's own fields (date, reference, customer) only on its first line. Offered: fill the order fields down to each
+     of its lines, and name the line fields without the prefix, so a sales history has a date and quantity on every line. */
+  function relatedLines(wb, sheet) {
+    const ws = wb.Sheets[sheet]; if (!ws) return null; const hs = L.headersOf(ws).map(String), pre = {};
+    hs.forEach(h => { const i = h.indexOf('/'); if (i > 0 && i < h.length - 1) { const k = h.slice(0, i + 1); pre[k] = (pre[k] || 0) + 1; } });
+    const prefix = Object.keys(pre).sort((a, b) => pre[b] - pre[a])[0]; if (!prefix || pre[prefix] < 2) return null;
+    const parents = hs.filter(h => !h.startsWith(prefix)), rows = rowsOf(ws), cont = rows.filter(r => parents.every(h => isBlank(r[h])) && hs.some(h => h.startsWith(prefix) && !isBlank(r[h]))).length;
+    return cont ? { sheet, prefix, parents, rows: rows.length, continuation: cont } : null;
+  }
+  function fillRelated(wb, m) {
+    const ws = wb.Sheets[m.sheet], hs = L.headersOf(ws).map(String), taken = new Set(m.parents.map(h => h.toLowerCase()));
+    const name = h => { let n = h.slice(m.prefix.length).replace(/^Product Template$/i, 'Product'); if (taken.has(n.toLowerCase())) n = n + ' (line)'; taken.add(n.toLowerCase()); return n; };
+    const ren = Object.fromEntries(hs.filter(h => h.startsWith(m.prefix)).map(h => [h, name(h)])); let last = null;
+    const rows = rowsOf(ws).map(r => { const cont = m.parents.every(h => isBlank(r[h])); if (!cont) last = r; const o = {};
+      m.parents.forEach(h => { o[h] = cont && last ? last[h] : r[h]; }); Object.entries(ren).forEach(([a, b]) => { o[b] = r[a]; }); return o; });
+    wb.Sheets[m.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: [...m.parents, ...Object.values(ren)], cellDates: true }); return rows.length;
+  }
+  /* Invoice exports used as sales history (13 Dec 2026, a genuine Xero sales-invoice export): drafts, invoices awaiting
+     approval, voided and deleted invoices are not sales, and credit notes are returns. Offered: keep issued invoices only and
+     count credit-note quantities as negative (Xero exports them as positive). */
+  const NOT_ISSUED = /^(draft|submitted|awaiting approval|voided|void|deleted|cancelled|canceled)$/i, ISSUED = /^(awaiting payment|paid|authorised|authorized|sent|open|overdue|partially paid)$/i, CREDIT = /credit\s*note|credit\s*memo|refund/i;
+  function invoiceLines(wb, sheet) {
+    const ws = wb.Sheets[sheet]; if (!ws) return null; const hs = L.headersOf(ws).map(String), rows = rowsOf(ws); if (rows.length < 2) return null;
+    const st = hs.find(h => /^\*?(invoice )?status$/i.test(h.trim())), ty = hs.find(h => /^\*?(invoice )?type$/i.test(h.trim())), qty = hs.find(h => /^\*?(quantity|qty)$/i.test(h.trim())); if (!qty || (!st && !ty)) return null;
+    const sv = st ? rows.map(r => r[st]).filter(v => !isBlank(v)).map(v => String(v).trim()) : [], tv = ty ? rows.map(r => r[ty]).filter(v => !isBlank(v)).map(v => String(v).trim()) : [];
+    if (st && sv.some(v => !NOT_ISSUED.test(v) && !ISSUED.test(v))) return null; if (ty && !tv.every(v => /invoice|credit|memo|refund|receipt/i.test(v))) return null;
+    const excluded = st ? rows.filter(r => !isBlank(r[st]) && NOT_ISSUED.test(String(r[st]).trim())).length : 0, credits = ty ? rows.filter(r => !isBlank(r[ty]) && CREDIT.test(String(r[ty]))).length : 0;
+    return excluded || credits ? { sheet, status: st || null, type: ty || null, qty, rows: rows.length, excluded, credits, excludedStatuses: [...new Set(sv.filter(v => NOT_ISSUED.test(v)))] } : null;
+  }
+  function keepIssued(wb, m) {
+    const ws = wb.Sheets[m.sheet], hs = L.headersOf(ws).map(String);
+    const rows = rowsOf(ws).filter(r => !(m.status && !isBlank(r[m.status]) && NOT_ISSUED.test(String(r[m.status]).trim()))).map(r => { const n = Number(r[m.qty]);
+      if (m.type && !isBlank(r[m.type]) && CREDIT.test(String(r[m.type])) && Number.isFinite(n)) r[m.qty] = -Math.abs(n); return r; });
+    wb.Sheets[m.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: hs, cellDates: true }); return rows.length;
+  }
   /* Missing stock cost (owner brief 13 Dec 2026, "stock valuation and missing cost handling"). Many stock exports (Shopify,
      Xero, a stock count) carry no cost, while the product or material list does. The engine values stock from the stock
      sheet's Unit_Cost_GBP only, so without this every stock value is "not available". Applied to the SCIE-layout workbook the
@@ -531,5 +583,5 @@
   }
   function signatures(wb, plan) { const o = {}; plan.forEach(p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP && wb.Sheets[n]).forEach(n => { o[n] = signature(wb, n); })); return o; }
 
-  G.CGIntel = Object.freeze({ wideLocations, meltLocations, displayCodes, addDisplayCodes, movementLedger, keepSales, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, fillStockCost, _: { profileColumn, classify, judge, keyNorm, facts } });
+  G.CGIntel = Object.freeze({ wideLocations, meltLocations, displayCodes, addDisplayCodes, movementLedger, keepSales, dateOrder, relatedLines, fillRelated, invoiceLines, keepIssued, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, fillStockCost, _: { profileColumn, classify, judge, keyNorm, facts } });
 })(typeof window !== 'undefined' ? window : globalThis);

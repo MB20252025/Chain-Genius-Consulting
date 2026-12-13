@@ -258,4 +258,11 @@ Verified facts are marked (V); things not tested are marked (NT).
     is listed in the report. SCIE's engine itself is unchanged and still assumes lead times for these products.
 43. **No public support email on the website** (contact is LinkedIn, and Messages in the portal for customers) until the
     owner chooses an address on the company domain.
-
+44. **Workers Free processing limit for report builds.** (Recorded 13 Dec 2026.) Every portal request was measured within Free's
+    10 ms of processing, except the report build, which runs Cloudflare's browser and cannot be measured locally. It is
+    measured at the first staging build. If it exceeds the limit, the build is retried twice, then marked failed with the
+    consultant told, and the consultant uploads the PDF by hand. Staging uploads are capped at 3 MB on Free.
+45. **Sales-history exports not yet covered.** (Recorded 13 Dec 2026.) Shopify cancelled or refunded orders (no genuine sample
+    with them yet), month-first (US) dates (refused: the customer re-exports with UK or year-first dates), and invoice exports
+    without item codes (services only; SCIE matches no product code rather than inventing one). Text dates where every number
+    is 12 or under still need the customer to choose the order.

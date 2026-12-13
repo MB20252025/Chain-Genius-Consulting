@@ -2112,3 +2112,16 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   it is held by A-LIMITED (lead times stated, not measured; supplier performance unavailable): an owner decision.
 - GitHub workflows (deploy, roll back, check staging) are manual-only and have not been run.
 - Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.
+
+## Workers Free, sales-history exports and reviewer preview (13 Dec 2026, owner decisions; no deploy, no tag)
+
+| Suite | Result | Settings |
+| --- | --- | --- |
+| SCIE fast tier | 80 suites, 7,507 checks, all at accepted counts (EXIT 0) | UTC |
+| check-control | 12 passed | baseline v0.7-tests-approved-13 |
+| Real exports (genuine files, cached outside the repository) | 54 passed (was 41): RX24–RX33 sales history (Shopify, Odoo, Xero) | PUBLIC_DATA_DIR |
+| Platform: static 9, links 18, api 134, staging 5, setup-page 7, intake-offers 10 (new), site-preview 8 (new), retry 7, integrations 28, stripe-setup 13 | all passed | Workers Free settings: FILES_IN_D1=1, PBKDF2_ITERATIONS=20000, pepper |
+| Platform: report 38, automation 55, browser 53, qc-evidence 17 | all passed | Free settings plus QUEUE_JOBS_PER_RUN=1 (browser also MAX_UPLOAD_MB=3); run one at a time |
+
+Local processing measurements (workerd, upper bounds): every request 1.6–10 ms; at most 28 database queries per request.
+Not measurable locally: report-build processing on Cloudflare (measured at the first staging build).

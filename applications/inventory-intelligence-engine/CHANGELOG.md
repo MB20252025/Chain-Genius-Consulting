@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.7 Workers Free and sales-history exports (13 Dec 2026, owner decisions; NOT a release, no tag)
+- Platform fits Cloudflare Workers Free (owner: no platform spending until at least two paying customers): files kept in the
+  D1 database when there is no R2 bucket (lib/d1-files.js, schema 0008); password rounds configurable (staging 20,000) with a
+  secret pepper, older hashes upgraded at sign-in; staging uploads capped at 3 MB; one report build per scheduled run (50
+  database queries per invocation on Free; a build uses about 19). Measured locally: every request 1.6-10 ms of processing.
+- Deploy staging workflow: "check account only" (read-only: databases, storage, Workers, triggers) and "deploy staging",
+  which finds the staging database by name or creates it free, and creates the password pepper once. The owner no longer
+  sends a database ID. STAGING-GUIDE.md rewritten for Free: four owner steps.
+- Sales history from genuine Shopify, Odoo and Xero exports (personal data removed or fictional): text-date order read from
+  the dates themselves and offered (month-first US dates refused with an explanation); Odoo related order lines filled down
+  (offered); Xero invoice lists keep issued invoices and count credit notes as returns (offered). Matching layer only; SCIE's
+  calculations and ordering rules unchanged. Tests: real exports 41 -> 54; new platform test intake-offers (10).
+- Reports for shops without purchase orders stay Amber and need review (owner decision; reconsider after real-world use).
+
 ## v0.7 Supplier lead times and the staging trial (13 Dec 2026, owner approval; NOT a release, no tag)
 - Reseller analysis: a clearly named supplier column in the product list links products bought in to the supplier list's
   stated lead times (source shown per product; unknown suppliers and blank lead times reported, never guessed); measured

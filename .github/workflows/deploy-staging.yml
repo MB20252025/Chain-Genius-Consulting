@@ -1,16 +1,26 @@
 # Deploy the PRIVATE STAGING portal (fictional data only). Runs ONLY when the owner presses "Run workflow" on GitHub and types
 # the confirmation; pushing code never deploys. Uses GitHub secrets (never stored in the repository):
-#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   required (token: "Edit Cloudflare Workers" template + D1 Edit)
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   required (token: "Edit Cloudflare Workers" template + D1 Edit; Workers Free is enough)
 #   STAGING_ADMIN_EMAIL                           where held reports, failures and messages are sent
 #   STAGING_SETUP_TOKEN                           optional: the one-time code for creating the consultant account
-# Steps: configuration check, build, database changes (additive only), deploy. See platform/STAGING-GUIDE.md.
+# Two choices when run:
+#   "check account only"  reads the Cloudflare account and changes nothing: the plan's limits that matter, existing D1 databases,
+#                         existing Workers and scheduled triggers, whether the staging database exists.
+#   "deploy staging"      finds the staging database by name, or creates it (D1 is included in Workers Free; nothing paid is
+#                         created), then configuration check, build, database changes (additive only), deploy.
+# See platform/STAGING-GUIDE.md.
 name: Deploy staging
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: 'What to do'
+        type: choice
+        options: ['check account only', 'deploy staging']
+        default: 'check account only'
       confirm:
-        description: 'Type exactly: deploy staging'
-        required: true
+        description: 'To deploy, also type exactly: deploy staging (leave blank for "check account only")'
+        required: false
 permissions:
   contents: read
 concurrency: { group: deploy-staging, cancel-in-progress: false }
@@ -27,7 +37,7 @@ jobs:
       STAGING_SETUP_TOKEN: ${{ secrets.STAGING_SETUP_TOKEN }}
     steps:
       - name: Confirmation
-        if: github.event.inputs.confirm != 'deploy staging'
+        if: github.event.inputs.action == 'deploy staging' && github.event.inputs.confirm != 'deploy staging'
         run: echo "Not confirmed. Type exactly 'deploy staging'. Nothing was deployed." && exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,19 +46,47 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Add the CLOUDFLARE_API_TOKEN secret first (STAGING-GUIDE step 5)."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Add the CLOUDFLARE_ACCOUNT_ID secret first (STAGING-GUIDE step 5)."; exit 1; }
-      - name: Staging database ID set
-        run: |
-          awk '/^\[env\.staging\]/{s=1} s && /database_id/{print; exit}' wrangler.toml | grep -qv '00000000-0000' || { echo "The staging database ID in wrangler.toml is still the placeholder. Nothing was deployed."; exit 1; }
       - run: npm ci
-      - run: node build.mjs
+      - name: Account check (read-only)
+        run: |
+          echo "== Account"; npx wrangler whoami 2>&1 | grep -v -i token || true
+          echo "== D1 databases already in this account"; npx wrangler d1 list 2>&1 || true
+          echo "== R2 (not used by staging; listed only so you can see what exists)"; npx wrangler r2 bucket list 2>&1 | head -20 || true
+          echo "== Workers already in this account (each scheduled trigger counts towards Workers Free's 5 per account; staging uses 2)"
+          curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);if(!j.success){console.log('Could not list Workers (the token may lack Workers read): '+JSON.stringify(j.errors));return}console.log(j.result.length?j.result.map(w=>'- '+w.id).join('\\n'):'(none)')}catch(e){console.log('Could not list Workers.')}})"
+          echo "== Staging database"; npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name==='chain-genius-portal-staging');console.log(x?'Exists: chain-genius-portal-staging ('+x.uuid+')':'Not yet created: \"deploy staging\" creates it (free).')}catch(e){console.log('Could not read the database list.')}})"
+      - name: Stop here (check only)
+        if: github.event.inputs.action != 'deploy staging'
+        run: echo "Account checked. Nothing was created or changed." && exit 0
+      - name: Staging database (found by name, or created on Workers Free)
+        if: github.event.inputs.action == 'deploy staging'
+        run: |
+          find_id() { npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name==='chain-genius-portal-staging');process.stdout.write(x?x.uuid:'')}catch(e){}})"; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then echo "Creating the staging database (D1, included in Workers Free; EU location)."; npx wrangler d1 create chain-genius-portal-staging --location weur; ID=$(find_id); fi
+          [ -n "$ID" ] || { echo "Could not find or create the staging database. Nothing was deployed."; exit 1; }
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          echo "Staging database: $ID (written into this run's copy of wrangler.toml only)"
+      - name: Build
+        if: github.event.inputs.action == 'deploy staging'
+        run: node build.mjs
       - name: Configuration check
+        if: github.event.inputs.action == 'deploy staging'
         run: node scripts/preflight.mjs --env staging
       - name: Database changes (additive only)
+        if: github.event.inputs.action == 'deploy staging'
         run: npx wrangler d1 migrations apply chain-genius-portal-staging --remote --env staging
       - name: Deploy
+        if: github.event.inputs.action == 'deploy staging'
         run: npx wrangler deploy --env staging --var "DEPLOYED_COMMIT:${GITHUB_SHA::7}" --var "ADMIN_EMAIL:${STAGING_ADMIN_EMAIL}"
+      - name: Password pepper (created once if missing; never overwritten, never shown)
+        if: github.event.inputs.action == 'deploy staging'
+        run: |
+          if npx wrangler secret list --env staging 2>/dev/null | grep -q '"PASSWORD_PEPPER"'; then echo "Pepper already set."; else node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))" | npx wrangler secret put PASSWORD_PEPPER --env staging; fi
       - name: One-time set-up code (only if the STAGING_SETUP_TOKEN secret exists)
+        if: github.event.inputs.action == 'deploy staging'
         run: |
           if [ -n "$STAGING_SETUP_TOKEN" ]; then printf '%s' "$STAGING_SETUP_TOKEN" | npx wrangler secret put SETUP_TOKEN --env staging; else echo "No set-up code given: skipped."; fi
       - name: Next
+        if: github.event.inputs.action == 'deploy staging'
         run: echo "Deployed ${GITHUB_SHA::7}. Open the workers.dev address above, then run 'Check staging' with it."

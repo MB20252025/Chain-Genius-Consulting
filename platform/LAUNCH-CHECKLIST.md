@@ -8,8 +8,8 @@ give access or approval in a session, Claude can run it for you.
 
 | # | What | Why | Cost | Claude can do it? |
 |---|---|---|---|---|
-| 1 | Create a Cloudflare account and take the **Workers Paid** plan | Hosts the portal, database, files and report builder. Free plan's 10 ms limit makes sign-ins fail | about US$5 a month | No: an account and a card are yours |
-| 2 | Create the staging database, EU file bucket and a deployment key by clicking in Cloudflare, and add four GitHub secrets (STAGING-GUIDE.md, steps 2-6) | Where staging keeps its data; how GitHub deploys it | included | No clicks needed from me; you send only the database ID |
+| 1 | Copy your Cloudflare **Account ID** and create a deployment key (your existing **Free** account; no paid plan) | GitHub deploys with it. Workers Free is enough for staging: every request measured within its 10 ms limit, files kept in the database (no R2) | free | No: the key is yours to create |
+| 2 | Add four GitHub secrets, then run **Deploy staging › check account only** (STAGING-GUIDE.md, steps 2-3) | How GitHub deploys; shows what your account already has before anything is created | free | No clicks needed from me; the workflow creates the free staging database itself |
 | 3 | Choose a consultant email address for notifications (`ADMIN_EMAIL`) | Where held reports, failures and messages are sent | free | Yes, once you give the address |
 | 4 | Approve the staging deployment; press "Run workflow" on **Deploy staging** in GitHub (works from your phone) | Puts the platform online at a private workers.dev address | included | You press the button; I prepare everything before |
 | 5 | Create the consultant account on `/setup.html`, set up two-step sign-in on your phone | Your admin access | free | Partly: the password and phone app are yours |

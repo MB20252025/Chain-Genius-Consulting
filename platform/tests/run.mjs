@@ -3,7 +3,7 @@
 // WRANGLER=<path> if wrangler is not installed in platform/; NODE_PATH must reach puppeteer-core and @sparticuz/chromium
 // for the browser test.
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..'), W = process.env.WRANGLER || join(here, 'node_modules', '.bin', 'wrangler');
 if (!existsSync(W)) { console.error('wrangler not found: npm install in platform/, or set WRANGLER'); process.exit(2); }
@@ -16,15 +16,17 @@ async function withPortal(fn, extra = []) {
     '--var', 'SETUP_TOKEN:test-setup-token-123456', '--var', 'ADMIN_EMAIL:consultant@example.test', '--var', `APP_URL:http://127.0.0.1:${port}`, ...extra.flatMap(v => ['--var', v.replace('=', ':')])], { cwd: here, env, stdio: 'ignore' });
   const url = `http://127.0.0.1:${port}`; let up = false;
   for (let i = 0; i < 60 && !up; i++) { await new Promise(r => setTimeout(r, 1000)); try { up = (await fetch(url + '/api/health')).ok; } catch { /* starting */ } }
-  try { if (!up) throw new Error('portal did not start'); return fn(url); } finally { srv.kill('SIGTERM'); await new Promise(r => setTimeout(r, 500)); rmSync(dir, { recursive: true, force: true }); }
+  try { if (!up) throw new Error('portal did not start'); return await fn(url); } finally { srv.kill('SIGTERM'); await new Promise(r => setTimeout(r, 500)); rmSync(dir, { recursive: true, force: true }); }
 }
-const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/automation.test.mjs', 'tests/stripe-setup.test.mjs', 'tests/integrations.test.mjs', 'tests/staging.test.mjs', 'tests/setup-page.test.mjs', 'tests/retry.test.mjs'];
+const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/automation.test.mjs', 'tests/stripe-setup.test.mjs', 'tests/integrations.test.mjs', 'tests/staging.test.mjs', 'tests/setup-page.test.mjs', 'tests/retry.test.mjs', 'tests/intake-offers.test.mjs', 'tests/site-preview.test.mjs'];
 execFileSync(process.execPath, [join(here, 'tests', 'local-chrome.mjs')], { stdio: 'inherit' }); // Browser Rendering's local mode (report.test.mjs)
 let code = 0;
 for (const t of tests) {
   const vars = ((readFileSync(join(here, t), 'utf8').match(/^\/\/ portal-vars: (.*)$/m) || [])[1] || '').split(/\s+/).filter(Boolean);
+  vars.push(...(process.env.EXTRA_PORTAL_VARS || '').split(/\s+/).filter(Boolean)); // e.g. the Workers Free settings: FILES_IN_D1=1 PBKDF2_ITERATIONS=20000
   const standalone = /^\/\/ portal: none$/m.test(readFileSync(join(here, t), 'utf8')); // a script test that needs no portal running
-  try { if (standalone) execFileSync(process.execPath, [t], { cwd: here, env, stdio: 'inherit' }); else await withPortal(url => execFileSync(process.execPath, [t], { cwd: here, env: { ...env, PORTAL_URL: url }, stdio: 'inherit' }), vars); }
+  try { if (standalone) execFileSync(process.execPath, [t], { cwd: here, env, stdio: 'inherit' }); else await withPortal(async url => { try { execFileSync(process.execPath, [t], { cwd: here, env: { ...env, PORTAL_URL: url }, stdio: 'inherit' }); }
+    finally { if (process.env.QUERY_COUNTS_OUT) { const q = await fetch(url + '/api/test/query-counts').then(r => r.json()).catch(() => null); if (q) writeFileSync(process.env.QUERY_COUNTS_OUT + '-' + t.replace(/\W+/g, '_') + '.json', JSON.stringify(q, null, 1)); } } }, vars); }
   catch (e) { code = 1; if (!e.status) console.error(t + ': ' + e.message); }
 }
 process.exit(code);

@@ -136,6 +136,7 @@ async function example(id) { const b = GEN.build().find(x => x.id === id), cid =
   let c; for (let i = 0; i < 80; i++) { c = (await cust.get(`/api/cases/${cid}`)).data; if (c.case.status !== 'analysing') break; await admin.post('/api/test/queue'); await new Promise(x => setTimeout(x, 1500)); }
   return { cid, first: r1.data, c, rep: c.files.find(f => f.kind === 'report') }; }
 const ex1 = await example('garden-centre');
+if (!(ex1.rep && ex1.c.case.status === 'report-ready')) console.log('E1 detail: ' + JSON.stringify({ case: ex1.c.case && { status: ex1.c.case.status, note: ex1.c.case.statusNote }, first: ex1.first, jobs: (await admin.get('/api/admin/system')).data.jobs, errors: (await admin.get('/api/admin/system')).data.errors.slice(0, 3) }).slice(0, 1500));
 ok(ex1.rep && ex1.rep.quality && ex1.rep.quality.level === 'green' && ex1.c.case.status === 'report-ready', 'E1 the GREEN example (Hilltop Garden Centre, clean data): SCIE builds the report and every quality rule passes; the customer sees the report and "Quality check: GREEN"', ex1.rep && ex1.rep.quality);
 const ex2 = await example('garden-centre');
 ok(ex2.first.status === 'report-ready' && ex2.rep && ex2.rep.quality.level === 'green', 'E2 the same example for the next customer reuses the built report at once (examples cost no browser time after the first)', ex2.first);
