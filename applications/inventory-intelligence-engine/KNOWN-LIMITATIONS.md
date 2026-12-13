@@ -231,9 +231,11 @@ Verified facts are marked (V); things not tested are marked (NT).
     Cloudflare's own Browser Rendering binding in local mode (a local Chrome). Cloudflare's hosted browsers have not run it yet:
     the hosted smoke test (`platform/tests/hosted-smoke.mjs`, SMOKE_WRITE) proves that after deployment. If the binding or
     APP_URL is missing, builds fail with a plain reason and the consultant uploads the PDF by hand, as before.
-37. **Real exports tested: Shopify, Xero and QuickBooks stock and product files only.** (Recorded 13 Dec 2026.) Sage 50,
-    Unleashed, Odoo and Business Central are supported through documented headings only; no system's sales-history export has
-    been tested with a real file. See `tests/public-data/LIBRARY.md`, "Real export files".
+37. **Real exports tested: Shopify, Xero, QuickBooks and Odoo stock and product files only.** (Updated 13 Dec 2026.) Sage 50,
+    Unleashed and Business Central are supported through the publishers' documented fields only (no genuine export was found in
+    public repositories); their sales-history layouts (Sage product transactions, Business Central item ledger entries) are
+    tested on fixtures built from that documentation. No system's sales-history export has been tested with a real file.
+    Business Central purchase lines head the item code "No.", which the person chooses. See `tests/public-data/LIBRARY.md`.
 38. **Automatic release rules are new and have only been exercised on fictional data.** (Recorded 13 Dec 2026.) The rules are
     deliberately cautious: of the six example businesses, the clean garden centre is GREEN, four are AMBER for genuine reasons
     and the new gift shop is RED. Automatic release is off unless the owner
@@ -242,3 +244,9 @@ Verified facts are marked (V); things not tested are marked (NT).
 39. **Stock cost from the product list.** (Recorded 13 Dec 2026.) When the stock report has no cost, the product or material
     list's cost is used, as stated in the report. If the two record different costs for the same code, the stock report's
     cost is kept (it is the observed one) and SCIE's existing data-quality check reports the difference.
+40. **Stock movement lists as sales history.** (Recorded 13 Dec 2026.) Business Central item ledger entries and Sage 50 product
+    transactions are recognised and, when the person chooses, reduced to sales rows only (Business Central's negative sale
+    quantities made positive, so a return reduces the month). Until then their quantity is never accepted as units sold.
+    Sage "GR" (goods returned) rows are left out rather than guessed as customer returns or supplier returns. A movement list
+    from another system is recognised only when its type column holds plain words such as "Sale" or "Shipment".
+41. **New businesses may start up to 10 assessments a day** (a limit against misuse; more by contacting the consultant).

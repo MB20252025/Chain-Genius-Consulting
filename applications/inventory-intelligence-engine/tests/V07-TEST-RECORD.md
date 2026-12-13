@@ -2072,3 +2072,20 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
 - Fault found and fixed by the browser tests: a stray line on the example cards stopped the customer dashboard drawing.
 - Results: guard 12 passed, 0 failed; fast tier 79 tests passed (+ pre-flight), 0 FAIL, 0 ERROR.
 - Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.
+
+## First live customers: hosting, integrations, real data, quality evidence (13 Dec 2026, owner brief; PENDING until the next baseline tag)
+- `test-export-layouts.js` 16 -> 30 (re-hashed in place): Business Central item ledger entries and Sage 50 product
+  transactions reduced to sales only (purchases and adjustments never counted as sales; units sold held as Unsure until
+  then), Business Central purchase lines read as purchase orders, Unleashed stock on hand, Odoo "[code] name" split.
+  `tests/public-data/run-exports.js` 36 -> 41: two genuine Odoo exports (product list; stock count) added to the cache and
+  LIBRARY.md (not copied into the repository).
+- Customer platform (local Cloudflare runtime): static 9, links 18, API 134, browser 50, report 38, automation 55 (+1: the
+  customer told a report is being checked; S3's refund notice now has Stripe's real fields, needed to tell refunds in part
+  from full), **stripe-setup 13** (new: the Stripe set-up script against a local stand-in), **integrations 28** (new: the
+  recorded portal address, email retries and acknowledgements, connection checks, receipts, refunds in part, renewals,
+  cancellations), retry 7 (+2: a delayed report told to the customer once).
+- Quality evidence (on demand, `qc-evidence.test.mjs`): 14 scenarios through the real pipeline, 13 agree with the decision
+  fixed beforehand, 1 explained difference (QC-EVIDENCE.md); no planted problem released as GREEN.
+- Hosted bundle: `wrangler deploy --dry-run --env staging` bundles (978 KiB, 202 KiB compressed); nothing deployed.
+- Results: guard 12 passed, 0 failed; fast tier 79 tests passed (+ pre-flight), 0 FAIL, 0 ERROR; real exports 41 passed.
+- Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.

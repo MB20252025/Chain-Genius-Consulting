@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.7 First live customers: hosting, integrations, real data, quality evidence (13 Dec 2026, owner brief; NOT a release, no tag)
+- Hosting: one deploy command (checks, database changes, deploy; refuses placeholders and unconfirmed production); the portal
+  records its own address when APP_URL is not set (staging needs no manual address); the deployed version shown on System.
+- Email: retries with the provider's idempotency key (5 min, 20 min, 1 h, 4 h), an invalid address not retried, undelivered
+  emails counted on System; customers' messages acknowledged with a reference; customers told when a report is being checked
+  or delayed.
+- Payments: a set-up script creates the Stripe products, quarterly prices, webhook and self-service settings from the
+  owner's prices file (never committed); receipts and invoices for every payment; refunds in part; each subscription
+  renewal a payment record; cancellations told to the customer; "Check connections" verifies email and every price and never
+  shows a service as connected until it passes.
+- Real business data: Business Central item ledger entries and Sage 50 product transactions reduced to sales only; Business
+  Central purchase lines read as purchase orders; Unleashed stock on hand; Odoo "[code] name" split (two genuine Odoo exports
+  tested); the data guide and help say which report to export from each system and how far each is tested.
+- Quality evidence: planted-problem scenarios through the real pipeline (QC-EVIDENCE.md).
+- Commercial: How it works corrected for the hosted, automated service (analysis no longer described as on our own computer);
+  packages say prices are shown before buying; "What next" after a report (Findings Review, Quarterly Review, new assessment).
+
 ## v0.7 Automated business, next stage (13 Dec 2026, owner brief; NOT a release, no tag)
 - Example businesses: six (a GREEN garden centre with clean data and a RED new gift shop with 3 months of sales added); each
   records its expected quality outcome. test-examples.js 42 -> 53.

@@ -81,11 +81,16 @@ node tests/run.mjs           # static, links, API and browser tests, each on a f
 
 Create the first consultant locally by posting to `/api/setup` with the `SETUP_TOKEN` (see `tests/api.test.mjs`).
 
+Also in the default run: `integrations.test.mjs` (email retries, connection checks, receipts, refunds and renewals against
+local stand-ins for Resend and Stripe) and `stripe-setup.test.mjs` (the Stripe set-up script, no portal). On demand, about
+10 minutes: `node tests/run.mjs tests/qc-evidence.test.mjs` (planted-problem scenarios through the real pipeline; writes the
+evidence in `applications/inventory-intelligence-engine/tests/QC-EVIDENCE.md` when `QC_EVIDENCE_OUT` is set).
+
 Tests (13 Dec 2026): see the latest counts in `CHANGELOG.md` and `tests/V07-TEST-RECORD.md`; report.test.mjs (automatic PDF, automation, reminders) runs Browser Rendering in local mode. Each file runs on a fresh local portal. The
 browser test runs the whole journey in headless Chrome on a phone-sized screen and a desktop one: registration, email
 confirmation, terms, multi-file upload with profiling, matching with Certain/Likely/Unsure, accepting, "not sent" sheets,
-readiness, sending, a damaged file and Replace, the remembered matching on the next assessment, an example business analysed
-in SCIE by the customer, the consultant's two-step set-up, opening Northstar in SCIE, report draft, commentary, approval and
+readiness, sending, a damaged file and Replace, the remembered matching on the next assessment, an example business's report
+prepared by the automated pipeline, the consultant's two-step set-up, opening Northstar in SCIE, report draft, commentary, approval and
 release, and the customer reading the report and the commentary.
 
 ## Customer data: from upload to analysis
@@ -149,8 +154,9 @@ find" statement is checked against the real engine by `tests/test-examples.js` (
    subdomain of a company domain (needs a domain and DNS change, which are owner decisions). The website's "Customer login"
    page (`portal.html`) then links to it.
 4. **Email:** send from the outbox by hand, or add an email provider.
-5. **Deploy:** create the database and EU bucket, set `APP_URL`, `ADMIN_EMAIL` and the one-time `SETUP_TOKEN`, run
-   `wrangler d1 migrations apply --remote` and `wrangler deploy`, create the consultant account, then remove the token.
+5. **Deploy:** create the database and EU bucket, set `ADMIN_EMAIL` (and `APP_URL` for production) and the one-time
+   `SETUP_TOKEN`, then `node scripts/deploy.mjs --env staging` (DEPLOY-RUNBOOK.md); create the consultant account, then remove
+   the token. Staging records its own address on first visit.
 
 ## Self-service, automatic release and payments (13 Dec 2026)
 
@@ -199,6 +205,24 @@ background jobs with a concurrency limit, files are deleted 30 days after releas
 one person. Capacity has not been measured on Cloudflare: only single-customer runs have been tested (local runtime). Limits to
 know: Browser Rendering (free plan 10 browser-minutes a day, about 60 reports; Workers Paid 10 hours a month included), D1 10 GB
 per database on Workers Paid, uploads 50 MB per file, a report build reads all of a case's files into one browser page.
+
+## Integrations ready for live accounts (13 Dec 2026)
+
+- **Connections, verified not assumed.** Admin › System shows the portal address, the deployed version, email and payments.
+  A service with keys set shows "Keys set, not verified" until **Check connections now** succeeds: a real test email accepted
+  by the provider, and every online price found at Stripe, active, in pounds and matching its product (one-off or every 3
+  months). The last check and its result are kept. A test purchase is still needed to prove the webhook reaches the portal.
+- **Email.** Every email goes to the outbox first. With Resend connected it is sent at once with the outbox id as the
+  idempotency key; a failure is retried by the 5-minute task after 5 min, 20 min, 1 h and 4 h (never twice delivered); an
+  address the provider calls invalid is not retried. Customers are emailed on: account verification, password reset, data
+  received, more information needed, report being checked, report delayed, report ready, payment received, refunds,
+  subscription renewal and end, replies to messages, and an acknowledgement (with a reference) of each message they send.
+- **Stripe.** `scripts/stripe-setup.mjs` creates the products, prices (quarterly = every 3 months), webhook and customer
+  self-service settings from the owner's prices file (`scripts/prices.json`, never committed); running it again changes
+  nothing. The portal records the invoice and receipt for every payment (fetched from Stripe when first asked for), refunds
+  in part or in full, each subscription renewal as its own payment record, and cancellations.
+- **The portal's address.** `APP_URL` when set; otherwise the address of the first request, recorded once (staging only:
+  production must set `APP_URL`, and the deploy script refuses otherwise).
 
 ## Not yet built
 

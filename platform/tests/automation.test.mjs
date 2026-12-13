@@ -118,7 +118,7 @@ await hook({ id: 'evt_sub_del', type: 'customer.subscription.deleted', data: { o
 ok((await cust.get('/api/billing')).data.subscriptions.find(s => s.id === 'sub_1').status === 'cancelled', 'S2 a cancelled subscription is recorded');
 r = await cust.post('/api/billing/checkout', { product: 'diagnostic-stock' }); const ord3 = r.data.order;
 await hook({ id: 'evt_paid_3', type: 'checkout.session.completed', data: { object: { client_reference_id: ord3, payment_status: 'paid', amount_total: 145000, currency: 'gbp', payment_intent: 'pi_3', metadata: { order: ord3 } } } });
-await hook({ id: 'evt_ref_3', type: 'charge.refunded', data: { object: { id: 'ch_3', payment_intent: 'pi_3' } } });
+await hook({ id: 'evt_ref_3', type: 'charge.refunded', data: { object: { id: 'ch_3', payment_intent: 'pi_3', amount: 145000, amount_refunded: 145000, refunded: true, currency: 'gbp' } } }); // Stripe's charge.refunded carries these (13 Dec 2026: refunds in part are now told apart)
 r = await cust.get('/api/billing'); ok(r.data.orders.find(o => o.id === ord3).status === 'refunded' && r.data.entitlements.filter(e => e.status === 'cancelled').length === 1, 'S3 a refund cancels the unused purchase');
 const h1 = await send('health-check', clean, shop.matching, 'Health 1'); const h2 = await send('health-check', clean, shop.matching, 'Health 2');
 ok((await h1.submit()).status === 200 && (await h2.submit()).status === 402, 'S4 the Free Health Check needs no payment, and is one per business');

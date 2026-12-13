@@ -12,6 +12,17 @@
   async function buy(product, caseId, el) { try { const r = await api('/api/billing/checkout', { method: 'POST', body: { product, caseId } }); location.href = r.url; }
     catch (e) { if (e.code === 'not_online' || e.code === 'payments_off') { await api('/api/requests', { method: 'POST', body: { type: 'follow-up', caseId, message: `I would like to buy: ${(CAT.products.find(p => p.key === product) || {}).name || product}.` } }); msg(el, 'Thank you: we have your request and will reply with the price and next steps.', 'ok'); } else msg(el, e.message, 'err'); } }
 
+  // after a report: what a customer usually does next (no unsolicited emails: offered here, where they read their report)
+  function nextSteps(c) {
+    const q = c.package === 'diagnostic-manufacturing' || c.package === 'quarterly-manufacturing' ? 'quarterly-manufacturing' : 'quarterly-stock', P = k => CAT.products.find(p => p.key === k);
+    const opt = (k, why) => { const p = P(k); if (!p) return ''; const label = p.buy === 'online' ? (p.subscription ? 'Subscribe' : 'Book') : 'Ask us';
+      return `<div class="cg-item"><strong>${esc(p.name)}</strong><br><span class="cg-hint">${esc(why)}</span><br><button type="button" class="cg-btn cg-small${p.buy === 'online' ? '' : ' cg-ghost'}" data-next="${esc(k)}">${label}</button></div>`; };
+    return `<div class="cg-box"><h4>What next</h4><div class="cg-list">
+      ${opt('findings-review', 'Go through this report with your consultant (up to 90 minutes, remote) and agree the actions for your team.')}
+      ${/^quarterly-/.test(c.package) ? '' : opt(q, 'Track progress every quarter with the same simple export: what improved, what is new, and the actions you agreed.')}
+      <div class="cg-item"><strong>A new assessment</strong><br><span class="cg-hint">For another site, a later period, or after you have acted on these findings.</span><br><a class="cg-btn cg-small cg-ghost" href="#/">Start one</a></div>
+      </div><p class="cg-msg" id="next-msg"></p></div>`;
+  }
   function nav() {
     document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/reports">Reports</a><a href="#/messages">Messages</a><a href="#/billing">Billing</a><a href="help.html">How it works</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
@@ -104,7 +115,7 @@
           <li>Each finding says <strong>how urgent</strong> it is (Act now, Act this week, Monitor) and, separately, the <strong>data confidence</strong>: how complete the data behind it is.</li>
           <li><strong>Money figures</strong> are sales at risk, suggested purchasing or potential excess. They are never added together and none of them is a saving.</li>
           <li>SCIE suggests; you decide. It places no orders. <a href="help.html#findings" target="_blank" rel="noopener">More about reading findings</a></li></ul></details>
-        <p class="cg-hint">Want to go through it together, or book the next review? <a href="#" data-req="follow-up">Ask for follow-up work</a>.</p></section>` : ''}
+        ${!c.example && c.status === 'report-ready' ? nextSteps(c) : `<p class="cg-hint">Want to go through it together, or book the next review? <a href="#" data-req="follow-up">Ask for follow-up work</a>.</p>`}</section>` : ''}
       ${open ? `<section class="cg-card"><h2>1. Send your files</h2>
         <p>Excel (.xlsx, .xls) or CSV, up to 50 MB each. Send the exports exactly as your system produces them: no need to rearrange anything.</p>
         ${whatToSend(c.package)}
@@ -210,6 +221,7 @@
       catch (err) { const el = document.getElementById('submit-msg'); msg(el, err.message, 'err'); busy(b, false);
         if (err.code === 'payment_required' && err.buy) { el.insertAdjacentHTML('afterend', `<p><button type="button" class="cg-btn" id="buynow">Buy ${esc((CAT.products.find(p => p.key === err.buy) || {}).name || 'this package')}</button> <span class="cg-hint">You return here after paying, and can then send.</span></p>`);
           document.getElementById('buynow').onclick = ev => buy(err.buy, c.id, el); } } };
+    view.querySelectorAll('[data-next]').forEach(x => x.onclick = () => buy(x.dataset.next, x.dataset.next === 'findings-review' ? c.id : null, document.getElementById('next-msg')));
     const addOn = document.getElementById('addreview'); if (addOn) addOn.onclick = () => buy('consultant-review', c.id, document.getElementById('addreview-msg'));
     document.getElementById('req').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.caseId = c.id;
       try { await api('/api/requests', { method: 'POST', body: f }); casePage(c.id); } catch (err) { msg(document.getElementById('req-msg'), err.message, 'err'); } };
