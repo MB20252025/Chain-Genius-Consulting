@@ -83,7 +83,7 @@ export async function runJob(env, jid, { launch } = {}) {
   const qc = assess({ ...f, findings: out.summary.findings, buildErrors: out.summary.pageErrors, notes: out.summary.notes, mapping: { status: m ? m.status : null },
     readiness: res.readiness, resale: out.summary.resale, productOnly: !!(res.opts && res.opts.productOnly),
     ltAssumedShare: out.summary.resale ? out.summary.resale.ltAssumedShare : f.ltAssumedShare }, // a business that buys in: the lead times its reordering advice uses (measured from its orders)
-    { review: c.review_mode || p.review || 'consultant', firstReport: first, reviewFirstReports: env.REVIEW_FIRST_REPORTS === 'on' });
+    { review: c.review_mode || p.review || 'consultant', firstReport: first, reviewFirstReports: env.REVIEW_FIRST_REPORTS === 'on', example: !!c.example, today: env.TEST_MODE === '1' && env.QC_TODAY ? env.QC_TODAY : undefined });
   out.summary.qc = qc;
   const name = `${c.title} - SCIE Diagnostic.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = JSON.stringify(out.summary).slice(0, 60000);
   let fid;

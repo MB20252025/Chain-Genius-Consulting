@@ -1,3 +1,4 @@
+// portal-vars: QC_TODAY=2026-12-13
 // Automatic PDF reports and the consultant's work queue (owner brief 13 Dec 2026, sections 1, 2 and 4), end to end on the real
 // Workers runtime with Browser Rendering in local mode (a local Chrome; see tests/local-chrome.mjs). A customer sends the pet
 // shop example's files with a complete matching; the platform analyses them in SCIE and builds the draft PDF on its own; the

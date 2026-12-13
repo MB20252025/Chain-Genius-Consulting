@@ -42,9 +42,28 @@ variant chosen to catch over-caution (a year of history instead of two). The one
 report whose advice rests on assumed lead times; it points to an improvement in the analysis, not the rules.
 Several held reports cite more than one rule: the rules are cautious, which is intended before real customers.
 
-**What it does not show.** These are invented businesses. Real exports have problems no scenario anticipated. The test that
-must pass before automatic release is switched on for real customers is the one on Admin › Business, "Validating the release
-rules": the rules' decisions compared with the consultant's own decisions on the first real reports. Recommended threshold
-before switching on: at least 20 real reports reviewed, no report the rules called GREEN that the consultant would have
-withdrawn or corrected, and no more than one in five AMBER reports approved unchanged (otherwise the rules are holding too
-much and need adjusting, with the owner's approval).
+**What it does not show.** These are invented businesses. Real exports have problems no scenario anticipated, so this is
+evidence the rules are sensible, not proof they are accurate on real customers.
+
+**Rules version 2026-12-13b.** Since the first evidence run: R-FACTS (the report is never released if
+SCIE's figures cannot be read: fail safe), A-STALE (stock count over 60 days old, or over 60 days from the latest sales
+month), and every decision now stores its evidence (the figures each rule looked at) and the rules version.
+
+## Recommendation: the evidence needed before automatic release is switched on
+
+Keep `AUTO_RELEASE` off in production. Every report waits for the consultant, who approves or withdraws it; the portal
+records each decision beside the rules' verdict (Admin › Business, "Validating the release rules"). Switch it on only when
+all of these are true:
+
+1. **At least 30 real reports reviewed**, from at least 10 different businesses and at least three kinds of business (for
+   example retail, wholesale, manufacturing), so one customer's data does not dominate.
+2. **No false GREEN:** of the reports the rules called GREEN, none was withdrawn or materially corrected by the consultant.
+   A single one means stop, find which rule missed it, add or tighten that rule (with your approval), and count again.
+3. **At least 5 GREEN reports approved unchanged.** Without them there is no evidence the rules ever release anything.
+4. **AMBER is not mostly noise:** if more than half of AMBER reports are approved unchanged, the rules hold too much; adjust
+   the rule causing it before switching on (otherwise automation saves little).
+5. **Every RED was right:** the customer could not have been given a sound report from that data.
+
+Then switch on for the Free Health Check first (lowest stakes), keep REVIEW_FIRST_REPORTS = "on" (every customer's first
+report still checked), and look at a sample of released reports each week. Expect about two months of real trading to
+reach 30 reports, depending on demand.

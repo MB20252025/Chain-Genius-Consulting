@@ -1,3 +1,4 @@
+// portal-vars: QC_TODAY=2026-12-13
 // End-to-end in headless Chrome: registration, sign-in, upload, checking and matching, sending, the consultant's two-step
 // set-up, opening the case in SCIE, report release, and the customer reading the report. Also checks for script errors
 // (including Content-Security-Policy refusals) and for sideways scrolling on a phone-sized screen.
@@ -138,6 +139,9 @@ ad.once('dialog', d => d.accept()); await ad.click('[data-rel]'); ok(await waitT
 await ad.screenshot({ path: SHOTS + '/admin-case.png', fullPage: true });
 await cu.goto(BASE + '/dashboard.html#/case/' + c1, { waitUntil: 'networkidle0' }); ok(await waitText(cu, /Your report[\s\S]*Diagnostic\.pdf/) && /Consultant's commentary[\s\S]*Act first on the products at risk/.test(await text(cu)) && /will be deleted on/.test(await text(cu)), 'B26 customer sees the report, the consultant\'s commentary and the data-deletion date');
 await cu.screenshot({ path: SHOTS + '/customer-report-mobile.png', fullPage: true });
+ok(/What next[\s\S]*Findings Review[\s\S]*Quarterly Stock Review[\s\S]*A new assessment/.test(await text(cu)) && await noSideways(cu), 'B26b after the report: "What next" offers a Findings Review, the Quarterly Stock Review and a new assessment, and fits a phone screen');
+await cu.click('[data-next="findings-review"]'); ok(await waitText(cu, /we have your request/i), 'B26c with online payment off, "Ask us" sends the request and says so');
+await cu.goto(BASE + '/dashboard.html#/billing', { waitUntil: 'networkidle0' }); ok(await waitText(cu, /Payments[\s\S]*No payments yet/) && /Standard: automated SCIE service/.test(await text(cu)) && await noSideways(cu), 'B26d Billing on a phone: packages, and no payments yet');
 
 // account page and messages on a phone
 await cu.goto(BASE + '/dashboard.html#/account', { waitUntil: 'networkidle0' }); await cu.click('#mfa-on'); await cu.waitForSelector('.cg-key');

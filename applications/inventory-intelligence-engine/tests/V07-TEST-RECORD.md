@@ -2089,3 +2089,12 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
 - Hosted bundle: `wrangler deploy --dry-run --env staging` bundles (978 KiB, 202 KiB compressed); nothing deployed.
 - Results: guard 12 passed, 0 failed; fast tier 79 tests passed (+ pre-flight), 0 FAIL, 0 ERROR; real exports 41 passed.
 - Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.
+
+## Launch readiness (13 Dec 2026, owner brief; PENDING until the next baseline tag)
+- Release rules changed (R-FACTS, A-STALE, evidence and version): report 38, automation 55, qc-evidence 16 (13 of 14
+  decisions agree, 1 explained difference, unchanged) all pass. Tests that build real reports pin the date
+  (QC_TODAY, honoured only with TEST_MODE=1) so fixed-date fictional data does not age into AMBER.
+- Browser 53 (+3: "What next" after a report, "Ask us" with payments off, Billing on a phone). A fault found and fixed:
+  the new panel's function name clashed with the progress box, so released reports showed the pre-report box.
+- SCIE app files unchanged in this batch: fast tier not rerun (79 passed earlier on 13 Dec 2026).
+- Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.

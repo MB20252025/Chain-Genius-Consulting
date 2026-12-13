@@ -70,7 +70,7 @@
   function reviewList(f) {
     const s = f.summary, act = (s.findings || []).filter(x => /^Act/.test(x.tier)), rest = (s.findings || []).filter(x => !/^Act/.test(x.tier));
     const li = x => `<li><span class="cg-qk">${esc(x.tier)}</span> ${esc(x.title)} <span class="cg-hint">${esc(x.impact || '')}${x.confidence ? ' · data confidence ' + esc(x.confidence) : ''}${x.status ? ' · ' + esc(x.status) : ''}</span></li>`;
-    const qc = s.qc, qcBox = qc ? `<p class="cg-qc cg-qc-${esc(qc.level)}"><strong>Automatic quality check: ${esc(qc.level.toUpperCase())}</strong>${qc.rules.length ? '</p><ul>' + qc.rules.map(r => `<li><code>${esc(r.id)}</code> ${esc(r.text)}</li>`).join('') + '</ul>' : ' every release rule passed.</p>'}` : '';
+    const qc = s.qc, qcBox = qc ? `<p class="cg-qc cg-qc-${esc(qc.level)}"><strong>Automatic quality check: ${esc(qc.level.toUpperCase())}</strong>${qc.rules.length ? '</p><ul>' + qc.rules.map(r => `<li><code>${esc(r.id)}</code> ${esc(r.text)}</li>`).join('') + '</ul>' : ' every release rule passed.</p>'}${qc.evidence ? `<details><summary>Evidence for this decision (rules ${esc(qc.version || 'earlier')})</summary><p class="cg-hint">${Object.entries(qc.evidence).filter(([, v]) => v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${esc(EVID[k] || k)}: <strong>${esc(Array.isArray(v) ? v.join('; ') : String(v).replace(/T00:00:00(\.000)?Z$/, ''))}</strong>`).join(' · ')}</p></details>` : ''}` : '';
     return `${qcBox}<details class="cg-box" open><summary>Findings to review: ${act.length} to act on, ${rest.length} more</summary><ul class="cg-queue">${act.map(li).join('')}</ul>${rest.length ? `<details><summary>The other ${rest.length}</summary><ul>${rest.map(li).join('')}</ul></details>` : ''}
       ${s.resale ? `<p class="cg-hint">Reseller section: ${s.resale.products} products from ${s.resale.lines} purchase-order lines (${s.resale.open} open); ${s.resale.actNow} to reorder now${s.resale.notAssessed ? `, ${s.resale.notAssessed} not assessed` : ''}.</p>` : ''}
       ${(s.notes || []).concat(s.pageErrors || []).length ? `<p class="cg-msg cg-err">${(s.notes || []).concat(s.pageErrors || []).map(esc).join('<br>')}</p>` : ''}
@@ -91,6 +91,8 @@
       <section class="cg-card"><h2>Revenue by month</h2>${money ? `<table class="cg-table"><tbody>${money}</tbody></table>` : '<p class="cg-hint">No paid orders yet.</p>'}<p class="cg-hint">As charged by the payment provider, before its fees. VAT and accounting figures come from the provider's reports.</p></section>`;
   }
   // System (13 Dec 2026): scheduled runs, report builds waiting or failed (with retry), recent server errors
+  const EVID = { months: 'months of sales', items: 'items analysed', mapping: 'matching', readiness: 'readiness', findings: 'findings', actNowLowConfidence: '"Act now" on low-confidence data', verifyFirst: '"Verify first" findings',
+    dataQualityHigh: 'high data-quality issues', noCostPct: '% stocked items without cost', assumedLeadTimePct: '% lead times assumed', stockCount: 'stock count date', latestSalesMonth: 'latest sales month', resaleNotAssessed: 'products bought in not assessed', buildProblems: 'build problems' };
   async function system() {
     const s = await api('/api/admin/system'), ago = iso => iso ? dateTime(iso) : 'never';
     const I = s.integrations, chk = h => h ? `<br><span class="cg-hint">Last check ${dateTime(h.at)}: ${esc(h.detail)}</span>` : '<br><span class="cg-hint">Not checked yet.</span>';

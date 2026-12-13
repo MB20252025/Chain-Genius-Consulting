@@ -13,7 +13,7 @@
     catch (e) { if (e.code === 'not_online' || e.code === 'payments_off') { await api('/api/requests', { method: 'POST', body: { type: 'follow-up', caseId, message: `I would like to buy: ${(CAT.products.find(p => p.key === product) || {}).name || product}.` } }); msg(el, 'Thank you: we have your request and will reply with the price and next steps.', 'ok'); } else msg(el, e.message, 'err'); } }
 
   // after a report: what a customer usually does next (no unsolicited emails: offered here, where they read their report)
-  function nextSteps(c) {
+  function afterReport(c) {
     const q = c.package === 'diagnostic-manufacturing' || c.package === 'quarterly-manufacturing' ? 'quarterly-manufacturing' : 'quarterly-stock', P = k => CAT.products.find(p => p.key === k);
     const opt = (k, why) => { const p = P(k); if (!p) return ''; const label = p.buy === 'online' ? (p.subscription ? 'Subscribe' : 'Book') : 'Ask us';
       return `<div class="cg-item"><strong>${esc(p.name)}</strong><br><span class="cg-hint">${esc(why)}</span><br><button type="button" class="cg-btn cg-small${p.buy === 'online' ? '' : ' cg-ghost'}" data-next="${esc(k)}">${label}</button></div>`; };
@@ -87,9 +87,11 @@
       <p class="cg-hint">Missing something? Send what you have: SCIE tells you what each missing file would add, and you can add files later. <a href="help.html#exports" target="_blank" rel="noopener">Where to find these in Shopify, Xero, Sage, QuickBooks, Odoo or Business Central</a> · <a href="resources/data-requirements-guide.html" target="_blank" rel="noopener">Full data guide</a> · <a href="resources/SCIE-data-template.xlsx">Blank template</a></p></details>`;
   }
   function nextSteps(c) {
-    const at = { submitted: 0, checking: 0, analysing: 1 }[c.status] || 0, steps = ['We check your files and the matching', 'SCIE analyses your data', 'Your consultant reviews the findings and adds commentary', 'You are emailed when your report is ready to download'];
+    const auto = c.reviewMode !== 'consultant', at = { submitted: 0, checking: 0, analysing: 1 }[c.status] || 0;
+    const steps = auto ? ['We check your files and the matching', 'SCIE analyses your data and prepares your report', 'Automatic quality checks; your consultant checks any report that needs it', 'You are emailed when your report is ready to download']
+      : ['We check your files and the matching', 'SCIE analyses your data', 'Your consultant reviews the findings and adds commentary', 'You are emailed when your report is ready to download'];
     return `<section class="cg-card"><h2>What happens next</h2>${c.statusNote ? `<p>${esc(c.statusNote)}</p>` : ''}<ol class="cg-howto">${steps.map((s, i) => `<li${i < at ? ' class="cg-done"' : i === at ? ' class="cg-now"' : ''}>${esc(s)}${i < at ? ' ✓' : ''}</li>`).join('')}</ol>
-      <p class="cg-hint">Nothing is sent to you until your consultant has approved it. You do not need to do anything unless we message you; you can still send us a message below.</p></section>`;
+      <p class="cg-hint">${auto ? 'No report is released until it has passed the quality checks.' : 'Nothing is sent to you until your consultant has approved it.'} You do not need to do anything unless we message you; you can still send us a message below.</p></section>`;
   }
   async function casePage(id) {
     const d = await api('/api/cases/' + encodeURIComponent(id)), c = d.case;
@@ -115,7 +117,7 @@
           <li>Each finding says <strong>how urgent</strong> it is (Act now, Act this week, Monitor) and, separately, the <strong>data confidence</strong>: how complete the data behind it is.</li>
           <li><strong>Money figures</strong> are sales at risk, suggested purchasing or potential excess. They are never added together and none of them is a saving.</li>
           <li>SCIE suggests; you decide. It places no orders. <a href="help.html#findings" target="_blank" rel="noopener">More about reading findings</a></li></ul></details>
-        ${!c.example && c.status === 'report-ready' ? nextSteps(c) : `<p class="cg-hint">Want to go through it together, or book the next review? <a href="#" data-req="follow-up">Ask for follow-up work</a>.</p>`}</section>` : ''}
+        ${!c.example && c.status === 'report-ready' ? afterReport(c) : `<p class="cg-hint">Want to go through it together, or book the next review? <a href="#" data-req="follow-up">Ask for follow-up work</a>.</p>`}</section>` : ''}
       ${open ? `<section class="cg-card"><h2>1. Send your files</h2>
         <p>Excel (.xlsx, .xls) or CSV, up to 50 MB each. Send the exports exactly as your system produces them: no need to rearrange anything.</p>
         ${whatToSend(c.package)}

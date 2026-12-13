@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7 Launch readiness (13 Dec 2026, owner brief; NOT a release, no tag)
+- Release rules 2026-12-13b: R-FACTS (fail safe: never released if SCIE's figures cannot be read), A-STALE (stock count over
+  60 days old or over 60 days from the latest sales month); every decision stores its evidence and rules version, shown to
+  the consultant. QC-EVIDENCE.md: the evidence required before automatic release is switched on.
+- Customer journey: "What next" after a report (fixed: a name clash showed the old pre-report box instead); the progress box
+  now describes automated packages correctly (quality checks, not "your consultant approves everything").
+- Website: homepage leads with the concrete offer and the free Health Check; contact page gives customers and new
+  enquiries a route besides LinkedIn. LAUNCH-CHECKLIST.md: the owner's steps in order, with costs.
+
 ## v0.7 First live customers: hosting, integrations, real data, quality evidence (13 Dec 2026, owner brief; NOT a release, no tag)
 - Hosting: one deploy command (checks, database changes, deploy; refuses placeholders and unconfirmed production); the portal
   records its own address when APP_URL is not set (staging needs no manual address); the deployed version shown on System.

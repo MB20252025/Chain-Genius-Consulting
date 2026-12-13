@@ -1,4 +1,4 @@
-// portal-vars: AUTO_RELEASE=green STRIPE_SECRET_KEY=sk_test_local STRIPE_WEBHOOK_SECRET=whsec_test_local STRIPE_API_BASE=http://127.0.0.1:8699 STRIPE_PRICE_DIAGNOSTIC_STOCK=price_stock STRIPE_PRICE_QUARTERLY_STOCK=price_quarterly STRIPE_PRICE_CONSULTANT_REVIEW=price_review STRIPE_PRICE_FINDINGS_REVIEW=price_findings
+// portal-vars: AUTO_RELEASE=green STRIPE_SECRET_KEY=sk_test_local STRIPE_WEBHOOK_SECRET=whsec_test_local STRIPE_API_BASE=http://127.0.0.1:8699 STRIPE_PRICE_DIAGNOSTIC_STOCK=price_stock STRIPE_PRICE_QUARTERLY_STOCK=price_quarterly STRIPE_PRICE_CONSULTANT_REVIEW=price_review STRIPE_PRICE_FINDINGS_REVIEW=price_findings QC_TODAY=2026-12-13
 // Self-service and automation (owner brief 13 Dec 2026, sections 2, 3, 6 and 7), end to end on the real Workers runtime:
 // the Green/Amber/Red release rules, payments through a local stand-in for Stripe (signed webhooks exactly as Stripe sends
 // them), package entitlements, automatic release of a GREEN report with no consultant, an AMBER report held with its reasons,

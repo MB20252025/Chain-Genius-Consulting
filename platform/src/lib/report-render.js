@@ -82,7 +82,8 @@ export async function renderReport(browser, { base, token, customerName, comment
     // 3b. facts for the automatic quality rules (lib/qc.js), read from the engine's own results: nothing is recalculated
     try { const c = CGEngine.current(), R = c.result, all = [...(R.fg || []), ...(R.rm || [])], stocked = all.filter(x => typeof x.oh === 'number' && x.oh > 0);
       const ordered = all.filter(x => typeof x.lt === 'number'), Fm = c.shared.findingsModel();
-      out.facts = { months: (R.months || []).length, items: all.length, products: (R.fg || []).length, materials: (R.rm || []).length,
+      const ms = (R.months || []).filter(d => d instanceof Date && !isNaN(d)), lastM = ms.length ? ms.reduce((a, b) => (b > a ? b : a)) : null;
+      out.facts = { snapshot: R.snap instanceof Date && !isNaN(R.snap) && +R.snap > 0 ? R.snap.toISOString() : null, lastMonth: lastM ? lastM.toISOString() : null, months: (R.months || []).length, items: all.length, products: (R.fg || []).length, materials: (R.rm || []).length,
         unknownCostShare: stocked.length ? stocked.filter(x => !(typeof x.cost === 'number' && x.cost > 0)).length / stocked.length : 0,
         ltAssumedShare: ordered.length ? ordered.filter(x => /^Assumed/i.test(String(x.ltSrc || ''))).length / ordered.length : 0,
         dqHigh: (R.dq || []).filter(d => d.sev === 'High').slice(0, 60).map(d => ({ sheet: d.sheet, msg: d.msg })),
