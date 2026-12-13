@@ -47,11 +47,10 @@ The deploy refuses a live key: live payments are a separate decision of yours.
    the pencil, change the "Last requested" line to today's date, **Commit changes**. That starts "Check Cloudflare account
    (read-only)" under Actions; it lists what your account has and changes nothing. Tell me "account checked": I read the log.
    (GitHub shows "Run workflow" buttons only for workflows on main, which is not being changed.)
-2. The deploy itself (later, when you approve) needs the "Deploy Chain Genius" workflow to be runnable: see the note at the
-   end of this step.
-Deploy note: GitHub only offers "Run workflow" for workflows that are on main. Before the first deploy you decide between
-adding just the workflow file `.github/workflows/deploy.yml` to main (it changes nothing on the live website), or a
-file-started deploy like the account check. Then: What to do: **deploy**, type `deploy chain genius` › Run.
+2. **Deploy (only when you approve):** on development/v0.7 open `platform/DEPLOY-REQUEST.txt`, tap the pencil, change the
+   last line from `Request: none` to exactly `Request: deploy chain genius`, **Commit changes**. "Deploy Chain Genius" runs
+   under Actions (about 3 minutes): it creates the database (EU, free), builds, deploys and sets the secrets. Any other text
+   deploys nothing. Afterwards change the line back to `Request: none` (that only re-runs the read-only check).
 
 ## Step 4. Your owner account (phone, 3 minutes)
 
