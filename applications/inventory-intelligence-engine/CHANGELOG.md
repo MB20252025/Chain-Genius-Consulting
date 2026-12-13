@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.7 One commercial site on Workers Free (13 Dec 2026, owner's final build brief; NOT a release, no tag, not deployed)
+- One site: the company website at the root and the customer platform beside it (sign-in at /signin.html), under one strict
+  security policy (the website's inline styles and script become files at build). The separate staging environment, its
+  workflows and the reviewer preview were retired: reviewers use the real site.
+- Owner control centre: Payments (every payment, status filters, refunds through Stripe), Prices (prices and availability shown
+  on the website and portal; Stripe products and prices created automatically), People and activity (suspend and restore),
+  Showcase (a customer account with every package and no payments, initial password shown once, own password required at first
+  sign-in, never counted as a customer or revenue, no admin access).
+- Payments: with only the Stripe secret key, one admin button creates the payment-notification endpoint; live keys are refused
+  by the deploy workflow (owner approval needed).
+- Email without paid services: the owner's Gmail through SMTP with an app password (Workers TCP sockets), outbox fallback.
+- Deploy: "Deploy Chain Genius" workflow (check-only or deploy; finds or creates the free database; sets secrets from GitHub
+  secrets; generates the password pepper), "Roll back Chain Genius", "Check Chain Genius". GO-LIVE.md for the owner.
+- Tests: api 154 (+20 owner, showcase, prices), new smtp 5, stripe-connect 9, site 8; all platform suites pass.
+
 ## v0.7 Workers Free and sales-history exports (13 Dec 2026, owner decisions; NOT a release, no tag)
 - Platform fits Cloudflare Workers Free (owner: no platform spending until at least two paying customers): files kept in the
   D1 database when there is no R2 bucket (lib/d1-files.js, schema 0008); password rounds configurable (staging 20,000) with a

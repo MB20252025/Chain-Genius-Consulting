@@ -1,11 +1,11 @@
-# Roll the PRIVATE STAGING portal back to its previous version. Only when the owner presses "Run workflow". Database changes are
-# additive, so the earlier code keeps working with them; data is not touched (database restore: STAGING-GUIDE, "If it fails").
-name: Roll back staging
+# Roll Chain Genius back to its previous version. Only when the owner presses "Run workflow". Database changes are additive,
+# so the earlier code keeps working with them; data is not touched.
+name: Roll back Chain Genius
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type exactly: roll back staging'
+        description: 'Type exactly: roll back chain genius'
         required: true
 permissions:
   contents: read
@@ -20,13 +20,13 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Confirmation
-        if: github.event.inputs.confirm != 'roll back staging'
+        if: github.event.inputs.confirm != 'roll back chain genius'
         run: echo "Not confirmed. Nothing was changed." && exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
       - name: Versions before
-        run: npx wrangler deployments list --env staging | tail -20
+        run: npx wrangler deployments list | tail -20
       - name: Roll back to the previous version
-        run: npx wrangler rollback --env staging --yes --message "Rolled back from GitHub by the owner"
+        run: npx wrangler rollback --yes --message "Rolled back from GitHub by the owner"

@@ -34,7 +34,7 @@ const text = p => p.evaluate(() => document.body.innerText);
 const waitText = (p, re, t = 15000) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), { timeout: t }, re.source).then(() => true).catch(() => false);
 
 // consultant account (setup token), then the consultant sets up two-step in the browser
-const ad = await newPage('admin', false); await ad.goto(BASE + '/', { waitUntil: 'networkidle0' });
+const ad = await newPage('admin', false); await ad.goto(BASE + '/signin.html', { waitUntil: 'networkidle0' });
 await api(ad, 'POST', '/api/setup', { token: 'test-setup-token-123456', email: 'benn@chain.test', password: 'river lantern orchard 2026', name: 'Benn' });
 await ad.type('#login input[name=email]', 'benn@chain.test'); await ad.type('#login input[name=password]', 'river lantern orchard 2026'); await ad.click('#login button');
 ok(await waitText(ad, /Required before you can use the admin area/), 'B1 consultant is sent to two-step set-up first');
@@ -43,7 +43,7 @@ ok(await waitText(ad, /Needs you/), 'B2 two-step on; the Work page opens (with t
 await ad.screenshot({ path: SHOTS + '/admin-work.png' });
 
 // customer registers and signs in on a phone
-const cu = await newPage('customer', true, browser2); await cu.goto(BASE + '/', { waitUntil: 'networkidle0' });
+const cu = await newPage('customer', true, browser2); await cu.goto(BASE + '/signin.html', { waitUntil: 'networkidle0' });
 ok(await noSideways(cu), 'B3 sign-in page fits a phone screen');
 await cu.click('[data-tab=reg]'); await cu.type('#register [name=name]', 'Alice Smith'); await cu.type('#register [name=business]', 'Alpha Pet Supplies');
 await cu.type('#register [name=email]', 'alice@alpha.test'); await cu.type('#register [name=password]', 'correct horse battery staple'); await cu.type('#register [name=password2]', 'correct horse battery staple');

@@ -25,7 +25,7 @@ const srv = http.createServer((req, res) => { let body = ''; req.on('data', d =>
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const BASE = 'http://127.0.0.1:' + srv.address().port;
 
 const dir = mkdtempSync(join(tmpdir(), 'cg-stripe-')), toml = join(dir, 'wrangler.toml'), prices = join(dir, 'prices.json');
-writeFileSync(toml, readFileSync('wrangler.toml', 'utf8'));
+writeFileSync(toml, readFileSync('wrangler.toml', 'utf8') + '\n[env.staging]\nname = "chain-genius-staging"\n[env.staging.vars]\nENVIRONMENT = "staging"\n'); // the script still supports a separate environment
 const run = (args, key = 'sk_test_local') => new Promise(res => execFile(process.execPath, ['scripts/stripe-setup.mjs', ...args], { env: { ...process.env, STRIPE_SECRET_KEY: key, STRIPE_API_BASE: BASE, CG_WRANGLER_TOML: toml }, encoding: 'utf8' }, (e, out, err) => res({ out: String(out) + String(err), code: e ? e.code : 0 })));
 const args = ['--prices', prices, '--url', 'https://staging.example.test', '--env', 'staging', '--write'];
 

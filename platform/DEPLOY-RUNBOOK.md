@@ -1,5 +1,9 @@
 # Deploying the customer portal: runbook
 
+> **13 Dec 2026: for deploying, follow GO-LIVE.md.** One site (website and platform) on Workers Free, deployed by the
+> "Deploy Chain Genius" workflow; the separate staging environment and its workflows were retired. Older sections below
+> are kept for reference where they differ.
+
 **For the staging trial, follow `STAGING-GUIDE.md` instead: the same steps by clicking, deployed from GitHub.** **Nothing here has been done.** Every step that deploys, publishes, changes DNS, spends money or accepts real data is the
 owner's decision. This runbook makes those steps short and checkable. Order: staging first (test accounts and fictional data
 only), then production once staging has passed.

@@ -1,11 +1,11 @@
-# Read-only checks of the PRIVATE STAGING portal from GitHub (no secrets, changes nothing): HTTPS and security headers,
-# separation, the report renderer refusing strangers, every page and resource served, test routes absent.
-name: Check staging
+# Read-only checks of the hosted Chain Genius site from GitHub (no secrets, changes nothing): HTTPS and security headers,
+# customer separation, the report renderer refusing strangers, every page and resource served, test routes absent.
+name: Check Chain Genius
 on:
   workflow_dispatch:
     inputs:
       url:
-        description: 'The staging address, e.g. https://chain-genius-portal-staging.NAME.workers.dev'
+        description: 'The site address, e.g. https://chain-genius.NAME.workers.dev'
         required: true
 permissions:
   contents: read

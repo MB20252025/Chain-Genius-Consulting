@@ -11,14 +11,14 @@ const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
 // a test file can ask for its own portal settings on a line "// portal-vars: NAME=value NAME=value"
 async function withPortal(fn, extra = []) {
   const dir = mkdtempSync(join(tmpdir(), 'cg-portal-')), port = 8800 + Math.floor(Math.random() * 900);
-  execFileSync(W, ['d1', 'migrations', 'apply', 'chain-genius-portal', '--local', '--persist-to', dir], { cwd: here, env, stdio: 'ignore' });
+  execFileSync(W, ['d1', 'migrations', 'apply', 'chain-genius', '--local', '--persist-to', dir], { cwd: here, env, stdio: 'ignore' });
   const srv = spawn(W, ['dev', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', dir, '--var', 'COOKIE_SECURE:false', '--var', 'TEST_MODE:1',
     '--var', 'SETUP_TOKEN:test-setup-token-123456', '--var', 'ADMIN_EMAIL:consultant@example.test', '--var', `APP_URL:http://127.0.0.1:${port}`, ...extra.flatMap(v => ['--var', v.replace('=', ':')])], { cwd: here, env, stdio: 'ignore' });
   const url = `http://127.0.0.1:${port}`; let up = false;
   for (let i = 0; i < 60 && !up; i++) { await new Promise(r => setTimeout(r, 1000)); try { up = (await fetch(url + '/api/health')).ok; } catch { /* starting */ } }
   try { if (!up) throw new Error('portal did not start'); return await fn(url); } finally { srv.kill('SIGTERM'); await new Promise(r => setTimeout(r, 500)); rmSync(dir, { recursive: true, force: true }); }
 }
-const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/automation.test.mjs', 'tests/stripe-setup.test.mjs', 'tests/integrations.test.mjs', 'tests/staging.test.mjs', 'tests/setup-page.test.mjs', 'tests/retry.test.mjs', 'tests/intake-offers.test.mjs', 'tests/site-preview.test.mjs'];
+const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/automation.test.mjs', 'tests/stripe-setup.test.mjs', 'tests/integrations.test.mjs', 'tests/staging.test.mjs', 'tests/setup-page.test.mjs', 'tests/retry.test.mjs', 'tests/intake-offers.test.mjs', 'tests/site.test.mjs', 'tests/smtp.test.mjs', 'tests/stripe-connect.test.mjs'];
 execFileSync(process.execPath, [join(here, 'tests', 'local-chrome.mjs')], { stdio: 'inherit' }); // Browser Rendering's local mode (report.test.mjs)
 let code = 0;
 for (const t of tests) {

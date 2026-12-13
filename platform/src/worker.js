@@ -7,8 +7,10 @@ import { customerRoutes } from './routes/customer.js';
 import { adminRoutes } from './routes/admin.js';
 import { renderRoutes } from './routes/render.js';
 import { billingRoutes } from './routes/billing.js';
+import { ownerRoutes, publicPriceRoutes } from './routes/owner.js';
 import { jobFromToken, runQueue } from './lib/render-jobs.js';
 import { learnOrigin } from './lib/site.js';
+import { withSettings } from './lib/settings.js';
 import { d1Files } from './lib/d1-files.js';
 import { counted, record, report as queryReport } from './lib/measure.js';
 import { retryOutbox } from './lib/mail.js';
@@ -17,7 +19,7 @@ import { sweep } from './lib/retention.js';
 import { HttpError } from './lib/util.js';
 
 const router = new Router();
-authRoutes(router); customerRoutes(router); adminRoutes(router); renderRoutes(router); billingRoutes(router);
+authRoutes(router); customerRoutes(router); adminRoutes(router); renderRoutes(router); billingRoutes(router); ownerRoutes(router); publicPriceRoutes(router);
 router.on('POST', '/api/admin/retention/run', async ctx => { requireAdmin(ctx); return json(await sweep(ctx.env)); });
 router.on('GET', '/api/health', async ctx => json({ ok: true, db: !!(await ctx.env.DB.prepare('SELECT 1 x').first()), environment: ctx.env.ENVIRONMENT === 'staging' ? 'staging' : 'production' }));
 // Test-only: run the retention sweep as if at a given time. Registered only when TEST_MODE=1 (never set in wrangler.toml).
@@ -51,16 +53,13 @@ export default {
     env = withStorage(env); const qc = env.TEST_MODE === '1' ? { n: 0 } : null; if (qc) env = { ...env, DB: counted(env.DB, qc) };
     try { return await handle(req, env, exec); } finally { if (qc) record(req.method + ' ' + new URL(req.url).pathname, qc.n); }
   },
-  async scheduled(event, env, ctx) { return scheduled(event, withStorage(env), ctx); }
+  async scheduled(event, env, ctx) { return scheduled(event, await withSettings(withStorage(env)), ctx); }
 };
 // files in R2 when the portal has a bucket; otherwise in the D1 database (Workers Free, no payment method: lib/d1-files.js)
 const withStorage = env => env.FILES && env.FILES_IN_D1 !== '1' ? env : { ...env, FILES: d1Files(env.DB) };
 async function handle(req, env, exec) {
     const url = new URL(req.url); await learnOrigin(env, req);
-    if (url.pathname.startsWith('/api/')) return withSecurity(await api(req, env, exec));
-    if (url.pathname === '/site' || url.pathname.startsWith('/site/')) { // website preview for reviewers: staging only
-      if (env.ENVIRONMENT !== 'staging') return withSecurity(new Response('Not found', { status: 404 }));
-      return withSecurity(await env.ASSETS.fetch(req), { site: true, noStore: true }); }
+    if (url.pathname.startsWith('/api/')) return withSecurity(await api(req, await withSettings(env), exec));
     const res = url.pathname.startsWith('/scie/') ? null : await env.ASSETS.fetch(req);
     if (url.pathname.startsWith('/scie/')) { // the SCIE app: for the consultant (and the platform's own report renderer)
       // the platform's own report renderer, holding a running job's token, may open SCIE (it reads only that job's case)
@@ -68,7 +67,7 @@ async function handle(req, env, exec) {
       const ctx = { req, env, ip: clientIp(req), user: null }; await loadSession(ctx);
       // SCIE itself is for the consultant only (13 Dec 2026: no internal engine screens for customers); customers get reports
       const adminOk = ctx.user && ctx.user.role === 'admin' && ctx.user.totp_enabled && ctx.session.mfa_ok;
-      if (!adminOk) return withSecurity(Response.redirect(new URL('/', url).href, 302));
+      if (!adminOk) return withSecurity(Response.redirect(new URL('/signin.html', url).href, 302));
       return withSecurity(await env.ASSETS.fetch(req), { scie: true, noStore: true });
     }
     return withSecurity(res, { noStore: /\.html$|\/$/.test(url.pathname) });

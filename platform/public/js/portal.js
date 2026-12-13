@@ -272,9 +272,10 @@
   // Billing (13 Dec 2026): what has been bought, what is left to use, subscriptions; buying online through the payment provider
   async function billing() {
     const b = await api('/api/billing'), q = new URLSearchParams((location.hash.split('?')[1]) || ''), online = CAT.payments === 'online';
-    const card = p => `<div class="cg-item"><strong>${esc(p.name)}</strong> <span class="cg-tag">${p.offer === 'premium' ? 'Premium: consultant' : 'Standard: automated'}</span><br><span class="cg-hint">${esc(p.what || '')}</span><br>
-      ${p.buy === 'free' ? '<span class="cg-hint">Free, one per business: start it from Your assessments.</span>' : p.kind === 'addon' ? '<span class="cg-hint">Added to an assessment from its page.</span>' : p.buy === 'online' ? `<button type="button" class="cg-btn cg-small" data-buy="${esc(p.key)}">${p.subscription ? 'Subscribe' : 'Buy'}</button>` : `<button type="button" class="cg-btn cg-small cg-ghost" data-ask="${esc(p.key)}">Ask us</button>`}</div>`;
-    view.innerHTML = banners() + `<h1>Billing</h1>
+    const price = p => p.free ? '<strong>Free</strong>' : p.price != null ? `<strong>${money(Math.round(p.price * 100), 'gbp')}</strong>${p.priceNote ? ' <span class="cg-hint">' + esc(p.priceNote) + '</span>' : ''}` : '<span class="cg-hint">Price on request</span>';
+    const card = p => `<div class="cg-item"><strong>${esc(p.name)}</strong> <span class="cg-tag">${p.offer === 'premium' ? 'Premium: consultant' : 'Standard: automated'}</span><br><span class="cg-hint">${esc(p.what || '')}</span><br>${price(p)}<br>
+      ${b.showcase && !p.free && p.kind !== 'addon' ? '<span class="cg-hint">Included in the showcase account.</span>' : p.buy === 'free' ? '<span class="cg-hint">Free, one per business: start it from Your assessments.</span>' : p.kind === 'addon' ? '<span class="cg-hint">Added to an assessment from its page.</span>' : p.buy === 'online' ? `<button type="button" class="cg-btn cg-small" data-buy="${esc(p.key)}">${p.subscription ? 'Subscribe' : 'Buy'}</button>` : `<button type="button" class="cg-btn cg-small cg-ghost" data-ask="${esc(p.key)}">Ask us</button>`}</div>`;
+    view.innerHTML = banners() + `<h1>Billing</h1>${b.showcase ? '<p class="cg-banner"><strong>Showcase account.</strong> Every service is included without payment, for demonstrating and testing with fictional data. Nothing here is charged or counted as a sale.</p>' : ''}
       ${q.get('paid') ? (b.orders.some(o => o.id === q.get('paid') && o.status === 'paid') ? '<p class="cg-msg cg-ok">Thank you: your payment is confirmed. A receipt has been emailed to you.</p>' : '<p class="cg-msg cg-ok">Thank you. Your payment is being confirmed; this page updates by itself.</p>') : q.get('cancelled') ? '<p class="cg-msg">Payment cancelled: nothing was charged.</p>' : ''}
       <section class="cg-card"><h2>Ready to use</h2>${b.entitlements.filter(e => e.status === 'active').length ? `<ul>${b.entitlements.filter(e => e.status === 'active').map(e => `<li><strong>${esc(e.name)}</strong>: ${e.uses_left} of ${e.uses_total} left${e.valid_until ? ' · until ' + date(e.valid_until) : ''}</li>`).join('')}</ul>` : '<p class="cg-hint">Nothing bought and unused.</p>'}
         ${b.subscriptions.length ? `<h3>Subscriptions</h3><ul>${b.subscriptions.map(s => `<li>${esc(s.name)}: ${esc(s.status)}${s.current_period_end ? ' · current period to ' + date(s.current_period_end) : ''}${s.cancel_at_period_end ? ' · ends then' : ''}</li>`).join('')}</ul>` : ''}
@@ -305,6 +306,7 @@
     try { me = await api('/api/auth/me'); } catch (e) { me = { user: null }; }
     if (!me.user || me.mfaPending) { location.href = 'index.html'; return; }
     if (me.user.role === 'admin') { location.href = 'admin.html'; return; }
+    if (me.user.mustChangePassword) { CG.forcePassword(view, () => location.reload()); return; }
     try { CAT = await api('/api/catalog'); } catch (e) { /* the catalogue is optional: assessments still work */ }
     nav(); addEventListener('hashchange', route); route();
   })();

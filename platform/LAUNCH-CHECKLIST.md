@@ -1,5 +1,9 @@
 # Launch checklist: what the owner does, in order (13 Dec 2026)
 
+> **13 Dec 2026: for deploying, follow GO-LIVE.md.** One site (website and platform) on Workers Free, deployed by the
+> "Deploy Chain Genius" workflow; the separate staging environment and its workflows were retired. Older sections below
+> are kept for reference where they differ.
+
 Everything not listed here is built and tested locally. Technical steps are scripted (`scripts/deploy.mjs`,
 `scripts/stripe-setup.mjs`, `scripts/first-admin.mjs`); the runbook is DEPLOY-RUNBOOK.md. "Claude can do it" means: once you
 give access or approval in a session, Claude can run it for you.

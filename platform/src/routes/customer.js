@@ -102,7 +102,8 @@ export function customerRoutes(r) {
     const orgId = b.orgId || orgs[0]; if (!orgs.includes(orgId)) throw notFound('Business not found.');
     const pkg = oneOf(b.package, Object.keys(PACKAGES), 'Package'), ex = b.example ? oneOf(b.example, Object.keys(EXAMPLES), 'Example') : null;
     const title = ex ? `Example: ${EXAMPLES[ex]}` : str(b.title || PACKAGES[pkg], 'Title', { max: 120 });
-    if (!await hit(ctx.env, 'case:' + orgId, 10, 86400)) throw new HttpError(429, 'Too many new assessments today. Please contact us.', 'rate');
+    const sc = await ctx.env.DB.prepare('SELECT showcase FROM orgs WHERE id=?').bind(orgId).first(); // demonstrations start more
+    if (!await hit(ctx.env, 'case:' + orgId, sc && sc.showcase ? 50 : 10, 86400)) throw new HttpError(429, 'Too many new assessments today. Please contact us.', 'rate');
     const cid = newCaseId(), t = now();
     // an example's files are deleted 30 days after it is started, like any data
     await ctx.env.DB.prepare("INSERT INTO cases (id,org_id,title,package,status,created_by,created_at,updated_at,example,delete_data_by) VALUES (?,?,?,?,'draft',?,?,?,?,?)").bind(cid, orgId, title, pkg, u.id, t, t, ex, ex ? addDays(t, 30) : null).run();

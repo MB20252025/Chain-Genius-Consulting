@@ -32,12 +32,16 @@ async function paidOrder(env, o, extra) { // an order is paid: what it buys beco
 }
 
 export function billingRoutes(r) {
-  r.on('GET', '/api/catalog', async ctx => json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', products: catalogFor(ctx.env) }));
+  r.on('GET', '/api/catalog', async ctx => { // with the owner's prices (admin › Prices); products the owner has stopped offering are left out
+    const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT product, amount_pence, available, note FROM prices').all()).results.map(x => [x.product, x]));
+    return json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', products: catalogFor(ctx.env).filter(p => !set[p.key] || set[p.key].available)
+      .map(p => ({ ...p, price: p.free ? 0 : set[p.key] && set[p.key].amount_pence != null ? set[p.key].amount_pence / 100 : null, priceNote: (set[p.key] || {}).note || '' })) }); });
   r.on('GET', '/api/billing', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ orders: [], entitlements: [], subscriptions: [] });
     const q = sql => ctx.env.DB.prepare(sql.replace('?ORGS', orgs.map(() => '?').join(','))).bind(...orgs).all();
     const org = await ctx.env.DB.prepare('SELECT provider_customer FROM orgs WHERE id=?').bind(orgs[0]).first();
-    return json({ payments: paymentsOn(ctx.env), manage: !!(org && org.provider_customer && paymentsOn(ctx.env)),
+    const sc = await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgs[0]).first();
+    return json({ payments: paymentsOn(ctx.env), showcase: !!sc, manage: !!(org && org.provider_customer && paymentsOn(ctx.env)),
       orders: (await q('SELECT id,product,mode,status,amount_pence,refunded_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
       entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
       subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })) });
@@ -48,6 +52,8 @@ export function billingRoutes(r) {
     if (!priceId(ctx.env, key) || p.free || p.quote) throw bad(`${p.name} is arranged with us directly: send a message and we will reply.`, 'not_online');
     if (!u.email_verified_at || u.terms_version !== TERMS_VERSION) throw forbidden('Confirm your email address and accept the engagement terms before buying.');
     const orgs = await orgIdsOf(ctx.env, u), orgId = orgs[0]; if (!orgId) throw notFound('Business not found.');
+    if (await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgId).first()) throw bad('This is the showcase account: every service is already included, so nothing is bought or charged.', 'showcase');
+    const pr = await ctx.env.DB.prepare('SELECT available FROM prices WHERE product=?').bind(key).first(); if (pr && !pr.available) throw bad(`${p.name} is not offered at the moment.`, 'unavailable');
     let caseId = null; if (b.caseId) { const c = await caseFor(ctx.env, u, String(b.caseId)); caseId = c.id; }
     if (p.kind === 'addon' && !caseId) throw bad('Choose the assessment this is for.');
     // a second click, or a second tab, within 30 minutes returns the same payment page: never two payments for one purchase

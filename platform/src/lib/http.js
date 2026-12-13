@@ -13,13 +13,10 @@ export const SECURITY_HEADERS = {
 };
 // The SCIE app (served at /scie/ for the consultant) sets some inline styles in its views, so only there styles may be inline.
 const SCIE_CSP = SECURITY_HEADERS['Content-Security-Policy'].replace("style-src 'self'", "style-src 'self' 'unsafe-inline'").replace("frame-ancestors 'none'", "frame-ancestors 'self'");
-// The website preview for reviewers (/site/, staging only) uses inline styles; scripts still only from files.
-const SITE_CSP = SECURITY_HEADERS['Content-Security-Policy'].replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
-export function withSecurity(res, { noStore = true, scie = false, site = false } = {}) {
+export function withSecurity(res, { noStore = true, scie = false } = {}) {
   const h = new Headers(res.headers);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!h.has(k)) h.set(k, v);
   if (scie) { h.set('Content-Security-Policy', SCIE_CSP); h.set('X-Frame-Options', 'SAMEORIGIN'); }
-  if (site) { h.set('Content-Security-Policy', SITE_CSP); h.set('X-Robots-Tag', 'noindex, nofollow'); }
   if (noStore && !h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }

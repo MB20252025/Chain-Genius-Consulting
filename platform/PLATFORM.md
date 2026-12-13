@@ -1,5 +1,8 @@
 # Chain Genius customer platform
 
+> **13 Dec 2026:** deployment, costs and limits: GO-LIVE.md (Workers Free, one site). Owner control centre: Payments, Prices,
+> Showcase and People pages in the admin area. Email: the owner's Gmail through SMTP (lib/smtp.js) or Resend.
+
 The customer portal and the consultant's admin area: registration and secure sign-in, a dashboard per customer, secure
 upload of Excel and CSV files (several per assessment), files shared from OneDrive, SharePoint or Google Drive, automatic
 checking, profiling and column matching, separate assessments with their own files, history and reports, follow-up

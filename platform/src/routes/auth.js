@@ -45,7 +45,7 @@ async function newUser(env, { email, name, password, role, verified }) {
 }
 export function publicUser(u) {
   return { id: u.id, email: u.email, name: u.name, role: u.role, emailVerified: !!u.email_verified_at, mfaEnabled: !!u.totp_enabled,
-    termsAccepted: u.terms_version === TERMS_VERSION, termsVersion: TERMS_VERSION };
+    termsAccepted: u.terms_version === TERMS_VERSION, termsVersion: TERMS_VERSION, mustChangePassword: !!u.must_change_pw };
 }
 
 export function authRoutes(r) {
@@ -143,7 +143,7 @@ export function authRoutes(r) {
     const b = await readJson(ctx.req); const t = await takeToken(ctx.env, b.token, 'reset');
     const u = await ctx.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(t.user_id).first(); const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
     const p = await newPasswordHash(ctx.env, b.password);
-    await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=?, failed_logins=0, locked_until=NULL, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, now(), u.id).run();
+    await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=?, must_change_pw=0, failed_logins=0, locked_until=NULL, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, now(), u.id).run();
     await endAllSessions(ctx.env, u.id); ctx.user = u; await audit(ctx.env, ctx, 'user.password.reset'); return json({ ok: true });
   });
 
@@ -163,7 +163,8 @@ export function authRoutes(r) {
     const u = requireUser(ctx), b = await readJson(ctx.req);
     if (!await verifyPassword(String(b.current || ''), u, ctx.env)) throw bad('Your current password is not right.', 'password');
     const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
-    const p = await newPasswordHash(ctx.env, b.password); await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=? WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, u.id).run();
+    if (u.must_change_pw && String(b.password) === String(b.current)) throw bad('Choose a new password, different from the one you were given.', 'password');
+    const p = await newPasswordHash(ctx.env, b.password); await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=?, must_change_pw=0 WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, u.id).run();
     await endAllSessions(ctx.env, u.id, ctx.sessionHash); await audit(ctx.env, ctx, 'user.password.changed'); return json({ ok: true });
   });
 

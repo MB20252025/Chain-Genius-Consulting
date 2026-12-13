@@ -10,7 +10,7 @@
   const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
   const enc = encodeURIComponent;
   function nav() {
-    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/system|System', '#/customers|Customers', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
+    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/payments|Payments', '#/prices|Prices', '#/system|System', '#/customers|Customers', '#/showcase|Showcase', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
@@ -36,7 +36,9 @@
     const { orgs } = await api('/api/admin/orgs');
     view.innerHTML = `<h1>Customers</h1><table class="cg-table"><thead><tr><th>Business</th><th>Users</th><th>Assessments</th><th>Since</th><th>Status</th></tr></thead><tbody>${orgs.map(o => `<tr><td><a href="#/customer/${esc(o.id)}">${esc(o.name)}</a></td><td>${o.users}</td><td>${o.cases}</td><td>${date(o.created_at)}</td><td>${esc(o.status)}</td></tr>`).join('')}</tbody></table>
       <section class="cg-card"><h2>Add a customer</h2><form id="neworg"><label>Business name <input name="name" required maxlength="150"></label><label>Contact email (sends an invitation) <input name="email" type="email"></label><button class="cg-btn">Add customer</button><p class="cg-msg" id="neworg-msg"></p></form></section>`;
-    document.getElementById('neworg').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/admin/orgs', { method: 'POST', body: form(e.target) }); location.hash = '#/customer/' + r.id; } catch (err) { msg(document.getElementById('neworg-msg'), err.message, 'err'); } };
+    document.getElementById('neworg').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/admin/orgs', { method: 'POST', body: form(e.target) }); location.hash = '#/customer/' + r.id; } catch (err) { msg(document.getElementById('neworg-msg'), err.message, 'err'); } };    view.insertAdjacentHTML('beforeend', await people());
+    document.querySelectorAll('[data-uact]').forEach(b => b.onclick = async () => { if (b.dataset.uact === 'disable' && !confirm('Suspend this person? They are signed out and cannot sign in until restored.')) return;
+      await api(`/api/admin/users/${enc(b.dataset.uid)}/${b.dataset.uact}`, { method: 'POST' }); customers(); });
   }
   async function customer(id) {
     const d = await api('/api/admin/orgs/' + enc(id)), o = d.org;
@@ -80,7 +82,7 @@
   async function business() {
     const b = await api('/api/admin/business'), money = b.revenue.map(m => `<tr><td>${esc(m.month)}</td><td>${esc((m.currency || '').toUpperCase())} ${(m.pence / 100).toFixed(2)}</td><td>${m.n} orders</td></tr>`).join('');
     const rel = Object.fromEntries(b.releases30.map(x => [x.release_mode || 'consultant', x.n])), qc = Object.fromEntries(b.quality30.map(x => [x.qc_level || 'none', x.n]));
-    view.innerHTML = `<h1>Business</h1><div class="cg-kpis"><div><strong>${b.customers}</strong>Customers (${b.newCustomers30} new in 30 days)</div><div><strong>${b.assessments30}</strong>Assessments sent, 30 days</div>
+    view.innerHTML = `<h1>Business</h1><div class="cg-kpis"><div><strong>${b.payingCustomers}</strong>Paying customers (showcase excluded)</div><div><strong>${b.customers}</strong>Customers (${b.newCustomers30} new in 30 days)</div><div><strong>${b.assessments30}</strong>Assessments sent, 30 days</div>
       <div><strong>${rel.automatic || 0} / ${rel.consultant || 0}</strong>Reports released automatically / by you, 30 days</div><div><strong>${b.turnaroundDays90 == null ? '–' : b.turnaroundDays90 + ' days'}</strong>Average from sending to report (90 days)</div>
       <div><strong>${qc.green || 0} · ${qc.amber || 0} · ${qc.red || 0}</strong>Green · Amber · Red, 30 days</div><div><strong>${b.buildsWaiting} / ${b.buildsFailed30}</strong>Builds waiting / failed (30 days)</div>
       <div><strong>${b.subscriptionsActive}</strong>Active subscriptions</div><div><strong>${b.usesUnspent}</strong>Bought, not yet used</div></div>
@@ -211,18 +213,66 @@
     document.getElementById('mfa-en').onsubmit = async e => { e.preventDefault(); try { await api('/api/auth/mfa/enable', { method: 'POST', body: form(e.target) }); me = await api('/api/auth/me'); nav(); location.hash = '#/'; route(); } catch (err) { msg(document.getElementById('mfa-msg'), err.message, 'err'); } };
   }
 
+  // ---- owner control centre (13 Dec 2026): payments, prices, people and activity, showcase account ----------------------
+  const gbp = (p, cur) => p == null ? '—' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: (cur || 'gbp').toUpperCase() }).format(p / 100);
+  async function payments() {
+    const st = (location.hash.split('?')[1] || '').replace('status=', ''), d = await api('/api/admin/payments' + (st ? '?status=' + enc(st) : ''));
+    const tot = d.totals.map(t => `<li>${esc(t.status)}: ${t.n} · ${gbp(t.pence, t.currency)}${t.refunded ? ' (refunded ' + gbp(t.refunded, t.currency) + ')' : ''}</li>`).join('');
+    view.innerHTML = `<h1>Payments</h1><p class="cg-hint">${d.online ? (d.live ? '<strong>Live payments.</strong>' : 'Stripe <strong>test mode</strong>: no real money moves.') : 'Online payments are not connected yet.'} The showcase account never pays and is not counted.</p>
+      ${d.keySet && !d.online ? '<section class="cg-card cg-banner"><p>Your Stripe key is in place. One step left: let Stripe tell the platform about payments.</p><button type="button" class="cg-btn" id="connect">Connect payment notifications</button> <span class="cg-msg" id="connect-msg"></span><p class="cg-hint">Then set a price for each product under Prices: the matching Stripe products are created for you.</p></section>' : ''}
+      <p>${['', 'paid', 'pending', 'failed', 'refunded', 'cancelled'].map(x => `<a class="cg-btn cg-small ${x === st ? '' : 'cg-ghost'}" href="#/payments${x ? '?status=' + x : ''}">${x || 'All'}</a>`).join(' ')}</p>
+      ${tot ? `<section class="cg-card"><h2>Totals (real customers)</h2><ul>${tot}</ul></section>` : ''}
+      <div class="cg-scroll"><table class="cg-table"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Status</th><th>Amount</th><th></th></tr></thead><tbody>${d.payments.map(o => `<tr><td>${date(o.paid_at || o.created_at)}</td><td><a href="#/customer/${esc(o.org_id)}">${esc(o.org_name)}</a><br><span class="cg-hint">${esc(o.email || '')}</span></td><td>${esc(o.name)}</td><td>${esc(o.status)}${o.refunded_pence ? `<br><span class="cg-hint">refunded ${gbp(o.refunded_pence, o.currency)}</span>` : ''}</td><td>${gbp(o.amount_pence, o.currency)}</td>
+        <td>${o.receipt_url ? `<a href="${esc(o.receipt_url)}" rel="noopener" target="_blank">Receipt</a> ` : ''}${o.invoice_url ? `<a href="${esc(o.invoice_url)}" rel="noopener" target="_blank">Invoice</a> ` : ''}${o.refundable ? `<button type="button" class="cg-btn cg-small cg-ghost" data-refund="${esc(o.id)}" data-left="${((o.amount_pence - (o.refunded_pence || 0)) / 100).toFixed(2)}">Refund</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">No payments yet.</td></tr>'}</tbody></table></div><p class="cg-msg" id="pay-msg"></p>`;
+    const cb = document.getElementById('connect'); if (cb) cb.onclick = async () => { try { const r = await api('/api/admin/payments/connect', { method: 'POST' }); msg(document.getElementById('connect-msg'), `Connected (${r.mode || 'already set up'}).`, 'ok'); setTimeout(payments, 1200); } catch (err) { msg(document.getElementById('connect-msg'), err.message, 'err'); } };
+    document.querySelectorAll('[data-refund]').forEach(b => b.onclick = async () => {
+      const amount = prompt(`Refund how much (£)? Up to ${b.dataset.left}.`, b.dataset.left); if (amount == null) return;
+      if (prompt('Type "refund" to confirm. The money goes back to the customer\'s card.') !== 'refund') return;
+      try { const r = await api(`/api/admin/payments/${enc(b.dataset.refund)}/refund`, { method: 'POST', body: { amount, confirm: 'refund' } }); msg(document.getElementById('pay-msg'), r.note, 'ok'); } catch (err) { msg(document.getElementById('pay-msg'), err.message, 'err'); } });
+  }
+  async function prices() {
+    const d = await api('/api/admin/prices');
+    view.innerHTML = `<h1>Prices and availability</h1><p class="cg-hint">What the website and the portal show. Leave a price empty for "price on request". Online checkout charges the price set up in Stripe for that product, so keep the two the same. "Offered" off hides the product and stops new purchases.</p>
+      ${d.products.map(p => `<form class="cg-card cg-price" data-key="${esc(p.key)}"><h2>${esc(p.name)} <span class="cg-tag">${p.offer === 'premium' ? 'Consultant' : 'Automated'}</span></h2>
+        ${p.free ? '<p>Free (one per business).</p>' : `<label>Price in £ (VAT as you state in the note) <input name="price" inputmode="decimal" value="${p.pence == null ? '' : (p.pence / 100).toFixed(2)}" placeholder="price on request"></label>`}
+        <label><input type="checkbox" name="available"${p.available ? ' checked' : ''}> Offered</label>${p.free ? '<input type="hidden" name="note" value="">' : `<label>Note shown with the price (optional) <input name="note" maxlength="200" value="${esc(p.note)}" placeholder="for example: excluding VAT"></label>`}
+        <p class="cg-hint">${p.quote ? 'Quoted per job.' : p.checkout ? 'Online checkout: connected.' : p.free ? '' : 'Online checkout: not set up for this product (customers ask by message).'}${p.updatedAt ? ' · changed ' + dateTime(p.updatedAt) : ''}</p>
+        <button class="cg-btn cg-small">Save</button> <span class="cg-msg"></span></form>`).join('')}`;
+    document.querySelectorAll('form.cg-price').forEach(f => f.onsubmit = async e => { e.preventDefault(); const out = f.querySelector('.cg-msg');
+      try { await api('/api/admin/prices/' + enc(f.dataset.key), { method: 'PUT', body: { price: f.price ? f.price.value.trim().replace(/^£/, '') : null, available: f.available.checked, note: f.note.value } }); msg(out, 'Saved.', 'ok'); } catch (err) { msg(out, err.message, 'err'); } });
+  }
+  async function people() {
+    const d = await api('/api/admin/customers');
+    return `<section class="cg-card"><h2>People and activity</h2><p class="cg-hint">${d.paying} paying business${d.paying === 1 ? '' : 'es'} (the showcase account is not counted). Suspending signs the person out and stops sign-in; restoring lets them back in. Their data is unchanged.</p>
+      <div class="cg-scroll"><table class="cg-table"><thead><tr><th>Person</th><th>Business</th><th>Registered</th><th>Last active</th><th>Assessments</th><th></th></tr></thead><tbody>${d.customers.map(u => `<tr><td>${esc(u.name)}<br><span class="cg-hint">${esc(u.email)}${u.email_verified_at ? '' : ' · email not confirmed'}</span></td>
+        <td>${u.org_id ? `<a href="#/customer/${esc(u.org_id)}">${esc(u.org_name)}</a>` : '—'}${u.showcase ? ' <span class="cg-tag">Showcase</span>' : ''}${u.paid_orders ? ' <span class="cg-tag">Paying</span>' : ''}</td><td>${date(u.created_at)}</td><td>${u.last_active ? dateTime(u.last_active) : '—'}</td><td>${u.cases}</td>
+        <td>${u.disabled_at ? `<button type="button" class="cg-btn cg-small" data-uact="enable" data-uid="${esc(u.id)}">Restore</button>` : `<button type="button" class="cg-btn cg-small cg-ghost" data-uact="disable" data-uid="${esc(u.id)}">Suspend</button>`}</td></tr>`).join('') || '<tr><td colspan="6">No customers yet.</td></tr>'}</tbody></table></div></section>`;
+  }
+  async function showcase() {
+    const d = await api('/api/admin/showcase'), sc = d.showcase;
+    view.innerHTML = `<h1>Showcase account</h1><p class="cg-hint">A customer account for demonstrating and testing the real service: every package included without payment, fictional data only, no admin access, never counted as a customer or as revenue, and it cannot see any other business.</p>
+      ${sc ? `<section class="cg-card"><p><strong>${esc(sc.user ? sc.user.email : '')}</strong> · ${esc(sc.name)} · ${sc.cases} assessment${sc.cases === 1 ? '' : 's'}${sc.user && sc.user.must_change_pw ? ' · <strong>has not yet chosen its own password</strong>' : ''}</p>
+        <button type="button" class="cg-btn cg-small cg-ghost" id="sc-pw">New initial password</button> <span class="cg-hint">Signs it out everywhere; it must choose a new password at the next sign-in.</span></section>`
+      : `<section class="cg-card"><h2>Create it</h2><form id="sc-new"><label>Email address for signing in (it receives report notifications) <input name="email" type="email" required placeholder="you+showcase@gmail.com"></label><label>Name shown <input name="name" maxlength="100" value="Showcase"></label><button class="cg-btn">Create the showcase account</button></form></section>`}
+      <div id="sc-out" aria-live="polite"></div>`;
+    const show = r => { document.getElementById('sc-out').innerHTML = `<section class="cg-card cg-banner"><h2>Sign-in details: shown once</h2><p>Email: <strong>${esc(r.email)}</strong><br>Initial password: <code class="cg-key">${esc(r.password)}</code></p><p class="cg-hint">Write it down or copy it into your password manager now. It is not stored and cannot be shown again. At first sign-in (at signin.html) the account must choose its own password.</p></section>`; };
+    const nf = document.getElementById('sc-new'); if (nf) nf.onsubmit = async e => { e.preventDefault(); try { show(await api('/api/admin/showcase', { method: 'POST', body: form(e.target) })); nf.closest('section').remove(); } catch (err) { document.getElementById('sc-out').innerHTML = `<p class="cg-msg cg-err">${esc(err.message)}</p>`; } };
+    const pb = document.getElementById('sc-pw'); if (pb) pb.onclick = async () => { if (!confirm('Give the showcase account a new initial password? It will be signed out everywhere.')) return; show(await api('/api/admin/showcase/password', { method: 'POST' })); };
+  }
+
   async function route() {
     if (!me.user.mfaEnabled) { document.getElementById('topnav').innerHTML = ''; return account(true); }
     const h = location.hash || '#/'; let m;
     try {
-      if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
-      else ({ '#/business': business, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
+      if (h.startsWith('#/payments')) await payments(); else if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
+      else ({ '#/business': business, '#/payments': payments, '#/prices': prices, '#/showcase': showcase, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; }
   }
   (async () => {
     try { me = await api('/api/auth/me'); } catch (e) { me = { user: null }; }
     if (!me.user || me.mfaPending) { location.href = 'index.html'; return; }
     if (me.user.role !== 'admin') { location.href = 'dashboard.html'; return; }
+    if (me.user.mustChangePassword) { CG.forcePassword(view, () => location.reload()); return; }
     if (me.user.mfaEnabled) nav(); addEventListener('hashchange', route); route();
   })();
 })();

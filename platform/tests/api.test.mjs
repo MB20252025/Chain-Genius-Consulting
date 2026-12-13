@@ -233,4 +233,32 @@ await A.post('/api/auth/login', { email: 'alice@alpha.test', password: PW });
 r = await A.get(`/api/cases/${caseA}/files/${rep}/download`); ok(r.status === 404, 'D3 the report is gone');
 r = await admin.get('/api/admin/audit'); ok(r.data.audit.some(a => a.action === 'org.records.deleted') && r.data.audit.some(a => a.action === 'user.login.failed'), 'D4 audit records deletions and failed sign-ins');
 
+// --- owner control centre and the showcase account (13 Dec 2026, "final build")
+r = await G.post('/api/admin/showcase', { email: 'x@x.test' }); ok(r.status === 403, 'O1 a customer cannot create accounts or reach any owner route');
+r = await G.get('/api/admin/payments'); const r2 = await G.get('/api/admin/prices'), r3 = await G.get('/api/admin/customers'); ok(r.status === 403 && r2.status === 403 && r3.status === 403, 'O2 payments, prices and customer lists are owner-only');
+r = await admin.post('/api/admin/showcase', { email: 'showcase@chain.test', name: 'Showcase' }); const scPw = r.data.password;
+ok(r.status === 200 && /^[A-Za-z2-9]{5}(-[A-Za-z2-9]{5}){3}$/.test(scPw || ''), 'O3 the owner creates the showcase account; a strong initial password is shown once (4 groups of 5, no look-alike characters)');
+ok((await admin.post('/api/admin/showcase', { email: 'second@chain.test' })).status === 400, 'O4 only one showcase account');
+const SC = new Client(); r = await SC.post('/api/auth/login', { email: 'showcase@chain.test', password: scPw }); const scMe = (await SC.get('/api/auth/me')).data;
+ok(r.status === 200 && scMe.user.role === 'customer' && scMe.user.mustChangePassword, 'O5 the showcase account signs in as a customer (never admin) and must choose its own password');
+r = await SC.get('/api/cases'); ok(r.status === 403 && r.data.code === 'password_change_required', 'O6 nothing else works until it has chosen its own password');
+ok((await SC.post('/api/auth/password', { current: scPw, password: scPw })).status === 400, 'O7 it cannot keep the initial password');
+r = await SC.post('/api/auth/password', { current: scPw, password: 'demo account own passphrase 2026' }); ok(r.status === 200 && !(await SC.get('/api/auth/me')).data.user.mustChangePassword && (await SC.get('/api/cases')).status === 200, 'O8 after choosing its own password the full customer dashboard opens');
+ok((await SC.get('/api/admin/overview')).status === 403 && (await SC.get(`/api/cases/${caseA}`)).status === 404, 'O9 the showcase account has no admin access and cannot see another business\'s assessment');
+r = await SC.get('/api/billing'); ok(r.status === 200 && r.data.showcase === true, 'O10 billing says the showcase account has every service included');
+r = await SC.post('/api/cases', { title: 'Showcase full diagnostic', package: 'diagnostic-stock' }); const scCase = r.data.id;
+ok(r.status === 201 || r.status === 200, 'O11 the showcase account starts a full-price Diagnostic', r.status);
+r = await SC.post('/api/billing/checkout', { product: 'diagnostic-stock' }); ok(r.status === 400, 'O12 the showcase account is never sent to payment (no fake payments)');
+r = await admin.get('/api/admin/business'); ok(r.status === 200 && r.data.payingCustomers === 0 && !r.data.revenue.length, 'O13 the showcase account is not a paying customer and adds no revenue', { paying: r.data.payingCustomers });
+r = await admin.get('/api/admin/customers'); ok(r.status === 200 && r.data.customers.some(u => u.email === 'showcase@chain.test' && u.showcase) && r.data.paying === 0, 'O14 the customer list marks it "Showcase" and does not count it as paying');
+r = await admin.post('/api/admin/showcase/password'); const scPw2 = r.data.password; ok(r.status === 200 && scPw2 && scPw2 !== scPw && (await SC.get('/api/cases')).status === 401, 'O15 the owner can issue a new initial password; the account is signed out everywhere');
+// prices and availability
+r = await admin.put('/api/admin/prices/diagnostic-stock', { price: '495', note: 'excluding VAT', available: true }); ok(r.status === 200, 'P1 the owner sets a price');
+ok((await admin.put('/api/admin/prices/diagnostic-stock', { price: '-5' })).status === 400 && (await admin.put('/api/admin/prices/health-check', { price: '10' })).status === 400, 'P2 negative prices and a charge for the Free Health Check are refused');
+r = await anon.get('/api/prices'); const ds = (r.data.prices || []).find(p => p.key === 'diagnostic-stock'), hc = (r.data.prices || []).find(p => p.key === 'health-check');
+ok(r.status === 200 && ds.price === 495 && ds.note === 'excluding VAT' && hc.price === 0 && (r.data.prices.find(p => p.key === 'findings-review') || {}).price === null, 'P3 the website reads the prices without signing in; unset prices are "on request"');
+r = await admin.put('/api/admin/prices/findings-review', { price: '', available: false }); r = await G.get('/api/catalog');
+ok(!r.data.products.some(p => p.key === 'findings-review') && r.data.products.find(p => p.key === 'diagnostic-stock').price === 495, 'P4 a product the owner stops offering disappears from the portal; prices show there too');
+r = await admin.get('/api/admin/payments'); ok(r.status === 200 && Array.isArray(r.data.payments) && r.data.online === false, 'P5 the payments page lists every payment and says whether Stripe is connected');
+
 console.log(`\nplatform-api: ${pass} passed, ${fail} failed`); if (fail) { console.log('Failures:\n - ' + failures.join('\n - ')); process.exit(1); }

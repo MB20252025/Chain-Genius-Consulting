@@ -22,7 +22,7 @@ export async function integrationStatus(env) {
 
 export async function checkIntegrations(env, { to }) {
   const out = {};
-  if (!mailOn(env)) out.email = { ok: false, detail: 'Not connected: RESEND_API_KEY and MAIL_FROM are not set. Emails wait in the outbox to be sent by hand.' };
+  if (!mailOn(env)) out.email = { ok: false, detail: 'Not connected: no mailbox (SMTP_USER and SMTP_PASS) or Resend key is set. Emails wait in the outbox to be sent by hand.' };
   else { const mid = await sendMail(env, to, 'Chain Genius: email check', 'This message confirms the portal can send email through the configured provider. No action is needed.');
     const m = await env.DB.prepare('SELECT sent_at, error FROM outbox WHERE id=?').bind(mid).first();
     out.email = m.sent_at ? { ok: true, detail: `Verified: the provider accepted a test email to ${to} from ${env.MAIL_FROM}. Check it arrived (and not in spam).` } : { ok: false, detail: 'The provider refused the test email: ' + (m.error || 'no reply') }; }

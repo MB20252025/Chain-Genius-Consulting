@@ -1,6 +1,6 @@
-// The first test against a HOSTED portal (staging), after the owner deploys it (DEPLOY-RUNBOOK.md, step 6). Read-only unless
+// The first test against the HOSTED site, after the owner deploys it (GO-LIVE.md). Read-only unless
 // SMOKE_WRITE=1. Never point it at a portal holding real customers' data with SMOKE_WRITE=1.
-//   PORTAL_URL=https://chain-genius-portal-staging.<account>.workers.dev node tests/hosted-smoke.mjs
+//   PORTAL_URL=https://chain-genius.<account>.workers.dev node tests/hosted-smoke.mjs
 //   + SMOKE_WRITE=1 SMOKE_ADMIN_EMAIL=... SMOKE_ADMIN_PASSWORD=... SMOKE_TOTP_SECRET=...  (the staging consultant account)
 // What it proves on Cloudflare itself: HTTPS and the security headers; secure cookies; customer separation; the render API
 // refusing strangers; the database and storage bindings; and, with SMOKE_WRITE, a full journey with the automatic PDF built by
@@ -23,7 +23,8 @@ r = await anon.req('POST', '/api/auth/login', { email: 'x@y.z', password: 'x' })
 r = await anon.get('/api/admin/overview'); ok(r.status === 401, 'HS6 the admin API needs a signed-in consultant');
 r = await fetch(BASE + '/scie/', { redirect: 'manual' }); ok(r.status === 302, 'HS7 SCIE is not served to anyone signed out');
 r = await fetch(BASE + '/api/render/job', { headers: { 'X-CG-Render': crypto.randomBytes(32).toString('base64url') } }); ok(r.status === 401, 'HS8 the report renderer\'s API refuses an unknown token');
-for (const p of ['/', '/dashboard.html', '/help.html', '/resources/data-requirements-guide.html', '/resources/SCIE-data-template.xlsx', '/examples/manifest.json', '/vendor/resale-ordering.js']) { const x = await fetch(BASE + p); ok(x.status === 200, `HS9 ${p} served`, x.status); }
+for (const p of ['/', '/packages.html', '/signin.html', '/site-inline.css', '/prices.js', '/dashboard.html', '/help.html', '/resources/data-requirements-guide.html', '/resources/SCIE-data-template.xlsx', '/examples/manifest.json', '/vendor/resale-ordering.js']) { const x = await fetch(BASE + p); ok(x.status === 200, `HS9 ${p} served`, x.status); }
+r = await anon.get('/api/prices'); ok(r.status === 200 && Array.isArray(r.data.prices), 'HS11 the website reads prices from the platform');
 if (!LOCAL) { r = await fetch(BASE + '/api/test/sweep', { method: 'POST', headers: { 'X-CG-Request': '1' } }); ok(r.status === 404, 'HS10 test-only routes do not exist on the hosted portal'); }
 
 if (process.env.SMOKE_WRITE === '1') {
@@ -42,6 +43,6 @@ if (process.env.SMOKE_WRITE === '1') {
   if (!c) console.log('NOTE: start the pet shop example as a test customer, complete its matching in the portal, then run again to build its PDF on Cloudflare.');
   else { const t0 = Date.now(); r = await admin.post(`/api/admin/cases/${c.id}/reports/build`); ok(r.status === 200 && r.data.bytes > 50000, `HW4 Cloudflare Browser Rendering built the pet shop report (${Date.now() - t0} ms, ${r.data && r.data.bytes} bytes)`, r.data);
     const d = (await admin.get(`/api/admin/cases/${c.id}`)).data, f = d.files.find(x => x.id === r.data.file); r = await admin.get(`/api/cases/${c.id}/files/${f.id}/download`);
-    ok(r.data.slice(0, 4).toString() === '%PDF' && crypto.createHash('sha256').update(r.data).digest('hex') === f.sha256, 'HW5 the PDF in R2 matches its recorded fingerprint'); }
+    ok(r.data.slice(0, 4).toString() === '%PDF' && crypto.createHash('sha256').update(r.data).digest('hex') === f.sha256, 'HW5 the stored PDF matches its recorded fingerprint'); }
 }
 console.log(`\nhosted smoke: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

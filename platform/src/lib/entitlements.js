@@ -24,6 +24,8 @@ export async function refundUse(env, eid) { if (eid) await env.DB.prepare("UPDAT
 export async function canSend(env, c, paymentsOn) {
   const p = CATALOG[c.package] || {};
   if (c.example) return { ok: true };
+  // the owner's showcase business: full-price entitlements without payments, never counted as revenue or a customer
+  if (await env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(c.org_id).first()) return { ok: true, showcase: true };
   if (p.free) { const used = await env.DB.prepare("SELECT count(*) n FROM cases WHERE org_id=? AND package=? AND submitted_at IS NOT NULL AND id<>?").bind(c.org_id, c.package, c.id).first();
     return used.n < (p.limit || 1) ? { ok: true } : { ok: false, reason: `The ${p.name} is one per business. Choose a full package for another assessment.` }; }
   if (!paymentsOn || c.entitlement_id) return { ok: true, entitlement: c.entitlement_id || null };

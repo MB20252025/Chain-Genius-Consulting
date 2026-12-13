@@ -28,9 +28,11 @@ export function requireUser(ctx) {
   if (mfaPending(ctx)) throw Object.assign(denied('Enter the code from your authenticator app.'), { code: 'mfa_required' });
   return ctx.user;
 }
-export function requireCustomer(ctx) { const u = requireUser(ctx); if (u.role !== 'customer') throw forbidden(); return u; }
+// An account given an initial password (the showcase account) must choose its own before anything else.
+const freshPw = u => { if (u.must_change_pw) throw Object.assign(forbidden('Choose your own password first (Account).'), { code: 'password_change_required' }); return u; };
+export function requireCustomer(ctx) { const u = requireUser(ctx); if (u.role !== 'customer') throw forbidden(); return freshPw(u); }
 export function requireAdmin(ctx) {
   const u = requireUser(ctx); if (u.role !== 'admin') throw forbidden();
   if (!u.totp_enabled) throw Object.assign(forbidden('Set up two-step sign-in before using the admin area.'), { code: 'mfa_setup_required' });
-  return u;
+  return freshPw(u);
 }

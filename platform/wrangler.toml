@@ -1,10 +1,11 @@
-# Chain Genius customer platform. Nothing here is deployed by pushing to GitHub: deployment is a deliberate
-# `npx wrangler deploy` by the owner after the steps in PLATFORM.md. The IDs below are placeholders until then.
-name = "chain-genius-portal"
+# Chain Genius: the company website and the customer platform, one Worker on Cloudflare Workers FREE (owner decision 13 Dec
+# 2026: no platform spending until at least two paying customers). Nothing is deployed by pushing to GitHub: the owner runs
+# GitHub › Actions › "Deploy Chain Genius" (see platform/GO-LIVE.md). The database ID is filled in by that workflow.
+name = "chain-genius"
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]   # needed by @cloudflare/puppeteer (automatic PDF reports)
-workers_dev = false
+workers_dev = true                        # the free address https://chain-genius.<account>.workers.dev (no domain bought yet)
 
 [assets]
 directory = "dist"
@@ -14,64 +15,30 @@ not_found_handling = "404-page"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "chain-genius-portal"
-database_id = "00000000-0000-0000-0000-000000000000"   # replace with the ID from `wrangler d1 create` (location hint: weur)
+database_name = "chain-genius"
+database_id = "00000000-0000-0000-0000-000000000000"   # filled in by the deploy workflow (it finds or creates the database, EU)
 migrations_dir = "schema"
 
-[[r2_buckets]]
-binding = "FILES"
-bucket_name = "chain-genius-portal-files"              # create with the EU jurisdiction: `wrangler r2 bucket create ... --jurisdiction eu`
-jurisdiction = "eu"
+# Files: kept in the D1 database (lib/d1-files.js), so no R2 bucket and no payment method are needed. To move to R2 later:
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "chain-genius-files"
+# jurisdiction = "eu"
 
 [triggers]
-crons = ["17 3 * * *", "*/5 * * * *"]   # 03:17 UTC daily: retention sweep and reminders; every 5 minutes: queued report builds and retries
+crons = ["17 3 * * *", "*/5 * * * *"]   # 03:17 UTC daily: retention sweep and reminders; every 5 minutes: report builds, retries, email retries
 
-# Automatic PDF reports: Cloudflare Browser Rendering (free plan: 10 browser-minutes a day; Workers Paid: 10 hours a month
-# included). A report build takes well under a minute. Without this binding, reports are uploaded by hand as before.
+# Automatic PDF reports: Cloudflare Browser Rendering (Free: 10 browser-minutes a day, 3 browsers at once).
 [browser]
 binding = "BROWSER"
 
 [vars]
-MAX_UPLOAD_MB = "50"
-# APP_URL = "https://portal.example"   set at deployment; also the address the report renderer opens
-# AUTO_RELEASE = "green"                 release GREEN reports of automated packages without the consultant (owner decision)
-# REVIEW_FIRST_REPORTS = "on"            hold every customer's first report for the consultant
-# BROWSER_CONCURRENCY = "2"              report builds at once (free plan allows 3 browsers)
-# STRIPE_PRICE_DIAGNOSTIC_STOCK = "price_..."   one per product sold online (see DEPLOY-RUNBOOK.md 6b)
-# ADMIN_EMAIL = "..."                   consultant notification address, set at deployment
-# Secrets (wrangler secret put): SETUP_TOKEN (first admin, remove after use); optional RESEND_API_KEY + MAIL_FROM; STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET (payments)
-
-# ---------------------------------------------------------------------------------------------------------------------------
-# Staging: a separate database, bucket and address for the first hosted test, so test accounts and files never sit beside real
-# customers' data. Deploying it is an owner decision (see DEPLOY-RUNBOOK.md). `npx wrangler deploy --env staging`
-[env.staging]
-name = "chain-genius-portal-staging"
-workers_dev = true            # a free *.workers.dev address for testing only; no DNS change
-compatibility_flags = ["nodejs_compat"]
-[[env.staging.d1_databases]]
-binding = "DB"
-database_name = "chain-genius-portal-staging"
-database_id = "00000000-0000-0000-0000-000000000000"   # replace with the staging database ID
-migrations_dir = "schema"
-# Workers Free (owner decision 13 Dec 2026): no R2 bucket, so files are kept in the D1 database (lib/d1-files.js). To use R2
-# later (it may ask for a payment method), uncomment:
-# [[env.staging.r2_buckets]]
-# binding = "FILES"
-# bucket_name = "chain-genius-portal-staging-files"
-# jurisdiction = "eu"
-[env.staging.browser]
-binding = "BROWSER"
-[env.staging.triggers]
-crons = ["17 3 * * *", "*/5 * * * *"]
-[env.staging.vars]
-# Workers Free: 10 ms of processing per request (measured: 100,000 password rounds 13-21 ms; 20,000 about 3 ms; a file's
-# fingerprint about 1.3 ms per MB; a 5 MB upload measured 10 ms, 1 MB 4 ms, so uploads are capped at 3 MB) and 10 browser-minutes a day for reports. The PASSWORD_PEPPER secret is created by the
-# deploy workflow the first time (never overwritten).
-PBKDF2_ITERATIONS = "20000"
-MAX_UPLOAD_MB = "3"
+# Workers Free: 10 ms of processing per request. Measured locally (upper bounds): every request 1.6-10 ms with these settings.
+PBKDF2_ITERATIONS = "20000"   # with the PASSWORD_PEPPER secret (created by the deploy workflow); 100,000 does not fit in 10 ms
+MAX_UPLOAD_MB = "3"           # a 5 MB upload measured 10 ms; customers with bigger files split them or send a link
 BROWSER_CONCURRENCY = "1"
-QUEUE_JOBS_PER_RUN = "1"      # Workers Free allows 50 database queries per invocation; one report build uses about 19
-AUTO_RELEASE = "green"        # staging only holds fictional data: automatic release is tested here first
-ENVIRONMENT = "staging"       # red "TEST ENVIRONMENT" banner on every page, "[TEST]" on every email, sign-up confirms fictional data only
-# APP_URL = "https://chain-genius-portal-staging.<account>.workers.dev"   set once the staging address is known
-# ADMIN_EMAIL = "..."
+QUEUE_JOBS_PER_RUN = "1"      # Free allows 50 database queries per invocation; one report build uses about 19
+AUTO_RELEASE = "green"        # GREEN reports of automated packages are released without the owner; AMBER and RED are held (lib/qc.js)
+# APP_URL is learned from the first request; ADMIN_EMAIL is set by the deploy workflow from the OWNER_EMAIL secret.
+# Secrets (set by the deploy workflow from GitHub secrets, never in this file): SETUP_TOKEN, PASSWORD_PEPPER (generated),
+# SMTP_USER + SMTP_PASS (email through the owner's Gmail with an app password), STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET.

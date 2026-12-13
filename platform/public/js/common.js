@@ -21,7 +21,13 @@
   function form(el) { const o = {}; new FormData(el).forEach((v, k) => { o[k] = typeof v === 'string' ? v : v; }); return o; }
   function busy(btn, on) { if (!btn) return; btn.disabled = !!on; btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = on ? 'Please wait…' : btn.dataset.label; }
   const token = () => decodeURIComponent((location.hash || '').slice(1));
-  G.CG = { esc, api, date, dateTime, size, STATUS, STEPS, msg, form, busy, token };
+  // An account given an initial password (the showcase account) chooses its own before anything else (server enforces it too).
+  function forcePassword(view, done) {
+    view.innerHTML = `<section class="cg-card cg-narrow"><h1>Choose your own password</h1><p>This account was given an initial password. Choose your own to continue (at least 12 characters; a short sentence works well).</p>
+      <form id="fpw"><label>Initial password <input type="password" name="current" autocomplete="current-password" required></label><label>New password <input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button class="cg-btn">Save and continue</button><p class="cg-msg" id="fpw-msg" role="status"></p></form></section>`;
+    document.getElementById('fpw').onsubmit = async e => { e.preventDefault(); try { await api('/api/auth/password', { method: 'POST', body: form(e.target) }); done(); } catch (err) { msg(document.getElementById('fpw-msg'), err.message, 'err'); } };
+  }
+  G.CG = { esc, api, date, dateTime, size, STATUS, STEPS, msg, form, busy, token, forcePassword };
   // the private test environment says so on every page, and sign-up asks for confirmation of fictional data only
   if (typeof location !== 'undefined' && typeof document !== 'undefined' && document.body !== undefined && typeof fetch === 'function' && !/render\.html$/.test(location.pathname)) fetch('/api/health').then(r => r.json()).then(h => { if (!h || h.environment !== 'staging') return;
     const show = () => { const d = document.createElement('div'); d.className = 'cg-testenv'; d.setAttribute('role', 'note');
