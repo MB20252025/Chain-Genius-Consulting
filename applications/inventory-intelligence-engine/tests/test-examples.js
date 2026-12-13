@@ -36,6 +36,9 @@ function engineBook(wb, plan, o) {
   const rs = ctx.CGResale.split(L.prepare(wb, plan, o).sheets), out = L.build(wb, plan.map(p => p === po ? Object.assign({}, p, { src: L.SKIP }) : p), o);
   if (rs) X.utils.book_append_sheet(out, X.utils.json_to_sheet(rs.rows, { header: rs.header, cellDates: true }), ctx.CGResale.SHEET); return out;
 }
+// and, as the portal does since 13 Dec 2026, a blank stock cost takes the product or material list's recorded cost
+const COST = {};
+function portalBook(id, wb, plan, o) { const out = engineBook(wb, plan, o); COST[id] = I.fillStockCost(out); return out; }
 const list = GEN.build(), again = GEN.build();
 ok(() => JSON.stringify(list.map(b => b.files)) === JSON.stringify(again.map(b => b.files)), 'EXG1 the generator is deterministic (same seed, same data)');
 ok(() => list.length === 4 && list.every(b => b.label === GEN.LABEL && /Fictional/.test(b.label) && b.expect.length && b.contains.length && b.missing.length && b.description && b.size), 'EXG2 four businesses, each labelled fictional, with description, size, contents, what is missing and what SCIE should find');
@@ -43,7 +46,7 @@ const out = {};
 for (const b of list) {
   const files = GEN.toBuffers(X, b), wb = combine(files), prof = I.profile(wb), plan = L.initialPlan(wb), sum = I.propose(wb, plan);
   person(plan, b); const o = Object.assign({ gbp: true }, b.matching), v = L.validate(wb, plan, o);
-  let e = null, F = null, G = null, ms = 0; if (v.ok) { const t0 = Date.now(); e = E.runEngine({ workbook: X.read(X.write(engineBook(wb, plan, o), { type: 'buffer', bookType: 'xlsx' }), { cellDates: true }) }); ctx.__setR(e.result); F = SH.findingsModel(); G = SH.safeguards(); ms = Date.now() - t0; }
+  let e = null, F = null, G = null, ms = 0; if (v.ok) { const t0 = Date.now(); e = E.runEngine({ workbook: X.read(X.write(portalBook(b.id, wb, plan, o), { type: 'buffer', bookType: 'xlsx' }), { cellDates: true }) }); ctx.__setR(e.result); F = SH.findingsModel(); G = SH.safeguards(); ms = Date.now() - t0; }
   out[b.id] = { b, files, wb, prof, plan, sum, o, v, e, F, G, ms, rel: I.relationships(wb, plan, o), chk: I.checks(wb, plan, o), rd: I.readiness(wb, plan, o) };
   ok(() => files.filter(f => /\.xlsx$/.test(f.name)).every(f => { const w = X.read(f.buf); return w.SheetNames.includes('Read me') && /Fictional demonstration data/.test(JSON.stringify(X.utils.sheet_to_json(w.Sheets['Read me'], { header: 1 }))); }), `${b.name}: every Excel file carries the fictional label`);
   ok(() => prof.sheets.every(s => s.guess && s.guess.type), `${b.name}: SCIE recognises what every sheet holds`, prof.sheets.map(s => s.name + '→' + s.guess.type));
@@ -83,5 +86,9 @@ ok(() => /4 of 26 items in stock have no cost/.test(chk) && /negative stock/.tes
 ok(() => ms.prof.sheets.find(s => s.name === 'sales').cols.find(c => c.name === 'date').issues.some(x => /more than one way/.test(x)) && ms.prof.sheets.find(s => s.name === 'stock').issues.length + ms.prof.sheets.find(s => s.name === 'stock').cols.reduce((a, c) => a + c.issues.length, 0) > 0, 'EX4d messy shop: dates written three ways and the untidy stock sheet are flagged in the profile');
 ok(() => ms.G.history.level === 'short12' && f('messy-pet-shop', 'DATA-HISTORY') && f('messy-pet-shop', 'DATA-HIGH') && ms.rd.overall === 'limited', 'EX4e messy shop: the engine still runs, with the short-history warning, the data issues and readiness "Ready with limitations"');
 ok(() => { const p = L.prepare(ms.wb, ms.plan, ms.o).sheets.Inventory.rows; return !p.some(r => /^TOTAL$/i.test(String(r.Item_ID))); }, 'EX4f messy shop: the TOTAL row is left out');
+// missing stock cost (13 Dec 2026): taken from the product list, never zero, never estimated
+ok(() => COST['pet-shop'].filled === 25 && out['pet-shop'].e.result.fg.every(x => typeof x.cost === 'number' && x.cost > 0) && out['pet-shop'].e.result.fg.find(x => x.id === 'PS-1003').cost === 31.5, 'EXC1 pet shop: its stock count has no cost, so all 25 stock lines take the product list\'s cost price (grain-free dog food £31.50)', COST['pet-shop']);
+ok(() => COST['messy-pet-shop'].stillMissing >= 1 && out['messy-pet-shop'].e.result.fg.some(x => x.cost == null), 'EXC2 messy shop: products with no cost anywhere stay unknown (blank, never £0)', COST['messy-pet-shop']);
+ok(() => COST.manufacturer.filled === 0, 'EXC3 manufacturer: its stock already carries costs, so nothing is filled', COST.manufacturer);
 const man = GEN.manifest(list); ok(() => man.length === 4 && man.every(m => m.files.length && m.expect.length && m.label), 'EXG3 the manifest the portal shows lists files, contents, gaps and expected findings for each business');
 console.log(`\nexamples: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

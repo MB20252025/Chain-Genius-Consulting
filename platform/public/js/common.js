@@ -8,7 +8,7 @@
     if (body !== undefined && !(body instanceof Blob) && !(body instanceof ArrayBuffer) && !(body instanceof Uint8Array)) { h['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
     const r = await fetch(path, { method: o.method, headers: h, body, credentials: 'same-origin' });
     let data = null; try { data = await r.json(); } catch (e) { data = null; }
-    if (!r.ok) { const e = new Error((data && data.error) || 'Something went wrong. Please try again.'); e.status = r.status; e.code = data && data.code; throw e; }
+    if (!r.ok) { const e = new Error((data && data.error) || 'Something went wrong. Please try again.'); e.status = r.status; e.code = data && data.code; e.buy = data && data.buy; throw e; }
     return data;
   }
   const date = iso => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';

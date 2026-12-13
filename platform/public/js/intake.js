@@ -147,18 +147,21 @@
       <div class="cg-box"><h4>What SCIE can do with this data: ${esc(r.readiness.label)}</h4><p>${esc(r.readiness.summary)}</p>
       <table class="cg-table cg-ready"><tbody>${r.readiness.items.map(i => `<tr class="cg-r-${i.status}"><td><span class="cg-ri">${STATUS_ICON[i.status]}</span> ${esc(i.name)}</td><td><strong>${esc(i.label)}</strong><br><span class="cg-hint">${esc(i.says)}${i.improve && i.improve.length ? ` To improve: ${i.improve.map(esc).join(', ')}.` : ''}</span></td></tr>`).join('')}</tbody></table></div>`;
   }
-  function build(wb, p, opts) { // the matched workbook in SCIE's layout (accepted matches only)
+  function buildDetailed(wb, p, opts) { // the matched workbook in SCIE's layout (accepted matches only), and what was filled in
     const forL = p.map(q => Object.assign({}, q, { cols: q.cols.map(c => Object.assign({}, c, { src: c.accepted ? c.src : null })) }));
     /* a reseller's purchase orders (products, not materials) go to their own sheet for the reseller analysis; the engine reads
        purchase orders for materials only, so its own sheet is left empty and none of its results change */
-    const po = forL.find(q => q.sheet === 'Purchase Orders'), RS = G.CGResale;
+    const po = forL.find(q => q.sheet === 'Purchase Orders'), RS = G.CGResale; let out, rs = null;
     if (opts && opts.productOnly && RS && po && po.src && po.src !== L.SKIP) {
-      const rs = RS.split(L.prepare(wb, forL, opts).sheets), out = L.build(wb, forL.map(q => q === po ? Object.assign({}, q, { src: L.SKIP }) : q), opts);
+      rs = RS.split(L.prepare(wb, forL, opts).sheets); out = L.build(wb, forL.map(q => q === po ? Object.assign({}, q, { src: L.SKIP }) : q), opts);
       if (rs) X.utils.book_append_sheet(out, X.utils.json_to_sheet(rs.rows, { header: rs.header, cellDates: true }), RS.SHEET);
-      return X.write(out, { type: 'array', bookType: 'xlsx' });
-    }
-    return X.write(L.build(wb, forL, opts), { type: 'array', bookType: 'xlsx' });
+    } else out = L.build(wb, forL, opts);
+    // a blank stock cost takes the cost recorded in the product or material list (13 Dec 2026); the report says how many
+    const cost = opts && opts.costFromProducts === false ? { filled: 0 } : I.fillStockCost(out);
+    return { bytes: X.write(out, { type: 'array', bookType: 'xlsx' }), cost };
   }
+  const build = (wb, p, opts) => buildDetailed(wb, p, opts).bytes;
+
   /* Opens SCIE (served by the portal at /scie/) in a new tab with the files read into this browser's memory, already matched
      when the matching is complete. Nothing is written to disk. Unconfirmed matches are never analysed. */
   async function openInScie(caseId, title, files, mapping) {
@@ -173,5 +176,5 @@
       if (inp && typeof inp.onchange === 'function' && w.document.readyState === 'complete') { const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], name)); inp.files = dt.files; inp.dispatchEvent(new w.Event('change')); return res(); } } catch (e) { /* loading */ }
       if (Date.now() - t0 > 20000) return rej(new Error('SCIE did not open in time.')); setTimeout(tick, 200); }; tick(); });
   }
-  G.CGIntake = { applyWide, openInScie, combine, profile, plan, defaultOpts, matcher, check, showResult, forSave, build, signatures: (wb, p) => I.signatures(wb, p), exact: L.exactMatch };
+  G.CGIntake = { applyWide, openInScie, combine, profile, plan, defaultOpts, matcher, check, showResult, forSave, build, buildDetailed, signatures: (wb, p) => I.signatures(wb, p), exact: L.exactMatch };
 })(window);

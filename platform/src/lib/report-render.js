@@ -42,7 +42,7 @@ export async function renderReport(browser, { base, token, customerName, comment
   if (customerName) await page.evaluate(n => { const el = document.querySelector('input[data-report-for]'); if (el) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); } }, String(customerName).slice(0, 120));
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
 
-  const summary = await page.evaluate((comment, who) => {
+  const summary = await page.evaluate((comment, who, cost) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const rep = document.querySelector('.scie-report'), out = { resale: null, notes: [] };
     // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
@@ -63,24 +63,38 @@ export async function renderReport(browser, { base, token, customerName, comment
         [...rep.querySelectorAll('li, dd, td, p')].filter(el => !sec.contains(el) && said.test(el.textContent) && missing.test(el.textContent) && ![...el.querySelectorAll('li, dd, td, p')].some(k => said.test(k.textContent) && missing.test(k.textContent)))
           .forEach(el => { const s = document.createElement('span'); s.className = 'scie-note scie-resale-ref'; s.textContent = note; el.appendChild(s); });
         out.resale = { products: a.products, lines: a.lines, open: a.openLines, findings: a.findings.map(f => ({ id: f.id, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence })),
-          actNow: a.rows.filter(r => r.status === 'Act now').length, notAssessed: a.rows.filter(r => r.status === 'Not assessed').length };
+          actNow: a.rows.filter(r => r.status === 'Act now').length, notAssessed: a.rows.filter(r => r.status === 'Not assessed').length,
+          ltAssumedShare: a.rows.filter(r => r.lt != null).length ? a.rows.filter(r => r.lt != null && r.ltAssumed).length / a.rows.filter(r => r.lt != null).length : 0 };
       }
     } catch (e) { out.notes.push('The reseller section could not be added: ' + String(e && e.message || e)); }
     // 2. a scope line that is true for the hosted service
     [...rep.querySelectorAll('li')].forEach(li => { if (/the file did not leave the device/.test(li.textContent)) li.textContent = 'Calculated by SCIE from the files uploaded to the Chain Genius customer portal and read in a secure browser session. No data was sent to any AI service.'; });
+    // 2b. stock costs taken from the product or material list, said where the report lists what SCIE knows and in the scope
+    if (cost && cost.filled) { const t = `Stock values for ${cost.filled} of ${cost.items} stock lines use the cost recorded in your product or material list, because your stock report has no cost for them.`;
+      const scope = [...rep.querySelectorAll('.scie-report-sec')].find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || '')), ul = scope && scope.querySelector('ul');
+      if (ul) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); } out.costFilled = cost.filled; }
     // 3. the consultant's commentary, its own page after the cover
     if (comment && comment.trim()) {
       const sec = document.createElement('section'); sec.className = 'scie-report-sec scie-report-commentary';
       sec.innerHTML = `<h2 class="scie-report-h">Consultant's commentary</h2>${comment.trim().split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}<p class="scie-note">${esc(who || 'Chain Genius Consulting')}</p>`;
       const cover = rep.querySelector('.scie-report-cover'); cover.after(sec);
     }
+    // 3b. facts for the automatic quality rules (lib/qc.js), read from the engine's own results: nothing is recalculated
+    try { const c = CGEngine.current(), R = c.result, all = [...(R.fg || []), ...(R.rm || [])], stocked = all.filter(x => typeof x.oh === 'number' && x.oh > 0);
+      const ordered = all.filter(x => typeof x.lt === 'number'), Fm = c.shared.findingsModel();
+      out.facts = { months: (R.months || []).length, items: all.length, products: (R.fg || []).length, materials: (R.rm || []).length,
+        unknownCostShare: stocked.length ? stocked.filter(x => !(typeof x.cost === 'number' && x.cost > 0)).length / stocked.length : 0,
+        ltAssumedShare: ordered.length ? ordered.filter(x => /^Assumed/i.test(String(x.ltSrc || ''))).length / ordered.length : 0,
+        dqHigh: (R.dq || []).filter(d => d.sev === 'High').slice(0, 60).map(d => ({ sheet: d.sheet, msg: d.msg })),
+        engineFindings: (Fm.rows || []).map(r => ({ id: r.id, tier: r.tier, confidence: r.confidence, status: r.status || null })) };
+    } catch (e) { out.notes.push('The quality facts could not be read: ' + String(e && e.message || e)); }
     // 4. what the consultant reviews before approving: every finding in the report, most urgent first
     out.findings = [...rep.querySelectorAll('.scie-finding')].map(li => ({ tier: (li.querySelector('.scie-ftier') || {}).textContent || '', title: (li.querySelector('.scie-ftitle') || {}).textContent || '',
       impact: (li.querySelector('.scie-fimpact') || {}).textContent || '', confidence: ((li.querySelector('.scie-fconf') || {}).textContent || '').replace(/^Data confidence:\s*/, ''), status: (li.querySelector('.scie-fstatus') || {}).textContent || null }));
     out.sections = [...rep.querySelectorAll('.scie-report-sec h2')].map(h => h.textContent);
     out.cover = ((rep.querySelector('.scie-report-cover [data-cover-for]') || {}).textContent || '').trim();
     return out;
-  }, commentary || '', consultant || '');
+  }, commentary || '', consultant || '', prep.cost || null);
 
   await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');

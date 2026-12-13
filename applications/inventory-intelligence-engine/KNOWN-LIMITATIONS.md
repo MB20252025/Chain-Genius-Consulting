@@ -234,3 +234,10 @@ Verified facts are marked (V); things not tested are marked (NT).
 37. **Real exports tested: Shopify, Xero and QuickBooks stock and product files only.** (Recorded 13 Dec 2026.) Sage 50,
     Unleashed, Odoo and Business Central are supported through documented headings only; no system's sales-history export has
     been tested with a real file. See `tests/public-data/LIBRARY.md`, "Real export files".
+38. **Automatic release rules are new and have only been exercised on fictional data.** (Recorded 13 Dec 2026.) The rules are
+    deliberately cautious (all four example businesses are AMBER for genuine reasons). Automatic release is off unless the owner
+    sets AUTO_RELEASE = "green". Recommended: run with it off, compare the rules' decisions with the consultant's for the first
+    customers, then switch it on. Capacity for many simultaneous customers is designed for, not demonstrated.
+39. **Stock cost from the product list.** (Recorded 13 Dec 2026.) When the stock report has no cost, the product or material
+    list's cost is used, as stated in the report. If the two record different costs for the same code, the stock report's
+    cost is kept (it is the observed one) and SCIE's existing data-quality check reports the difference.

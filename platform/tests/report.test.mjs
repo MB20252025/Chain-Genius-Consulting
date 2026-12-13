@@ -20,6 +20,7 @@ const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 function totp(secret, offset = 0) { let bits = 0, val = 0; const out = []; for (const c of secret) { val = (val << 5) | B32.indexOf(c); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
   const step = Math.floor(Date.now() / 30000) + offset, msg = Buffer.alloc(8); msg.writeUInt32BE(Math.floor(step / 2 ** 32), 0); msg.writeUInt32BE(step >>> 0, 4);
   const h = crypto.createHmac('sha1', Buffer.from(out)).update(msg).digest(), o = h[19] & 15; return String(((h[o] & 127) << 24 | h[o + 1] << 16 | h[o + 2] << 8 | h[o + 3]) % 1e6).padStart(6, '0'); }
+const waitReport = async (id, ms = 120000) => { const t = Date.now(); while (Date.now() - t < ms) { const d = (await admin.get(`/api/admin/cases/${id}`)).data; if (d.files && d.files.some(f => f.kind === 'report' && f.source === 'scie')) return true; await new Promise(r => setTimeout(r, 1500)); } return false; };
 const pdfText = buf => { const f = join(tmpdir(), 'cg-report-' + process.pid + '.pdf'); fs.writeFileSync(f, buf); try { return execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' }); } finally { fs.rmSync(f, { force: true }); } };
 
 // the portal's own browser code (intake.js and the SCIE files it uses), run in Node to prepare the matching as the customer's browser would
@@ -51,17 +52,17 @@ r = await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave ? IN.forSave(
 r = await cust.post(`/api/cases/${cid}/submit`, { message: 'Here is our data.' });
 ok(r.status === 200 && r.data.status === 'analysing', 'P4 sent with a complete matching: the assessment goes straight to analysis (no manual step)', r.data);
 let ov = (await admin.get('/api/admin/overview')).data;
-ok(ov.reports === 'automatic' && ov.queue.some(q => q.kind === 'building' && q.caseId === cid), 'P5 the consultant\'s queue shows the build waiting; reports are automatic in this set-up', ov.queue);
-ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => /Data received/.test(m.subject) && /prepare a draft report within the hour/.test(m.body)), 'P6 the consultant is told the draft will be prepared automatically');
+ok(ov.reports === 'automatic' && ov.queue.some(q => ['building', 'review'].includes(q.kind) && q.caseId === cid), 'P5 the consultant\'s queue shows the build (started at once on sending); reports are automatic in this set-up', ov.queue);
+ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => /Data received/.test(m.subject) && /SCIE is preparing the report now/.test(m.body)), 'P6 the consultant is told the report is being prepared automatically');
 
 // --- the hourly step builds the draft
-const t0 = Date.now(); r = await admin.post('/api/test/queue'); const ms = Date.now() - t0;
-ok(r.status === 200 && r.data.length === 1 && r.data[0].ok, `P7 the queued build runs: SCIE analyses the files and prints its Diagnostic report (${ms} ms)`, r.data);
+const t0 = Date.now(); await admin.post('/api/test/queue'); const ms = Date.now() - t0; const built = await waitReport(cid);
+ok(built, `P7 the build runs (started when the customer sent the data; the scheduled run is the fallback): SCIE analyses the files and prints its Diagnostic report (${ms} ms)`);
 let d = (await admin.get(`/api/admin/cases/${cid}`)).data, rep = d.files.find(f => f.kind === 'report');
-ok(rep && rep.reportStatus === 'draft' && rep.source === 'scie' && rep.version === 1 && rep.summary && rep.summary.findings.length > 0, 'P8 a draft report (version 1) with a findings summary for review', rep && { st: rep.reportStatus, src: rep.source, n: rep.summary && rep.summary.findings.length });
+ok(rep && rep.reportStatus === 'draft' && rep.source === 'scie' && rep.version === 1 && rep.summary && rep.summary.findings.length > 0 && rep.summary.qc && ['green', 'amber', 'red'].includes(rep.summary.qc.level), 'P8 a draft report (version 1) with a findings summary and the automatic quality decision for review', rep && { st: rep.reportStatus, src: rep.source, n: rep.summary && rep.summary.findings.length });
 ok(rep.summary.findings.some(f => /Act now/.test(f.tier) && /dog food|PS-1003|reorder|running out|critical/i.test(f.title + f.impact)) && rep.summary.resale && rep.summary.resale.findings.some(f => f.id === 'RS-OVERDUE'), 'P9 the summary lists the urgent findings, including the reseller ones (overdue order)', rep.summary.resale);
 ok(rep.summary.cover === 'Prepared for Paws & Claws Pet Supplies (fictional)' && !rep.summary.pageErrors.length, 'P10 the cover names the customer; SCIE ran without page errors', [rep.summary.cover, rep.summary.pageErrors]);
-ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => /Draft report ready to review/.test(m.subject) && /Nothing has been sent to the customer/.test(m.body)), 'P11 the consultant is told the draft is ready; the customer is told nothing yet');
+ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => /Report held for review/.test(m.subject) && /Nothing has been sent to the customer/.test(m.body)), 'P11 automatic release is off here, so the consultant is told the report is held, with the quality rules; the customer is told nothing yet');
 let pdf1 = (await admin.get(`/api/cases/${cid}/files/${rep.id}/download`)).data, txt = pdfText(pdf1);
 ok(pdf1.slice(0, 4).toString() === '%PDF' && /Supply Chain Diagnostic/.test(txt) && /Reordering products you buy in/.test(txt) && /Brightpaw/.test(txt) && /Page 1 of \d+/.test(txt), 'P12 the PDF is SCIE\'s Diagnostic report with the reseller section, supplier names and page numbers', txt.slice(0, 300));
 ok(/uploaded to the Chain Genius customer portal/.test(txt) && !/did not leave the device/.test(txt), 'P13 the scope line is true for the hosted service');
@@ -117,7 +118,7 @@ r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now
   P3.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; }); });
   const o3 = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, mf.matching), r3 = IN.check(w3, P3, o3);
   await cust.put(`/api/cases/${c3}/mapping`, { plan: IN.forSave(P3), result: r3, signatures: IN.signatures(w3, P3) });
-  r = await cust.post(`/api/cases/${c3}/submit`, {}); const t1 = Date.now(); const q = await admin.post('/api/test/queue'); const ms3 = Date.now() - t1;
+  r = await cust.post(`/api/cases/${c3}/submit`, {}); const t1 = Date.now(); await admin.post('/api/test/queue'); const q = { data: [{ ok: await waitReport(c3) }] }; const ms3 = Date.now() - t1;
   const f3 = (await admin.get(`/api/admin/cases/${c3}`)).data.files.find(f => f.kind === 'report'), t3 = f3 ? pdfText((await admin.get(`/api/cases/${c3}/files/${f3.id}/download`)).data) : '';
   ok(r.data.status === 'analysing' && q.data[0] && q.data[0].ok && /Supply Chain Diagnostic/.test(t3) && /Kestrel Electronics/.test(t3) && !/Reordering products you buy in/.test(t3), `P37 the 2,500-item manufacturer builds automatically (${ms3} ms); material findings present; no reseller section for a manufacturer`, [r.data, q.data, t3.slice(0, 200)]); }
 

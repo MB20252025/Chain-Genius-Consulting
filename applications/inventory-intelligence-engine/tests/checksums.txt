@@ -606,7 +606,8 @@ file 1926723547809e6363681b17a3d8b9afb67b466ba3daa33cc45eef19e4282093 tests/test
 file d7505450b8ea8e78a0739db00711dfb9f87b82c9cd6a0e4bb584586ab6dbbb80 tests/test-data-intel.js
 # The four example businesses (12 Dec 2026; PENDING until the next baseline).
 # tests/test-examples.js re-hashed in place (13 Dec 2026, reseller analysis: reseller purchase orders now analysed; PENDING). Previous hash d20a70793faf5d4f.
-file dec60116c1a53113bc96d88c6f8682d89f9f9aa89691307beba85aea2d65d772 tests/test-examples.js
+# tests/test-examples.js re-hashed in place (13 Dec 2026, missing stock cost taken from the product list: EXC1-EXC3, 39 -> 42; PENDING). Previous hash dec60116c1a53113.
+file 3138ca350b7c89f1fc1bad2bdb627f6fca285db1bbd763133e4adfde04797284 tests/test-examples.js
 # Export layouts (12 Dec 2026; PENDING until the next baseline).
 file d00b8e578d680529c3fb18dc7d4590e7243f3bdb787a8f5bf5601a41214e0974 tests/test-export-layouts.js
 # Customer cases Stage 2 (12 Dec 2026; PENDING until the next baseline).

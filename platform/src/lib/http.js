@@ -21,7 +21,7 @@ export function withSecurity(res, { noStore = true, scie = false } = {}) {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 export const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
-export const errorResponse = e => e instanceof HttpError ? json({ error: e.message, code: e.code }, e.status)
+export const errorResponse = e => e instanceof HttpError ? json({ error: e.message, code: e.code, ...(e.buy ? { buy: e.buy } : {}) }, e.status)
   : (console.error(e && e.stack || e), json({ error: 'Something went wrong. Please try again.', code: 'server_error' }, 500));
 
 export function cookieName(env) { return env.COOKIE_SECURE === 'false' ? 'cg_s' : '__Host-cg_s'; }
@@ -38,6 +38,7 @@ export function readCookie(req, name) {
 // without a CORS preflight this API never grants) plus an Origin check when the browser sends one. Cookies are SameSite=Strict.
 export function checkMutation(req) {
   if (['GET', 'HEAD'].includes(req.method)) return;
+  if (new URL(req.url).pathname === '/api/payments/webhook') return; // server-to-server from the payment provider: authenticated by its signature instead
   if (req.headers.get('X-CG-Request') !== '1') throw new HttpError(403, 'Request refused.', 'csrf');
   const origin = req.headers.get('Origin'); if (origin && origin !== new URL(req.url).origin) throw new HttpError(403, 'Request refused.', 'csrf');
 }

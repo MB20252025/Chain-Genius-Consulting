@@ -61,3 +61,5 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .cg-help .cg-lead { font-size: 1.05rem; max-width: 46rem; } .cg-toc ol { columns: 2; margin: 0; } .cg-howto li { margin-bottom: .5rem; } .cg-help table td { vertical-align: top; }
 @media (max-width: 640px) { .cg-toc ol { columns: 1; } }
 .cg-send { margin: .3rem 0; padding-left: 1.1rem; } .cg-send li { margin-bottom: .25rem; } .cg-howto .cg-now { font-weight: 600; } .cg-howto .cg-done { color: #5b6b78; }
+.cg-qc { padding: .5rem .7rem; border-radius: 6px; margin: .4rem 0; } .cg-qc-green { background: #dff0e6; } .cg-qc-amber { background: #fff1d6; } .cg-qc-red { background: #fde3e1; }
+.cg-tag { font-size: .72rem; background: #e8eef3; padding: .05rem .4rem; border-radius: 999px; }

@@ -11,10 +11,12 @@ check(has(/jurisdiction\s*=\s*"eu"/), 'R2 bucket in the EU jurisdiction', 'R2 bu
 check(!has(/workers_dev\s*=\s*true/) || envName === 'staging', 'not published on workers.dev', 'workers_dev = true outside staging: the address is an owner decision', 'owner');
 check(has(/\[browser\][\s\S]*?binding\s*=\s*"BROWSER"/, toml), 'Browser Rendering binding (automatic PDF reports)', 'no [browser] binding: reports would be uploaded by hand');
 check(/nodejs_compat/.test(toml), 'nodejs_compat flag (needed by @cloudflare/puppeteer)', 'add compatibility_flags = ["nodejs_compat"]');
-check(/crons\s*=\s*\[[^\]]*"17 3 \* \* \*"[^\]]*"41 \* \* \* \*"/.test(toml), 'scheduled work: daily retention and reminders, hourly report builds', 'crons must include "17 3 * * *" and "41 * * * *"');
+check(/crons\s*=\s*\[[^\]]*"17 3 \* \* \*"[^\]]*"\*\/5 \* \* \* \*"/.test(toml), 'scheduled work: daily retention and reminders, report builds every 5 minutes', 'crons must include "17 3 * * *" and "*/5 * * * *"');
 check(!/TEST_MODE\s*=/.test(toml), 'no test-only switches in the configuration', 'TEST_MODE must never be set in wrangler.toml');
 check(/^\s*APP_URL\s*=/m.test(sect), 'APP_URL set (links in emails, and the address the report renderer opens)', 'APP_URL is not set: set it to the portal address once chosen', 'owner');
 check(/^\s*ADMIN_EMAIL\s*=/m.test(sect), 'ADMIN_EMAIL set (where the consultant is told about new data and drafts)', 'ADMIN_EMAIL is not set', 'owner');
+lines.push((/STRIPE_PRICE_/.test(sect.replace(/^#.*$/gm, '')) ? '✓ ' : '· ') + 'online payments: ' + (/STRIPE_PRICE_/.test(sect.replace(/^#.*$/gm, '')) ? 'prices configured (secrets STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET also needed)' : 'not configured: prices agreed in writing (owner decision)'));
+lines.push('· automatic release: ' + (/^\s*AUTO_RELEASE\s*=\s*"green"/m.test(sect) ? 'ON for GREEN reports' : 'off: every report waits for approval (owner decision)'));
 const mig = readdirSync(join(here, 'schema')).filter(f => /^\d{4}_.*\.sql$/.test(f)).sort();
 check(mig.every((f, i) => f.startsWith(String(i + 1).padStart(4, '0'))), `${mig.length} database migrations in sequence (${mig.join(', ')})`, 'database migrations are not numbered in sequence');
 const pkg = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'));

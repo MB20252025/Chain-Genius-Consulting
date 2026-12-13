@@ -8,7 +8,9 @@ import { sniff, maxBytes, cleanName, keyFor, store, download } from '../lib/file
 import { parseLink, fetchShared } from '../lib/links.js';
 import { sendMail } from '../lib/mail.js';
 import { TERMS_VERSION } from './auth.js';
-import { queueBuild, buildReady } from '../lib/render-jobs.js';
+import { queueBuild, buildReady, runQueue } from '../lib/render-jobs.js';
+import { canSend } from '../lib/entitlements.js';
+import { CATALOG, paymentsOn } from '../lib/catalog.js';
 
 const OPEN_FOR_FILES = ['draft', 'submitted', 'checking', 'more-data'];
 export const EXAMPLES = { 'pet-shop': 'Paws & Claws Pet Supplies', 'builders-merchant': 'Ridgeway Building Supplies', 'manufacturer': 'Calder Precision Engineering', 'messy-pet-shop': 'Whiskers Corner' };
@@ -23,7 +25,7 @@ const fileOut = f => ({ id: f.id, kind: f.kind, name: f.name, size: f.size, sour
   uploadedAt: f.uploaded_at, releasedAt: f.released_at, deletedAt: f.deleted_at, deletedReason: f.deleted_reason, replaces: f.replaces || null,
   checkStatus: f.check_status || null, checkNote: f.check_note || null, profile: f.profile_json ? JSON.parse(f.profile_json) : null,
   version: f.version || null, reportStatus: f.report_status || null, commentary: f.commentary || null, approvedAt: f.approved_at || null, sha256: f.kind === 'report' ? f.sha256 : undefined, builtAt: f.built_at || null, commentaryAt: f.commentary_at || null });
-export const caseOut = c => ({ id: c.id, orgId: c.org_id, title: c.title, package: c.package, packageName: PACKAGES[c.package] || c.package,
+export const caseOut = c => ({ id: c.id, orgId: c.org_id, title: c.title, package: c.package, packageName: (CATALOG[c.package] || {}).name || c.package, reviewMode: c.review_mode || (CATALOG[c.package] || {}).review || null,
   status: c.status, statusNote: c.status_note, createdAt: c.created_at, updatedAt: c.updated_at, submittedAt: c.submitted_at,
   releasedAt: c.released_at, closedAt: c.closed_at, deleteDataBy: c.delete_data_by, dataDeletedAt: c.data_deleted_at, example: c.example || null });
 
@@ -163,18 +165,30 @@ export function customerRoutes(r) {
     const n = await ctx.env.DB.prepare("SELECT count(*) n FROM files WHERE case_id=? AND deleted_at IS NULL AND kind IN ('data','link')").bind(c.id).first();
     if (!n.n) throw bad('Add at least one file before sending.');
     const msg = String((await readJson(ctx.req)).message || '').slice(0, 2000);
+    // packages and payments (13 Dec 2026): a paid package needs a purchase when online payments are on; the Free Health Check
+    // is one per business. One use is taken when the assessment is sent (atomically).
+    const ent = await canSend(ctx.env, c, paymentsOn(ctx.env)); if (!ent.ok) throw Object.assign(new HttpError(402, ent.reason, 'payment_required'), { buy: ent.buy });
+    if (ent.entitlement) await ctx.env.DB.prepare('UPDATE cases SET entitlement_id=? WHERE id=?').bind(ent.entitlement, c.id).run();
+    if (!c.review_mode) await ctx.env.DB.prepare('UPDATE cases SET review_mode=? WHERE id=?').bind((CATALOG[c.package] || {}).review || 'consultant', c.id).run();
     /* automation (13 Dec 2026): a complete matching whose data SCIE can analyse goes straight to analysis, and SCIE prepares a
        draft report for the consultant to review. Anything uncertain (matches to confirm, more information needed) waits for the
        consultant, who is told exactly what. Nothing reaches the customer without the consultant's approval. */
     const m = await ctx.env.DB.prepare('SELECT status, result_json FROM mappings WHERE case_id=?').bind(c.id).first(), res = m && m.result_json ? JSON.parse(m.result_json) : null;
     const overall = res && res.readiness && res.readiness.overall, auto = m && m.status === 'complete' && ['ready', 'limited'].includes(overall);
     const why = !m ? 'no column matching was saved' : m.status === 'needs-confirmation' ? 'some column matches wait for confirmation' : m.status !== 'complete' ? 'the column matching is not complete' : !auto ? 'SCIE says more information is needed for the main analyses' : null;
-    const st = auto ? 'analysing' : 'checking', note = auto ? 'SCIE is analysing your data. Your consultant reviews the results before your report is sent.' : 'Your consultant is checking your data.';
+    // the data cannot support the main analyses, and the customer can fix that: tell them exactly what to add (no consultant needed)
+    const lacking = m && m.status === 'complete' && overall === 'more-info' ? (res.readiness.items || []).filter(i => i.status === 'more-info') : [];
+    const st = auto ? 'analysing' : lacking.length ? 'more-data' : 'checking';
+    const note = auto ? 'SCIE is analysing your data. Your report is checked against quality rules before it is released.' : lacking.length
+      ? 'SCIE needs more information before it can prepare your report. ' + lacking.map(i => `${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join(' ') : 'Your consultant is checking your data.';
     await ctx.env.DB.prepare("UPDATE cases SET status=?, status_note=?, submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(st, note, now(), now(), c.id).run();
     await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: msg || null });
-    if (auto) await queueBuild(ctx.env, c, { reason: 'submitted', by: u.id });
+    if (lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
+      for (const x of ms) await sendMail(ctx.env, x.email, `More information needed: ${c.title}`, `Hello ${x.name},\n\nSCIE checked your data for "${c.title}" and needs a little more before it can prepare your report:\n\n${lacking.map(i => `- ${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join('\n')}\n\nUpload the extra files to the same assessment, check the matching and send it again. Nothing has been charged twice: sending again uses the same purchase.\n\nChain Genius Consulting`);
+      await ctx.env.DB.prepare('UPDATE cases SET hold_rules=? WHERE id=?').bind('R-READINESS', c.id).run(); }
+    if (auto) { await queueBuild(ctx.env, c, { reason: 'submitted', by: u.id }); if (ctx.exec && !buildReady(ctx.env)) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); } // started now; the scheduled run picks it up if this one cannot finish
     await notifyConsultant(ctx, `Data received: ${c.id}`, `${u.name} (${u.email}) sent data for ${c.title} (${c.id}).${msg ? '\n\nMessage:\n' + msg : ''}\n\n` +
-      (auto ? (buildReady(ctx.env) ? `The matching is complete. Automatic reports are not set up (${buildReady(ctx.env)}), so analyse it in SCIE from the admin area.` : 'The matching is complete: SCIE will prepare a draft report within the hour for you to review.') : `Needs you: ${why}. Open the case in the admin area.`));
+      (lacking.length ? 'The customer was asked automatically for more data (SCIE says the main analyses need it). Nothing for you to do.' : auto ? (buildReady(ctx.env) ? `The matching is complete. Automatic reports are not set up (${buildReady(ctx.env)}), so analyse it in SCIE from the admin area.` : 'The matching is complete: SCIE is preparing the report now. If it passes every quality rule and automatic release is on, it goes to the customer without you; otherwise it is held for you with the reasons.') : `Needs you: ${why}. Open the case in the admin area.`));
     return json({ ok: true, status: st });
   });
 

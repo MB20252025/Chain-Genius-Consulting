@@ -1,18 +1,28 @@
-// Automatic report builds (owner brief 13 Dec 2026, sections 1 and 4). A build runs SCIE on the case's matched files in a
-// headless browser and stores the result as a DRAFT report: the consultant still reviews the findings, adds commentary,
-// approves and releases. Nothing reaches the customer without that approval.
-// Builds start when the consultant asks, or automatically (hourly) for an assessment the customer has sent with a complete
-// matching. They need Cloudflare Browser Rendering (the BROWSER binding) and APP_URL (the portal's own address, which the
-// headless browser opens). Without them a build fails with a plain reason and the consultant can still upload a PDF by hand.
+// Report builds as background jobs (owner brief 13 Dec 2026, sections 1, 3 and 4). A build runs SCIE on the case's matched
+// files in a headless browser, stores the PDF, and the automatic quality rules (lib/qc.js) decide what happens next:
+//   GREEN  released to the customer automatically when the package is automated and AUTO_RELEASE = "green"; otherwise it
+//          waits for approval like any draft.
+//   AMBER  held for the consultant, with the rules that held it; the customer is told the report is being checked.
+//   RED    never released. If the customer can fix it (missing sales history, incomplete matching), they are told exactly what
+//          to send; otherwise the consultant is told.
+// Jobs are claimed one at a time from the database, so several workers (scheduled runs, an immediate run after sending) never
+// build the same case twice; at most BROWSER_CONCURRENCY builds run at once (default 2; Cloudflare's free plan allows 3
+// browsers). A transient failure (the browser could not start, a timeout) is retried with back-off (5, 20, 60 minutes); a
+// permanent one (matches waiting for confirmation, data deleted) is recorded with its reason. Nothing reaches the customer
+// without passing the quality rules or a person's approval.
 import puppeteer from '@cloudflare/puppeteer';
-import { now, id, randomToken, sha256Hex, HttpError, bad } from './util.js';
+import { now, id, randomToken, sha256Hex, HttpError } from './util.js';
 import { keyFor, store } from './files.js';
 import { audit } from './audit.js';
 import { sendMail } from './mail.js';
 import { renderReport } from './report-render.js';
+import { assess, autoRelease } from './qc.js';
+import { releaseReport } from './release.js';
+import { CATALOG } from './catalog.js';
 
-const TOKEN_MINUTES = 15, MAX_ATTEMPTS = 2;
+const TOKEN_MINUTES = 15, MAX_ATTEMPTS = 3, BACKOFF = [5, 20, 60];
 const minutesFrom = (iso, m) => new Date(Date.parse(iso) + m * 60000).toISOString();
+const concurrency = env => Math.max(1, Math.min(10, +env.BROWSER_CONCURRENCY || 2));
 
 export async function jobFromToken(env, token) { // the render API's only way in: a running job's token
   if (!token || token.length < 30 || token.length > 100) return null;
@@ -31,19 +41,33 @@ export function buildReady(env) {
   return null;
 }
 const draftOf = async (env, caseId) => env.DB.prepare("SELECT * FROM files WHERE case_id=? AND kind='report' AND report_status='draft' AND source='scie' AND deleted_at IS NULL ORDER BY version DESC LIMIT 1").bind(caseId).first();
+const PERMANENT = /confirmation|deleted|not complete|no data files|cannot support/i;
 
-// Runs one job now. Returns { file, summary } or throws with a plain reason (also stored on the job).
+// Claims one queued job (atomically), so two runs never take the same one. Respects the concurrency limit.
+async function claim(env) {
+  const running = (await env.DB.prepare("SELECT count(*) n FROM render_jobs WHERE status='running' AND expires_at>?").bind(now()).first()).n;
+  if (running >= concurrency(env)) return null;
+  return env.DB.prepare("UPDATE render_jobs SET status='running', expires_at=?, started_at=?, attempts=attempts+1 WHERE id=(SELECT id FROM render_jobs WHERE (status='queued' AND (next_attempt_at IS NULL OR next_attempt_at<=?)) OR (status='running' AND expires_at<?) ORDER BY created_at LIMIT 1) RETURNING *")
+    .bind(minutesFrom(now(), TOKEN_MINUTES), now(), now(), now()).first();
+}
+
+// Runs one job now (already claimed, or claimed here). Returns { file, summary, qc } or throws with a plain reason.
 export async function runJob(env, jid, { launch } = {}) {
-  const j = await env.DB.prepare('SELECT * FROM render_jobs WHERE id=?').bind(jid).first(); if (!j) throw new HttpError(404, 'Job not found.');
+  let j = await env.DB.prepare('SELECT * FROM render_jobs WHERE id=?').bind(jid).first(); if (!j) throw new HttpError(404, 'Job not found.');
+  if (j.status !== 'running') { await env.DB.prepare("UPDATE render_jobs SET status='running', expires_at=?, started_at=?, attempts=attempts+1 WHERE id=?").bind(minutesFrom(now(), TOKEN_MINUTES), now(), jid).run(); j = await env.DB.prepare('SELECT * FROM render_jobs WHERE id=?').bind(jid).first(); }
   const c = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(j.case_id).first();
-  const fail = async msg => { await env.DB.prepare("UPDATE render_jobs SET status='failed', finished_at=?, error=?, token_hash=NULL WHERE id=?").bind(now(), msg.slice(0, 500), jid).run();
-    await audit(env, null, 'report.build_failed', { org: j.org_id, case: j.case_id, detail: msg.slice(0, 300) }); return new HttpError(422, msg, 'build_failed'); };
-  const notReady = buildReady(env); if (notReady && !launch) throw await fail(notReady);
-  if (!c || c.data_deleted_at) throw await fail('The data for this assessment has been deleted.');
-  const m = await env.DB.prepare('SELECT status FROM mappings WHERE case_id=?').bind(c.id).first();
-  if (m && m.status === 'needs-confirmation') throw await fail('Some matches still wait for confirmation. Review the matching first: unconfirmed matches are never analysed.');
-  const token = randomToken(32), t = now();
-  await env.DB.prepare("UPDATE render_jobs SET status='running', token_hash=?, expires_at=?, started_at=?, attempts=attempts+1, error=NULL WHERE id=?").bind(await sha256Hex(token), minutesFrom(t, TOKEN_MINUTES), t, jid).run();
+  const fail = async (msg, kind) => {
+    const transient = kind !== 'permanent' && !PERMANENT.test(msg) && j.attempts < MAX_ATTEMPTS;
+    await env.DB.prepare(`UPDATE render_jobs SET status=?, finished_at=?, error=?, error_kind=?, token_hash=NULL, next_attempt_at=? WHERE id=?`)
+      .bind(transient ? 'queued' : 'failed', now(), msg.slice(0, 500), transient ? 'transient' : 'permanent', transient ? minutesFrom(now(), BACKOFF[Math.min(j.attempts, BACKOFF.length) - 1]) : null, jid).run();
+    await audit(env, null, transient ? 'report.build_retry' : 'report.build_failed', { org: j.org_id, case: j.case_id, detail: msg.slice(0, 300) });
+    return new HttpError(422, msg, transient ? 'build_retry' : 'build_failed'); };
+  const notReady = buildReady(env); if (notReady && !launch) throw await fail(notReady, 'permanent');
+  if (!c || c.data_deleted_at) throw await fail('The data for this assessment has been deleted.', 'permanent');
+  const m = await env.DB.prepare('SELECT status, result_json FROM mappings WHERE case_id=?').bind(c.id).first();
+  if (m && m.status === 'needs-confirmation') throw await fail('Some matches still wait for confirmation. Review the matching first: unconfirmed matches are never analysed.', 'permanent');
+  const token = randomToken(32);
+  await env.DB.prepare('UPDATE render_jobs SET token_hash=?, error=NULL WHERE id=?').bind(await sha256Hex(token), jid).run();
   const prev = await draftOf(env, c.id), org = await env.DB.prepare('SELECT name FROM orgs WHERE id=?').bind(c.org_id).first();
   let browser = null, out;
   try {
@@ -52,33 +76,64 @@ export async function runJob(env, jid, { launch } = {}) {
       commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting' });
   } catch (e) { throw await fail('The report could not be built: ' + String(e && e.message || e).slice(0, 400)); }
   finally { if (browser) try { await browser.close(); } catch (e) { /* already closed */ } }
+  // the automatic quality decision
+  const res = m && m.result_json ? JSON.parse(m.result_json) : {}, f = out.summary.facts || {}, p = CATALOG[c.package] || {};
+  const first = !(await env.DB.prepare("SELECT 1 FROM cases WHERE org_id=? AND released_at IS NOT NULL AND id<>?").bind(c.org_id, c.id).first());
+  const qc = assess({ ...f, findings: out.summary.findings, buildErrors: out.summary.pageErrors, notes: out.summary.notes, mapping: { status: m ? m.status : null },
+    readiness: res.readiness, resale: out.summary.resale, productOnly: !!(res.opts && res.opts.productOnly),
+    ltAssumedShare: out.summary.resale ? out.summary.resale.ltAssumedShare : f.ltAssumedShare }, // a business that buys in: the lead times its reordering advice uses (measured from its orders)
+    { review: c.review_mode || p.review || 'consultant', firstReport: first, reviewFirstReports: env.REVIEW_FIRST_REPORTS === 'on' });
+  out.summary.qc = qc;
   const name = `${c.title} - SCIE Diagnostic.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = JSON.stringify(out.summary).slice(0, 60000);
   let fid;
   if (prev) { // a draft built earlier is rebuilt in place: drafts are not frozen; approval is what freezes a version
     const sha = await store(env, prev.r2_key, out.pdf, 'application/pdf');
-    await env.DB.prepare('UPDATE files SET size=?, sha256=?, name=?, built_at=?, summary_json=? WHERE id=?').bind(out.pdf.byteLength, sha, name, bt, summary, prev.id).run(); fid = prev.id;
+    await env.DB.prepare('UPDATE files SET size=?, sha256=?, name=?, built_at=?, summary_json=?, qc_level=?, qc_json=? WHERE id=?').bind(out.pdf.byteLength, sha, name, bt, summary, qc.level, JSON.stringify(qc), prev.id).run(); fid = prev.id;
   } else {
     fid = id('f_'); const key = keyFor(c.org_id, c.id, 'report', fid), sha = await store(env, key, out.pdf, 'application/pdf');
     const ver = ((await env.DB.prepare("SELECT max(version) v FROM files WHERE case_id=? AND kind='report'").bind(c.id).first()).v || 0) + 1;
-    await env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at,version,report_status,built_at,summary_json) VALUES (?,?,?,'report',?,?,?,?,'application/pdf','scie',?,?,?,'draft',?,?)")
-      .bind(fid, c.id, c.org_id, name, out.pdf.byteLength, sha, key, j.requested_by || 'system', bt, ver, bt, summary).run();
+    await env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at,version,report_status,built_at,summary_json,qc_level,qc_json) VALUES (?,?,?,'report',?,?,?,?,'application/pdf','scie',?,?,?,'draft',?,?,?,?)")
+      .bind(fid, c.id, c.org_id, name, out.pdf.byteLength, sha, key, j.requested_by || 'system', bt, ver, bt, summary, qc.level, JSON.stringify(qc)).run();
   }
-  await env.DB.prepare("UPDATE render_jobs SET status='done', finished_at=?, token_hash=NULL, file_id=? WHERE id=?").bind(now(), fid, jid).run();
-  await audit(env, null, 'report.built', { org: c.org_id, case: c.id, detail: `${name} (${out.pdf.byteLength} bytes)` });
-  return { file: fid, summary: out.summary, bytes: out.pdf.byteLength };
+  await env.DB.prepare("UPDATE render_jobs SET status='done', finished_at=?, token_hash=NULL, file_id=?, next_attempt_at=NULL WHERE id=?").bind(now(), fid, jid).run();
+  await audit(env, null, 'report.built', { org: c.org_id, case: c.id, detail: `${name} (${out.pdf.byteLength} bytes; quality ${qc.level}${qc.rules.length ? ': ' + qc.rules.map(r => r.id).join(', ') : ''})` });
+  let outcome = 'review';
+  if (j.reason === 'submitted' && !c.example) outcome = await afterBuild(env, c, fid, qc);
+  return { file: fid, summary: out.summary, bytes: out.pdf.byteLength, qc, outcome };
 }
 
-// The hourly step: queued builds (and one retry of a failed automatic build). Tells the consultant what is ready or what failed.
-export async function runQueue(env, { launch, limit = 3 } = {}) {
-  const jobs = (await env.DB.prepare("SELECT * FROM render_jobs WHERE status='queued' OR (status='running' AND expires_at<?) OR (status='failed' AND reason='submitted' AND attempts<? AND error NOT LIKE '%confirmation%' AND error NOT LIKE '%need%') ORDER BY created_at LIMIT ?").bind(now(), MAX_ATTEMPTS, limit).all()).results;
-  const done = [];
-  for (const j of jobs) {
-    const c = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(j.case_id).first();
-    try { const r = await runJob(env, j.id, { launch }); done.push({ job: j.id, ok: true });
-      const acts = (r.summary.findings || []).filter(f => /^Act now/.test(f.tier)).length;
-      if (env.ADMIN_EMAIL && c) await sendMail(env, env.ADMIN_EMAIL, `Draft report ready to review: ${c.id}`, `SCIE has analysed ${c.title} (${c.id}) and prepared a draft report: ${(r.summary.findings || []).length} findings, ${acts} to act on now.\n\nReview the findings, add your commentary, then approve and release it in the admin area. Nothing has been sent to the customer.`);
-    } catch (e) { done.push({ job: j.id, ok: false, error: e.message });
-      if (env.ADMIN_EMAIL && c) await sendMail(env, env.ADMIN_EMAIL, `Report could not be prepared: ${c.id}`, `SCIE could not prepare the draft report for ${c.title} (${c.id}).\n\nReason: ${e.message}\n\nOpen the case in the admin area to fix the cause, or upload a PDF by hand.`); }
+// What happens to an automatically built report: released (GREEN, allowed), or held with the customer and consultant told why
+async function afterBuild(env, c, fid, qc) {
+  const url = (env.APP_URL || '').replace(/\/$/, ''), members = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
+  const tell = async (subject, body) => { for (const m of members) await sendMail(env, m.email, subject, `Hello ${m.name},\n\n${body}\n\nChain Genius Consulting`); };
+  if (autoRelease(env, qc)) {
+    await env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by='system' WHERE id=?").bind(now(), fid).run();
+    await audit(env, null, 'report.approved_automatically', { org: c.org_id, case: c.id, detail: 'quality GREEN: every release rule passed' });
+    const f = await env.DB.prepare('SELECT * FROM files WHERE id=?').bind(fid).first(), cc = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(c.id).first();
+    await releaseReport(env, null, cc, f, { mode: 'automatic' }); return 'released';
+  }
+  const ids = qc.rules.map(r => r.id).join(',');
+  if (qc.level === 'red' && qc.customerCanFix) { // the customer can fix it: they are told exactly what is needed
+    const why = qc.rules.filter(r => r.level === 'red').map(r => '- ' + r.text).join('\n');
+    await env.DB.prepare("UPDATE cases SET status='more-data', status_note=?, hold_rules=?, updated_at=? WHERE id=?").bind('SCIE needs more information before your report can be prepared: ' + qc.rules.filter(r => r.level === 'red').map(r => r.text).join(' '), ids, now(), c.id).run();
+    await tell(`More information needed: ${c.title}`, `SCIE checked your data for "${c.title}" and needs a little more before your report can be prepared:\n\n${why}\n\nSign in to see what to add, add it, and send the assessment again:\n${url}/`);
+    await audit(env, null, 'report.held', { org: c.org_id, case: c.id, detail: `RED, customer to act: ${ids}` }); return 'customer';
+  }
+  await env.DB.prepare("UPDATE cases SET status='analysing', status_note=?, hold_rules=?, updated_at=? WHERE id=?").bind(qc.rules.some(r => r.id === 'P-CONSULTANT') ? 'Your consultant is reviewing your report and adding commentary.' : 'Your report is being checked before it is released.', ids, now(), c.id).run();
+  if (env.ADMIN_EMAIL) await sendMail(env, env.ADMIN_EMAIL, `Report held for review (${qc.level.toUpperCase()}): ${c.id}`, `The report for ${c.title} (${c.id}) was built and is held for you:\n\n${qc.rules.map(r => `- ${r.id}: ${r.text}`).join('\n')}\n\nReview it in the admin area, add commentary if useful, then approve and release, or ask the customer for more data. Nothing has been sent to the customer.`);
+  await audit(env, null, 'report.held', { org: c.org_id, case: c.id, detail: `${qc.level.toUpperCase()}: ${ids}` }); return 'held';
+}
+
+// The scheduled step (every 5 minutes) and the immediate run after sending: claims and runs jobs until none is waiting, the
+// concurrency limit is reached, or the time budget is spent.
+export async function runQueue(env, { launch, limit = 5, budgetMs = 240000 } = {}) {
+  const done = [], t0 = Date.now();
+  while (done.length < limit && Date.now() - t0 < budgetMs) {
+    const j = await claim(env); if (!j) break;
+    try { const r = await runJob(env, j.id, { launch }); done.push({ job: j.id, ok: true, qc: r.qc.level, outcome: r.outcome }); }
+    catch (e) { done.push({ job: j.id, ok: false, error: e.message, retry: e.code === 'build_retry' });
+      const c = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(j.case_id).first();
+      if (env.ADMIN_EMAIL && c && e.code !== 'build_retry') await sendMail(env, env.ADMIN_EMAIL, `Report could not be prepared: ${c.id}`, `SCIE could not prepare the report for ${c.title} (${c.id}).\n\nReason: ${e.message}\n\nOpen the case in the admin area to fix the cause, or upload a PDF by hand.`); }
   }
   return done;
 }

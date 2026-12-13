@@ -1,0 +1,108 @@
+// Packages, payments and subscriptions (owner brief 13 Dec 2026, sections 6 and 7). See lib/stripe.js and lib/entitlements.js.
+import { json, readJson } from '../lib/http.js';
+import { now, id, bad, forbidden, notFound, HttpError, oneOf } from '../lib/util.js';
+import { requireCustomer, requireAdmin } from '../lib/auth.js';
+import { orgIdsOf, caseFor } from '../lib/access.js';
+import { audit } from '../lib/audit.js';
+import { sendMail } from '../lib/mail.js';
+import { CATALOG, catalogFor, priceId, paymentsOn } from '../lib/catalog.js';
+import { stripe, verifyWebhook } from '../lib/stripe.js';
+import { grant } from '../lib/entitlements.js';
+import { TERMS_VERSION } from './auth.js';
+
+const appUrl = ctx => (ctx.env.APP_URL || new URL(ctx.req.url).origin).replace(/\/$/, '');
+const iso = sec => sec ? new Date(sec * 1000).toISOString() : null;
+async function membersEmail(env, orgId, subject, body) {
+  const ms = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(orgId).all()).results;
+  for (const m of ms) await sendMail(env, m.email, subject, `Hello ${m.name},\n\n${body}\n\nChain Genius Consulting`);
+}
+async function paidOrder(env, o, extra) { // an order is paid: what it buys becomes available
+  if (o.status === 'paid') return; const p = CATALOG[o.product] || {}, t = now();
+  await env.DB.prepare("UPDATE orders SET status='paid', paid_at=?, updated_at=?, amount_pence=COALESCE(?,amount_pence), currency=COALESCE(?,currency), provider_payment=COALESCE(?,provider_payment), provider_customer=COALESCE(?,provider_customer), provider_subscription=COALESCE(?,provider_subscription), invoice_url=COALESCE(?,invoice_url) WHERE id=?")
+    .bind(t, t, extra.amount ?? null, extra.currency ?? null, extra.payment ?? null, extra.customer ?? null, extra.subscription ?? null, extra.invoice ?? null, o.id).run();
+  if (extra.customer) await env.DB.prepare('UPDATE orgs SET provider_customer=COALESCE(provider_customer,?) WHERE id=?').bind(extra.customer, o.org_id).run();
+  if (p.mode !== 'subscription') await grant(env, { org: o.org_id, order: o.id, product: o.product, uses: p.uses || 1 }); // subscriptions: granted per paid invoice
+  if (o.product === 'consultant-review' && extra.caseId) await env.DB.prepare("UPDATE cases SET review_mode='consultant', updated_at=? WHERE id=? AND org_id=?").bind(t, extra.caseId, o.org_id).run();
+  if (p.kind === 'service') { const user = o.user_id || (await env.DB.prepare('SELECT user_id FROM memberships WHERE org_id=? LIMIT 1').bind(o.org_id).first() || {}).user_id;
+    if (user) await env.DB.prepare("INSERT INTO requests (id,org_id,case_id,user_id,type,message,created_at) VALUES (?,?,?,?,'follow-up',?,?)").bind(id('r_'), o.org_id, extra.caseId || null, user, `Purchased: ${p.name}. Please contact us to arrange it.`, t).run();
+    if (env.ADMIN_EMAIL) await sendMail(env, env.ADMIN_EMAIL, `Purchased: ${p.name}`, `Order ${o.id} for business ${o.org_id} is paid. Arrange the ${p.name} with the customer.`); }
+  await audit(env, null, 'order.paid', { org: o.org_id, case: extra.caseId || null, detail: `${o.product} (${o.id})` });
+  await membersEmail(env, o.org_id, `Payment received: ${p.name}`, `Thank you. Your payment for ${p.name} has been received. Your receipt and invoice come from our payment provider, Stripe, and are also under Billing in the portal.\n\n${p.kind === 'assessment' ? 'You can now upload your data and send the assessment.' : p.kind === 'addon' ? 'Your consultant will review your report and add commentary before it is released.' : 'We will contact you to arrange it.'}`);
+}
+
+export function billingRoutes(r) {
+  r.on('GET', '/api/catalog', async ctx => json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', products: catalogFor(ctx.env) }));
+  r.on('GET', '/api/billing', async ctx => {
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ orders: [], entitlements: [], subscriptions: [] });
+    const q = sql => ctx.env.DB.prepare(sql.replace('?ORGS', orgs.map(() => '?').join(','))).bind(...orgs).all();
+    const org = await ctx.env.DB.prepare('SELECT provider_customer FROM orgs WHERE id=?').bind(orgs[0]).first();
+    return json({ payments: paymentsOn(ctx.env), manage: !!(org && org.provider_customer && paymentsOn(ctx.env)),
+      orders: (await q('SELECT id,product,mode,status,amount_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
+      entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
+      subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })) });
+  });
+  r.on('POST', '/api/billing/checkout', async ctx => {
+    const u = requireCustomer(ctx), b = await readJson(ctx.req), key = oneOf(b.product, Object.keys(CATALOG), 'Product'), p = CATALOG[key];
+    if (!paymentsOn(ctx.env)) throw bad('Online payment is not available yet. Prices are confirmed in writing: send us a message.', 'payments_off');
+    if (!priceId(ctx.env, key) || p.free || p.quote) throw bad(`${p.name} is arranged with us directly: send a message and we will reply.`, 'not_online');
+    if (!u.email_verified_at || u.terms_version !== TERMS_VERSION) throw forbidden('Confirm your email address and accept the engagement terms before buying.');
+    const orgs = await orgIdsOf(ctx.env, u), orgId = orgs[0]; if (!orgId) throw notFound('Business not found.');
+    let caseId = null; if (b.caseId) { const c = await caseFor(ctx.env, u, String(b.caseId)); caseId = c.id; }
+    if (p.kind === 'addon' && !caseId) throw bad('Choose the assessment this is for.');
+    const org = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgId).first(), oid = id('ord_'), t = now(), url = appUrl(ctx);
+    await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,user_id,product,mode,status,provider,created_at,updated_at) VALUES (?,?,?,?,?,'pending','stripe',?,?)").bind(oid, orgId, u.id, key, p.mode, t, t).run();
+    const meta = { order: oid, org: orgId, product: key, case: caseId || undefined };
+    const s = await stripe(ctx.env, 'POST', '/v1/checkout/sessions', {
+      mode: p.mode, client_reference_id: oid, line_items: { 0: { price: priceId(ctx.env, key), quantity: 1 } },
+      success_url: `${url}/dashboard.html#/billing?paid=${oid}`, cancel_url: `${url}/dashboard.html#/billing?cancelled=${oid}`,
+      customer: org.provider_customer || undefined, customer_email: org.provider_customer ? undefined : u.email,
+      metadata: meta, ...(p.mode === 'subscription' ? { subscription_data: { metadata: meta } } : { invoice_creation: { enabled: 'true' }, payment_intent_data: { metadata: meta } }),
+      ...(ctx.env.STRIPE_TAX === 'on' ? { automatic_tax: { enabled: 'true' } } : {}) }, oid);
+    await ctx.env.DB.prepare('UPDATE orders SET provider_session=? WHERE id=?').bind(s.id, oid).run();
+    await audit(ctx.env, ctx, 'order.started', { org: orgId, case: caseId, detail: key });
+    return json({ order: oid, url: s.url });
+  });
+  r.on('POST', '/api/billing/portal', async ctx => { // cards, invoices, receipts and cancellations, in Stripe's own pages
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), org = orgs[0] && await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgs[0]).first();
+    if (!paymentsOn(ctx.env) || !org || !org.provider_customer) throw bad('There is nothing to manage yet.');
+    const s = await stripe(ctx.env, 'POST', '/v1/billing_portal/sessions', { customer: org.provider_customer, return_url: appUrl(ctx) + '/dashboard.html#/billing' });
+    return json({ url: s.url });
+  });
+  // Stripe webhooks: signed; each event handled once; the only way an order becomes paid
+  r.on('POST', '/api/payments/webhook', async ctx => {
+    if (!paymentsOn(ctx.env)) throw new HttpError(404, 'Not found.', 'not_found');
+    const body = await ctx.req.text(); if (body.length > 256 * 1024) throw bad('Too large.');
+    if (!await verifyWebhook(ctx.env, body, ctx.req.headers.get('Stripe-Signature'))) throw new HttpError(400, 'Signature check failed.', 'signature');
+    const ev = JSON.parse(body), D = ctx.env.DB;
+    if (await D.prepare('SELECT 1 FROM payment_events WHERE id=?').bind(ev.id).first()) return json({ received: true, duplicate: true });
+    await D.prepare('INSERT INTO payment_events (id,type,received_at) VALUES (?,?,?)').bind(ev.id, ev.type, now()).run();
+    const o = ev.data && ev.data.object || {}, meta = o.metadata || {}; let handled = 'ignored';
+    if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
+      const ord = await D.prepare('SELECT * FROM orders WHERE id=? OR provider_session=?').bind(o.client_reference_id || '', o.id || '').first();
+      if (ord && ['paid', 'no_payment_required'].includes(o.payment_status)) { await paidOrder(ctx.env, ord, { amount: o.amount_total, currency: o.currency, payment: o.payment_intent, customer: o.customer, subscription: o.subscription, invoice: o.invoice, caseId: meta.case }); handled = 'paid'; }
+      else if (ord) handled = 'awaiting payment';
+    } else if (ev.type === 'checkout.session.expired' || ev.type === 'checkout.session.async_payment_failed') {
+      await D.prepare("UPDATE orders SET status=?, updated_at=? WHERE provider_session=? AND status='pending'").bind(ev.type.endsWith('expired') ? 'cancelled' : 'failed', now(), o.id).run(); handled = 'closed';
+    } else if (ev.type === 'invoice.paid' && o.subscription) { // each paid period of a subscription adds one use
+      const sub = await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.subscription).first(), sm = (o.subscription_details && o.subscription_details.metadata) || (o.parent && o.parent.subscription_details && o.parent.subscription_details.metadata) || {};
+      const org = sm.org || (sub && sub.org_id), product = sm.product || (sub && sub.product), line = ((o.lines && o.lines.data) || [])[0] || {}, end = line.period && line.period.end;
+      if (org && product) { await grant(ctx.env, { org, product, uses: (CATALOG[product] || {}).uses || 1, until: iso(end) });
+        await D.prepare("INSERT INTO subscriptions (id,org_id,product,status,current_period_end,provider_customer,updated_at) VALUES (?,?,?,'active',?,?,?) ON CONFLICT(id) DO UPDATE SET status='active', current_period_end=excluded.current_period_end, updated_at=excluded.updated_at").bind(o.subscription, org, product, iso(end), o.customer || null, now()).run();
+        await audit(ctx.env, null, 'subscription.period_paid', { org, detail: `${product} until ${iso(end)}` }); handled = 'period granted'; }
+    } else if (ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
+      await D.prepare('UPDATE subscriptions SET status=?, current_period_end=COALESCE(?,current_period_end), cancel_at_period_end=?, updated_at=? WHERE id=?').bind(ev.type.endsWith('deleted') ? 'cancelled' : o.status, iso(o.current_period_end), o.cancel_at_period_end ? 1 : 0, now(), o.id).run(); handled = 'subscription ' + (ev.type.endsWith('deleted') ? 'cancelled' : o.status);
+    } else if (ev.type === 'charge.refunded' && o.payment_intent) {
+      const ord = await D.prepare('SELECT * FROM orders WHERE provider_payment=?').bind(o.payment_intent).first();
+      if (ord) { await D.prepare("UPDATE orders SET status='refunded', updated_at=? WHERE id=?").bind(now(), ord.id).run(); await D.prepare("UPDATE entitlements SET status='cancelled' WHERE order_id=? AND uses_left=uses_total").bind(ord.id).run(); await audit(ctx.env, null, 'order.refunded', { org: ord.org_id, detail: ord.id }); handled = 'refunded'; }
+    }
+    await D.prepare('UPDATE payment_events SET handled=? WHERE id=?').bind(handled, ev.id).run();
+    return json({ received: true, handled });
+  });
+  r.on('POST', '/api/admin/orgs/:id/entitlements', async (ctx, p) => { // paid another way (an invoice settled by bank transfer)
+    requireAdmin(ctx); const b = await readJson(ctx.req), key = oneOf(b.product, Object.keys(CATALOG), 'Product'), uses = Math.max(1, Math.min(52, +b.uses || 1));
+    if (!await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=?').bind(p.id).first()) throw notFound();
+    const oid = id('ord_'), t = now(); await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,product,mode,status,provider,created_at,paid_at,updated_at) VALUES (?,?,?,'manual','paid','manual',?,?,?)").bind(oid, p.id, key, t, t, t).run();
+    const e = await grant(ctx.env, { org: p.id, order: oid, product: key, uses, until: b.until || null }); await audit(ctx.env, ctx, 'entitlement.granted', { org: p.id, detail: `${key} x${uses}` });
+    return json({ order: oid, entitlement: e }, 201);
+  });
+}

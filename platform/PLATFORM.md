@@ -152,6 +152,45 @@ find" statement is checked against the real engine by `tests/test-examples.js` (
 5. **Deploy:** create the database and EU bucket, set `APP_URL`, `ADMIN_EMAIL` and the one-time `SETUP_TOKEN`, run
    `wrangler d1 migrations apply --remote` and `wrangler deploy`, create the consultant account, then remove the token.
 
+## Self-service, automatic release and payments (13 Dec 2026)
+
+**Two offerings** (`src/lib/catalog.js`): the **standard** automated SCIE service (Free Health Check, Diagnostics, Quarterly
+Stock Reviews) and **premium** consultant services (consultant review and commentary added to an assessment, Findings Review,
+Problem Investigation, Bespoke Analysis, Improvement Support). Prices are never in the code: each product bought online has a
+price created in Stripe and named in the environment (`STRIPE_PRICE_<KEY>`); without one it is "ask us".
+
+**Green, Amber and Red release rules** (`src/lib/qc.js`). Every automatically built report is checked against rules about the
+data behind it, not just whether the software ran:
+
+| Level | Meaning | What happens |
+| --- | --- | --- |
+| RED | It did not build cleanly, the matching is incomplete, fewer than 6 months of sales, nothing analysed, or the data cannot support the main analyses | Never released. If the customer can fix it, they are told exactly what to add; otherwise the consultant |
+| AMBER | Analyses limited by the data; an "Act now" finding on low-confidence data; records that disagree ("Verify first"); high-severity data issues; over 20% of stock with no cost; over half the ordering advice on assumed lead times; safeguards withholding figures; over 20% of bought-in products not assessed; consultant review bought; (optionally) a customer's first report | Held for the consultant with the rules that held it; the customer is told it is being checked |
+| GREEN | Every rule passed | Released automatically when `AUTO_RELEASE = "green"` and the package is automated; otherwise it waits for approval |
+
+Results from the four example businesses (13 Dec 2026): all four AMBER, each for a reason planted in its data; the pet shop
+with that disagreement corrected is GREEN and is released with no person involved (tests/automation.test.mjs).
+
+**Processing** (`src/lib/render-jobs.js`): builds are jobs in D1, claimed atomically, so scheduled runs and the immediate run
+after sending never build one case twice; at most `BROWSER_CONCURRENCY` (default 2) at once; transient failures retried after
+5, 20 and 60 minutes, permanent ones recorded with the reason; every 5 minutes on a schedule. The consultant's "Needs you"
+list holds only exceptions.
+
+**Payments** (`src/lib/stripe.js`, `src/routes/billing.js`): Stripe Checkout (one-off and subscriptions), the Stripe customer
+portal (cards, invoices, receipts, cancellation) and signed webhooks, each event handled once. Card details never reach the
+platform; invoices and receipts come from Stripe. A paid package is used when the assessment is sent (one use, taken
+atomically); each paid quarter of a subscription adds one; refunds cancel unused purchases; the consultant can record a
+purchase paid by invoice. Without Stripe keys, everything works as before (prices agreed in writing).
+
+**Business reporting** (admin › Business): customers, assessments, automatic and consultant releases, Green/Amber/Red counts,
+reports held by rule, turnaround, failed builds, revenue by month, subscriptions and unused purchases.
+
+**Scale: designed, not demonstrated.** Customer separation is enforced in every query (`lib/access.js`), processing is in
+background jobs with a concurrency limit, files are deleted 30 days after release, and nothing depends on one browser session or
+one person. Capacity has not been measured on Cloudflare: only single-customer runs have been tested (local runtime). Limits to
+know: Browser Rendering (free plan 10 browser-minutes a day, about 60 reports; Workers Paid 10 hours a month included), D1 10 GB
+per database on Workers Paid, uploads 50 MB per file, a report build reads all of a case's files into one browser page.
+
 ## Not yet built
 
 - Customer self-service OneDrive/Google Drive *pickers* (needs registered Microsoft and Google apps, an owner decision);

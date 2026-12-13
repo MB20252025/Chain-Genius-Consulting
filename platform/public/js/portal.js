@@ -4,11 +4,14 @@
   const { api, esc, date, dateTime, size, STATUS, STEPS, msg, form, busy } = CG, view = document.getElementById('view');
   let me = null, cache = {}; // cache: parsed files of the open assessment, kept in memory only
   const TYPES = { support: 'Support', 'follow-up': 'Follow-up work', deletion: 'Delete my data', question: 'Question' };
-  const PKG = { 'health-check': 'Free Health Check', 'diagnostic-stock': 'SCIE Diagnostic: Stock', 'diagnostic-manufacturing': 'SCIE Diagnostic: Manufacturing',
-    'quarterly-stock': 'Quarterly Stock Review: Stock', 'quarterly-manufacturing': 'Quarterly Stock Review: Manufacturing', 'findings-review': 'Findings Review', 'custom': 'Custom Support' };
+  let CAT = { payments: 'agreed in writing', products: [] }; // what can be bought (api/catalog); prices are shown by the payment provider
+  const PKG = () => Object.fromEntries(CAT.products.filter(p => p.kind === 'assessment').map(p => [p.key, p.name]));
+  // buying: the provider's hosted checkout (card details never reach this portal)
+  async function buy(product, caseId, el) { try { const r = await api('/api/billing/checkout', { method: 'POST', body: { product, caseId } }); location.href = r.url; }
+    catch (e) { if (e.code === 'not_online' || e.code === 'payments_off') { await api('/api/requests', { method: 'POST', body: { type: 'follow-up', caseId, message: `I would like to buy: ${(CAT.products.find(p => p.key === product) || {}).name || product}.` } }); msg(el, 'Thank you: we have your request and will reply with the price and next steps.', 'ok'); } else msg(el, e.message, 'err'); } }
 
   function nav() {
-    document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/messages">Messages</a><a href="help.html">How it works</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
+    document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/messages">Messages</a><a href="#/billing">Billing</a><a href="help.html">How it works</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
   function banners() {
@@ -32,11 +35,11 @@
     const { cases } = await api('/api/cases');
     view.innerHTML = banners() + `<h1>Your assessments</h1>
       ${cases.length ? `<div class="cg-list">${cases.map(c => `<a class="cg-item" href="#/case/${esc(c.id)}"><strong>${esc(c.title)}</strong> ${badge(c.status)}<span class="cg-hint">${esc(c.packageName)} · ${esc(c.id)} · started ${date(c.createdAt)}</span></a>`).join('')}</div>` : '<p>You have no assessments yet.</p>'}
-      <section class="cg-card"><h2>Start a new assessment</h2><form id="new"><label>Package <select name="package">${Object.entries(PKG).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      <section class="cg-card"><h2>Start a new assessment</h2><form id="new"><label>Package <select name="package">${Object.entries(PKG()).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
       <label>Name for this assessment (optional) <input name="title" maxlength="120" placeholder="For example: Stock review, December 2026"></label>
       ${me.orgs.length > 1 ? `<label>Business <select name="orgId">${me.orgs.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>` : ''}
       <button class="cg-btn">Start</button><p class="cg-msg" id="new-msg"></p></form>
-      <p class="cg-hint">Prices are confirmed in writing before any work starts. Starting an assessment commits you to nothing.</p></section>`;
+      <p class="cg-hint">${CAT.payments === 'online' ? 'Starting an assessment is free. You pay when you send it (the Free Health Check is free, one per business). See <a href="#/billing">Billing</a> for what you have bought.' : 'Prices are confirmed in writing before any work starts. Starting an assessment commits you to nothing.'}</p></section>`;
     let mf = []; try { mf = await (await fetch('/examples/manifest.json')).json(); } catch (e) { mf = []; }
     if (mf.length) view.insertAdjacentHTML('beforeend', `<section class="cg-card" id="examples"><h2>Explore an example business</h2>
       <p>Four invented businesses with realistic data. Choose one to see the whole process with its files: upload, checking, matching and SCIE's analysis. <strong>All examples are fictional demonstrations</strong>, not real businesses or results.</p>
@@ -86,6 +89,8 @@
         <details><summary>What SCIE should find</summary><ul>${exm.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : ''}
       ${c.status === 'more-data' && c.statusNote ? `<div class="cg-banner"><strong>We need a little more:</strong> ${esc(c.statusNote)}</div>` : ''}
       ${!c.example && ['submitted', 'checking', 'analysing'].includes(c.status) ? nextSteps(c) : ''}
+      ${!c.example && c.reviewMode !== 'consultant' && !['report-ready', 'closed', 'not-proceeding'].includes(c.status) && CAT.products.some(p => p.key === 'consultant-review') ? `<section class="cg-card"><h2>Want a consultant to look at it?</h2><p>Your report is prepared and checked automatically. Add <strong>consultant review and commentary</strong> and your consultant checks the findings and writes commentary for you before it is released.</p><p><button type="button" class="cg-btn cg-ghost" id="addreview">Add consultant review</button> <span class="cg-msg" id="addreview-msg"></span></p></section>` : ''}
+      ${c.reviewMode === 'consultant' && !c.example ? '<p class="cg-hint">Consultant review is included: your consultant checks the findings and adds commentary before your report is released.</p>' : ''}
       ${reports.length ? `<section class="cg-card"><h2>Your report</h2>${(() => { const rs = reports.slice().sort((a, b) => (b.version || 0) - (a.version || 0)), cur = rs.find(f => f.reportStatus !== 'superseded') || rs[0], old = rs.filter(f => f !== cur);
           return `<p><a class="cg-btn" href="/api/cases/${esc(c.id)}/files/${esc(cur.id)}/download">Download ${esc(cur.name)}</a> <span class="cg-hint">${cur.version > 1 ? 'version ' + cur.version + ', ' : ''}released ${date(cur.releasedAt)}</span></p>
           ${cur.commentary ? `<div class="cg-box"><h4>Consultant's commentary</h4><p class="cg-pre">${esc(cur.commentary)}</p></div>` : ''}
@@ -196,7 +201,11 @@
       try { const files = await loadFiles(c, d); await CGIntake.openInScie(c.id, c.title, files, d.mapping); msg(document.getElementById('exscie-msg'), 'Opened in a new tab.', 'ok'); }
       catch (e) { msg(document.getElementById('exscie-msg'), e.message, 'err'); } finally { busy(xs, false); } };
     const sf = document.getElementById('submit'); if (sf) sf.onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true);
-      try { await api(`/api/cases/${encodeURIComponent(c.id)}/submit`, { method: 'POST', body: form(e.target) }); casePage(c.id); } catch (err) { msg(document.getElementById('submit-msg'), err.message, 'err'); busy(b, false); } };
+      try { await api(`/api/cases/${encodeURIComponent(c.id)}/submit`, { method: 'POST', body: form(e.target) }); casePage(c.id); }
+      catch (err) { const el = document.getElementById('submit-msg'); msg(el, err.message, 'err'); busy(b, false);
+        if (err.code === 'payment_required' && err.buy) { el.insertAdjacentHTML('afterend', `<p><button type="button" class="cg-btn" id="buynow">Buy ${esc((CAT.products.find(p => p.key === err.buy) || {}).name || 'this package')}</button> <span class="cg-hint">You return here after paying, and can then send.</span></p>`);
+          document.getElementById('buynow').onclick = ev => buy(err.buy, c.id, el); } } };
+    const addOn = document.getElementById('addreview'); if (addOn) addOn.onclick = () => buy('consultant-review', c.id, document.getElementById('addreview-msg'));
     document.getElementById('req').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.caseId = c.id;
       try { await api('/api/requests', { method: 'POST', body: f }); casePage(c.id); } catch (err) { msg(document.getElementById('req-msg'), err.message, 'err'); } };
   }
@@ -226,17 +235,38 @@
   }
   window.CGMfaSetup = mfaSetup;
 
+  // Billing (13 Dec 2026): what has been bought, what is left to use, subscriptions; buying online through the payment provider
+  async function billing() {
+    const b = await api('/api/billing'), q = new URLSearchParams((location.hash.split('?')[1]) || ''), online = CAT.payments === 'online';
+    const card = p => `<div class="cg-item"><strong>${esc(p.name)}</strong> <span class="cg-tag">${p.offer === 'premium' ? 'Premium: consultant' : 'Standard: automated'}</span><br><span class="cg-hint">${esc(p.what || '')}</span><br>
+      ${p.buy === 'free' ? '<span class="cg-hint">Free, one per business: start it from Your assessments.</span>' : p.kind === 'addon' ? '<span class="cg-hint">Added to an assessment from its page.</span>' : p.buy === 'online' ? `<button type="button" class="cg-btn cg-small" data-buy="${esc(p.key)}">${p.subscription ? 'Subscribe' : 'Buy'}</button>` : `<button type="button" class="cg-btn cg-small cg-ghost" data-ask="${esc(p.key)}">Ask us</button>`}</div>`;
+    view.innerHTML = banners() + `<h1>Billing</h1>
+      ${q.get('paid') ? '<p class="cg-msg cg-ok">Thank you. Your payment is being confirmed; it appears below within a minute.</p>' : q.get('cancelled') ? '<p class="cg-msg">Payment cancelled: nothing was charged.</p>' : ''}
+      <section class="cg-card"><h2>Ready to use</h2>${b.entitlements.filter(e => e.status === 'active').length ? `<ul>${b.entitlements.filter(e => e.status === 'active').map(e => `<li><strong>${esc(e.name)}</strong>: ${e.uses_left} of ${e.uses_total} left${e.valid_until ? ' · until ' + date(e.valid_until) : ''}</li>`).join('')}</ul>` : '<p class="cg-hint">Nothing bought and unused.</p>'}
+        ${b.subscriptions.length ? `<h3>Subscriptions</h3><ul>${b.subscriptions.map(s => `<li>${esc(s.name)}: ${esc(s.status)}${s.current_period_end ? ' · current period to ' + date(s.current_period_end) : ''}${s.cancel_at_period_end ? ' · ends then' : ''}</li>`).join('')}</ul>` : ''}
+        ${b.manage ? '<p><button type="button" class="cg-btn cg-ghost cg-small" id="manage">Cards, invoices and receipts</button> <span class="cg-hint">Opens our payment provider\'s secure pages.</span></p>' : ''}</section>
+      <section class="cg-card"><h2>Standard: automated SCIE service</h2><p class="cg-hint">Your data is analysed and your report prepared automatically, checked against quality rules before release.</p><div class="cg-list">${CAT.products.filter(p => p.offer === 'standard').map(card).join('')}</div></section>
+      <section class="cg-card"><h2>Premium: consultant services</h2><p class="cg-hint">Your consultant's time: review and commentary, a findings call, investigations and bespoke work.</p><div class="cg-list">${CAT.products.filter(p => p.offer === 'premium').map(card).join('')}</div></section>
+      ${!online ? '<p class="cg-hint">Online payment is not available yet: prices are confirmed in writing. Use "Ask us" and we reply with the price.</p>' : ''}
+      <p class="cg-msg" id="bill-msg"></p>
+      <section class="cg-card"><h2>Orders</h2>${b.orders.length ? `<table class="cg-table"><tbody>${b.orders.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.status)}</td><td>${o.amount_pence != null ? esc((o.currency || '').toUpperCase()) + ' ' + (o.amount_pence / 100).toFixed(2) : ''}</td><td>${date(o.paid_at || o.created_at)}</td></tr>`).join('')}</tbody></table><p class="cg-hint">Invoices and receipts are issued by our payment provider and emailed to you; they are also under "Cards, invoices and receipts".</p>` : '<p class="cg-hint">No orders yet.</p>'}</section>`;
+    const el = document.getElementById('bill-msg');
+    view.querySelectorAll('[data-buy]').forEach(x => x.onclick = () => buy(x.dataset.buy, null, el));
+    view.querySelectorAll('[data-ask]').forEach(x => x.onclick = () => buy(x.dataset.ask, null, el));
+    const mg = document.getElementById('manage'); if (mg) mg.onclick = async () => { try { location.href = (await api('/api/billing/portal', { method: 'POST' })).url; } catch (e) { msg(el, e.message, 'err'); } };
+  }
   async function route() {
     const h = location.hash || '#/'; let m;
     try {
       if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]);
-      else if (h === '#/messages') await messages(); else if (h === '#/account') await account(); else await home();
+      else if (h === '#/messages') await messages(); else if (h === '#/account') await account(); else if (h.startsWith('#/billing')) await billing(); else await home();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p><p><a href="#/">Back</a></p>`; }
   }
   (async () => {
     try { me = await api('/api/auth/me'); } catch (e) { me = { user: null }; }
     if (!me.user || me.mfaPending) { location.href = 'index.html'; return; }
     if (me.user.role === 'admin') { location.href = 'admin.html'; return; }
+    try { CAT = await api('/api/catalog'); } catch (e) { /* the catalogue is optional: assessments still work */ }
     nav(); addEventListener('hashchange', route); route();
   })();
 })();

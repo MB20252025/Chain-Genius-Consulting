@@ -13,11 +13,11 @@
     for (const f of job.files) files.push({ name: f.name, buf: await get('/api/render/file/' + encodeURIComponent(f.id), token, 'buf') });
     if (!files.length) throw new Error('This assessment has no data files.');
     const I = G.CGIntake, { wb } = I.combine(files), m = job.mapping, opts = (m && m.result && m.result.opts) || {};
-    I.applyWide(wb, opts); let bytes;
-    if (m && m.status === 'complete' && m.plan && m.plan.length) bytes = new Uint8Array(I.build(wb, m.plan, opts));
+    I.applyWide(wb, opts); let bytes, cost = { filled: 0 };
+    if (m && m.status === 'complete' && m.plan && m.plan.length) { const d = I.buildDetailed(wb, m.plan, opts); bytes = new Uint8Array(d.bytes); cost = d.cost; }
     else if (files.length === 1 && I.exact(wb)) bytes = new Uint8Array(files[0].buf);
     else throw new Error(m && m.status === 'needs-confirmation' ? 'Some matches still wait for confirmation.' : 'The matching is not complete.');
-    return { b64: b64(bytes), name: `${job.case.title} - ${job.case.id}.xlsx`.replace(/[\\/:*?"<>|]/g, ' '), job };
+    return { b64: b64(bytes), cost, name: `${job.case.title} - ${job.case.id}.xlsx`.replace(/[\\/:*?"<>|]/g, ' '), job };
   }
   G.CGRender = { prepare };
 })(window);

@@ -8,6 +8,7 @@ import { sendMail } from '../lib/mail.js';
 import { setDataDeadline, deleteCaseFiles, dueList } from '../lib/retention.js';
 import { caseDetail, caseOut, saveMapping } from './customer.js';
 import { createInvite } from './auth.js';
+import { releaseReport } from '../lib/release.js';
 import { queueBuild, runJob, buildReady } from '../lib/render-jobs.js';
 
 const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
@@ -35,7 +36,7 @@ async function workQueue(env) {
   }
   const drafts = (await D.prepare("SELECT f.*, c.title, o.name org_name FROM files f JOIN cases c ON c.id=f.case_id JOIN orgs o ON o.id=c.org_id WHERE f.kind='report' AND f.deleted_at IS NULL AND f.report_status IN ('draft','approved')").all()).results;
   for (const f of drafts) { const s = f.summary_json ? JSON.parse(f.summary_json) : null, acts = s ? (s.findings || []).filter(x => /^Act now/.test(x.tier)).length : null;
-    if (f.report_status === 'draft') add('review', { id: f.case_id, title: f.title, org_name: f.org_name, updated_at: f.built_at || f.uploaded_at }, `Draft report version ${f.version} to review${s ? `: ${(s.findings || []).length} findings, ${acts} to act on now` : ''}.` + (f.commentary_at && f.built_at && f.built_at < f.commentary_at ? ' Commentary changed: rebuild the PDF.' : ''), 'Review, add commentary, approve');
+    if (f.report_status === 'draft') add('review', { id: f.case_id, title: f.title, org_name: f.org_name, updated_at: f.built_at || f.uploaded_at }, `Draft report version ${f.version} to review${f.qc_level ? ` (quality ${f.qc_level.toUpperCase()}${s && s.qc && s.qc.rules.length ? ': ' + s.qc.rules.map(r => r.id).join(', ') : ''})` : ''}${s ? `: ${(s.findings || []).length} findings, ${acts} to act on now` : ''}.` + (f.commentary_at && f.built_at && f.built_at < f.commentary_at ? ' Commentary changed: rebuild the PDF.' : ''), 'Review, add commentary, approve');
     else add('release', { id: f.case_id, title: f.title, org_name: f.org_name, updated_at: f.approved_at }, `Version ${f.version} is approved and not yet released.`, 'Release to the customer'); }
   const failed = (await D.prepare("SELECT j.*, c.title, o.name org_name FROM render_jobs j JOIN cases c ON c.id=j.case_id JOIN orgs o ON o.id=c.org_id WHERE j.status='failed' AND NOT EXISTS (SELECT 1 FROM render_jobs k WHERE k.case_id=j.case_id AND k.created_at>j.created_at)").all()).results;
   failed.forEach(j => add('build-failed', { id: j.case_id, title: j.title, org_name: j.org_name, updated_at: j.finished_at }, `The automatic report could not be built: ${j.error}`, 'Fix the cause and rebuild, or upload a PDF'));
@@ -57,6 +58,21 @@ export function adminRoutes(r) {
       email: ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue: await workQueue(ctx.env) });
   });
 
+  // business reporting (13 Dec 2026): customers, work, quality, automation and money, from the platform's own records
+  r.on('GET', '/api/admin/business', async ctx => {
+    requireAdmin(ctx); const D = ctx.env.DB, since = d => new Date(Date.now() - d * 864e5).toISOString(), one = async (sql, ...b) => (await D.prepare(sql).bind(...b).first()) || {};
+    const rel = (await D.prepare("SELECT release_mode, count(*) n FROM files WHERE kind='report' AND released_at>? GROUP BY release_mode").bind(since(30)).all()).results;
+    const qc = (await D.prepare("SELECT qc_level, count(*) n FROM files WHERE kind='report' AND built_at>? GROUP BY qc_level").bind(since(30)).all()).results;
+    const held = (await D.prepare("SELECT hold_rules FROM cases WHERE hold_rules IS NOT NULL AND status IN ('analysing','more-data')").all()).results.flatMap(r => String(r.hold_rules).split(',')).reduce((a, k) => (a[k] = (a[k] || 0) + 1, a), {});
+    const turn = await one("SELECT avg(julianday(released_at)-julianday(submitted_at)) d, count(*) n FROM cases WHERE released_at>? AND submitted_at IS NOT NULL", since(90));
+    const money = (await D.prepare("SELECT substr(paid_at,1,7) month, currency, sum(amount_pence) pence, count(*) n FROM orders WHERE status='paid' AND paid_at>? GROUP BY month, currency ORDER BY month DESC").bind(since(366)).all()).results;
+    return json({ customers: (await one('SELECT count(*) n FROM orgs')).n, users: (await one("SELECT count(*) n FROM users WHERE role='customer' AND disabled_at IS NULL")).n,
+      newCustomers30: (await one('SELECT count(*) n FROM orgs WHERE created_at>?', since(30))).n, assessments30: (await one('SELECT count(*) n FROM cases WHERE submitted_at>? AND example IS NULL', since(30))).n,
+      releases30: rel, quality30: qc, heldNow: held, turnaroundDays90: turn.d == null ? null : Math.round(turn.d * 10) / 10, released90: turn.n,
+      buildsFailed30: (await one("SELECT count(*) n FROM render_jobs WHERE status='failed' AND finished_at>?", since(30))).n, buildsWaiting: (await one("SELECT count(*) n FROM render_jobs WHERE status IN ('queued','running')")).n,
+      revenue: money, subscriptionsActive: (await one("SELECT count(*) n FROM subscriptions WHERE status='active'")).n, usesUnspent: (await one("SELECT sum(uses_left) n FROM entitlements WHERE status='active'")).n || 0,
+      autoRelease: String(ctx.env.AUTO_RELEASE || 'off'), payments: !!(ctx.env.STRIPE_SECRET_KEY && ctx.env.STRIPE_WEBHOOK_SECRET) });
+  });
   r.on('GET', '/api/admin/orgs', async ctx => {
     requireAdmin(ctx);
     const rows = (await ctx.env.DB.prepare('SELECT o.*, (SELECT count(*) FROM cases c WHERE c.org_id=o.id) cases, (SELECT count(*) FROM memberships m WHERE m.org_id=o.id) users FROM orgs o ORDER BY o.created_at DESC').all()).results;
@@ -139,8 +155,9 @@ export function adminRoutes(r) {
   // consultant's commentary. The result is a DRAFT: review, approve and release as for any report.
   r.on('POST', '/api/admin/cases/:id/reports/build', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), why = buildReady(ctx.env); if (why) throw bad(why, 'no_browser');
-    const jid = await queueBuild(ctx.env, c, { reason: 'consultant', by: u.id }); const r = await runJob(ctx.env, jid);
-    await audit(ctx.env, ctx, 'report.build_requested', { org: c.org_id, case: c.id }); return json({ ok: true, file: r.file, summary: r.summary, bytes: r.bytes });
+    const jid = await queueBuild(ctx.env, c, { reason: 'consultant', by: u.id }); await ctx.env.DB.prepare("UPDATE render_jobs SET reason='consultant' WHERE id=?").bind(jid).run(); // the consultant reviews what they build
+    const r = await runJob(ctx.env, jid);
+    await audit(ctx.env, ctx, 'report.build_requested', { org: c.org_id, case: c.id }); return json({ ok: true, file: r.file, summary: r.summary, bytes: r.bytes, qc: r.qc });
   });
   const reportOf = async (ctx, c, fid) => { const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE id=? AND case_id=? AND kind='report' AND deleted_at IS NULL").bind(fid, c.id).first(); if (!f) throw notFound('Report not found.'); return f; };
   r.on('POST', '/api/admin/cases/:id/reports/:fid/commentary', async (ctx, p) => {
@@ -163,19 +180,8 @@ export function adminRoutes(r) {
     await ctx.env.DB.prepare("UPDATE files SET report_status='withdrawn' WHERE id=?").bind(f.id).run(); await audit(ctx.env, ctx, 'report.withdrawn', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/reports/:fid/release', async (ctx, p) => {
-    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), t = now();
-    const f = await reportOf(ctx, c, p.fid);
-    if (f.report_status !== 'approved') throw bad('Approve this version before releasing it.');
-    const obj = await ctx.env.FILES.get(f.r2_key); if (!obj) throw bad('The report file is missing from storage.');
-    if (await sha256Hex(await obj.arrayBuffer()) !== f.sha256) throw bad('The stored file no longer matches the approved version. It has not been released.');
-    await ctx.env.DB.prepare("UPDATE files SET report_status='superseded' WHERE case_id=? AND kind='report' AND report_status='released' AND id<>?").bind(c.id, f.id).run();
-    await ctx.env.DB.batch([ctx.env.DB.prepare("UPDATE files SET released_at=COALESCE(released_at,?), report_status='released' WHERE id=?").bind(t, f.id),
-      ctx.env.DB.prepare("UPDATE cases SET status='report-ready', released_at=COALESCE(released_at,?), updated_at=? WHERE id=?").bind(t, t, c.id),
-      ctx.env.DB.prepare('UPDATE orgs SET last_service_at=? WHERE id=?').bind(t, c.org_id)]);
-    if (!c.released_at) await setDataDeadline(ctx.env, c.id, t);
-    await audit(ctx.env, ctx, 'report.released', { org: c.org_id, case: c.id, detail: f.name });
-    await emailMembers(ctx, c.org_id, `Your report is ready: ${c.title}`, `Your report for "${c.title}" is ready${f.version > 1 ? ` (version ${f.version}, which replaces the earlier version)` : ''}. Sign in to read and download it:\n\n${appUrl(ctx)}/\n\n${c.released_at ? '' : 'As agreed, the data files you sent will be deleted 30 days from today. '}Your report stays available in your account.`);
-    return json({ ok: true });
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
+    await releaseReport(ctx.env, ctx, c, f, { mode: 'consultant' }); return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/hold', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req);

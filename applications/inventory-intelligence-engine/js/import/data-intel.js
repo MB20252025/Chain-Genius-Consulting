@@ -436,6 +436,22 @@
     rows.forEach(r => { r[v.column] = !isBlank(r[sku]) ? String(r[sku]).trim() : [r[h('handle')], ...opts.map(o => r[o]).filter(x => !isBlank(x) && !/^default title$/i.test(String(x)))].filter(x => !isBlank(x)).join(' / '); });
     wb.Sheets[v.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: [...hs.filter(x => x !== v.column), v.column] }); return rows.length;
   }
+  /* Missing stock cost (owner brief 13 Dec 2026, "stock valuation and missing cost handling"). Many stock exports (Shopify,
+     Xero, a stock count) carry no cost, while the product or material list does. The engine values stock from the stock
+     sheet's Unit_Cost_GBP only, so without this every stock value is "not available". Applied to the SCIE-layout workbook the
+     portal builds: where an item's stock cost is blank, the cost recorded for that code in the product or material list is
+     used. Never zero, never an estimate: a code with no recorded cost stays blank. Returns what was filled, so the report can
+     say so. The engine's own calculations are unchanged. */
+  function fillStockCost(sw) {
+    const X = G.XLSX, rows = n => sw.Sheets[n] ? X.utils.sheet_to_json(sw.Sheets[n], { defval: null }) : [];
+    const cost = new Map(); rows('Products').forEach(r => { if (!isBlank(r.SKU) && typeof r.Standard_Cost_GBP === 'number' && r.Standard_Cost_GBP > 0) cost.set(String(r.SKU).trim(), r.Standard_Cost_GBP); });
+    rows('Materials').forEach(r => { if (!isBlank(r.Material_ID) && typeof r.Standard_Cost_GBP === 'number' && r.Standard_Cost_GBP > 0 && !cost.has(String(r.Material_ID).trim())) cost.set(String(r.Material_ID).trim(), r.Standard_Cost_GBP); });
+    const inv = rows('Inventory'); if (!inv.length || !cost.size) return { filled: 0, items: 0, stillMissing: inv.filter(r => !(typeof r.Unit_Cost_GBP === 'number')).length };
+    const ws = sw.Sheets.Inventory, header = L.headersOf(ws).map(String); let filled = 0;
+    inv.forEach(r => { if (!(typeof r.Unit_Cost_GBP === 'number' && isFinite(r.Unit_Cost_GBP)) && !isBlank(r.Item_ID) && cost.has(String(r.Item_ID).trim())) { r.Unit_Cost_GBP = cost.get(String(r.Item_ID).trim()); filled++; } });
+    if (filled) sw.Sheets.Inventory = X.utils.json_to_sheet(inv, { header: header.includes('Unit_Cost_GBP') ? header : [...header, 'Unit_Cost_GBP'], cellDates: true });
+    return { filled, items: inv.length, stillMissing: inv.filter(r => !(typeof r.Unit_Cost_GBP === 'number')).length };
+  }
   function meltLocations(wb, w) { // in place: the sheet becomes one row per item and location
     const rows = rowsOf(wb.Sheets[w.sheet]), out = [];
     for (const r of rows) for (const loc of w.locations) { const v = r[loc]; if (isBlank(v) || /^not stocked$/i.test(String(v).trim())) continue;
@@ -465,5 +481,5 @@
   }
   function signatures(wb, plan) { const o = {}; plan.forEach(p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP && wb.Sheets[n]).forEach(n => { o[n] = signature(wb, n); })); return o; }
 
-  G.CGIntel = Object.freeze({ wideLocations, meltLocations, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, _: { profileColumn, classify, judge, keyNorm, facts } });
+  G.CGIntel = Object.freeze({ wideLocations, meltLocations, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, fillStockCost, _: { profileColumn, classify, judge, keyNorm, facts } });
 })(typeof window !== 'undefined' ? window : globalThis);

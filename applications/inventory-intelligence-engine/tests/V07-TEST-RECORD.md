@@ -2047,3 +2047,14 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   Customer platform (local Cloudflare runtime, Browser Rendering in local mode): static 9, links 18, API 134, browser 49,
   report 38 (automatic PDF for the pet shop and the 2,500-item manufacturer, approval, release, exceptions, reminders).
 - Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.
+
+## Scalable service: automatic release, payments, missing stock cost (13 Dec 2026, owner brief; PENDING until the next baseline tag)
+- `test-examples.js` 39 -> 42 (re-hashed in place): EXC1-EXC3, a blank stock cost takes the product list's cost (pet shop: all
+  25 lines; messy shop: codes with no cost anywhere stay unknown; manufacturer: nothing filled). `check-protection` unchanged (525).
+- Customer platform (local Cloudflare runtime, Browser Rendering in local mode): static 9, links 18, API 134, browser 49,
+  report 38, **automation 37** (new: release rules, signed payment webhooks through a local stand-in for Stripe, entitlements,
+  GREEN released automatically, AMBER held with reasons, RED returned to the customer, consultant review add-on,
+  subscriptions, refunds, business reporting), **retry 5** (new: a failing build recorded and retried with back-off).
+- Results: guard 12 passed, 0 failed; fast tier 78 tests passed (+ pre-flight), 0 FAIL; real exports 36 passed. SCIE's own
+  app files unchanged in this batch, so its browser journeys were not rerun (last run 13 Dec 2026, all passed).
+- Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.

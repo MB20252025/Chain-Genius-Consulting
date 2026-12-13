@@ -1,0 +1,32 @@
+// What a customer has paid for and can still use. An assessment of a paid package uses one entitlement when the customer
+// sends it; subscriptions add one per paid period. Free Health Check: one per business, no purchase needed.
+// Used only when online payments are switched on (lib/catalog.js paymentsOn); until then, prices are agreed in writing and
+// the consultant can grant an entitlement by hand (an invoice paid offline).
+import { now, id } from './util.js';
+import { CATALOG } from './catalog.js';
+export async function grant(env, { org, order = null, product, uses, until = null }) {
+  const eid = id('e_'), t = now();
+  await env.DB.prepare("INSERT INTO entitlements (id,org_id,order_id,product,uses_total,uses_left,valid_from,valid_until,status,created_at) VALUES (?,?,?,?,?,?,?,?,'active',?)")
+    .bind(eid, org, order, product, uses, uses, t, until, t).run();
+  return eid;
+}
+export async function available(env, org, product) {
+  return (await env.DB.prepare("SELECT * FROM entitlements WHERE org_id=? AND product=? AND status='active' AND uses_left>0 AND (valid_until IS NULL OR valid_until>?) ORDER BY valid_until IS NULL, valid_until, created_at").bind(org, product, now()).all()).results;
+}
+// One use, taken atomically (two sends at once cannot both use the last one). Returns the entitlement id, or null.
+export async function consume(env, org, product) {
+  const row = await env.DB.prepare("UPDATE entitlements SET uses_left=uses_left-1, status=CASE WHEN uses_left-1<=0 THEN 'used' ELSE status END WHERE id=(SELECT id FROM entitlements WHERE org_id=? AND product=? AND status='active' AND uses_left>0 AND (valid_until IS NULL OR valid_until>?) ORDER BY valid_until IS NULL, valid_until, created_at LIMIT 1) AND uses_left>0 RETURNING id")
+    .bind(org, product, now()).first();
+  return row ? row.id : null;
+}
+export async function refundUse(env, eid) { if (eid) await env.DB.prepare("UPDATE entitlements SET uses_left=uses_left+1, status='active' WHERE id=? AND uses_left<uses_total").bind(eid).run(); }
+// May this business send an assessment of this package? { ok, entitlement, reason }
+export async function canSend(env, c, paymentsOn) {
+  const p = CATALOG[c.package] || {};
+  if (c.example) return { ok: true };
+  if (p.free) { const used = await env.DB.prepare("SELECT count(*) n FROM cases WHERE org_id=? AND package=? AND submitted_at IS NOT NULL AND id<>?").bind(c.org_id, c.package, c.id).first();
+    return used.n < (p.limit || 1) ? { ok: true } : { ok: false, reason: `The ${p.name} is one per business. Choose a full package for another assessment.` }; }
+  if (!paymentsOn || c.entitlement_id) return { ok: true, entitlement: c.entitlement_id || null };
+  const e = await consume(env, c.org_id, c.package);
+  return e ? { ok: true, entitlement: e, consumed: true } : { ok: false, reason: `Buy the ${p.name || c.package} before sending this assessment.`, buy: c.package };
+}

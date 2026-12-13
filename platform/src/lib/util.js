@@ -31,6 +31,4 @@ export function oneOf(v, list, name) { if (!list.includes(v)) throw bad(`${name}
 
 // Customer-visible pipeline. Kept in one place so the API, the portal and the admin area agree.
 export const STATUSES = ['draft', 'submitted', 'checking', 'more-data', 'analysing', 'report-ready', 'closed', 'not-proceeding'];
-export const PACKAGES = { 'health-check': 'Free Health Check', 'diagnostic-stock': 'SCIE Diagnostic: Stock',
-  'diagnostic-manufacturing': 'SCIE Diagnostic: Manufacturing', 'quarterly-stock': 'Quarterly Stock Review: Stock',
-  'quarterly-manufacturing': 'Quarterly Stock Review: Manufacturing', 'findings-review': 'Findings Review', 'custom': 'Custom Support' };
+export { PACKAGES } from './catalog.js'; // the full catalogue (standard and premium) lives in lib/catalog.js

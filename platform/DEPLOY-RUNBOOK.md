@@ -73,6 +73,24 @@ Also by hand, on an Android phone in Chrome: register, confirm the email from th
 send (examples cannot be sent: use a test business with the example's files), receive the draft in the admin area, add
 commentary, rebuild, approve, release, download as the customer.
 
+## 6b. Payments and automatic release (owner)
+
+1. Create a Stripe account (business details, bank account). In test mode first.
+2. Create a Product and Price for each product sold online, at the approved prices (one-off for Diagnostics, Findings Review
+   and Consultant review; recurring every 3 months for Quarterly Stock Reviews). Turn on Stripe Tax if registered for VAT.
+3. Set `STRIPE_PRICE_DIAGNOSTIC_STOCK`, `STRIPE_PRICE_DIAGNOSTIC_MANUFACTURING`, `STRIPE_PRICE_QUARTERLY_STOCK`,
+   `STRIPE_PRICE_QUARTERLY_MANUFACTURING`, `STRIPE_PRICE_CONSULTANT_REVIEW`, `STRIPE_PRICE_FINDINGS_REVIEW` under `[vars]`
+   (price IDs are not secret) and `STRIPE_TAX = "on"` if used.
+4. Add a webhook endpoint `https://<portal>/api/payments/webhook` for: `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`,
+   `invoice.paid`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`.
+5. `npx wrangler secret put STRIPE_SECRET_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET` (the endpoint's signing secret).
+6. Turn on the customer portal in Stripe (Settings › Billing › Customer portal): invoices, payment methods, cancellation.
+7. Automatic release: `AUTO_RELEASE = "green"` under `[vars]` releases GREEN reports of automated packages without you.
+   Leave it unset (off) until you have reviewed enough reports to trust the rules; `REVIEW_FIRST_REPORTS = "on"` holds every
+   customer's first report for you.
+8. Email: `RESEND_API_KEY` and `MAIL_FROM` (secrets/vars) so verification links, progress and receipts go automatically.
+
 ## 7. Production
 
 The same steps without `--env staging` (database `chain-genius-portal`, bucket `chain-genius-portal-files`, both EU). Do not

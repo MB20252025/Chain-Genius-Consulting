@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7 Scalable service: automatic release, payments, missing stock cost (13 Dec 2026, owner brief; NOT a release, no tag)
+- **Missing stock cost** (`CGIntel.fillStockCost`, applied by the portal to the workbook it builds): where a stock line has no
+  cost, the cost recorded for that code in the product or material list is used; never zero, never estimated; the report's
+  scope says how many lines. Shops whose stock export has no cost (Shopify, Xero, a stock count) now get stock values. The
+  engine is unchanged (test-examples EXC1-EXC3).
+- **Customer platform**: Green/Amber/Red release rules; automatic release of GREEN reports (setting); the customer told
+  automatically what to add when SCIE needs more data; background jobs with claiming, a concurrency limit and retries; Stripe
+  payments, subscriptions, customer portal and signed webhooks; package entitlements; standard and premium offerings; consultant
+  review as a paid add-on; billing pages; business reporting. See platform/PLATFORM.md.
+- Website Packages page: the standard automated service and premium consultant services (no prices).
+
 ## v0.7 Reseller replenishment, real export files (13 Dec 2026, owner brief; NOT a release, no tag)
 - **Reseller replenishment** (`js/resale/resale-ordering.js`, new; separate from the engine): for products bought for resale,
   the latest date to order so stock (counting open purchase orders on their expected dates) stays above safety stock, with a

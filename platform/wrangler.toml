@@ -24,7 +24,7 @@ bucket_name = "chain-genius-portal-files"              # create with the EU juri
 jurisdiction = "eu"
 
 [triggers]
-crons = ["17 3 * * *", "41 * * * *"]   # 03:17 UTC daily: retention sweep and reminders; hourly at :41: queued report builds
+crons = ["17 3 * * *", "*/5 * * * *"]   # 03:17 UTC daily: retention sweep and reminders; every 5 minutes: queued report builds and retries
 
 # Automatic PDF reports: Cloudflare Browser Rendering (free plan: 10 browser-minutes a day; Workers Paid: 10 hours a month
 # included). A report build takes well under a minute. Without this binding, reports are uploaded by hand as before.
@@ -34,8 +34,12 @@ binding = "BROWSER"
 [vars]
 MAX_UPLOAD_MB = "50"
 # APP_URL = "https://portal.example"   set at deployment; also the address the report renderer opens
+# AUTO_RELEASE = "green"                 release GREEN reports of automated packages without the consultant (owner decision)
+# REVIEW_FIRST_REPORTS = "on"            hold every customer's first report for the consultant
+# BROWSER_CONCURRENCY = "2"              report builds at once (free plan allows 3 browsers)
+# STRIPE_PRICE_DIAGNOSTIC_STOCK = "price_..."   one per product sold online (see DEPLOY-RUNBOOK.md 6b)
 # ADMIN_EMAIL = "..."                   consultant notification address, set at deployment
-# Secrets (wrangler secret put): SETUP_TOKEN (first admin, remove after use); optional RESEND_API_KEY + MAIL_FROM
+# Secrets (wrangler secret put): SETUP_TOKEN (first admin, remove after use); optional RESEND_API_KEY + MAIL_FROM; STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET (payments)
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # Staging: a separate database, bucket and address for the first hosted test, so test accounts and files never sit beside real
@@ -56,8 +60,9 @@ jurisdiction = "eu"
 [env.staging.browser]
 binding = "BROWSER"
 [env.staging.triggers]
-crons = ["17 3 * * *", "41 * * * *"]
+crons = ["17 3 * * *", "*/5 * * * *"]
 [env.staging.vars]
 MAX_UPLOAD_MB = "50"
+AUTO_RELEASE = "green"        # staging only holds fictional data: automatic release is tested here first
 # APP_URL = "https://chain-genius-portal-staging.<account>.workers.dev"   set once the staging address is known
 # ADMIN_EMAIL = "..."

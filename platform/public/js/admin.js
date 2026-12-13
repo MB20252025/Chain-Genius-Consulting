@@ -4,13 +4,13 @@
   const { api, esc, date, dateTime, size, STATUS, msg, form, busy } = CG, view = document.getElementById('view');
   let me = null;
   const PKG = { 'health-check': 'Free Health Check', 'diagnostic-stock': 'SCIE Diagnostic: Stock', 'diagnostic-manufacturing': 'SCIE Diagnostic: Manufacturing',
-    'quarterly-stock': 'Quarterly Stock Review: Stock', 'quarterly-manufacturing': 'Quarterly Stock Review: Manufacturing', 'findings-review': 'Findings Review', 'custom': 'Custom Support' };
+    'quarterly-stock': 'Quarterly Stock Review: Stock', 'quarterly-manufacturing': 'Quarterly Stock Review: Manufacturing', 'custom': 'Custom Support' };
   const QKIND = { 'build-failed': 'Report failed', matching: 'Matching', data: 'Data', review: 'Review', release: 'Release', building: 'Preparing' };
   const RSTATUS = { draft: 'Draft', approved: 'Approved (frozen)', released: 'Released', superseded: 'Superseded', withdrawn: 'Withdrawn', deleted: 'Deleted' };
   const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
   const enc = encodeURIComponent;
   function nav() {
-    document.getElementById('topnav').innerHTML = ['#/|Work', '#/customers|Customers', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
+    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/customers|Customers', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
@@ -45,11 +45,14 @@
         <form id="inv" class="cg-inline"><input name="email" type="email" required placeholder="email@business.co.uk" aria-label="Email to invite"> <button class="cg-btn cg-small">Invite someone</button> <span class="cg-msg" id="inv-msg"></span></form></section>
       <section class="cg-card"><h2>Assessments</h2>${caseTable(d.cases.map(c => Object.assign(c, { orgName: o.name })))}
         <form id="newcase" class="cg-inline"><select name="package" aria-label="Package">${Object.entries(PKG).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select> <input name="title" placeholder="Title (optional)" aria-label="Title"> <button class="cg-btn cg-small">Start assessment</button></form></section>
+      <section class="cg-card"><h2>Record a purchase paid another way</h2><p class="cg-hint">For an invoice paid by bank transfer: gives the customer uses of a package, recorded as a manual order.</p>
+        <form id="grant" class="cg-inline"><select name="product" aria-label="Package">${Object.entries(PKG).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}<option value="consultant-review">Consultant review and commentary</option><option value="findings-review">Findings Review</option></select> <input name="uses" type="number" min="1" max="52" value="1" aria-label="Uses"> <button class="cg-btn cg-small">Record</button> <span class="cg-msg" id="grant-msg"></span></form></section>
       <section class="cg-card"><h2>Requests</h2>${d.requests.map(q => `<p><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.created_at)}<br>${esc(q.message)}</p>`).join('') || '<p class="cg-hint">None.</p>'}</section>
       <details class="cg-card cg-danger"><summary>Delete all records for this customer</summary><p>Deletes every data file and report in storage for all their assessments, closes the account and records the deletion. Use at the end of the 12-month retention period or on request.</p>
         <form id="delorg"><label>Reason <input name="reason" required maxlength="300"></label><label>Type <code>${esc(o.id)}</code> to confirm <input name="confirm" required></label><button class="cg-btn cg-danger-btn">Delete all records</button><p class="cg-msg" id="delorg-msg"></p></form></details>`;
     document.querySelectorAll('[data-u]').forEach(b => b.onclick = async () => { const [a, u] = b.dataset.u.split(':'); await api(`/api/admin/users/${enc(u)}/${a}`, { method: 'POST' }); customer(id); });
     document.getElementById('inv').onsubmit = async e => { e.preventDefault(); try { await api(`/api/admin/orgs/${enc(id)}/invite`, { method: 'POST', body: form(e.target) }); msg(document.getElementById('inv-msg'), 'Invitation in the outbox.', 'ok'); e.target.reset(); } catch (err) { msg(document.getElementById('inv-msg'), err.message, 'err'); } };
+    document.getElementById('grant').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.uses = +f.uses; try { await api(`/api/admin/orgs/${enc(id)}/entitlements`, { method: 'POST', body: f }); msg(document.getElementById('grant-msg'), 'Recorded.', 'ok'); } catch (err) { msg(document.getElementById('grant-msg'), err.message, 'err'); } };
     document.getElementById('newcase').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.orgId = id; const r = await api('/api/admin/cases', { method: 'POST', body: f }); location.hash = '#/case/' + r.id; };
     document.getElementById('delorg').onsubmit = async e => { e.preventDefault(); if (!confirm('Delete every file and report for this customer? This cannot be undone.')) return; try { await api(`/api/admin/orgs/${enc(id)}/delete-records`, { method: 'POST', body: form(e.target) }); customer(id); } catch (err) { msg(document.getElementById('delorg-msg'), err.message, 'err'); } };
   }
@@ -67,10 +70,23 @@
   function reviewList(f) {
     const s = f.summary, act = (s.findings || []).filter(x => /^Act/.test(x.tier)), rest = (s.findings || []).filter(x => !/^Act/.test(x.tier));
     const li = x => `<li><span class="cg-qk">${esc(x.tier)}</span> ${esc(x.title)} <span class="cg-hint">${esc(x.impact || '')}${x.confidence ? ' · data confidence ' + esc(x.confidence) : ''}${x.status ? ' · ' + esc(x.status) : ''}</span></li>`;
-    return `<details class="cg-box" open><summary>Findings to review: ${act.length} to act on, ${rest.length} more</summary><ul class="cg-queue">${act.map(li).join('')}</ul>${rest.length ? `<details><summary>The other ${rest.length}</summary><ul>${rest.map(li).join('')}</ul></details>` : ''}
+    const qc = s.qc, qcBox = qc ? `<p class="cg-qc cg-qc-${esc(qc.level)}"><strong>Automatic quality check: ${esc(qc.level.toUpperCase())}</strong>${qc.rules.length ? '</p><ul>' + qc.rules.map(r => `<li><code>${esc(r.id)}</code> ${esc(r.text)}</li>`).join('') + '</ul>' : ' every release rule passed.</p>'}` : '';
+    return `${qcBox}<details class="cg-box" open><summary>Findings to review: ${act.length} to act on, ${rest.length} more</summary><ul class="cg-queue">${act.map(li).join('')}</ul>${rest.length ? `<details><summary>The other ${rest.length}</summary><ul>${rest.map(li).join('')}</ul></details>` : ''}
       ${s.resale ? `<p class="cg-hint">Reseller section: ${s.resale.products} products from ${s.resale.lines} purchase-order lines (${s.resale.open} open); ${s.resale.actNow} to reorder now${s.resale.notAssessed ? `, ${s.resale.notAssessed} not assessed` : ''}.</p>` : ''}
       ${(s.notes || []).concat(s.pageErrors || []).length ? `<p class="cg-msg cg-err">${(s.notes || []).concat(s.pageErrors || []).map(esc).join('<br>')}</p>` : ''}
       <p class="cg-hint">Sections: ${(s.sections || []).map(esc).join(' · ')}. Built ${dateTime(f.builtAt)}.</p></details>`;
+  }
+  // Business (13 Dec 2026): customers, work, quality, automation and money
+  async function business() {
+    const b = await api('/api/admin/business'), money = b.revenue.map(m => `<tr><td>${esc(m.month)}</td><td>${esc((m.currency || '').toUpperCase())} ${(m.pence / 100).toFixed(2)}</td><td>${m.n} orders</td></tr>`).join('');
+    const rel = Object.fromEntries(b.releases30.map(x => [x.release_mode || 'consultant', x.n])), qc = Object.fromEntries(b.quality30.map(x => [x.qc_level || 'none', x.n]));
+    view.innerHTML = `<h1>Business</h1><div class="cg-kpis"><div><strong>${b.customers}</strong>Customers (${b.newCustomers30} new in 30 days)</div><div><strong>${b.assessments30}</strong>Assessments sent, 30 days</div>
+      <div><strong>${rel.automatic || 0} / ${rel.consultant || 0}</strong>Reports released automatically / by you, 30 days</div><div><strong>${b.turnaroundDays90 == null ? '–' : b.turnaroundDays90 + ' days'}</strong>Average from sending to report (90 days)</div>
+      <div><strong>${qc.green || 0} · ${qc.amber || 0} · ${qc.red || 0}</strong>Green · Amber · Red, 30 days</div><div><strong>${b.buildsWaiting} / ${b.buildsFailed30}</strong>Builds waiting / failed (30 days)</div>
+      <div><strong>${b.subscriptionsActive}</strong>Active subscriptions</div><div><strong>${b.usesUnspent}</strong>Bought, not yet used</div></div>
+      <section class="cg-card"><h2>Settings in force</h2><p>Automatic release: <strong>${b.autoRelease === 'green' ? 'on for GREEN reports of automated packages' : 'off: every report waits for your approval'}</strong>. Online payments: <strong>${b.payments ? 'on' : 'off (prices agreed in writing)'}</strong>.</p></section>
+      <section class="cg-card"><h2>Reports held now, by rule</h2>${Object.keys(b.heldNow).length ? `<ul>${Object.entries(b.heldNow).map(([k, n]) => `<li><code>${esc(k)}</code>: ${n}</li>`).join('')}</ul>` : '<p class="cg-hint">None.</p>'}</section>
+      <section class="cg-card"><h2>Revenue by month</h2>${money ? `<table class="cg-table"><tbody>${money}</tbody></table>` : '<p class="cg-hint">No paid orders yet.</p>'}<p class="cg-hint">As charged by the payment provider, before its fees. VAT and accounting figures come from the provider's reports.</p></section>`;
   }
   async function casePage(id) {
     const d = await api('/api/admin/cases/' + enc(id)), c = d.case, data = d.files.filter(f => f.kind !== 'report'), reps = d.files.filter(f => f.kind === 'report');
@@ -179,7 +195,7 @@
     const h = location.hash || '#/'; let m;
     try {
       if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
-      else ({ '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
+      else ({ '#/business': business, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; }
   }
   (async () => {
