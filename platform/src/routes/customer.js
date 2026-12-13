@@ -31,6 +31,7 @@ export const caseOut = c => ({ id: c.id, orgId: c.org_id, title: c.title, packag
   releasedAt: c.released_at, closedAt: c.closed_at, deleteDataBy: c.delete_data_by, dataDeletedAt: c.data_deleted_at, example: c.example || null });
 
 async function touch(env, c) { await env.DB.prepare('UPDATE cases SET updated_at=? WHERE id=?').bind(now(), c.id).run(); }
+const TYPES_TEXT = { support: 'support request', 'follow-up': 'request for follow-up work', deletion: 'request to delete your data', question: 'question' };
 async function notifyConsultant(ctx, subject, body) { if (ctx.env.ADMIN_EMAIL) await sendMail(ctx.env, ctx.env.ADMIN_EMAIL, subject, body); }
 
 export async function caseDetail(env, user, c) {
@@ -264,6 +265,8 @@ export function customerRoutes(r) {
     const rid = id('r_'); await ctx.env.DB.prepare('INSERT INTO requests (id,org_id,case_id,user_id,type,message,created_at) VALUES (?,?,?,?,?,?,?)').bind(rid, orgId, cid, u.id, type, message, now()).run();
     await audit(ctx.env, ctx, 'request.created', { org: orgId, case: cid, detail: type });
     await notifyConsultant(ctx, `New ${type} request${cid ? ' for ' + cid : ''}`, `${u.name} (${u.email}):\n\n${message}`);
+    // the customer's acknowledgement: a reference, and where the reply will appear (the reply time is the owner's to promise)
+    await sendMail(ctx.env, u.email, `We have your message (reference ${rid})`, `Hello ${u.name},\n\nThank you: we have your ${TYPES_TEXT[type]}${cid ? ' about ' + cid : ''} (reference ${rid}). ${ctx.env.SUPPORT_REPLY_TEXT || 'We will reply by email and under Messages in the portal.'}${type === 'deletion' ? '\n\nDeletion requests are handled as set out in the engagement terms and data-handling statement; we will confirm when your data has been deleted.' : ''}\n\nYour message:\n${message}\n\nChain Genius Consulting`);
     return json({ id: rid }, 201);
   });
 }

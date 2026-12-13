@@ -18,12 +18,13 @@ async function withPortal(fn, extra = []) {
   for (let i = 0; i < 60 && !up; i++) { await new Promise(r => setTimeout(r, 1000)); try { up = (await fetch(url + '/api/health')).ok; } catch { /* starting */ } }
   try { if (!up) throw new Error('portal did not start'); return fn(url); } finally { srv.kill('SIGTERM'); await new Promise(r => setTimeout(r, 500)); rmSync(dir, { recursive: true, force: true }); }
 }
-const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/automation.test.mjs', 'tests/retry.test.mjs'];
+const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/automation.test.mjs', 'tests/stripe-setup.test.mjs', 'tests/integrations.test.mjs', 'tests/retry.test.mjs'];
 execFileSync(process.execPath, [join(here, 'tests', 'local-chrome.mjs')], { stdio: 'inherit' }); // Browser Rendering's local mode (report.test.mjs)
 let code = 0;
 for (const t of tests) {
   const vars = ((readFileSync(join(here, t), 'utf8').match(/^\/\/ portal-vars: (.*)$/m) || [])[1] || '').split(/\s+/).filter(Boolean);
-  try { await withPortal(url => execFileSync(process.execPath, [t], { cwd: here, env: { ...env, PORTAL_URL: url }, stdio: 'inherit' }), vars); }
+  const standalone = /^\/\/ portal: none$/m.test(readFileSync(join(here, t), 'utf8')); // a script test that needs no portal running
+  try { if (standalone) execFileSync(process.execPath, [t], { cwd: here, env, stdio: 'inherit' }); else await withPortal(url => execFileSync(process.execPath, [t], { cwd: here, env: { ...env, PORTAL_URL: url }, stdio: 'inherit' }), vars); }
   catch (e) { code = 1; if (!e.status) console.error(t + ': ' + e.message); }
 }
 process.exit(code);

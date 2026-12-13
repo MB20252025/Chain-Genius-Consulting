@@ -2,3 +2,6 @@ dist/
 node_modules/
 .wrangler/
 .dev.vars
+
+# owner-private: your prices (this repository is public) and local secrets
+scripts/prices.json

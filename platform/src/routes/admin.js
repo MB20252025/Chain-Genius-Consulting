@@ -1,10 +1,12 @@
-import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, sha256Hex, PACKAGES, STATUSES } from '../lib/util.js';
+import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, sha256Hex, PACKAGES, STATUSES, HttpError } from '../lib/util.js';
 import { json, readJson } from '../lib/http.js';
 import { requireAdmin } from '../lib/auth.js';
 import { caseFor } from '../lib/access.js';
 import { audit } from '../lib/audit.js';
 import { cleanName, keyFor, store, maxBytes } from '../lib/files.js';
+import { hit } from '../lib/rate.js';
 import { sendMail } from '../lib/mail.js';
+import { integrationStatus, checkIntegrations } from '../lib/integrations.js';
 import { setDataDeadline, deleteCaseFiles, dueList } from '../lib/retention.js';
 import { caseDetail, caseOut, saveMapping } from './customer.js';
 import { createInvite } from './auth.js';
@@ -63,7 +65,11 @@ export function adminRoutes(r) {
     requireAdmin(ctx); const D = ctx.env.DB;
     return json({ heartbeats: (await D.prepare('SELECT * FROM heartbeats ORDER BY name').all()).results,
       jobs: (await D.prepare("SELECT j.id, j.case_id, j.status, j.reason, j.attempts, j.error, j.error_kind, j.next_attempt_at, j.created_at, j.finished_at, c.title FROM render_jobs j JOIN cases c ON c.id=j.case_id WHERE j.status IN ('queued','running','failed') ORDER BY j.created_at DESC LIMIT 100").all()).results,
-      errors: (await D.prepare('SELECT * FROM errors ORDER BY id DESC LIMIT 50').all()).results, concurrency: Math.max(1, Math.min(10, +ctx.env.BROWSER_CONCURRENCY || 2)), reports: buildReady(ctx.env) ? 'manual' : 'automatic' });
+      errors: (await D.prepare('SELECT * FROM errors ORDER BY id DESC LIMIT 50').all()).results, concurrency: Math.max(1, Math.min(10, +ctx.env.BROWSER_CONCURRENCY || 2)), reports: buildReady(ctx.env) ? 'manual' : 'automatic', integrations: await integrationStatus(ctx.env), version: ctx.env.DEPLOYED_COMMIT || 'not recorded' });
+  });
+  r.on('POST', '/api/admin/integrations/check', async ctx => { // a real test email and a check of every price at the payment provider
+    const u = requireAdmin(ctx); if (!await hit(ctx.env, 'icheck:' + u.id, 10, 3600)) throw new HttpError(429, 'Too many checks: try again later.', 'rate');
+    const r = await checkIntegrations(ctx.env, { to: ctx.env.ADMIN_EMAIL || u.email }); await audit(ctx.env, ctx, 'integrations.checked', { detail: `email ${r.email.ok ? 'ok' : 'not verified'}; payments ${r.payments.ok ? 'ok' : 'not verified'}` }); return json(r);
   });
   r.on('POST', '/api/admin/jobs/:id/retry', async (ctx, p) => { // after fixing the cause: the build runs again on the next scheduled run (or now)
     requireAdmin(ctx); const j = await ctx.env.DB.prepare("SELECT * FROM render_jobs WHERE id=? AND status='failed'").bind(p.id).first(); if (!j) throw notFound('No failed build with that reference.');

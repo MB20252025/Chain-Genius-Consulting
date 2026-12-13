@@ -12,13 +12,14 @@ import { TERMS_VERSION } from './auth.js';
 
 const appUrl = ctx => (ctx.env.APP_URL || new URL(ctx.req.url).origin).replace(/\/$/, '');
 const iso = sec => sec ? new Date(sec * 1000).toISOString() : null;
+const money = (p, cur) => p == null ? 'the amount shown on your receipt' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: (cur || 'gbp').toUpperCase() }).format(p / 100);
 async function membersEmail(env, orgId, subject, body) {
   const ms = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(orgId).all()).results;
   for (const m of ms) await sendMail(env, m.email, subject, `Hello ${m.name},\n\n${body}\n\nChain Genius Consulting`);
 }
 async function paidOrder(env, o, extra) { // an order is paid: what it buys becomes available
   if (o.status === 'paid') return; const p = CATALOG[o.product] || {}, t = now();
-  await env.DB.prepare("UPDATE orders SET status='paid', paid_at=?, updated_at=?, amount_pence=COALESCE(?,amount_pence), currency=COALESCE(?,currency), provider_payment=COALESCE(?,provider_payment), provider_customer=COALESCE(?,provider_customer), provider_subscription=COALESCE(?,provider_subscription), invoice_url=COALESCE(?,invoice_url) WHERE id=?")
+  await env.DB.prepare("UPDATE orders SET status='paid', paid_at=?, updated_at=?, amount_pence=COALESCE(?,amount_pence), currency=COALESCE(?,currency), provider_payment=COALESCE(?,provider_payment), provider_customer=COALESCE(?,provider_customer), provider_subscription=COALESCE(?,provider_subscription), provider_invoice=COALESCE(?,provider_invoice) WHERE id=?")
     .bind(t, t, extra.amount ?? null, extra.currency ?? null, extra.payment ?? null, extra.customer ?? null, extra.subscription ?? null, extra.invoice ?? null, o.id).run();
   if (extra.customer) await env.DB.prepare('UPDATE orgs SET provider_customer=COALESCE(provider_customer,?) WHERE id=?').bind(extra.customer, o.org_id).run();
   if (p.mode !== 'subscription') await grant(env, { org: o.org_id, order: o.id, product: o.product, uses: p.uses || 1 }); // subscriptions: granted per paid invoice
@@ -37,7 +38,7 @@ export function billingRoutes(r) {
     const q = sql => ctx.env.DB.prepare(sql.replace('?ORGS', orgs.map(() => '?').join(','))).bind(...orgs).all();
     const org = await ctx.env.DB.prepare('SELECT provider_customer FROM orgs WHERE id=?').bind(orgs[0]).first();
     return json({ payments: paymentsOn(ctx.env), manage: !!(org && org.provider_customer && paymentsOn(ctx.env)),
-      orders: (await q('SELECT id,product,mode,status,amount_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
+      orders: (await q('SELECT id,product,mode,status,amount_pence,refunded_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
       entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
       subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })) });
   });
@@ -67,6 +68,18 @@ export function billingRoutes(r) {
     await audit(ctx.env, ctx, 'order.started', { org: orgId, case: caseId, detail: key });
     return json({ order: oid, url: s.url });
   });
+  // a payment's receipt and invoice, from the provider (fetched when first asked for, then kept): links to Stripe's own pages
+  r.on('GET', '/api/billing/orders/:id/documents', async (ctx, prm) => {
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), o = await ctx.env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(prm.id).first();
+    if (!o || !orgs.includes(o.org_id)) throw notFound('Payment not found.');
+    let invoice = o.invoice_url, receipt = o.receipt_url;
+    if (paymentsOn(ctx.env) && o.provider === 'stripe' && o.status !== 'pending') {
+      if (!invoice && o.provider_invoice) { const i = await stripe(ctx.env, 'GET', '/v1/invoices/' + encodeURIComponent(o.provider_invoice)); invoice = i.hosted_invoice_url || null; }
+      if (!receipt && o.provider_payment) { const pi = await stripe(ctx.env, 'GET', '/v1/payment_intents/' + encodeURIComponent(o.provider_payment) + '?expand[]=latest_charge'); receipt = (pi.latest_charge && pi.latest_charge.receipt_url) || null; }
+      if (invoice !== o.invoice_url || receipt !== o.receipt_url) await ctx.env.DB.prepare('UPDATE orders SET invoice_url=?, receipt_url=? WHERE id=?').bind(invoice, receipt, o.id).run();
+    }
+    return json({ invoice, receipt, note: invoice || receipt ? null : o.provider === 'manual' ? 'Paid by invoice: your invoice was sent to you directly.' : 'No receipt is available for this payment yet.' });
+  });
   r.on('POST', '/api/billing/portal', async ctx => { // cards, invoices, receipts and cancellations, in Stripe's own pages
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), org = orgs[0] && await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgs[0]).first();
     if (!paymentsOn(ctx.env) || !org || !org.provider_customer) throw bad('There is nothing to manage yet.');
@@ -88,17 +101,35 @@ export function billingRoutes(r) {
       else if (ord) handled = 'awaiting payment';
     } else if (ev.type === 'checkout.session.expired' || ev.type === 'checkout.session.async_payment_failed') {
       await D.prepare("UPDATE orders SET status=?, updated_at=? WHERE provider_session=? AND status='pending'").bind(ev.type.endsWith('expired') ? 'cancelled' : 'failed', now(), o.id).run(); handled = 'closed';
-    } else if (ev.type === 'invoice.paid' && o.subscription) { // each paid period of a subscription adds one use
+    } else if (ev.type === 'charge.succeeded' && o.payment_intent) { // the provider's receipt for a payment
+      await D.prepare('UPDATE orders SET receipt_url=COALESCE(?,receipt_url), updated_at=? WHERE provider_payment=?').bind(o.receipt_url || null, now(), o.payment_intent).run(); handled = 'receipt recorded';
+    } else if (ev.type === 'invoice.paid' && !o.subscription) { // the invoice for a one-off purchase
+      await D.prepare('UPDATE orders SET invoice_url=COALESCE(?,invoice_url), updated_at=? WHERE provider_invoice=?').bind(o.hosted_invoice_url || null, now(), o.id).run(); handled = 'invoice recorded';
+    } else if (ev.type === 'invoice.paid' && o.subscription) { // each paid period of a subscription adds one use, and is a payment record
       const sub = await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.subscription).first(), sm = (o.subscription_details && o.subscription_details.metadata) || (o.parent && o.parent.subscription_details && o.parent.subscription_details.metadata) || {};
       const org = sm.org || (sub && sub.org_id), product = sm.product || (sub && sub.product), line = ((o.lines && o.lines.data) || [])[0] || {}, end = line.period && line.period.end;
       if (org && product) { await grant(ctx.env, { org, product, uses: (CATALOG[product] || {}).uses || 1, until: iso(end) });
         await D.prepare("INSERT INTO subscriptions (id,org_id,product,status,current_period_end,provider_customer,updated_at) VALUES (?,?,?,'active',?,?,?) ON CONFLICT(id) DO UPDATE SET status='active', current_period_end=excluded.current_period_end, updated_at=excluded.updated_at").bind(o.subscription, org, product, iso(end), o.customer || null, now()).run();
-        await audit(ctx.env, null, 'subscription.period_paid', { org, detail: `${product} until ${iso(end)}` }); handled = 'period granted'; }
+        await audit(ctx.env, null, 'subscription.period_paid', { org, detail: `${product} until ${iso(end)}` }); handled = 'period granted';
+        // the payment record: the first period's order (from checkout) gets its invoice; each renewal is a new paid order
+        const known = await D.prepare('SELECT id FROM orders WHERE provider_invoice=? OR (provider_subscription=? AND provider_invoice IS NULL) ORDER BY created_at LIMIT 1').bind(o.id, o.subscription).first();
+        if (known && o.billing_reason !== 'subscription_cycle') await D.prepare('UPDATE orders SET provider_invoice=?, invoice_url=COALESCE(?,invoice_url), updated_at=? WHERE id=?').bind(o.id, o.hosted_invoice_url || null, now(), known.id).run();
+        else if (o.billing_reason === 'subscription_cycle' && !await D.prepare('SELECT 1 FROM orders WHERE provider_invoice=?').bind(o.id).first()) { const t = now();
+          await D.prepare("INSERT INTO orders (id,org_id,product,mode,status,provider,amount_pence,currency,provider_customer,provider_subscription,provider_invoice,provider_payment,invoice_url,created_at,paid_at,updated_at) VALUES (?,?,?,'subscription','paid','stripe',?,?,?,?,?,?,?,?,?,?)")
+            .bind(id('ord_'), org, product, o.amount_paid ?? null, o.currency || null, o.customer || null, o.subscription, o.id, o.payment_intent || null, o.hosted_invoice_url || null, t, t, t).run();
+          await membersEmail(ctx.env, org, `Payment received: ${(CATALOG[product] || {}).name || product}`, `Thank you. Your subscription payment of ${money(o.amount_paid, o.currency)} for ${(CATALOG[product] || {}).name || product} has been received, and your next review is available. Start it from Your assessments when you are ready. The invoice is under Billing in the portal.`); } }
     } else if (ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
+      if (ev.type.endsWith('deleted')) { const sub = await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.id).first();
+        if (sub && sub.status !== 'cancelled') await membersEmail(ctx.env, sub.org_id, `Subscription ended: ${(CATALOG[sub.product] || {}).name || sub.product}`, `Your subscription to ${(CATALOG[sub.product] || {}).name || sub.product} has ended. Reviews you have already paid for stay available until they are used or expire, and your reports stay in the portal for the period set out in the terms. You can subscribe again at any time under Billing.`); }
       await D.prepare('UPDATE subscriptions SET status=?, current_period_end=COALESCE(?,current_period_end), cancel_at_period_end=?, updated_at=? WHERE id=?').bind(ev.type.endsWith('deleted') ? 'cancelled' : o.status, iso(o.current_period_end), o.cancel_at_period_end ? 1 : 0, now(), o.id).run(); handled = 'subscription ' + (ev.type.endsWith('deleted') ? 'cancelled' : o.status);
-    } else if (ev.type === 'charge.refunded' && o.payment_intent) {
+    } else if (ev.type === 'charge.refunded' && o.payment_intent) { // in full: the order is refunded and unused uses end; in part: recorded
       const ord = await D.prepare('SELECT * FROM orders WHERE provider_payment=?').bind(o.payment_intent).first();
-      if (ord) { await D.prepare("UPDATE orders SET status='refunded', updated_at=? WHERE id=?").bind(now(), ord.id).run(); await D.prepare("UPDATE entitlements SET status='cancelled' WHERE order_id=? AND uses_left=uses_total").bind(ord.id).run(); await audit(ctx.env, null, 'order.refunded', { org: ord.org_id, detail: ord.id }); handled = 'refunded'; }
+      if (ord) { const full = o.refunded === true || (o.amount_refunded || 0) >= (o.amount || Infinity), p = CATALOG[ord.product] || {};
+        await D.prepare(`UPDATE orders SET ${full ? "status='refunded', " : ''}refunded_pence=?, updated_at=? WHERE id=?`).bind(o.amount_refunded || null, now(), ord.id).run();
+        if (full) await D.prepare("UPDATE entitlements SET status='cancelled' WHERE order_id=? AND uses_left=uses_total").bind(ord.id).run();
+        await audit(ctx.env, null, full ? 'order.refunded' : 'order.refunded_in_part', { org: ord.org_id, detail: `${ord.product} (${ord.id}): ${o.amount_refunded} ${o.currency || ''}` });
+        await membersEmail(ctx.env, ord.org_id, `Refund issued: ${p.name || ord.product}`, `A ${full ? '' : 'partial '}refund of ${money(o.amount_refunded, o.currency)} for ${p.name || ord.product} has been issued to your original payment method. Banks usually take 5 to 10 working days to show it.${full ? ' Any part of this purchase you had not used has been cancelled.' : ''}`);
+        handled = full ? 'refunded' : 'refunded in part'; }
     }
     await D.prepare('UPDATE payment_events SET handled=? WHERE id=?').bind(handled, ev.id).run();
     return json({ received: true, handled });

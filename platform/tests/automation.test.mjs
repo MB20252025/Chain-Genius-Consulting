@@ -97,6 +97,7 @@ const a = await send('diagnostic-stock', shopFiles, shop.matching, 'Amber'); r =
 ok(rep && rep.summary.qc.level === 'amber' && rep.summary.qc.rules.some(x => x.id === 'A-VERIFY') && rep.reportStatus === 'draft', 'A1 the original pet shop (stock list and purchase orders disagree): AMBER, held as a draft', rep && rep.summary.qc.rules);
 ok(d.case.status === 'analysing' && /being checked/.test((await cust.get(`/api/cases/${a.cid}`)).data.case.statusNote) && !(await cust.get(`/api/cases/${a.cid}`)).data.files.some(f => f.kind === 'report'), 'A2 the customer is told the report is being checked, and sees nothing yet');
 ok((await admin.get('/api/admin/overview')).data.queue.some(q => q.caseId === a.cid && q.kind === 'review') && (await admin.get('/api/admin/outbox')).data.outbox.some(m => /Report held for review \(AMBER\)/.test(m.subject) && /A-VERIFY/.test(m.body)), 'A3 the consultant gets it in the queue and by email, with the rule that held it');
+ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => m.to_email === 'pat@paws.test' && /^Your report is being checked/.test(m.subject) && /You do not need to do anything/.test(m.body)), 'A2b the customer is emailed that the report is prepared and being checked (processing update)');
 
 // ---- 6. RED: the customer can fix it ---------------------------------------------------------------------------------
 const s4 = await send('diagnostic-stock', short, shop.matching, 'Short'); r = await s4.submit(); const sc = (await cust.get(`/api/cases/${s4.cid}`)).data.case;

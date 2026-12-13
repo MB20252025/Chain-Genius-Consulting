@@ -44,4 +44,8 @@ ok(d.timeline.some(e => e.action === 'report.build_retry' && /could not be built
 r = await admin.post('/api/test/queue'); ok(Array.isArray(r.data) && r.data.length === 0, 'T3 it is not retried at once: the next attempt waits (back-off of 5, 20 then 60 minutes)', r.data);
 const ov = (await admin.get('/api/admin/overview')).data; ok(ov.queue.some(q => q.caseId === g.cid && q.kind === 'building'), 'T4 the consultant sees it waiting to be prepared, not lost');
 ok(!(await cust.get(`/api/cases/${g.cid}`)).data.files.some(f => f.kind === 'report') && (await cust.get(`/api/cases/${g.cid}`)).data.case.status === 'analysing', 'T5 the customer sees no report and no error: their assessment is still being analysed');
+for (let i = 0; i < 3; i++) { await admin.post('/api/test/jobs-due'); await admin.post('/api/test/queue'); }
+{ const d = (await admin.get(`/api/admin/cases/${g.cid}`)).data, ob = (await admin.get('/api/admin/outbox')).data.outbox, cs = (await cust.get(`/api/cases/${g.cid}`)).data.case;
+  ok(d.timeline.some(e => e.action === 'report.build_failed') && ob.some(m => /^Report could not be prepared/.test(m.subject)), 'T6 after the last attempt the build is recorded as failed and the consultant is emailed', d.timeline.slice(-3));
+  ok(ob.filter(m => /^Your report is delayed/.test(m.subject) && /nothing you sent has been lost/.test(m.body)).length >= 1 && /taking longer than usual/.test(cs.statusNote || ''), 'T7 the customer is told once, plainly, that the report is delayed and nothing is needed from them', cs); }
 console.log(`\nretry: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

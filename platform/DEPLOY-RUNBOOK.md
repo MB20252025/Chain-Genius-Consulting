@@ -8,7 +8,7 @@ only), then production once staging has passed.
 
 | Decision | Options | Recommendation |
 | --- | --- | --- |
-| Cloudflare plan | Workers Free; Workers Paid (about US$5 a month) | **Paid** before real customers: 30 days of database recovery instead of 7, higher limits, 10 browser-hours a month for reports. Free is enough for staging |
+| Cloudflare plan | Workers Free; Workers Paid (about US$5 a month) | **Paid, for staging too.** Free allows 10 ms of processing per request; signing in (password hashing at 100,000 rounds) takes several times that, so sign-ins would fail at random on Free. Paid also gives 30 days of database recovery instead of 7 and 10 browser-hours a month for reports |
 | Portal address | `*.workers.dev` (free, no DNS) or a subdomain of the company domain (DNS change) | workers.dev for staging; a company subdomain for customers |
 | Email | Send by hand from the outbox; or an email provider (Resend: a further processor) | By hand for the first customers; decide after |
 | Real data | Only after the privacy pack's checklist is complete (legal review, Cloudflare DPA, ICO fee question) | Staging never holds real data |
@@ -19,8 +19,8 @@ only), then production once staging has passed.
 cd platform && npm install && node build.mjs && node scripts/preflight.mjs --env staging
 ```
 
-It lists what is ready and what still needs the owner (database ID, APP_URL, ADMIN_EMAIL). `npx wrangler deploy --dry-run
---env staging` bundles the Worker without uploading anything (checked 13 Dec 2026: 930 KiB, 190 KiB compressed).
+It lists what is ready and what still needs the owner (database ID, ADMIN_EMAIL; APP_URL for production). `npx wrangler deploy --dry-run
+--env staging` bundles the Worker without uploading anything (checked 13 Dec 2026: 978 KiB, 202 KiB compressed).
 
 ## 2. Create the staging resources (owner)
 
@@ -33,20 +33,24 @@ npx wrangler r2 bucket create chain-genius-portal-staging-files --jurisdiction e
 Paste the database ID into `[env.staging]` in `wrangler.toml`. Browser Rendering needs no set-up beyond the `[browser]`
 binding, which is already there.
 
-## 3. Database and secrets
+## 3. Secrets
 
 ```
-npx wrangler d1 migrations apply chain-genius-portal-staging --remote --env staging
 npx wrangler secret put SETUP_TOKEN --env staging          # a long random value, used once
 ```
 
-## 4. Deploy staging (owner)
+Set `ADMIN_EMAIL` under `[env.staging.vars]` (where you are told about new data, held reports and failures).
+
+## 4. Deploy staging (owner, after approving it)
 
 ```
-npx wrangler deploy --env staging
+node scripts/deploy.mjs --env staging --dry-run   # optional: every check and a full bundle, nothing leaves your computer
+node scripts/deploy.mjs --env staging
 ```
 
-Then set `APP_URL` (the address wrangler prints) and `ADMIN_EMAIL` under `[env.staging.vars]`, and deploy again.
+It runs the configuration check, builds, applies the database changes, deploys, and prints the next steps. It stops before
+changing anything if the configuration is not ready. Staging does not need `APP_URL`: it records its own address the first
+time you open it (shown on the admin System page). Production must have `APP_URL` set; the script refuses otherwise.
 
 ## 5. First consultant account
 
@@ -69,27 +73,45 @@ Then, as a test customer, start the **pet shop example**, complete its matching,
 `SMOKE_WRITE=1 SMOKE_ADMIN_EMAIL=… SMOKE_ADMIN_PASSWORD=… SMOKE_TOTP_SECRET=…`: this builds the PDF with Cloudflare's own
 browser (the one thing the local tests cannot prove), and checks the secure cookie on the real domain.
 
-Also by hand, on an Android phone in Chrome: register, confirm the email from the outbox, upload the pet shop files, match,
-send (examples cannot be sent: use a test business with the example's files), receive the draft in the admin area, add
-commentary, rebuild, approve, release, download as the customer.
+Also by hand, on an Android phone in Chrome: register, confirm the email from the outbox, start the garden centre example
+(GREEN), match it and see its report built by Cloudflare; then, as a test business, upload the pet shop example's files,
+match, send, receive the draft in the admin area, add commentary, rebuild, approve, release, download as the customer.
 
-## 6b. Payments and automatic release (owner)
+## 6b. Payments, email and automatic release (owner)
 
-1. Create a Stripe account (business details, bank account). In test mode first.
-2. Create a Product and Price for each product sold online, at the approved prices (one-off for Diagnostics, Findings Review
-   and Consultant review; recurring every 3 months for Quarterly Stock Reviews). Turn on Stripe Tax if registered for VAT.
-3. Set `STRIPE_PRICE_DIAGNOSTIC_STOCK`, `STRIPE_PRICE_DIAGNOSTIC_MANUFACTURING`, `STRIPE_PRICE_QUARTERLY_STOCK`,
-   `STRIPE_PRICE_QUARTERLY_MANUFACTURING`, `STRIPE_PRICE_CONSULTANT_REVIEW`, `STRIPE_PRICE_FINDINGS_REVIEW` under `[vars]`
-   (price IDs are not secret) and `STRIPE_TAX = "on"` if used.
-4. Add a webhook endpoint `https://<portal>/api/payments/webhook` for: `checkout.session.completed`,
-   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`,
-   `invoice.paid`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`.
-5. `npx wrangler secret put STRIPE_SECRET_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET` (the endpoint's signing secret).
-6. Turn on the customer portal in Stripe (Settings › Billing › Customer portal): invoices, payment methods, cancellation.
-7. Automatic release: `AUTO_RELEASE = "green"` under `[vars]` releases GREEN reports of automated packages without you.
-   Leave it unset (off) until you have reviewed enough reports to trust the rules; `REVIEW_FIRST_REPORTS = "on"` holds every
-   customer's first report for you.
-8. Email: `RESEND_API_KEY` and `MAIL_FROM` (secrets/vars) so verification links, progress and receipts go automatically.
+**Payments (Stripe).** Test keys first; live keys only after a test purchase works end to end.
+
+1. Create a Stripe account (business details, bank account). Turn on Stripe Tax if you are registered for VAT and add
+   `STRIPE_TAX = "on"` under the environment's vars.
+2. Copy `scripts/prices.example.json` to `scripts/prices.json` and fill in your approved prices in pence. Leave a product at
+   `null` to keep it "Ask us". This file is never committed (the repository is public).
+3. Run, with the **test** secret key from the Stripe Dashboard (Developers › API keys):
+   ```
+   STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs --prices scripts/prices.json --url https://<staging address> --env staging --write
+   ```
+   It creates the products and prices (quarterly subscriptions charge every 3 months), the webhook and the customer
+   self-service settings (cards, invoices, receipts, cancelling at the end of the paid period), and writes the price IDs into
+   `wrangler.toml`. Running it again changes nothing; a changed price replaces the old one.
+4. Store the two secrets it prints: `npx wrangler secret put STRIPE_SECRET_KEY --env staging` and
+   `npx wrangler secret put STRIPE_WEBHOOK_SECRET --env staging`. Deploy again (`node scripts/deploy.mjs --env staging`).
+5. Admin › System › **Check connections now**: every price is checked with Stripe. Then buy a Diagnostic as a test customer
+   with Stripe's test card 4242 4242 4242 4242: the order must show as Paid, with a receipt and invoice under Billing, and
+   System must show a "last payment notification". Refund it in part and in full from the Stripe Dashboard and check the
+   portal shows both. Only then repeat steps 3 and 4 with **live** keys for production.
+
+**Email (Resend).** Until this is done, every email waits in Admin › Outbox and you send it by hand.
+
+1. Create a Resend account; add your sending domain (for example `mail.yourcompany.co.uk`) and add the DNS records it shows
+   (SPF and DKIM) at your domain registrar. Wait until Resend shows the domain as verified.
+2. Create an API key with "sending access" only. `npx wrangler secret put RESEND_API_KEY --env staging`.
+3. Under the environment's vars: `MAIL_FROM = "Chain Genius <reports@mail.yourcompany.co.uk>"` and, if replies should go
+   elsewhere, `MAIL_REPLY_TO = "you@yourcompany.co.uk"`. Deploy again.
+4. Admin › System › **Check connections now** sends you a test email. Check it arrives, not in spam. A send that fails is
+   retried automatically for about five hours; System shows any email that could not be delivered.
+
+**Automatic release.** `AUTO_RELEASE = "green"` releases GREEN reports of automated packages without you. It is on for
+staging (fictional data only) and must stay off in production until the validation table (Admin › Business) shows the rules
+agree with your decisions; `REVIEW_FIRST_REPORTS = "on"` holds every customer's first report for you.
 
 ## 7. Production
 
@@ -112,6 +134,7 @@ they are back, then undo with the bookmark.
 ## Operating checks
 
 - `npx wrangler tail --env staging` shows live errors (no customer data is logged).
-- The hourly report build and the daily retention sweep appear in the audit log (`report.built`, `retention`).
+- Admin › System: when each scheduled task last ran (report builds every 5 minutes, retention daily), builds waiting or
+  failed (with Retry), emails not delivered, unexpected server errors, the deployed version and the connection checks.
 - Security: two-step for the consultant; customer sessions 7 days, consultant 12 hours; 5 failed sign-ins lock an account.
 - Rollback: `npx wrangler deployments list` then `npx wrangler rollback <id>`.

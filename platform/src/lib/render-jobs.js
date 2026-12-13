@@ -15,6 +15,7 @@ import { now, id, randomToken, sha256Hex, HttpError } from './util.js';
 import { keyFor, store } from './files.js';
 import { audit } from './audit.js';
 import { sendMail } from './mail.js';
+import { siteUrl, knownSite } from './site.js';
 import { renderReport } from './report-render.js';
 import { assess, autoRelease } from './qc.js';
 import { releaseReport } from './release.js';
@@ -37,7 +38,7 @@ export async function queueBuild(env, c, { reason, by }) {
 }
 export function buildReady(env) {
   if (!env.BROWSER) return 'Automatic PDF reports need Cloudflare Browser Rendering (the BROWSER binding), which is not set up for this portal. Upload the PDF by hand, or ask the owner to turn it on.';
-  if (!env.APP_URL && !env.RENDER_BASE) return 'Automatic PDF reports need APP_URL (the portal\'s own address) to be set.';
+  if (!knownSite(env)) return 'Automatic PDF reports need the portal\'s address: set APP_URL, or open the portal once so it records its address.';
   return null;
 }
 const draftOf = async (env, caseId) => env.DB.prepare("SELECT * FROM files WHERE case_id=? AND kind='report' AND report_status='draft' AND source='scie' AND deleted_at IS NULL ORDER BY version DESC LIMIT 1").bind(caseId).first();
@@ -72,7 +73,7 @@ export async function runJob(env, jid, { launch } = {}) {
   let browser = null, out;
   try {
     browser = launch ? await launch() : await puppeteer.launch(env.BROWSER);
-    out = await renderReport(browser, { base: (env.RENDER_BASE || env.APP_URL).replace(/\/$/, ''), token, customerName: c.example ? null : org && org.name,
+    out = await renderReport(browser, { base: knownSite(env), token, customerName: c.example ? null : org && org.name,
       commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting' });
   } catch (e) { throw await fail('The report could not be built: ' + String(e && e.message || e).slice(0, 400)); }
   finally { if (browser) try { await browser.close(); } catch (e) { /* already closed */ } }
@@ -107,7 +108,7 @@ export async function runJob(env, jid, { launch } = {}) {
 
 // What happens to an automatically built report: released (GREEN, allowed), or held with the customer and consultant told why
 async function afterBuild(env, c, fid, qc) {
-  const url = (env.APP_URL || '').replace(/\/$/, ''), members = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
+  const url = await siteUrl(env), members = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
   const tell = async (subject, body) => { for (const m of members) await sendMail(env, m.email, subject, `Hello ${m.name},\n\n${body}\n\nChain Genius Consulting`); };
   if (autoRelease(env, qc)) {
     await env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by='system' WHERE id=?").bind(now(), fid).run();
@@ -123,6 +124,9 @@ async function afterBuild(env, c, fid, qc) {
     await audit(env, null, 'report.held', { org: c.org_id, case: c.id, detail: `RED, customer to act: ${ids}` }); return 'customer';
   }
   await env.DB.prepare("UPDATE cases SET status='analysing', status_note=?, hold_rules=?, updated_at=? WHERE id=?").bind(qc.rules.some(r => r.id === 'P-CONSULTANT') ? 'Your consultant is reviewing your report and adding commentary.' : 'Your report is being checked before it is released.', ids, now(), c.id).run();
+  await tell(`Your report is being checked: ${c.title}`, qc.rules.some(r => r.id === 'P-CONSULTANT')
+    ? `Your report for "${c.title}" has been prepared. Your consultant is now reviewing it and adding commentary. We will email you as soon as it is released.`
+    : `Your report for "${c.title}" has been prepared and is being checked before it is released. We will email you as soon as it is ready. You do not need to do anything.`);
   if (env.ADMIN_EMAIL) await sendMail(env, env.ADMIN_EMAIL, `Report held for review (${qc.level.toUpperCase()}): ${c.id}`, `The report for ${c.title} (${c.id}) was built and is held for you:\n\n${qc.rules.map(r => `- ${r.id}: ${r.text}`).join('\n')}\n\nReview it in the admin area, add commentary if useful, then approve and release, or ask the customer for more data. Nothing has been sent to the customer.`);
   await audit(env, null, 'report.held', { org: c.org_id, case: c.id, detail: `${qc.level.toUpperCase()}: ${ids}` }); return 'held';
 }
@@ -130,12 +134,17 @@ async function afterBuild(env, c, fid, qc) {
 // The scheduled step (every 5 minutes) and the immediate run after sending: claims and runs jobs until none is waiting, the
 // concurrency limit is reached, or the time budget is spent.
 export async function runQueue(env, { launch, limit = 5, budgetMs = 240000 } = {}) {
+  await siteUrl(env); // a scheduled run learns the portal's recorded address before checking it can build
   const done = [], t0 = Date.now();
   while (done.length < limit && Date.now() - t0 < budgetMs) {
     const j = await claim(env); if (!j) break;
     try { const r = await runJob(env, j.id, { launch }); done.push({ job: j.id, ok: true, qc: r.qc.level, outcome: r.outcome }); }
     catch (e) { done.push({ job: j.id, ok: false, error: e.message, retry: e.code === 'build_retry' });
       const c = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(j.case_id).first();
+      if (c && e.code !== 'build_retry' && !c.example) { // the customer hears once, plainly, that the report is delayed and nothing is needed from them
+        await env.DB.prepare('UPDATE cases SET status_note=?, updated_at=? WHERE id=?').bind('Your report is taking longer than usual. Your consultant has been told and will be in touch; you do not need to do anything.', now(), c.id).run();
+        for (const m of (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results)
+          await sendMail(env, m.email, `Your report is delayed: ${c.title}`, `Hello ${m.name},\n\nPreparing your report for "${c.title}" is taking longer than usual. Your consultant has been told and will be in touch. You do not need to do anything, and nothing you sent has been lost.\n\nChain Genius Consulting`); }
       if (env.ADMIN_EMAIL && c && e.code !== 'build_retry') await sendMail(env, env.ADMIN_EMAIL, `Report could not be prepared: ${c.id}`, `SCIE could not prepare the report for ${c.title} (${c.id}).\n\nReason: ${e.message}\n\nOpen the case in the admin area to fix the cause, or upload a PDF by hand.`); }
   }
   return done;

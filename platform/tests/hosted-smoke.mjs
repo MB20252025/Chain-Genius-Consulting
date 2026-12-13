@@ -32,7 +32,11 @@ if (process.env.SMOKE_WRITE === '1') {
   const admin = new Client(); r = await admin.post('/api/auth/login', { email: process.env.SMOKE_ADMIN_EMAIL, password: process.env.SMOKE_ADMIN_PASSWORD });
   ok(/Secure/.test(admin.set || '') && /HttpOnly/.test(admin.set || '') && /SameSite=Strict/.test(admin.set || '') && /__Host-/.test(admin.set || ''), 'HW1 the session cookie is Secure, HttpOnly, SameSite=Strict and __Host- on the hosted portal');
   r = await admin.post('/api/auth/mfa', { code: totp(process.env.SMOKE_TOTP_SECRET) }); r = await admin.get('/api/admin/overview'); ok(r.status === 200, 'HW2 the consultant signs in with two-step');
-  ok(r.data.reports === 'automatic', 'HW3 automatic reports are set up (Browser Rendering binding and APP_URL)', r.data.reports);
+  ok(r.data.reports === 'automatic', 'HW3 automatic reports are set up (Browser Rendering binding and the portal address)', r.data.reports);
+  { const sy = (await admin.get('/api/admin/system')).data, rb = (sy.heartbeats || []).find(x => x.name === 'reports');
+    ok(rb && Date.now() - Date.parse(rb.at) < 15 * 60000, 'HW6 Cloudflare runs the scheduled report builds (last run within 15 minutes)', rb);
+    ok(sy.integrations && sy.integrations.site === BASE, 'HW7 the portal knows its own address (links in emails, the report renderer)', sy.integrations && sy.integrations.site);
+    console.log(`INFO: version ${sy.version}; email: ${sy.integrations.email.configured ? 'keys set' : 'not connected'}${sy.integrations.email.lastCheck ? ' (' + sy.integrations.email.lastCheck.detail.slice(0, 80) + ')' : ''}; payments: ${sy.integrations.payments.configured ? sy.integrations.payments.mode + ' keys set' : 'not connected'}${sy.integrations.payments.lastCheck ? ' (' + sy.integrations.payments.lastCheck.detail.slice(0, 80) + ')' : ''}`); }
   // an example business, matched with SCIE's own Certain/Likely proposals as the portal would, then built by Cloudflare's browser
   const c = (await admin.get('/api/admin/cases')).data.cases.find(x => x.example === 'pet-shop' && x.status !== 'closed');
   if (!c) console.log('NOTE: start the pet shop example as a test customer, complete its matching in the portal, then run again to build its PDF on Cloudflare.');

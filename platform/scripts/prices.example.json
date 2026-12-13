@@ -1,0 +1,9 @@
+{
+  "_note": "Prices in pence, including VAT if you charge it (for £123.45 write 12345). Leave null to keep a product as Ask us. Quarterly subscriptions are charged every 3 months.",
+  "diagnostic-stock": null,
+  "diagnostic-manufacturing": null,
+  "quarterly-stock": null,
+  "quarterly-manufacturing": null,
+  "consultant-review": null,
+  "findings-review": null
+}

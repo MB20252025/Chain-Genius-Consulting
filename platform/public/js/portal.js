@@ -3,6 +3,8 @@
   'use strict';
   const { api, esc, date, dateTime, size, STATUS, STEPS, msg, form, busy } = CG, view = document.getElementById('view');
   let me = null, cache = {}; // cache: parsed files of the open assessment, kept in memory only
+  const ORDER = { pending: 'Awaiting payment', paid: 'Paid', cancelled: 'Not completed', failed: 'Payment failed', refunded: 'Refunded' };
+  const money = (p, cur) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: (cur || 'gbp').toUpperCase() }).format(p / 100);
   const TYPES = { support: 'Support', 'follow-up': 'Follow-up work', deletion: 'Delete my data', question: 'Question' };
   let CAT = { payments: 'agreed in writing', products: [] }; // what can be bought (api/catalog); prices are shown by the payment provider
   const PKG = () => Object.fromEntries(CAT.products.filter(p => p.kind === 'assessment').map(p => [p.key, p.name]));
@@ -259,7 +261,7 @@
     const card = p => `<div class="cg-item"><strong>${esc(p.name)}</strong> <span class="cg-tag">${p.offer === 'premium' ? 'Premium: consultant' : 'Standard: automated'}</span><br><span class="cg-hint">${esc(p.what || '')}</span><br>
       ${p.buy === 'free' ? '<span class="cg-hint">Free, one per business: start it from Your assessments.</span>' : p.kind === 'addon' ? '<span class="cg-hint">Added to an assessment from its page.</span>' : p.buy === 'online' ? `<button type="button" class="cg-btn cg-small" data-buy="${esc(p.key)}">${p.subscription ? 'Subscribe' : 'Buy'}</button>` : `<button type="button" class="cg-btn cg-small cg-ghost" data-ask="${esc(p.key)}">Ask us</button>`}</div>`;
     view.innerHTML = banners() + `<h1>Billing</h1>
-      ${q.get('paid') ? '<p class="cg-msg cg-ok">Thank you. Your payment is being confirmed; it appears below within a minute.</p>' : q.get('cancelled') ? '<p class="cg-msg">Payment cancelled: nothing was charged.</p>' : ''}
+      ${q.get('paid') ? (b.orders.some(o => o.id === q.get('paid') && o.status === 'paid') ? '<p class="cg-msg cg-ok">Thank you: your payment is confirmed. A receipt has been emailed to you.</p>' : '<p class="cg-msg cg-ok">Thank you. Your payment is being confirmed; this page updates by itself.</p>') : q.get('cancelled') ? '<p class="cg-msg">Payment cancelled: nothing was charged.</p>' : ''}
       <section class="cg-card"><h2>Ready to use</h2>${b.entitlements.filter(e => e.status === 'active').length ? `<ul>${b.entitlements.filter(e => e.status === 'active').map(e => `<li><strong>${esc(e.name)}</strong>: ${e.uses_left} of ${e.uses_total} left${e.valid_until ? ' · until ' + date(e.valid_until) : ''}</li>`).join('')}</ul>` : '<p class="cg-hint">Nothing bought and unused.</p>'}
         ${b.subscriptions.length ? `<h3>Subscriptions</h3><ul>${b.subscriptions.map(s => `<li>${esc(s.name)}: ${esc(s.status)}${s.current_period_end ? ' · current period to ' + date(s.current_period_end) : ''}${s.cancel_at_period_end ? ' · ends then' : ''}</li>`).join('')}</ul>` : ''}
         ${b.manage ? '<p><button type="button" class="cg-btn cg-ghost cg-small" id="manage">Cards, invoices and receipts</button> <span class="cg-hint">Opens our payment provider\'s secure pages.</span></p>' : ''}</section>
@@ -267,10 +269,15 @@
       <section class="cg-card"><h2>Premium: consultant services</h2><p class="cg-hint">Your consultant's time: review and commentary, a findings call, investigations and bespoke work.</p><div class="cg-list">${CAT.products.filter(p => p.offer === 'premium').map(card).join('')}</div></section>
       ${!online ? '<p class="cg-hint">Online payment is not available yet: prices are confirmed in writing. Use "Ask us" and we reply with the price.</p>' : ''}
       <p class="cg-msg" id="bill-msg"></p>
-      <section class="cg-card"><h2>Orders</h2>${b.orders.length ? `<table class="cg-table"><tbody>${b.orders.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.status)}</td><td>${o.amount_pence != null ? esc((o.currency || '').toUpperCase()) + ' ' + (o.amount_pence / 100).toFixed(2) : ''}</td><td>${date(o.paid_at || o.created_at)}</td></tr>`).join('')}</tbody></table><p class="cg-hint">Invoices and receipts are issued by our payment provider and emailed to you; they are also under "Cards, invoices and receipts".</p>` : '<p class="cg-hint">No orders yet.</p>'}</section>`;
+      <section class="cg-card"><h2>Payments</h2>${b.orders.length ? `<table class="cg-table"><thead><tr><th>What</th><th>Status</th><th>Amount</th><th>Date</th><th></th></tr></thead><tbody>${b.orders.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(ORDER[o.status] || o.status)}${o.refunded_pence && o.status !== 'refunded' ? ' · ' + money(o.refunded_pence, o.currency) + ' refunded' : ''}</td><td>${o.amount_pence != null ? money(o.amount_pence, o.currency) : ''}</td><td>${date(o.paid_at || o.created_at)}</td><td>${o.status === 'paid' || o.status === 'refunded' ? `<button type="button" class="cg-link" data-doc="${esc(o.id)}">Receipt and invoice</button>` : ''}</td></tr>`).join('')}</tbody></table><p class="cg-hint">Receipts and invoices are issued by our payment provider, Stripe, and also emailed to you.</p>` : '<p class="cg-hint">No payments yet.</p>'}</section>`;
     const el = document.getElementById('bill-msg');
     view.querySelectorAll('[data-buy]').forEach(x => x.onclick = () => buy(x.dataset.buy, null, el));
     view.querySelectorAll('[data-ask]').forEach(x => x.onclick = () => buy(x.dataset.ask, null, el));
+    view.querySelectorAll('[data-doc]').forEach(x => x.onclick = async () => { try { const d = await api(`/api/billing/orders/${x.dataset.doc}/documents`);
+      x.outerHTML = [d.receipt ? `<a href="${esc(d.receipt)}" target="_blank" rel="noopener">Receipt</a>` : '', d.invoice ? `<a href="${esc(d.invoice)}" target="_blank" rel="noopener">Invoice</a>` : ''].filter(Boolean).join(' · ') || `<span class="cg-hint">${esc(d.note)}</span>`; } catch (e) { msg(el, e.message, 'err'); } });
+    // back from paying: refresh until the provider has confirmed the payment (usually seconds)
+    const waiting = q.get('paid') && b.orders.some(o => o.id === q.get('paid') && o.status === 'pending');
+    if (waiting && (billing.tries = (billing.tries || 0) + 1) < 15) setTimeout(() => { if (location.hash.startsWith('#/billing')) billing(); }, 4000);
     const mg = document.getElementById('manage'); if (mg) mg.onclick = async () => { try { location.href = (await api('/api/billing/portal', { method: 'POST' })).url; } catch (e) { msg(el, e.message, 'err'); } };
   }
   async function route() {

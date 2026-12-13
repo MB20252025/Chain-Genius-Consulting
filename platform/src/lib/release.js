@@ -4,6 +4,7 @@
 import { now, sha256Hex, bad } from './util.js';
 import { audit } from './audit.js';
 import { sendMail } from './mail.js';
+import { siteUrl } from './site.js';
 import { setDataDeadline } from './retention.js';
 export async function releaseReport(env, ctx, c, f, { mode }) {
   if (f.report_status !== 'approved') throw bad('Approve this version before releasing it.');
@@ -16,6 +17,6 @@ export async function releaseReport(env, ctx, c, f, { mode }) {
     env.DB.prepare('UPDATE orgs SET last_service_at=? WHERE id=?').bind(t, c.org_id)]);
   if (!c.released_at) await setDataDeadline(env, c.id, t);
   await audit(env, ctx, mode === 'consultant' ? 'report.released' : 'report.released_automatically', { org: c.org_id, case: c.id, detail: f.name });
-  const url = (env.APP_URL || '').replace(/\/$/, ''), ms = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
+  const url = await siteUrl(env), ms = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
   if (mode !== 'example') for (const m of ms) await sendMail(env, m.email, `Your report is ready: ${c.title}`, `Hello ${m.name},\n\nYour report for "${c.title}" is ready${f.version > 1 ? ` (version ${f.version}, which replaces the earlier version)` : ''}. Sign in to read and download it:\n\n${url}/\n\n${c.released_at ? '' : 'As agreed, the data files you sent will be deleted 30 days from today. '}Your report stays available in your account.\n\nChain Genius Consulting`);
 }
