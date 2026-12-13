@@ -10,7 +10,7 @@
   const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
   const enc = encodeURIComponent;
   function nav() {
-    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/customers|Customers', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
+    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/system|System', '#/customers|Customers', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
@@ -85,8 +85,19 @@
       <div><strong>${qc.green || 0} · ${qc.amber || 0} · ${qc.red || 0}</strong>Green · Amber · Red, 30 days</div><div><strong>${b.buildsWaiting} / ${b.buildsFailed30}</strong>Builds waiting / failed (30 days)</div>
       <div><strong>${b.subscriptionsActive}</strong>Active subscriptions</div><div><strong>${b.usesUnspent}</strong>Bought, not yet used</div></div>
       <section class="cg-card"><h2>Settings in force</h2><p>Automatic release: <strong>${b.autoRelease === 'green' ? 'on for GREEN reports of automated packages' : 'off: every report waits for your approval'}</strong>. Online payments: <strong>${b.payments ? 'on' : 'off (prices agreed in writing)'}</strong>.</p></section>
+      <section class="cg-card"><h2>Validating the release rules</h2><p class="cg-hint">Before automatic release is switched on: what you decided on reports the rules graded. Green reports you approved without change support switching it on; Green reports you withdrew show where a rule is missing.</p>
+        ${b.validation.length ? `<table class="cg-table"><thead><tr><th>Rules said</th><th>You</th><th>Reports</th><th>With your commentary</th></tr></thead><tbody>${b.validation.map(v => `<tr><td>${esc((v.qc_level || '').toUpperCase())}</td><td>${esc(v.decision)}</td><td>${v.n}</td><td>${v.withCommentary}</td></tr>`).join('')}</tbody></table>` : '<p class="cg-hint">No decisions yet.</p>'}</section>
       <section class="cg-card"><h2>Reports held now, by rule</h2>${Object.keys(b.heldNow).length ? `<ul>${Object.entries(b.heldNow).map(([k, n]) => `<li><code>${esc(k)}</code>: ${n}</li>`).join('')}</ul>` : '<p class="cg-hint">None.</p>'}</section>
       <section class="cg-card"><h2>Revenue by month</h2>${money ? `<table class="cg-table"><tbody>${money}</tbody></table>` : '<p class="cg-hint">No paid orders yet.</p>'}<p class="cg-hint">As charged by the payment provider, before its fees. VAT and accounting figures come from the provider's reports.</p></section>`;
+  }
+  // System (13 Dec 2026): scheduled runs, report builds waiting or failed (with retry), recent server errors
+  async function system() {
+    const s = await api('/api/admin/system'), ago = iso => iso ? dateTime(iso) : 'never';
+    view.innerHTML = `<h1>System</h1><section class="cg-card"><h2>Scheduled work</h2><table class="cg-table"><tbody>${['reports', 'daily', 'error'].map(n => { const h = s.heartbeats.find(x => x.name === n); return `<tr><td>${esc({ reports: 'Report builds (every 5 minutes)', daily: 'Retention and reminders (daily 03:17)', error: 'Last scheduled error' }[n])}</td><td>${h ? ago(h.at) : 'never'}</td><td class="cg-hint">${esc(h ? h.detail : '')}</td></tr>`; }).join('')}</tbody></table>
+      <p class="cg-hint">Reports: ${s.reports === 'automatic' ? `built automatically, ${s.concurrency} at a time` : 'automatic reports are not set up on this portal'}. If "Report builds" stops updating, scheduled work is not running: check the Worker's cron triggers in Cloudflare.</p></section>
+      <section class="cg-card"><h2>Builds waiting or failed</h2>${s.jobs.length ? `<table class="cg-table"><tbody>${s.jobs.map(j => `<tr><td><a href="#/case/${esc(j.case_id)}">${esc(j.title)}</a><br><span class="cg-hint">${esc(j.reason)} · attempt ${j.attempts}${j.next_attempt_at ? ' · next ' + dateTime(j.next_attempt_at) : ''}</span></td><td>${esc(j.status)}${j.error_kind ? ' (' + esc(j.error_kind) + ')' : ''}</td><td class="cg-hint">${esc(j.error || '')}</td><td>${j.status === 'failed' ? `<button type="button" class="cg-btn cg-small" data-retry="${esc(j.id)}">Retry</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="cg-hint">None.</p>'}<p class="cg-msg" id="sys-msg"></p></section>
+      <section class="cg-card"><h2>Recent server errors</h2>${s.errors.length ? `<table class="cg-table"><tbody>${s.errors.map(e => `<tr><td>${dateTime(e.at)}</td><td><code>${esc(e.route)}</code></td><td>${esc(e.message)}</td></tr>`).join('')}</tbody></table>` : '<p class="cg-hint">None recorded.</p>'}</section>`;
+    view.querySelectorAll('[data-retry]').forEach(b => b.onclick = async () => { try { await api(`/api/admin/jobs/${enc(b.dataset.retry)}/retry`, { method: 'POST' }); system(); } catch (e) { msg(document.getElementById('sys-msg'), e.message, 'err'); } });
   }
   async function casePage(id) {
     const d = await api('/api/admin/cases/' + enc(id)), c = d.case, data = d.files.filter(f => f.kind !== 'report'), reps = d.files.filter(f => f.kind === 'report');
@@ -195,7 +206,7 @@
     const h = location.hash || '#/'; let m;
     try {
       if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
-      else ({ '#/business': business, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
+      else ({ '#/business': business, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; }
   }
   (async () => {

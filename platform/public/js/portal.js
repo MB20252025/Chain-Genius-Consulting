@@ -11,7 +11,7 @@
     catch (e) { if (e.code === 'not_online' || e.code === 'payments_off') { await api('/api/requests', { method: 'POST', body: { type: 'follow-up', caseId, message: `I would like to buy: ${(CAT.products.find(p => p.key === product) || {}).name || product}.` } }); msg(el, 'Thank you: we have your request and will reply with the price and next steps.', 'ok'); } else msg(el, e.message, 'err'); } }
 
   function nav() {
-    document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/messages">Messages</a><a href="#/billing">Billing</a><a href="help.html">How it works</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
+    document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/reports">Reports</a><a href="#/messages">Messages</a><a href="#/billing">Billing</a><a href="help.html">How it works</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
   function banners() {
@@ -42,10 +42,11 @@
       <p class="cg-hint">${CAT.payments === 'online' ? 'Starting an assessment is free. You pay when you send it (the Free Health Check is free, one per business). See <a href="#/billing">Billing</a> for what you have bought.' : 'Prices are confirmed in writing before any work starts. Starting an assessment commits you to nothing.'}</p></section>`;
     let mf = []; try { mf = await (await fetch('/examples/manifest.json')).json(); } catch (e) { mf = []; }
     if (mf.length) view.insertAdjacentHTML('beforeend', `<section class="cg-card" id="examples"><h2>Explore an example business</h2>
-      <p>Four invented businesses with realistic data. Choose one to see the whole process with its files: upload, checking, matching and SCIE's analysis. <strong>All examples are fictional demonstrations</strong>, not real businesses or results.</p>
+      <p>Six invented businesses of different sizes and types, with realistic data, including one with clean data (Green), several with problems a consultant should look at (Amber) and one with too little data (Red). Choose one to see the whole process: upload, checking, matching, and the report SCIE prepares. <strong>All examples are fictional demonstrations</strong>, not real businesses or results.</p>
       <div class="cg-exgrid">${mf.map(b => `<article class="cg-ex"><h3>${esc(b.name)}</h3><p class="cg-hint">${esc(b.sector)} · ${esc(b.size)}</p><p>${esc(b.description)}</p>
         <details><summary>What it contains and what is missing</summary><p><strong>Contains</strong></p><ul>${b.contains.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p><strong>Missing</strong></p><ul>${b.missing.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
         <details><summary>What SCIE should find</summary><ul>${b.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+        ${b.quality ? `<p class="cg-qc cg-qc-${esc(b.quality.expected)}"><strong>Expected quality: ${esc(b.quality.expected.toUpperCase())}</strong> ${esc(b.quality.why)}</p>` : ''}
         <button type="button" class="cg-btn cg-small" data-ex="${esc(b.id)}">Try this example</button> <span class="cg-msg" id="ex-${esc(b.id)}"></span></article>`).join('')}</div></section>`);
     document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => tryExample(mf.find(x => x.id === b.dataset.ex), b));
     wireBanners();
@@ -85,7 +86,7 @@
     const live = data.filter(f => !f.deletedAt); let exm = null;
     if (c.example) { try { exm = (await (await fetch('/examples/manifest.json')).json()).find(x => x.id === c.example); } catch (e) { exm = null; } }
     view.innerHTML = banners() + `<p><a href="#/">‹ All assessments</a></p><h1>${esc(c.title)}</h1><p class="cg-hint">${esc(c.packageName)} · ${esc(c.id)}</p>${stepper(c.status)}
-      ${exm ? `<div class="cg-banner"><strong>Fictional demonstration.</strong> ${esc(exm.label)} Explore each step as you would with your own files; nothing here is sent to the consultant.
+      ${exm ? `<div class="cg-banner"><strong>Fictional demonstration.</strong> ${esc(exm.label)} Go through each step as you would with your own files, then see the report SCIE prepares and its quality decision. Nothing here is sent to the consultant.${exm.quality ? ` <strong>Expected quality: ${esc(exm.quality.expected.toUpperCase())}.</strong> ${esc(exm.quality.why)}` : ''}
         <details><summary>What SCIE should find</summary><ul>${exm.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : ''}
       ${c.status === 'more-data' && c.statusNote ? `<div class="cg-banner"><strong>We need a little more:</strong> ${esc(c.statusNote)}</div>` : ''}
       ${!c.example && ['submitted', 'checking', 'analysing'].includes(c.status) ? nextSteps(c) : ''}
@@ -93,6 +94,7 @@
       ${c.reviewMode === 'consultant' && !c.example ? '<p class="cg-hint">Consultant review is included: your consultant checks the findings and adds commentary before your report is released.</p>' : ''}
       ${reports.length ? `<section class="cg-card"><h2>Your report</h2>${(() => { const rs = reports.slice().sort((a, b) => (b.version || 0) - (a.version || 0)), cur = rs.find(f => f.reportStatus !== 'superseded') || rs[0], old = rs.filter(f => f !== cur);
           return `<p><a class="cg-btn" href="/api/cases/${esc(c.id)}/files/${esc(cur.id)}/download">Download ${esc(cur.name)}</a> <span class="cg-hint">${cur.version > 1 ? 'version ' + cur.version + ', ' : ''}released ${date(cur.releasedAt)}</span></p>
+          ${cur.quality ? `<div class="cg-qc cg-qc-${esc(cur.quality.level)}"><strong>Quality check: ${esc(cur.quality.level.toUpperCase())}</strong> ${cur.quality.level === 'green' ? 'Every automatic quality rule passed: for a real business this report is released automatically.' : 'For a real business this report would be held for a consultant to check first, because:'}${cur.quality.reasons.length ? `<ul>${cur.quality.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}<span class="cg-hint">Example report: fictional data, delivered so you can see the result.</span></div>` : ''}
           ${cur.commentary ? `<div class="cg-box"><h4>Consultant's commentary</h4><p class="cg-pre">${esc(cur.commentary)}</p></div>` : ''}
           ${old.length ? `<details><summary>Earlier versions (${old.length})</summary><ul>${old.map(f => `<li><a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> <span class="cg-hint">version ${f.version}, released ${date(f.releasedAt)}, replaced</span></li>`).join('')}</ul></details>` : ''}`; })()}
         <details class="cg-box"><summary>How to read your report</summary><ul>
@@ -117,8 +119,8 @@
       ${open && live.some(f => f.kind === 'data') ? `<section class="cg-card"><h2>3. Check and match your columns</h2><p>SCIE reads your files in your browser, works out what each sheet holds and suggests which of your columns hold each item it uses. Certain matches are accepted for you; please accept or change the rest. You can leave anything you are unsure about: we will check it. <a href="help.html#matching" target="_blank" rel="noopener">How matching works</a></p>
         ${d.mapping ? `<p>Matching ${d.mapping.status === 'complete' ? '<strong>complete</strong>' : d.mapping.status === 'needs-confirmation' ? '<strong>waiting for confirmation</strong>' : 'started'} (${dateTime(d.mapping.updatedAt)}).</p>` : ''}
         <button type="button" class="cg-btn" id="check">${d.mapping ? 'Review the matching' : 'Check my files'}</button><div id="match"></div><div id="result"></div></section>` : ''}
-      ${c.example ? `<section class="cg-card"><h2>4. See the analysis</h2><p>Once the matching is complete, open SCIE with this example. It runs in your browser.</p>
-        <button type="button" class="cg-btn" id="exscie"${d.mapping && d.mapping.status === 'complete' ? '' : ' disabled'}>Open the analysis in SCIE</button> <span class="cg-msg" id="exscie-msg">${d.mapping && d.mapping.status === 'complete' ? '' : 'Complete the matching first (step 3).'}</span></section>` : ''}
+      ${c.example && ['draft', 'more-data'].includes(c.status) ? `<section class="cg-card"><h2>4. Prepare the example report</h2><p>SCIE analyses this example and checks the result against its quality rules, exactly as it would for your own data. You then see the report and the quality decision: <strong>Green</strong> (released automatically), <strong>Amber</strong> (held for a consultant, with the reason) or <strong>Red</strong> (not released: the business is told what to add).</p>
+        <button type="button" class="cg-btn" id="exrep"${d.mapping && d.mapping.status === 'complete' ? '' : ' disabled'}>Prepare the example report</button> <span class="cg-msg" id="exrep-msg">${d.mapping && d.mapping.status === 'complete' ? '' : 'Complete the matching first (step 3).'}</span></section>` : ''}
       ${editable && !c.example ? `<section class="cg-card"><h2>4. Send for assessment</h2><form id="submit"><label>Anything we should know? (optional) <textarea name="message" maxlength="2000" rows="3"></textarea></label><button class="cg-btn"${live.length ? '' : ' disabled'}>Send for assessment</button><p class="cg-msg" id="submit-msg"></p></form></section>` : ''}
       <section class="cg-card"><h2>Messages about this assessment</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(TYPES[q.type])}</strong> <span class="cg-hint">${dateTime(q.createdAt)}</span><p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply"><strong>Reply:</strong> ${esc(q.response)}</p>` : '<p class="cg-hint">Awaiting reply</p>'}</div>`).join('') || '<p class="cg-hint">None yet.</p>'}
         <form id="req"><label>Type <select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label><label>Message <textarea name="message" required maxlength="4000" rows="3"></textarea></label><button class="cg-btn cg-small">Send message</button><p class="cg-msg" id="req-msg"></p></form></section>
@@ -197,9 +199,10 @@
           } catch (e) { document.getElementById('vres').innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; } finally { busy(ev.target, false); } };
         if (d.mapping && d.mapping.result && d.mapping.result.readiness) CGIntake.showResult(document.getElementById('vres'), d.mapping.result);
       } catch (e) { res.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; } finally { busy(ck, false); } };
-    const xs = document.getElementById('exscie'); if (xs) xs.onclick = async () => { busy(xs, true);
-      try { const files = await loadFiles(c, d); await CGIntake.openInScie(c.id, c.title, files, d.mapping); msg(document.getElementById('exscie-msg'), 'Opened in a new tab.', 'ok'); }
-      catch (e) { msg(document.getElementById('exscie-msg'), e.message, 'err'); } finally { busy(xs, false); } };
+    const xr = document.getElementById('exrep'); if (xr) xr.onclick = async () => { busy(xr, true);
+      try { await api(`/api/cases/${encodeURIComponent(c.id)}/submit`, { method: 'POST', body: {} }); casePage(c.id); }
+      catch (e) { msg(document.getElementById('exrep-msg'), e.message, 'err'); busy(xr, false); } };
+    if (c.example && c.status === 'analysing') setTimeout(() => { if (location.hash === '#/case/' + c.id) casePage(c.id); }, 5000); // the example report usually takes under a minute
     const sf = document.getElementById('submit'); if (sf) sf.onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true);
       try { await api(`/api/cases/${encodeURIComponent(c.id)}/submit`, { method: 'POST', body: form(e.target) }); casePage(c.id); }
       catch (err) { const el = document.getElementById('submit-msg'); msg(el, err.message, 'err'); busy(b, false);
@@ -223,6 +226,13 @@
       <section class="cg-card"><h2>Change password</h2><form id="pw"><label>Current password <input type="password" name="current" autocomplete="current-password" required></label><label>New password <input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button class="cg-btn">Change password</button><p class="cg-msg" id="pw-msg"></p></form></section>
       <section class="cg-card"><h2>Two-step sign-in</h2>${u.mfaEnabled ? `<p>On. You enter a code from your authenticator app when you sign in.</p><form id="mfa-off"><label>Password <input type="password" name="password" required></label><button class="cg-btn cg-ghost">Turn off</button><p class="cg-msg" id="mfa-msg"></p></form>`
         : `<p>Recommended. Adds a code from an authenticator app (Google Authenticator, Microsoft Authenticator or similar) when you sign in.</p><button type="button" class="cg-btn" id="mfa-on">Set up</button><div id="mfa-set"></div>`}</section>`;
+    view.insertAdjacentHTML('beforeend', `<section class="cg-card"><h2>Your team</h2><div id="team"><p class="cg-hint">Loading…</p></div>
+      <form id="tinv" class="cg-inline"><input name="email" type="email" required placeholder="colleague@business.co.uk" aria-label="Colleague's email"> <button class="cg-btn cg-small">Invite a colleague</button> <span class="cg-msg" id="tinv-msg"></span></form>
+      <p class="cg-hint">Everyone in your team sees your business's assessments and reports.</p></section>
+      <section class="cg-card"><h2>Your data</h2><p>Data files are deleted 30 days after your report is released. Reports stay in your account. To have everything deleted sooner, or your account closed, <a href="#/messages">send us a message</a> and choose "Delete my data".</p></section>`);
+    const team = async () => { const t = await api('/api/team'); document.getElementById('team').innerHTML = `<ul>${t.members.map(m => `<li>${esc(m.name)} <span class="cg-hint">${esc(m.email)}${m.confirmed ? '' : ' (invitation not yet accepted)'}</span>${m.you ? ' <span class="cg-tag">You</span>' : ` <button type="button" class="cg-link" data-rm="${esc(m.id)}">Remove</button>`}</li>`).join('')}</ul>`;
+      document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Remove this person from your team? They will no longer see your assessments.')) return; await api('/api/team/remove', { method: 'POST', body: { userId: b.dataset.rm } }); team(); }); };
+    team(); document.getElementById('tinv').onsubmit = async e => { e.preventDefault(); try { await api('/api/team/invite', { method: 'POST', body: form(e.target) }); msg(document.getElementById('tinv-msg'), 'Invitation sent.', 'ok'); e.target.reset(); } catch (err) { msg(document.getElementById('tinv-msg'), err.message, 'err'); } };
     wireBanners();
     document.getElementById('pw').onsubmit = async e => { e.preventDefault(); try { await api('/api/auth/password', { method: 'POST', body: form(e.target) }); e.target.reset(); msg(document.getElementById('pw-msg'), 'Password changed. Other devices have been signed out.', 'ok'); } catch (err) { msg(document.getElementById('pw-msg'), err.message, 'err'); } };
     const on = document.getElementById('mfa-on'); if (on) on.onclick = () => mfaSetup(document.getElementById('mfa-set'), async () => { me = await api('/api/auth/me'); account(); });
@@ -235,6 +245,14 @@
   }
   window.CGMfaSetup = mfaSetup;
 
+  // Reports (13 Dec 2026): every report you have received, across all assessments
+  async function reports() {
+    const { reports: rs } = await api('/api/reports');
+    view.innerHTML = banners() + `<h1>Your reports</h1>${rs.length ? `<div class="cg-list">${rs.map(r => `<div class="cg-item"><strong>${esc(r.title)}</strong>${r.example ? ' <span class="cg-tag">Example</span>' : ''}${r.current ? '' : ' <span class="cg-tag">Replaced by a later version</span>'}<br>
+      <span class="cg-hint">${esc(r.packageName)} · ${r.version > 1 ? 'version ' + r.version + ' · ' : ''}released ${date(r.releasedAt)} · ${size(r.size)}</span><br>
+      <a class="cg-btn cg-small" href="/api/cases/${esc(r.caseId)}/files/${esc(r.id)}/download">Download PDF</a> <a href="#/case/${esc(r.caseId)}">Open the assessment</a></div>`).join('')}</div>` : '<p>No reports yet. When a report is ready you are emailed, and it appears here and in its assessment.</p>'}
+      <p class="cg-hint">Reports stay available in your account after your data files are deleted. <a href="help.html#findings">How to read your report</a></p>`;
+  }
   // Billing (13 Dec 2026): what has been bought, what is left to use, subscriptions; buying online through the payment provider
   async function billing() {
     const b = await api('/api/billing'), q = new URLSearchParams((location.hash.split('?')[1]) || ''), online = CAT.payments === 'online';
@@ -259,7 +277,7 @@
     const h = location.hash || '#/'; let m;
     try {
       if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]);
-      else if (h === '#/messages') await messages(); else if (h === '#/account') await account(); else if (h.startsWith('#/billing')) await billing(); else await home();
+      else if (h === '#/messages') await messages(); else if (h === '#/account') await account(); else if (h.startsWith('#/billing')) await billing(); else if (h === '#/reports') await reports(); else await home();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p><p><a href="#/">Back</a></p>`; }
   }
   (async () => {

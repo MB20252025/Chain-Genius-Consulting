@@ -37,7 +37,7 @@ const ad = await newPage('admin', false); await ad.goto(BASE + '/', { waitUntil:
 await api(ad, 'POST', '/api/setup', { token: 'test-setup-token-123456', email: 'benn@chain.test', password: 'river lantern orchard 2026', name: 'Benn' });
 await ad.type('#login input[name=email]', 'benn@chain.test'); await ad.type('#login input[name=password]', 'river lantern orchard 2026'); await ad.click('#login button');
 ok(await waitText(ad, /Required before you can use the admin area/), 'B1 consultant is sent to two-step set-up first');
-const secret = await ad.$eval('#mfa-secret', e => e.textContent); await ad.type('#mfa-en input', totp(secret)); await ad.click('#mfa-en button');
+await ad.waitForSelector('#mfa-secret'); const secret = await ad.$eval('#mfa-secret', e => e.textContent); await ad.type('#mfa-en input', totp(secret)); await ad.click('#mfa-en button');
 ok(await waitText(ad, /Needs you/), 'B2 two-step on; the Work page opens (with the work queue)');
 await ad.screenshot({ path: SHOTS + '/admin-work.png' });
 
@@ -97,7 +97,7 @@ ok(/Matching from your last assessment/.test(await text(cu)) || (await cu.$$('#m
 
 // an example business: chosen, checked, matched and analysed by SCIE in the customer's browser
 await cu.goto(BASE + '/dashboard.html#/', { waitUntil: 'networkidle0' }); await cu.waitForSelector('[data-ex="pet-shop"]');
-ok(/Explore an example business/.test(await text(cu)) && (await cu.$$('[data-ex]')).length === 4 && /fictional demonstrations/i.test(await text(cu)), 'B18g four example businesses offered, labelled as fictional');
+ok(/Explore an example business/.test(await text(cu)) && (await cu.$$('[data-ex]')).length === 6 && /fictional demonstrations/i.test(await text(cu)), 'B18g six example businesses offered (Green, Amber and Red; 13 Dec 2026), labelled as fictional');
 await cu.click('[data-ex="pet-shop"]'); ok(await waitText(cu, /Fictional demonstration\./, 30000), 'B18h the example opens as its own assessment, labelled fictional');
 await cu.waitForSelector('#check'); ok(/Sales by month: 600 rows \(probably demand history\)/.test(await text(cu)) && /Stock count Nov 2026: 25 rows \(probably inventory\)/.test(await text(cu)), 'B18i its five files are received and recognised', (await text(cu)).slice(0, 300));
 await cu.click('#check'); await cu.waitForSelector('#match fieldset', { timeout: 30000 });
@@ -106,13 +106,11 @@ const skip = await cu.$('[data-skip-rest]'); if (skip) await skip.click();
 for (let i = 0; i < 20; i++) { const b = await cu.$('#match [data-acc], #match [data-acc-sheet]'); if (!b) break; await b.click(); }
 ok(await cu.$eval('#match select[aria-label="Purchase Orders: Purchase order number"]', s => s.value === 'PO number') && !/SCIE reads purchase orders for materials only/.test(await cu.$eval('#match', e => e.innerText)), 'B18j a reseller\'s purchase orders are matched for the reseller reordering analysis (13 Dec 2026; previously set aside)');
 await cu.click('#save'); ok(await waitText(cu, /Saved \(complete/, 20000), 'B18k the example\'s matching completes');
-await cu.reload({ waitUntil: 'networkidle0' }); await cu.waitForSelector('#exscie:not([disabled])');
-const bx = (await browser2.pages()).length; await cu.click('#exscie');
-let xs = null; for (let i = 0; i < 40 && !xs; i++) { await sleep(500); const ps = await browser2.pages(); if (ps.length > bx) xs = ps[ps.length - 1]; }
-ok(!!xs, 'B18l the customer opens the example\'s analysis in SCIE');
-if (xs) { const ran = await xs.waitForFunction(() => document.body.classList.contains('scie-on') && /What needs attention first/.test((document.getElementById('scie-view') || {}).innerText || ''), { timeout: 90000 }).then(() => true).catch(() => false);
-  ok(ran && /Grain-free dog food|PS-1003/.test(await xs.evaluate(() => document.body.innerText)), 'B18m SCIE analyses the example and shows the grain-free dog food at risk');
-  await xs.screenshot({ path: SHOTS + '/example-pet-shop-scie.png' }); await xs.close(); }
+await cu.reload({ waitUntil: 'networkidle0' }); await cu.waitForSelector('#exrep:not([disabled])');
+await cu.click('#exrep'); ok(await waitText(cu, /Quality check: AMBER/, 120000), 'B18l the customer prepares the example report: SCIE analyses it automatically and shows the quality decision (AMBER, with why a real report would be held)');
+ok(/stock count shows|on order|disagree/i.test(await text(cu)) && (await cu.$$('a[href*="/download"]')).length > 0, 'B18m the reason is explained in plain words and the example report can be downloaded');
+await cu.screenshot({ path: SHOTS + '/example-pet-shop-report.png', fullPage: true });
+{ const sc = await cu.goto(BASE + '/scie/', { waitUntil: 'networkidle0' }); ok(!/\/scie\//.test(cu.url()), 'B18o SCIE itself is not open to customers (consultant only)', cu.url()); await cu.goBack(); }
 ok(!/Send for assessment/.test(await text(cu)), 'B18n an example is never sent to the consultant');
 
 // a second assessment with Northstar (SCIE layout), opened in SCIE by the consultant

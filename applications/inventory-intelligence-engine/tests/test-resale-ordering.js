@@ -54,7 +54,7 @@ function combine(files) {
 const rt = wb => X.read(X.write(wb, { type: 'buffer', bookType: 'xlsx' }), { cellDates: true });
 const sig = e => { ctx.__setR(e.result); const F = SH.findingsModel(); return JSON.stringify({ fg: e.result.fg.map(x => [x.id, x.sev, x.cat, x.cls, x.av, x.ssU]), f: F.rows.map(r => r.id + ':' + r.tier), t: F.totals }); };
 const out = {};
-for (const b of GEN.build().filter(x => x.matching.productOnly && x.id !== 'messy-pet-shop')) {
+for (const b of GEN.build().filter(x => ['pet-shop', 'builders-merchant'].includes(x.id))) { // the two shops with purchase orders checked below (13 Dec 2026: the new gift shop has none)
   const files = GEN.toBuffers(X, b), wb = combine(files), plan = L.initialPlan(wb); I.propose(wb, plan);
   plan.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
   const o = Object.assign({ gbp: true }, b.matching), poP = plan.find(p => p.sheet === 'Purchase Orders'), engPlan = plan.map(p => p === poP ? Object.assign({}, p, { src: L.SKIP }) : p);

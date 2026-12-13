@@ -9,7 +9,7 @@ import { setDataDeadline, deleteCaseFiles, dueList } from '../lib/retention.js';
 import { caseDetail, caseOut, saveMapping } from './customer.js';
 import { createInvite } from './auth.js';
 import { releaseReport } from '../lib/release.js';
-import { queueBuild, runJob, buildReady } from '../lib/render-jobs.js';
+import { queueBuild, runJob, buildReady, runQueue } from '../lib/render-jobs.js';
 
 const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
 async function membersOf(env, orgId) { return (await env.DB.prepare('SELECT u.id, u.email, u.name, u.email_verified_at, u.totp_enabled, u.disabled_at, u.terms_version, u.created_at, m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=?').bind(orgId).all()).results; }
@@ -58,6 +58,19 @@ export function adminRoutes(r) {
       email: ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue: await workQueue(ctx.env) });
   });
 
+  // system health (13 Dec 2026): scheduled runs, builds waiting and failed, recent server errors; failed builds can be retried
+  r.on('GET', '/api/admin/system', async ctx => {
+    requireAdmin(ctx); const D = ctx.env.DB;
+    return json({ heartbeats: (await D.prepare('SELECT * FROM heartbeats ORDER BY name').all()).results,
+      jobs: (await D.prepare("SELECT j.id, j.case_id, j.status, j.reason, j.attempts, j.error, j.error_kind, j.next_attempt_at, j.created_at, j.finished_at, c.title FROM render_jobs j JOIN cases c ON c.id=j.case_id WHERE j.status IN ('queued','running','failed') ORDER BY j.created_at DESC LIMIT 100").all()).results,
+      errors: (await D.prepare('SELECT * FROM errors ORDER BY id DESC LIMIT 50').all()).results, concurrency: Math.max(1, Math.min(10, +ctx.env.BROWSER_CONCURRENCY || 2)), reports: buildReady(ctx.env) ? 'manual' : 'automatic' });
+  });
+  r.on('POST', '/api/admin/jobs/:id/retry', async (ctx, p) => { // after fixing the cause: the build runs again on the next scheduled run (or now)
+    requireAdmin(ctx); const j = await ctx.env.DB.prepare("SELECT * FROM render_jobs WHERE id=? AND status='failed'").bind(p.id).first(); if (!j) throw notFound('No failed build with that reference.');
+    if (await ctx.env.DB.prepare("SELECT 1 FROM render_jobs WHERE case_id=? AND status IN ('queued','running')").bind(j.case_id).first()) throw bad('A build for this assessment is already waiting.');
+    await ctx.env.DB.prepare("UPDATE render_jobs SET status='queued', attempts=0, next_attempt_at=NULL, error=NULL, error_kind=NULL WHERE id=?").bind(j.id).run();
+    await audit(ctx.env, ctx, 'report.build_retry_requested', { org: j.org_id, case: j.case_id }); if (ctx.exec) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); return json({ ok: true });
+  });
   // business reporting (13 Dec 2026): customers, work, quality, automation and money, from the platform's own records
   r.on('GET', '/api/admin/business', async ctx => {
     requireAdmin(ctx); const D = ctx.env.DB, since = d => new Date(Date.now() - d * 864e5).toISOString(), one = async (sql, ...b) => (await D.prepare(sql).bind(...b).first()) || {};
@@ -71,6 +84,8 @@ export function adminRoutes(r) {
       releases30: rel, quality30: qc, heldNow: held, turnaroundDays90: turn.d == null ? null : Math.round(turn.d * 10) / 10, released90: turn.n,
       buildsFailed30: (await one("SELECT count(*) n FROM render_jobs WHERE status='failed' AND finished_at>?", since(30))).n, buildsWaiting: (await one("SELECT count(*) n FROM render_jobs WHERE status IN ('queued','running')")).n,
       revenue: money, subscriptionsActive: (await one("SELECT count(*) n FROM subscriptions WHERE status='active'")).n, usesUnspent: (await one("SELECT sum(uses_left) n FROM entitlements WHERE status='active'")).n || 0,
+      // validating the release rules before automatic release is switched on: what the consultant decided on reports the rules graded
+      validation: (await D.prepare("SELECT qc_level, decision, count(*) n, sum(CASE WHEN commentary IS NOT NULL AND commentary<>'' THEN 1 ELSE 0 END) withCommentary FROM files WHERE kind='report' AND decision IS NOT NULL GROUP BY qc_level, decision").all()).results,
       autoRelease: String(ctx.env.AUTO_RELEASE || 'off'), payments: !!(ctx.env.STRIPE_SECRET_KEY && ctx.env.STRIPE_WEBHOOK_SECRET) });
   });
   r.on('GET', '/api/admin/orgs', async ctx => {
@@ -171,13 +186,13 @@ export function adminRoutes(r) {
     if ((f.report_status || 'draft') !== 'draft') throw bad('Only a draft can be approved.');
     if ((await readJson(ctx.req)).confirm !== true) throw bad('Confirm that you have reviewed the findings and the report.');
     if (f.source === 'scie' && f.commentary_at && (!f.built_at || f.built_at < f.commentary_at)) throw bad('Your commentary changed after this PDF was built. Rebuild the PDF so the customer receives your latest commentary, then approve it.');
-    await ctx.env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by=? WHERE id=?").bind(now(), u.id, f.id).run();
+    await ctx.env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by=?, decision=CASE WHEN qc_level IS NOT NULL THEN 'approved' END, decided_at=? WHERE id=?").bind(now(), u.id, now(), f.id).run();
     await audit(ctx.env, ctx, 'report.approved', { org: c.org_id, case: c.id, detail: `${f.name} (version ${f.version}, SHA-256 ${f.sha256})` }); return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/reports/:fid/withdraw', async (ctx, p) => { // a draft or approved version that will not be released
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
     if (!['draft', 'approved'].includes(f.report_status || 'draft')) throw bad('A released report cannot be withdrawn here; release a corrected version instead.');
-    await ctx.env.DB.prepare("UPDATE files SET report_status='withdrawn' WHERE id=?").bind(f.id).run(); await audit(ctx.env, ctx, 'report.withdrawn', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
+    await ctx.env.DB.prepare("UPDATE files SET report_status='withdrawn', decision=CASE WHEN qc_level IS NOT NULL THEN 'withdrawn' END, decided_at=? WHERE id=?").bind(now(), f.id).run(); await audit(ctx.env, ctx, 'report.withdrawn', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/reports/:fid/release', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);

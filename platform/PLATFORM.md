@@ -168,8 +168,11 @@ data behind it, not just whether the software ran:
 | AMBER | Analyses limited by the data; an "Act now" finding on low-confidence data; records that disagree ("Verify first"); high-severity data issues; over 20% of stock with no cost; over half the ordering advice on assumed lead times; safeguards withholding figures; over 20% of bought-in products not assessed; consultant review bought; (optionally) a customer's first report | Held for the consultant with the rules that held it; the customer is told it is being checked |
 | GREEN | Every rule passed | Released automatically when `AUTO_RELEASE = "green"` and the package is automated; otherwise it waits for approval |
 
-Results from the four example businesses (13 Dec 2026): all four AMBER, each for a reason planted in its data; the pet shop
-with that disagreement corrected is GREEN and is released with no person involved (tests/automation.test.mjs).
+Results on the six example businesses (13 Dec 2026): the garden centre (clean, complete data) is GREEN; the pet shop, builders
+merchant, manufacturer and messy pet shop are AMBER, each for a reason planted in its data; the new gift shop (3 months of
+sales) is RED and the business is told what to add. Customers trying an example see the same report and decision
+(tests/automation.test.mjs E1-E3). Automatic release stays OFF until the consultant's decisions (admin › Business,
+"Validating the release rules") show the rules agree with a person.
 
 **Processing** (`src/lib/render-jobs.js`): builds are jobs in D1, claimed atomically, so scheduled runs and the immediate run
 after sending never build one case twice; at most `BROWSER_CONCURRENCY` (default 2) at once; transient failures retried after
@@ -181,6 +184,12 @@ portal (cards, invoices, receipts, cancellation) and signed webhooks, each event
 platform; invoices and receipts come from Stripe. A paid package is used when the assessment is sent (one use, taken
 atomically); each paid quarter of a subscription adds one; refunds cancel unused purchases; the consultant can record a
 purchase paid by invoice. Without Stripe keys, everything works as before (prices agreed in writing).
+
+**Operations** (admin › System): when each scheduled task last ran and what it did, builds waiting or failed (with Retry),
+and recent unexpected server errors (route and message only). Customers: a Reports page listing every report, their own team
+(invite and remove colleagues), a confirmation email when data is received. Payments: a second click within 30 minutes returns
+the same payment page; an add-on cannot be bought twice for one assessment. SCIE's own screens are for the consultant only;
+customers receive reports.
 
 **Business reporting** (admin › Business): customers, assessments, automatic and consultant releases, Green/Amber/Red counts,
 reports held by rule, turnaround, failed builds, revenue by month, subscriptions and unused purchases.

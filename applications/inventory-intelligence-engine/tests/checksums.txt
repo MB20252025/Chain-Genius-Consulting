@@ -607,10 +607,12 @@ file d7505450b8ea8e78a0739db00711dfb9f87b82c9cd6a0e4bb584586ab6dbbb80 tests/test
 # The four example businesses (12 Dec 2026; PENDING until the next baseline).
 # tests/test-examples.js re-hashed in place (13 Dec 2026, reseller analysis: reseller purchase orders now analysed; PENDING). Previous hash d20a70793faf5d4f.
 # tests/test-examples.js re-hashed in place (13 Dec 2026, missing stock cost taken from the product list: EXC1-EXC3, 39 -> 42; PENDING). Previous hash dec60116c1a53113.
-file 3138ca350b7c89f1fc1bad2bdb627f6fca285db1bbd763133e4adfde04797284 tests/test-examples.js
+# tests/test-examples.js re-hashed in place (13 Dec 2026, a GREEN garden centre and a RED new gift shop: 42 -> 53; PENDING). Previous hash 3138ca350b7c89f1.
+file ef9a59cb921fd06a50756520fca04476f6cad8870a22f903d59168d598bed8ab tests/test-examples.js
 # Export layouts (12 Dec 2026; PENDING until the next baseline).
 file d00b8e578d680529c3fb18dc7d4590e7243f3bdb787a8f5bf5601a41214e0974 tests/test-export-layouts.js
 # Customer cases Stage 2 (12 Dec 2026; PENDING until the next baseline).
 file 7272651960ed36e5256d688829b708251c80db55397602a543663f3be0c10126 tests/browser-cases-chrome.js
 # Reseller replenishment (13 Dec 2026; owner brief section 2; PENDING until the next baseline).
-file 1435634bdd463650710b269c3c13d4616bf3480af37d8d1b05d7dc596ad8e893 tests/test-resale-ordering.js
+# tests/test-resale-ordering.js re-hashed in place (13 Dec 2026, loop limited to the two shops it checks, after two examples were added; still 20; PENDING). Previous hash 1435634bdd463650.
+file c1e9c37f4a29f3fb72836b2369fc3a6244179ac1d37844f5736ddf65da4e1761 tests/test-resale-ordering.js

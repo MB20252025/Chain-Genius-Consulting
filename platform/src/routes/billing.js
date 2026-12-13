@@ -49,8 +49,13 @@ export function billingRoutes(r) {
     const orgs = await orgIdsOf(ctx.env, u), orgId = orgs[0]; if (!orgId) throw notFound('Business not found.');
     let caseId = null; if (b.caseId) { const c = await caseFor(ctx.env, u, String(b.caseId)); caseId = c.id; }
     if (p.kind === 'addon' && !caseId) throw bad('Choose the assessment this is for.');
+    // a second click, or a second tab, within 30 minutes returns the same payment page: never two payments for one purchase
+    const open = await ctx.env.DB.prepare("SELECT id, checkout_url FROM orders WHERE org_id=? AND product=? AND status='pending' AND checkout_url IS NOT NULL AND created_at>? AND COALESCE(case_id,'')=? ORDER BY created_at DESC LIMIT 1")
+      .bind(orgId, key, new Date(Date.now() - 30 * 60000).toISOString(), caseId || '').first();
+    if (open) return json({ order: open.id, url: open.checkout_url, reused: true });
+    if (caseId && p.kind === 'addon' && await ctx.env.DB.prepare("SELECT 1 FROM orders WHERE case_id=? AND product=? AND status='paid'").bind(caseId, key).first()) throw bad('This has already been bought for this assessment.');
     const org = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgId).first(), oid = id('ord_'), t = now(), url = appUrl(ctx);
-    await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,user_id,product,mode,status,provider,created_at,updated_at) VALUES (?,?,?,?,?,'pending','stripe',?,?)").bind(oid, orgId, u.id, key, p.mode, t, t).run();
+    await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,user_id,product,mode,status,provider,created_at,updated_at,case_id) VALUES (?,?,?,?,?,'pending','stripe',?,?,?)").bind(oid, orgId, u.id, key, p.mode, t, t, caseId).run();
     const meta = { order: oid, org: orgId, product: key, case: caseId || undefined };
     const s = await stripe(ctx.env, 'POST', '/v1/checkout/sessions', {
       mode: p.mode, client_reference_id: oid, line_items: { 0: { price: priceId(ctx.env, key), quantity: 1 } },
@@ -58,7 +63,7 @@ export function billingRoutes(r) {
       customer: org.provider_customer || undefined, customer_email: org.provider_customer ? undefined : u.email,
       metadata: meta, ...(p.mode === 'subscription' ? { subscription_data: { metadata: meta } } : { invoice_creation: { enabled: 'true' }, payment_intent_data: { metadata: meta } }),
       ...(ctx.env.STRIPE_TAX === 'on' ? { automatic_tax: { enabled: 'true' } } : {}) }, oid);
-    await ctx.env.DB.prepare('UPDATE orders SET provider_session=? WHERE id=?').bind(s.id, oid).run();
+    await ctx.env.DB.prepare('UPDATE orders SET provider_session=?, checkout_url=? WHERE id=?').bind(s.id, s.url, oid).run();
     await audit(ctx.env, ctx, 'order.started', { org: orgId, case: caseId, detail: key });
     return json({ order: oid, url: s.url });
   });

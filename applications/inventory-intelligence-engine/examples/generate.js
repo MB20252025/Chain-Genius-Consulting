@@ -1,4 +1,4 @@
-/* Chain Genius SCIE: four fictional example businesses (owner brief 12 Dec 2026, section 6).
+/* Chain Genius SCIE: six fictional example businesses (owner brief 12 Dec 2026, section 6; 13 Dec 2026: a GREEN and a RED example).
  * Deterministic: a fixed seed per business, so the same files come out every time (definitions and seeds are the record;
  * the files can be regenerated). Every business, person and figure is invented. Each business's files use its own headings,
  * not SCIE's layout, so the examples go through the real upload, matching, validation and analysis.
@@ -207,7 +207,64 @@ function messyShop() {
     matching: { productOnly: true, salesLines: true, caseFold: true, dates: 'dmy' } };
 }
 
-function build() { return [petShop(), builders(), manufacturer(), messyShop()].map(b => Object.assign(b, { label: LABEL, snapshot: '2026-11-30' })); }
+/* ---------- 5. A well-run garden centre: clean, complete data (expected quality GREEN) ---------- */
+function gardenCentre() {
+  const R = rng(5005), M = months(24);
+  const supp = { HGS: { name: 'Harlow Garden Supplies', lead: 7, lateRate: 0.03, shortRate: 0 }, MPC: { name: 'Meadow Plant Company', lead: 5, lateRate: 0.02, shortRate: 0 },
+    GTW: { name: 'Greenway Tools Wholesale', lead: 10, lateRate: 0.04, shortRate: 0 }, PPS: { name: 'Pennine Pots and Stone', lead: 14, lateRate: 0.03, shortRate: 0 } };
+  const ranges = [['Compost and soil', 'HGS', ['Multi-purpose compost 50L', 'Peat-free compost 40L', 'Topsoil 30L', 'Seed compost 20L', 'Ericaceous compost 40L', 'Bark mulch 70L'], [3, 6]],
+    ['Plants', 'MPC', ['Lavender 2L', 'Rosemary 2L', 'Heather 1L', 'Hebe 3L', 'Geranium 1L', 'Fuchsia 1L', 'Box ball 5L', 'Bay tree 10L', 'Herb trio pack', 'Strawberry plants 6pk'], [2, 12]],
+    ['Tools', 'GTW', ['Hand trowel', 'Hand fork', 'Secateurs', 'Garden spade', 'Garden fork', 'Hoe', 'Rake', 'Watering can 10L', 'Hose 30m', 'Hose reel'], [4, 25]],
+    ['Pots and stone', 'PPS', ['Terracotta pot 20cm', 'Terracotta pot 30cm', 'Glazed pot 35cm', 'Plastic pot 15cm 10pk', 'Plant saucer 25cm', 'Stepping stone', 'Gravel bag 20kg', 'Slate chippings 20kg'], [2, 18]],
+    ['Feed and care', 'HGS', ['Tomato feed 1L', 'Rose feed 1kg', 'Lawn feed 2kg', 'Slug pellets 650g', 'Bird food 2kg', 'Plant support canes 10pk'], [2, 7]]];
+  const P = []; let n = 1;
+  for (const [cat, sup, names, [lo, hi]] of ranges) for (const nm of names) { const cost = r2(lo + R() * (hi - lo)); P.push({ code: `HG-${pad(n++, 4)}`, name: nm, cat, sup, cost, price: r2(cost * (1.8 + R() * 0.6)), base: Math.round(8 + R() * 30), season: cat === 'Plants' || cat === 'Compost and soil' ? { amp: 0.45, peak: 4 } : cat === 'Tools' ? { amp: 0.2, peak: 3 } : null }); }
+  const sales = []; for (const p of P) for (const m of M) sales.push([m, p.code, demand(R, p.base, m, p.season, 0)]);
+  const items = P.map(p => ({ code: p.code, supplier: p.sup, cost: p.cost, orderQty: Math.round(p.base * 1.2), orderEvery: 1 }));
+  const po = purchaseOrders(R, items, supp, 12, 'GPO'), onOrder = new Map();
+  po.filter(x => x.status === 'Open').forEach(x => onOrder.set(x.code, (onOrder.get(x.code) || 0) + x.qty));
+  // healthy stock: about six weeks of December sales, with safety stock and reorder levels set from sales
+  const stock = P.map(p => { const dec = p.base * (p.season ? 1 + p.season.amp * Math.cos(2 * Math.PI * (11 - p.season.peak) / 12) : 1), ss = Math.max(2, Math.round(dec * 0.4));
+    return [p.code, p.name, Math.round(dec * 1.5 + 4), onOrder.get(p.code) || 0, Math.round(dec * 0.9 + ss), ss, p.cost, '30/11/2026']; });
+  return { id: 'garden-centre', name: 'Hilltop Garden Centre', sector: 'Garden centre (retail), well-kept records', package: 'diagnostic-stock', size: `${P.length} products, 4 suppliers, 24 months of sales, 12 months of purchase orders`,
+    description: 'A garden centre with clean, complete records exported from its till and stock system: what good data looks like. Its report passes every automatic quality check.',
+    contains: ['Product list with categories, costs and prices', 'Stock count at 30 Nov 2026 with costs, quantities on order, reorder levels and safety stock', 'Monthly sales for 24 months', 'Supplier list with lead times', 'Purchase orders with promised and received dates'],
+    missing: ['No bills of materials (it buys and sells finished products)'],
+    expect: ['Seasonal demand recognised: compost and plants peak in spring', 'Stock, sales and purchase orders agree with each other', 'Reordering advice uses lead times measured from its own orders', 'Supplier deliveries are reliable'],
+    quality: { expected: 'green', why: 'Complete, consistent data: every automatic quality check passes, so the report can be released without a person.' },
+    files: [
+      { name: 'Products.xlsx', sheets: { Products: [['SKU', 'Product name', 'Category', 'Supplier', 'Cost price', 'Selling price'], ...P.map(p => [p.code, p.name, p.cat, p.sup, p.cost, p.price])] } },
+      { name: 'Stock count.csv', rows: [['SKU', 'Description', 'On hand', 'On order', 'Reorder level', 'Safety stock', 'Unit cost', 'Count date'], ...stock] },
+      { name: 'Sales by month.xlsx', sheets: { Sales: [['Month', 'SKU', 'Units sold'], ...sales] } },
+      { name: 'Suppliers.csv', rows: [['Supplier ID', 'Supplier name', 'Lead time (days)'], ...Object.entries(supp).map(([k, s]) => [k, s.name, s.lead])] },
+      { name: 'Purchase orders.xlsx', sheets: { 'PO lines': [['PO number', 'Supplier', 'SKU', 'Order date', 'Due date', 'Date received', 'Qty ordered', 'Qty received', 'Unit cost', 'Status'], ...po.map(x => [x.po, x.supplier, x.code, x.od, x.due, x.rec, x.qty, x.recQty, x.cost, x.status])] } }],
+    matching: { productOnly: true, dates: 'dmy' } };
+}
+
+/* ---------- 6. A new gift shop: too little history (expected quality RED) ---------- */
+function giftShop() {
+  const R = rng(6006), M = months(3);
+  const names = ['Scented candle', 'Greetings card pack', 'Photo frame 6x4', 'Photo frame 7x5', 'Ceramic mug', 'Tea towel', 'Notebook A5', 'Jigsaw 500pc', 'Soap gift set', 'Keyring', 'Wooden coasters 4pk', 'Christmas bauble set'];
+  const P = names.map((nm, i) => ({ code: `GS${pad(i + 1, 3)}`, name: nm, cost: r2(1.5 + R() * 9), base: Math.round(4 + R() * 20) }));
+  const sales = []; for (const m of M) for (const p of P) sales.push([m, p.code, demand(R, p.base, m, null, 0)]);
+  return { id: 'new-gift-shop', name: 'Little Lane Gifts', sector: 'New gift shop (retail), opened September 2026', package: 'diagnostic-stock', size: '12 products, 3 months of sales',
+    description: 'A gift shop that opened in September 2026. Its data is tidy, but three months of sales is too little to judge stock cover or forecast demand.',
+    contains: ['Product list with costs and prices', 'Stock count at 30 Nov 2026', 'Monthly sales for 3 months'],
+    missing: ['Only 3 months of sales (at least 6 are needed, 12 or more is best)', 'No supplier list or purchase orders'],
+    expect: ['SCIE reads every file and matches every column', 'It explains that 3 months of sales cannot support forecasts or stock cover', 'It asks for more sales history instead of producing a report that could mislead'],
+    quality: { expected: 'red', why: 'Too little sales history: SCIE does not release a report, and tells the business what to add.' },
+    files: [
+      { name: 'Products.csv', rows: [['Code', 'Name', 'Cost', 'Price'], ...P.map(p => [p.code, p.name, p.cost, r2(p.cost * 2.4)])] },
+      { name: 'Stock.csv', rows: [['Code', 'Qty', 'Count date'], ...P.map(p => [p.code, Math.round(p.base * 1.8), '30/11/2026'])] },
+      { name: 'Sales.csv', rows: [['Month', 'Code', 'Qty sold'], ...sales] }],
+    matching: { productOnly: true, dates: 'dmy' } };
+}
+
+const QUALITY = { 'pet-shop': { expected: 'amber', why: 'Held for a person: the stock count shows rabbit nuggets on order, but no purchase order supports it ("Verify first").' },
+  'builders-merchant': { expected: 'amber', why: 'Held for a person: an urgent reorder rests on low-confidence data, and allocated stock exceeds usable stock for some items.' },
+  manufacturer: { expected: 'amber', why: 'Held for a person: stock on order for materials is not backed by open purchase orders (a reconciliation gap).' },
+  'messy-pet-shop': { expected: 'amber', why: 'Held for a person: only 9 months of sales, duplicate records and missing costs limit the analysis.' } };
+function build() { return [petShop(), builders(), manufacturer(), messyShop(), gardenCentre(), giftShop()].map(b => Object.assign(b, { label: LABEL, snapshot: '2026-11-30', quality: b.quality || QUALITY[b.id] })); }
 const csvCell = v => { if (v === null || v === undefined) return ''; if (v instanceof Date) return `${v.getFullYear()}-${pad(v.getMonth() + 1, 2)}-${pad(v.getDate(), 2)}`; const s = String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 function toBuffers(X, b) { // file name → Buffer, using SheetJS for Excel files
   return b.files.map(f => { if (f.rows) return { name: f.name, buf: Buffer.from(f.rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n', 'utf8') };
@@ -215,7 +272,7 @@ function toBuffers(X, b) { // file name → Buffer, using SheetJS for Excel file
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['About this file'], [LABEL], [`${b.name} is an invented business created by Chain Genius Consulting to demonstrate SCIE.`]]), 'Read me');
     return { name: f.name, buf: Buffer.from(X.write(wb, { type: 'buffer', bookType: 'xlsx' })) }; });
 }
-const manifest = list => list.map(b => ({ id: b.id, name: b.name, sector: b.sector, package: b.package, size: b.size, description: b.description, contains: b.contains, missing: b.missing, expect: b.expect, label: b.label, snapshot: b.snapshot, matching: b.matching, files: b.files.map(f => f.name) }));
+const manifest = list => list.map(b => ({ id: b.id, name: b.name, sector: b.sector, package: b.package, size: b.size, description: b.description, contains: b.contains, missing: b.missing, expect: b.expect, quality: b.quality, label: b.label, snapshot: b.snapshot, matching: b.matching, files: b.files.map(f => f.name) }));
 module.exports = { build, toBuffers, manifest, LABEL };
 if (require.main === module) {
   const fs = require('fs'), path = require('path'), vm = require('vm'), out = process.argv[2]; if (!out) { console.error('usage: node examples/generate.js <output folder>'); process.exit(2); }

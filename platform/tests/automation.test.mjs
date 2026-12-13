@@ -125,4 +125,42 @@ r = await cust.post('/api/billing/portal'); ok(r.status === 200 && /billing\.str
 r = await admin.get('/api/admin/business'); const B = r.data;
 ok(B.customers >= 1 && B.releases30.some(x => x.release_mode === 'automatic') && B.quality30.some(x => x.qc_level === 'amber') && B.revenue.some(m => m.currency === 'gbp' && m.pence >= 145000) && B.autoRelease === 'green' && B.payments, 'S6 business reporting: customers, automatic releases, quality outcomes and revenue', B);
 ok((await cust.get('/api/admin/business')).status === 403, 'S7 business reporting is for the consultant only');
+// ---- 9. next stage (13 Dec 2026): examples for all three outcomes, duplicates, notifications, reports, team, operations ----
+async function example(id) { const b = GEN.build().find(x => x.id === id), cid = (await cust.post('/api/cases', { package: b.package, example: id })).data.id, files = GEN.toBuffers(X, b);
+  for (const f of files) await cust.req('POST', `/api/cases/${cid}/files?name=${encodeURIComponent(f.name)}`, f.buf, { raw: true });
+  const { wb } = IN.combine(files.map(f => ({ name: f.name, buf: f.buf.buffer.slice(f.buf.byteOffset, f.buf.byteOffset + f.buf.byteLength) }))), P = IN.plan(wb, null, null, b.package).plan;
+  P.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
+  const res = IN.check(wb, P, Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, b.matching));
+  await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: res, signatures: IN.signatures(wb, P) }); const r1 = await cust.post(`/api/cases/${cid}/submit`, {});
+  let c; for (let i = 0; i < 80; i++) { c = (await cust.get(`/api/cases/${cid}`)).data; if (c.case.status !== 'analysing') break; await admin.post('/api/test/queue'); await new Promise(x => setTimeout(x, 1500)); }
+  return { cid, first: r1.data, c, rep: c.files.find(f => f.kind === 'report') }; }
+const ex1 = await example('garden-centre');
+ok(ex1.rep && ex1.rep.quality && ex1.rep.quality.level === 'green' && ex1.c.case.status === 'report-ready', 'E1 the GREEN example (Hilltop Garden Centre, clean data): SCIE builds the report and every quality rule passes; the customer sees the report and "Quality check: GREEN"', ex1.rep && ex1.rep.quality);
+const ex2 = await example('garden-centre');
+ok(ex2.first.status === 'report-ready' && ex2.rep && ex2.rep.quality.level === 'green', 'E2 the same example for the next customer reuses the built report at once (examples cost no browser time after the first)', ex2.first);
+const ex3 = await example('new-gift-shop');
+ok(!ex3.rep && ex3.c.case.status === 'more-data' && /Quality check: RED/.test(ex3.c.case.statusNote) && /sales/i.test(ex3.c.case.statusNote), 'E3 the RED example (Little Lane Gifts, 3 months of sales): no report; the customer is told what a real business would need to add', ex3.c.case.statusNote);
+ok(!(await admin.get('/api/admin/overview')).data.queue.some(q => [ex1.cid, ex2.cid, ex3.cid].includes(q.caseId)), 'E4 examples never reach the consultant');
+r = await fetch(BASE + '/scie/', { headers: { Cookie: cust.cookie }, redirect: 'manual' }); ok(r.status === 302, 'E5 SCIE itself is not open to customers (consultant only)');
+const k1 = await cust.post('/api/billing/checkout', { product: 'diagnostic-stock' }), k2 = await cust.post('/api/billing/checkout', { product: 'diagnostic-stock' });
+ok(k1.data.order === k2.data.order && k2.data.reused && k1.data.url === k2.data.url, 'D1 a second click on Buy within 30 minutes returns the same payment page: one purchase, never two', [k1.data, k2.data]);
+r = await cust.post('/api/billing/checkout', { product: 'consultant-review', caseId: p.cid }); ok(r.status === 400 && /already been bought/.test(r.data.error), 'D2 consultant review cannot be bought twice for one assessment');
+ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => m.to_email === 'pat@paws.test' && /Data received/.test(m.subject) && /quality rules/.test(m.body)), 'N1 the customer is emailed when their data is received, with what happens next');
+r = await cust.get('/api/reports'); ok(r.data.reports.some(x => x.caseId === g.cid && !x.example) && r.data.reports.some(x => x.example), 'N2 every report the customer has received is listed together (own and example reports)', r.data.reports.map(x => x.title));
+const other = new Client(); await anon.post('/api/auth/register', { name: 'Olly', business: 'Other Ltd', email: 'olly@other.test', password: PW });
+{ const o = (await admin.get('/api/admin/outbox')).data.outbox.find(m => m.to_email === 'olly@other.test' && /verify\.html#/.test(m.body)); await anon.post('/api/auth/verify', { token: o.body.match(/verify\.html#([\w-]+)/)[1] }); }
+await other.post('/api/auth/login', { email: 'olly@other.test', password: PW });
+ok((await other.get('/api/reports')).data.reports.length === 0 && (await other.get(`/api/cases/${g.cid}/files/${shown.id}/download`)).status === 404 && (await other.get('/api/billing')).data.orders.length === 0, 'N3 another business sees none of these reports, files or orders');
+r = await cust.post('/api/team/invite', { email: 'sam@paws.test' }); ok(r.status === 200 && (await admin.get('/api/admin/outbox')).data.outbox.some(m => m.to_email === 'sam@paws.test' && /invite\.html#/.test(m.body)), 'T1 a customer invites a colleague to their business');
+{ const o = (await admin.get('/api/admin/outbox')).data.outbox.find(m => m.to_email === 'sam@paws.test'); await anon.post('/api/auth/invite/accept', { token: o.body.match(/invite\.html#([\w-]+)/)[1], name: 'Sam', password: 'another long passphrase here' }); }
+const sam = new Client(); await sam.post('/api/auth/login', { email: 'sam@paws.test', password: 'another long passphrase here' });
+ok((await sam.get('/api/reports')).data.reports.length === (await cust.get('/api/reports')).data.reports.length, 'T2 the colleague sees the business\'s reports');
+const samId = (await cust.get('/api/team')).data.members.find(m => m.email === 'sam@paws.test').id; await cust.post('/api/team/remove', { userId: samId });
+ok((await sam.get('/api/reports')).status === 401, 'T3 removed from the team: signed out and no longer able to see anything');
+ok((await other.post('/api/team/remove', { userId: samId })).status === 404 && (await cust.post('/api/team/remove', { userId: (await cust.get('/api/team')).data.members.find(m => m.you).id })).status === 400, 'T4 nobody can remove someone from another business, or remove themselves');
+await fetch(BASE + '/api/test/error', { method: 'POST', headers: { 'X-CG-Request': '1' } });
+r = await admin.get('/api/admin/system'); ok(r.data.errors.some(e => /test failure/.test(e.message) && /POST \/api\/test\/error/.test(e.route)) && Array.isArray(r.data.jobs), 'O1 unexpected server errors are recorded (route and message only) and shown to the consultant', r.data.errors.slice(0, 2));
+ok((await admin.post('/api/admin/jobs/nope/retry')).status === 404 && (await cust.get('/api/admin/system')).status === 403, 'O2 only a failed build can be retried, and only by the consultant');
+{ const held = (await admin.get(`/api/admin/cases/${a.cid}`)).data.files.find(f => f.kind === 'report'); await admin.post(`/api/admin/cases/${a.cid}/reports/${held.id}/approve`, { confirm: true });
+  const v = (await admin.get('/api/admin/business')).data.validation; ok(v.some(x => x.qc_level === 'amber' && x.decision === 'approved' && x.n >= 1), 'V1 the consultant\'s decisions on graded reports are recorded, to validate the rules before automatic release is switched on', v); }
 mock.close(); console.log(`\nautomation: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

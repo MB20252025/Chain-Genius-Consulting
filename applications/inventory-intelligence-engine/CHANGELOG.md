@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7 Automated business, next stage (13 Dec 2026, owner brief; NOT a release, no tag)
+- Example businesses: six (a GREEN garden centre with clean data and a RED new gift shop with 3 months of sales added); each
+  records its expected quality outcome. test-examples.js 42 -> 53.
+- Customer platform: example reports built by the real automated pipeline (built once, reused), with the quality decision shown;
+  SCIE itself for the consultant only; duplicate payments prevented; confirmation emails on sending; all reports in one list;
+  customers manage their own team; error log, scheduled-run records and retry for failed builds; the consultant's decisions
+  recorded to validate the release rules before automatic release is switched on.
+
 ## v0.7 Scalable service: automatic release, payments, missing stock cost (13 Dec 2026, owner brief; NOT a release, no tag)
 - **Missing stock cost** (`CGIntel.fillStockCost`, applied by the portal to the workbook it builds): where a stock line has no
   cost, the cost recorded for that code in the product or material list is used; never zero, never estimated; the report's

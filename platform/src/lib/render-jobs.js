@@ -99,6 +99,9 @@ export async function runJob(env, jid, { launch } = {}) {
   await audit(env, null, 'report.built', { org: c.org_id, case: c.id, detail: `${name} (${out.pdf.byteLength} bytes; quality ${qc.level}${qc.rules.length ? ': ' + qc.rules.map(r => r.id).join(', ') : ''})` });
   let outcome = 'review';
   if (j.reason === 'submitted' && !c.example) outcome = await afterBuild(env, c, fid, qc);
+  else if (j.reason === 'example' && c.example) { // fictional: always delivered, labelled, with the quality decision shown to the customer
+    await env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by='system' WHERE id=?").bind(now(), fid).run();
+    const f = await env.DB.prepare('SELECT * FROM files WHERE id=?').bind(fid).first(); await releaseReport(env, null, c, f, { mode: 'example' }); outcome = 'example'; }
   return { file: fid, summary: out.summary, bytes: out.pdf.byteLength, qc, outcome };
 }
 

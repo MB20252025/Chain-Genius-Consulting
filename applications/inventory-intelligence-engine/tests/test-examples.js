@@ -41,7 +41,7 @@ const COST = {};
 function portalBook(id, wb, plan, o) { const out = engineBook(wb, plan, o); COST[id] = I.fillStockCost(out); return out; }
 const list = GEN.build(), again = GEN.build();
 ok(() => JSON.stringify(list.map(b => b.files)) === JSON.stringify(again.map(b => b.files)), 'EXG1 the generator is deterministic (same seed, same data)');
-ok(() => list.length === 4 && list.every(b => b.label === GEN.LABEL && /Fictional/.test(b.label) && b.expect.length && b.contains.length && b.missing.length && b.description && b.size), 'EXG2 four businesses, each labelled fictional, with description, size, contents, what is missing and what SCIE should find');
+ok(() => list.length === 6 && list.every(b => b.quality && ['green', 'amber', 'red'].includes(b.quality.expected) && b.quality.why) && list.every(b => b.label === GEN.LABEL && /Fictional/.test(b.label) && b.expect.length && b.contains.length && b.missing.length && b.description && b.size), 'EXG2 six businesses (13 Dec 2026: a GREEN garden centre and a RED new gift shop added), each with its expected quality outcome, labelled fictional, with description, size, contents, what is missing and what SCIE should find');
 const out = {};
 for (const b of list) {
   const files = GEN.toBuffers(X, b), wb = combine(files), prof = I.profile(wb), plan = L.initialPlan(wb), sum = I.propose(wb, plan);
@@ -90,5 +90,10 @@ ok(() => { const p = L.prepare(ms.wb, ms.plan, ms.o).sheets.Inventory.rows; retu
 ok(() => COST['pet-shop'].filled === 25 && out['pet-shop'].e.result.fg.every(x => typeof x.cost === 'number' && x.cost > 0) && out['pet-shop'].e.result.fg.find(x => x.id === 'PS-1003').cost === 31.5, 'EXC1 pet shop: its stock count has no cost, so all 25 stock lines take the product list\'s cost price (grain-free dog food £31.50)', COST['pet-shop']);
 ok(() => COST['messy-pet-shop'].stillMissing >= 1 && out['messy-pet-shop'].e.result.fg.some(x => x.cost == null), 'EXC2 messy shop: products with no cost anywhere stay unknown (blank, never £0)', COST['messy-pet-shop']);
 ok(() => COST.manufacturer.filled === 0, 'EXC3 manufacturer: its stock already carries costs, so nothing is filled', COST.manufacturer);
-const man = GEN.manifest(list); ok(() => man.length === 4 && man.every(m => m.files.length && m.expect.length && m.label), 'EXG3 the manifest the portal shows lists files, contents, gaps and expected findings for each business');
+// 5-6. the GREEN and RED examples (13 Dec 2026). The quality decision itself is made on the built report and is checked
+// end to end in platform/tests/automation.test.mjs; here: the data is what each claims to be
+ok(() => out['garden-centre'].rd.overall === 'ready' && out['garden-centre'].rel.every(r => r.status === 'ok') && out['garden-centre'].sum.toConfirm === 0 && COST['garden-centre'].stillMissing === 0, 'EX5a garden centre: every analysis ready, every file joins, no match needs a person, every stock line costed');
+ok(() => out['garden-centre'].e.result.fg.length === 40 && (out['garden-centre'].e.result.months || []).length === 24, 'EX5b garden centre: 40 products and 24 months of sales analysed');
+ok(() => out['new-gift-shop'].rd.overall === 'more-info' && out['new-gift-shop'].rd.items.find(i => i.id === 'forecast').status === 'more-info', 'EX6 new gift shop: 3 months of sales; SCIE says forecasts need more history (the platform does not release a report)');
+const man = GEN.manifest(list); ok(() => man.length === 6 && man.every(m => m.files.length && m.expect.length && m.label && m.quality), 'EXG3 the manifest the portal shows lists files, contents, gaps and expected findings for each business');
 console.log(`\nexamples: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

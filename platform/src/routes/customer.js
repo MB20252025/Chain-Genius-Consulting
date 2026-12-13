@@ -7,13 +7,14 @@ import { hit } from '../lib/rate.js';
 import { sniff, maxBytes, cleanName, keyFor, store, download } from '../lib/files.js';
 import { parseLink, fetchShared } from '../lib/links.js';
 import { sendMail } from '../lib/mail.js';
-import { TERMS_VERSION } from './auth.js';
+import { TERMS_VERSION, createInvite } from './auth.js';
 import { queueBuild, buildReady, runQueue } from '../lib/render-jobs.js';
 import { canSend } from '../lib/entitlements.js';
 import { CATALOG, paymentsOn } from '../lib/catalog.js';
 
 const OPEN_FOR_FILES = ['draft', 'submitted', 'checking', 'more-data'];
-export const EXAMPLES = { 'pet-shop': 'Paws & Claws Pet Supplies', 'builders-merchant': 'Ridgeway Building Supplies', 'manufacturer': 'Calder Precision Engineering', 'messy-pet-shop': 'Whiskers Corner' };
+export const EXAMPLES = { 'pet-shop': 'Paws & Claws Pet Supplies', 'builders-merchant': 'Ridgeway Building Supplies', 'manufacturer': 'Calder Precision Engineering', 'messy-pet-shop': 'Whiskers Corner',
+  'garden-centre': 'Hilltop Garden Centre', 'new-gift-shop': 'Little Lane Gifts' };
 export const VISIBLE_EVENTS = ['case.created', 'case.submitted', 'file.uploaded', 'link.added', 'link.fetched', 'file.removed', 'mapping.saved',
   'case.status', 'report.released', 'case.files.deleted', 'request.created', 'request.answered', 'file.replaced'];
 
@@ -35,7 +36,8 @@ async function notifyConsultant(ctx, subject, body) { if (ctx.env.ADMIN_EMAIL) a
 export async function caseDetail(env, user, c) {
   const isAdmin = user.role === 'admin';
   const files = (await env.DB.prepare('SELECT * FROM files WHERE case_id=? ORDER BY uploaded_at').bind(c.id).all()).results
-    .filter(f => isAdmin || f.kind !== 'report' || f.released_at).map(f => Object.assign(fileOut(f), isAdmin && f.summary_json ? { summary: JSON.parse(f.summary_json), source: f.source } : {}));
+    .filter(f => isAdmin || f.kind !== 'report' || f.released_at).map(f => Object.assign(fileOut(f), isAdmin && f.summary_json ? { summary: JSON.parse(f.summary_json), source: f.source } : {},
+      !isAdmin && c.example && f.qc_json ? { quality: (q => ({ level: q.level, reasons: q.rules.map(r => r.text) }))(JSON.parse(f.qc_json)) } : {}));
   const m = await env.DB.prepare('SELECT plan_json, result_json, updated_at, status FROM mappings WHERE case_id=?').bind(c.id).first();
   const reqs = (await env.DB.prepare('SELECT * FROM requests WHERE case_id=? ORDER BY created_at DESC').bind(c.id).all()).results;
   const ev = (await env.DB.prepare('SELECT at, action, detail FROM audit WHERE case_id=? ORDER BY id').bind(c.id).all()).results
@@ -60,6 +62,34 @@ export async function saveMapping(ctx, u, c, b) {
   return { ok: true, status };
 }
 
+/* Example businesses (13 Dec 2026): the customer sees the automated service exactly as it works for their own data: the same
+   checks, the same report and the same Green/Amber/Red decision, shown to them with its reason. Fictional data only, so the
+   report is always delivered, labelled as a demonstration; a RED example is handled as a real one (the customer is told what
+   to add). Each example's report is built once and reused for every customer who tries it, so examples cost no browser time. */
+async function exampleReport(ctx, u, c) {
+  if (!['draft', 'more-data'].includes(c.status)) throw bad('This example report has already been prepared.');
+  const m = await ctx.env.DB.prepare('SELECT status, result_json FROM mappings WHERE case_id=?').bind(c.id).first(), res = m && m.result_json ? JSON.parse(m.result_json) : null;
+  if (!m || m.status !== 'complete') throw bad('Complete the matching first (step 3).');
+  const lacking = res && res.readiness && res.readiness.overall === 'more-info' ? (res.readiness.items || []).filter(i => i.status === 'more-info') : [];
+  if (lacking.length) { const note = 'Quality check: RED. SCIE does not prepare a report from this data, because it cannot support the main analyses. A real business would be asked to add: ' + lacking.map(i => `${i.name} (${i.says})`).join('; ') + '.';
+    await ctx.env.DB.prepare("UPDATE cases SET status='more-data', status_note=?, hold_rules='R-READINESS', submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(note, now(), now(), c.id).run();
+    await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: 'example: RED, more information required' }); return { ok: true, status: 'more-data' }; }
+  const t = now();
+  await ctx.env.DB.prepare("UPDATE cases SET status='analysing', status_note='SCIE is preparing the example report (usually under a minute).', submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(t, t, c.id).run();
+  await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: 'example' });
+  const cached = await ctx.env.DB.prepare("SELECT f.* FROM files f JOIN cases k ON k.id=f.case_id WHERE k.example=? AND f.kind='report' AND f.release_mode='example' AND f.deleted_at IS NULL AND f.r2_key IS NOT NULL ORDER BY f.built_at DESC LIMIT 1").bind(c.example).first();
+  const obj = cached && await ctx.env.FILES.get(cached.r2_key);
+  if (obj) { const buf = await obj.arrayBuffer(), fid = id('f_'), key = keyFor(c.org_id, c.id, 'report', fid), sha = await store(ctx.env, key, buf, 'application/pdf');
+    if (sha !== cached.sha256) throw new Error('example report copy differs');
+    await ctx.env.DB.batch([ctx.env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at,version,report_status,built_at,summary_json,qc_level,qc_json,release_mode,released_at,approved_at,approved_by) VALUES (?,?,?,'report',?,?,?,?,'application/pdf','scie','system',?,1,'released',?,?,?,?,'example',?,?,'system')")
+      .bind(fid, c.id, c.org_id, cached.name, buf.byteLength, sha, key, t, cached.built_at, cached.summary_json, cached.qc_level, cached.qc_json, t, t),
+      ctx.env.DB.prepare("UPDATE cases SET status='report-ready', status_note=NULL, released_at=?, updated_at=? WHERE id=?").bind(t, t, c.id)]);
+    await audit(ctx.env, ctx, 'report.released_automatically', { org: c.org_id, case: c.id, detail: 'example report (reused)' }); return { ok: true, status: 'report-ready' }; }
+  if (buildReady(ctx.env)) throw bad('Example reports are not available on this portal yet.');
+  await queueBuild(ctx.env, c, { reason: 'example', by: u.id }); if (ctx.exec) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null));
+  return { ok: true, status: 'analysing' };
+}
+
 export function customerRoutes(r) {
   r.on('GET', '/api/cases', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ cases: [] });
@@ -76,6 +106,32 @@ export function customerRoutes(r) {
     // an example's files are deleted 30 days after it is started, like any data
     await ctx.env.DB.prepare("INSERT INTO cases (id,org_id,title,package,status,created_by,created_at,updated_at,example,delete_data_by) VALUES (?,?,?,?,'draft',?,?,?,?,?)").bind(cid, orgId, title, pkg, u.id, t, t, ex, ex ? addDays(t, 30) : null).run();
     await audit(ctx.env, ctx, 'case.created', { org: orgId, case: cid, detail: ex ? 'example:' + ex : pkg }); return json({ id: cid }, 201);
+  });
+  // Your team (13 Dec 2026): a business manages its own people; every member sees the business's assessments and reports
+  r.on('GET', '/api/team', async ctx => {
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ members: [] });
+    const rows = (await ctx.env.DB.prepare('SELECT u.id, u.name, u.email, u.email_verified_at, m.role, m.created_at FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL ORDER BY m.created_at').bind(orgs[0]).all()).results;
+    return json({ members: rows.map(r => ({ id: r.id, name: r.name, email: r.email, confirmed: !!r.email_verified_at, role: r.role, since: r.created_at, you: r.id === u.id })) });
+  });
+  r.on('POST', '/api/team/invite', async ctx => {
+    const u = requireCustomer(ctx); readyToSend(u); const orgs = await orgIdsOf(ctx.env, u), org = orgs[0] && await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgs[0]).first(); if (!org) throw notFound('Business not found.');
+    const email = String((await readJson(ctx.req)).email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw bad('Enter a valid email address.');
+    if (!await hit(ctx.env, 'team:' + org.id, 10, 86400)) throw new HttpError(429, 'Too many invitations today. Please try again tomorrow.', 'rate');
+    if (await ctx.env.DB.prepare('SELECT 1 FROM users x JOIN memberships m ON m.user_id=x.id WHERE x.email=? AND m.org_id=?').bind(email, org.id).first()) throw bad('That person is already in your team.');
+    await createInvite(ctx, org, email); await audit(ctx.env, ctx, 'team.invited', { org: org.id, detail: email }); return json({ ok: true });
+  });
+  r.on('POST', '/api/team/remove', async ctx => {
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), who = String((await readJson(ctx.req)).userId || ''); if (!orgs.length) throw notFound();
+    if (who === u.id) throw bad('You cannot remove yourself. Ask a colleague, or send us a message.');
+    const m = await ctx.env.DB.prepare('SELECT 1 FROM memberships WHERE user_id=? AND org_id=?').bind(who, orgs[0]).first(); if (!m) throw notFound('That person is not in your team.');
+    await ctx.env.DB.prepare('DELETE FROM memberships WHERE user_id=? AND org_id=?').bind(who, orgs[0]).run();
+    if (!await ctx.env.DB.prepare('SELECT 1 FROM memberships WHERE user_id=?').bind(who).first()) await ctx.env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(who).run(); // signed out everywhere
+    await audit(ctx.env, ctx, 'team.removed', { org: orgs[0], detail: who }); return json({ ok: true });
+  });
+  r.on('GET', '/api/reports', async ctx => { // every released report across the customer's assessments, newest first
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ reports: [] });
+    const rows = (await ctx.env.DB.prepare(`SELECT f.id, f.name, f.version, f.released_at, f.report_status, f.size, c.id case_id, c.title, c.package, c.example FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='report' AND f.released_at IS NOT NULL AND f.deleted_at IS NULL AND c.org_id IN (${orgs.map(() => '?').join(',')}) ORDER BY f.released_at DESC LIMIT 200`).bind(...orgs).all()).results;
+    return json({ reports: rows.map(r => ({ id: r.id, name: r.name, version: r.version, releasedAt: r.released_at, current: r.report_status === 'released', size: r.size, caseId: r.case_id, title: r.title, packageName: (CATALOG[r.package] || {}).name || r.package, example: !!r.example })) });
   });
   r.on('GET', '/api/cases/:id', async (ctx, p) => { const u = requireCustomer(ctx); return json(await caseDetail(ctx.env, u, await caseFor(ctx.env, u, p.id))); });
 
@@ -160,7 +216,7 @@ export function customerRoutes(r) {
   });
   r.on('POST', '/api/cases/:id/submit', async (ctx, p) => {
     const u = requireCustomer(ctx); readyToSend(u); const c = await caseFor(ctx.env, u, p.id);
-    if (c.example) throw bad('Example assessments are for exploring SCIE and are not sent to the consultant. Start your own assessment to send your data.');
+    if (c.example) return json(await exampleReport(ctx, u, c)); // fictional: never sent to the consultant; SCIE prepares the report as it would for a customer
     if (!['draft', 'more-data'].includes(c.status)) throw bad('This assessment has already been sent.');
     const n = await ctx.env.DB.prepare("SELECT count(*) n FROM files WHERE case_id=? AND deleted_at IS NULL AND kind IN ('data','link')").bind(c.id).first();
     if (!n.n) throw bad('Add at least one file before sending.');
@@ -183,6 +239,8 @@ export function customerRoutes(r) {
       ? 'SCIE needs more information before it can prepare your report. ' + lacking.map(i => `${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join(' ') : 'Your consultant is checking your data.';
     await ctx.env.DB.prepare("UPDATE cases SET status=?, status_note=?, submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(st, note, now(), now(), c.id).run();
     await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: msg || null });
+    if (!lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
+      for (const x of ms) await sendMail(ctx.env, x.email, `Data received: ${c.title}`, `Hello ${x.name},\n\nThank you: we have received your data for "${c.title}" (${c.id}).\n\n${auto ? 'SCIE is analysing it now. Every report is checked against quality rules before it is released; we will email you when it is ready, usually the same day.' : 'Your consultant is checking it and will be in touch if anything needs your attention.'}\n\nYou can follow progress in the portal: ${(ctx.env.APP_URL || '').replace(/\/$/, '')}/\n\nChain Genius Consulting`); }
     if (lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
       for (const x of ms) await sendMail(ctx.env, x.email, `More information needed: ${c.title}`, `Hello ${x.name},\n\nSCIE checked your data for "${c.title}" and needs a little more before it can prepare your report:\n\n${lacking.map(i => `- ${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join('\n')}\n\nUpload the extra files to the same assessment, check the matching and send it again. Nothing has been charged twice: sending again uses the same purchase.\n\nChain Genius Consulting`);
       await ctx.env.DB.prepare('UPDATE cases SET hold_rules=? WHERE id=?').bind('R-READINESS', c.id).run(); }

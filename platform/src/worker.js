@@ -20,6 +20,7 @@ router.on('GET', '/api/health', async ctx => json({ ok: true, db: !!(await ctx.e
 const testRouter = new Router();
 testRouter.on('POST', '/api/test/sweep', async ctx => json(await sweep(ctx.env, new URL(ctx.req.url).searchParams.get('at'))));
 testRouter.on('POST', '/api/test/queue', async ctx => json(await runQueue(ctx.env)));
+testRouter.on('POST', '/api/test/error', async () => { throw new Error('test failure'); });
 testRouter.on('POST', '/api/test/remind', async ctx => json(await remind(ctx.env, new URL(ctx.req.url).searchParams.get('at'))));
 
 async function api(req, env, exec) {
@@ -32,7 +33,10 @@ async function api(req, env, exec) {
     if (m.methodNotAllowed) throw new HttpError(405, 'Method not allowed.', 'method');
     await loadSession(ctx);
     return await m.handler(ctx, m.params);
-  } catch (e) { return errorResponse(e); }
+  } catch (e) {
+    // unexpected errors are recorded (route, message, first lines of the stack: never request bodies or customer data)
+    if (!(e instanceof HttpError)) try { await env.DB.prepare('INSERT INTO errors (at,route,message,stack) VALUES (?,?,?,?)').bind(new Date().toISOString(), req.method + ' ' + url.pathname.replace(/[A-Za-z0-9_-]{20,}/g, ':id'), String(e && e.message || e).slice(0, 300), String(e && e.stack || '').split('\n').slice(0, 4).join('\n').slice(0, 600)).run(); } catch (x) { /* the log must never hide the error */ }
+    return errorResponse(e); }
 }
 
 export default {
@@ -40,16 +44,22 @@ export default {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) return withSecurity(await api(req, env, exec));
     const res = url.pathname.startsWith('/scie/') ? null : await env.ASSETS.fetch(req);
-    if (url.pathname.startsWith('/scie/')) { // the SCIE app: for the consultant, and for customers exploring the example businesses
+    if (url.pathname.startsWith('/scie/')) { // the SCIE app: for the consultant (and the platform's own report renderer)
       // the platform's own report renderer, holding a running job's token, may open SCIE (it reads only that job's case)
       if (req.headers.get('X-CG-Render') && await jobFromToken(env, req.headers.get('X-CG-Render'))) return withSecurity(await env.ASSETS.fetch(req), { scie: true, noStore: true });
       const ctx = { req, env, ip: clientIp(req), user: null }; await loadSession(ctx);
-      const mfaOk = ctx.user && (!ctx.user.totp_enabled || ctx.session.mfa_ok), adminOk = ctx.user && ctx.user.role === 'admin' && ctx.user.totp_enabled && ctx.session.mfa_ok;
-      if (!ctx.user || !mfaOk || (ctx.user.role === 'admin' && !adminOk)) return withSecurity(Response.redirect(new URL('/', url).href, 302));
+      // SCIE itself is for the consultant only (13 Dec 2026: no internal engine screens for customers); customers get reports
+      const adminOk = ctx.user && ctx.user.role === 'admin' && ctx.user.totp_enabled && ctx.session.mfa_ok;
+      if (!adminOk) return withSecurity(Response.redirect(new URL('/', url).href, 302));
       return withSecurity(await env.ASSETS.fetch(req), { scie: true, noStore: true });
     }
     return withSecurity(res, { noStore: /\.html$|\/$/.test(url.pathname) });
   },
   // 03:17 daily: retention sweep and customer reminders. Every 5 minutes: queued report builds and retries (lib/render-jobs.js).
-  async scheduled(event, env, ctx) { ctx.waitUntil(event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env)]) : runQueue(env)); }
+  async scheduled(event, env, ctx) {
+    const beat = (name, detail) => env.DB.prepare('INSERT INTO heartbeats (name,at,detail) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, detail=excluded.detail').bind(name, new Date().toISOString(), String(detail).slice(0, 500)).run();
+    const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env)]).then(([s, r]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}`))
+      : runQueue(env).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`));
+    ctx.waitUntil(work.catch(e => beat('error', String(e && e.message || e)).catch(() => null)));
+  }
 };

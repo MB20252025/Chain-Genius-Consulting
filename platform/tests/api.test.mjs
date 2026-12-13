@@ -147,8 +147,11 @@ ok(r.status === 201 && (await A.get(`/api/cases/${exA}`)).data.case.example === 
 r = await A.get(`/api/cases/${exA}/remembered`); ok(r.data.remembered === null, 'E2 an example is never offered the customer\'s own remembered matching');
 await A.put(`/api/cases/${exA}/mapping`, { plan: goodPlan, result: { ok: true, toConfirm: 0, errors: [], warnings: [] }, signatures: { X: { sheet: 'X', headers: [], key: 'x|' } } });
 r = await A.get(`/api/cases/${caseA2}/remembered`); ok(r.data.remembered && r.data.remembered.caseId === caseA, 'E3 an example\'s matching is never remembered for the customer\'s real assessments');
-await A.upload(exA, 'x.csv', Buffer.from('a,b\n1,2')); r = await A.post(`/api/cases/${exA}/submit`, {}); ok(r.status === 400 && /Example/.test(r.data.error), 'E4 an example is never sent to the consultant');
-r = await A.post('/api/cases', { package: 'diagnostic-stock', example: 'not-an-example' }); ok(r.status === 400, 'E5 only the four known examples can be started');
+await A.upload(exA, 'x.csv', Buffer.from('a,b\n1,2')); r = await A.post(`/api/cases/${exA}/submit`, {});
+{ const ob = await admin.get('/api/admin/outbox'); const c = await A.get(`/api/cases/${exA}`);
+  ok(r.status !== 402 && !ob.data.outbox.some(m => m.to_email === 'consultant@example.test' && m.subject.includes(exA)) && c.data.case.status !== 'checking',
+    'E4 an example is never sent to the consultant (13 Dec 2026: examples are prepared by the automated pipeline instead of being refused)'); }
+r = await A.post('/api/cases', { package: 'diagnostic-stock', example: 'not-an-example' }); ok(r.status === 400, 'E5 only the known examples can be started');
 
 // --- matching and submit
 r = await A.put(`/api/cases/${caseA}/mapping`, { plan: [{ sheet: 'Inventory', src: 'Stock', cols: [] }], result: { ok: false, errors: ['x'], warnings: [] } }); ok(r.status === 200, 'P1 matching saved');

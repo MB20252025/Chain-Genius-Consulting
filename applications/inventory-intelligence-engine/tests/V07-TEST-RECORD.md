@@ -2058,3 +2058,17 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
 - Results: guard 12 passed, 0 failed; fast tier 78 tests passed (+ pre-flight), 0 FAIL; real exports 36 passed. SCIE's own
   app files unchanged in this batch, so its browser journeys were not rerun (last run 13 Dec 2026, all passed).
 - Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.
+
+## Automated business, next stage (13 Dec 2026, owner brief; PENDING until the next baseline tag)
+- `test-examples.js` 42 -> 53 (re-hashed in place): a GREEN garden centre (clean, complete data) and a RED new gift shop
+  (3 months of sales); every example records its expected quality outcome. `test-resale-ordering.js` re-hashed in place: its
+  loop now names the two shops it checks (the gift shop has no purchase orders); still 20.
+- Customer platform (local Cloudflare runtime): static 9, links 18, API 134, browser 50, report 38, **automation 54** (new:
+  examples built by the real pipeline and reused, GREEN/AMBER/RED shown to the customer, SCIE consultant-only, duplicate
+  payments prevented, acknowledgement emails, reports list, team management, error log, scheduled-run records, retry of failed
+  builds, rule-validation counts), retry 5. Changed platform checks: API E4 (examples now go through the automated pipeline
+  instead of being refused; still never reach the consultant), browser B18g (six examples), browser B2 waits for the two-step
+  code before reading it (timing only).
+- Fault found and fixed by the browser tests: a stray line on the example cards stopped the customer dashboard drawing.
+- Results: guard 12 passed, 0 failed; fast tier 79 tests passed (+ pre-flight), 0 FAIL, 0 ERROR.
+- Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.

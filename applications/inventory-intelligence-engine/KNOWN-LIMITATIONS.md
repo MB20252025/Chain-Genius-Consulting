@@ -235,7 +235,8 @@ Verified facts are marked (V); things not tested are marked (NT).
     Unleashed, Odoo and Business Central are supported through documented headings only; no system's sales-history export has
     been tested with a real file. See `tests/public-data/LIBRARY.md`, "Real export files".
 38. **Automatic release rules are new and have only been exercised on fictional data.** (Recorded 13 Dec 2026.) The rules are
-    deliberately cautious (all four example businesses are AMBER for genuine reasons). Automatic release is off unless the owner
+    deliberately cautious: of the six example businesses, the clean garden centre is GREEN, four are AMBER for genuine reasons
+    and the new gift shop is RED. Automatic release is off unless the owner
     sets AUTO_RELEASE = "green". Recommended: run with it off, compare the rules' decisions with the consultant's for the first
     customers, then switch it on. Capacity for many simultaneous customers is designed for, not demonstrated.
 39. **Stock cost from the product list.** (Recorded 13 Dec 2026.) When the stock report has no cost, the product or material
