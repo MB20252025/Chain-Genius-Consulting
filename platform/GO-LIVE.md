@@ -14,7 +14,7 @@ Everything below works in Chrome on your Android phone. Nothing is created or de
    **Account** level, nothing else:
    - Workers Scripts · **Edit**
    - D1 · **Edit**
-   - Browser Rendering · **Edit**
+   - Browser Run · **Edit** (Cloudflare's new name for Browser Rendering; older screens show "Browser Rendering")
    - Account Settings · **Read**
 
    Account Resources: **Include · your account**. **Continue to summary › Create Token**, copy it (shown once). Never send it
