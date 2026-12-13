@@ -10,15 +10,15 @@ Everything below works in Chrome on your Android phone. Nothing is created or de
 
 1. dash.cloudflare.com **› Workers & Pages › Overview**: copy the **Account ID** (right-hand side; on a phone, scroll down).
    If Cloudflare asks you to choose a workers.dev subdomain, choose one (free): it becomes part of the site address.
-2. Profile (top right) **› API Tokens › Create Token › Create Custom Token**. Name: `Chain Genius deploy`. Permissions, all
-   **Account** level, nothing else:
+2. Profile (top right) **› API Tokens › Create Token › Create Custom Token**. Name: `Chain Genius deploy`. Three permissions,
+   all **Account** level, nothing else:
    - Workers Scripts · **Edit**
    - D1 · **Edit**
-   - Browser Run · **Edit** (Cloudflare's new name for Browser Rendering; older screens show "Browser Rendering")
    - Account Settings · **Read**
 
    Account Resources: **Include · your account**. **Continue to summary › Create Token**, copy it (shown once). Never send it
-   to anyone, including in a chat. If a deploy ever stops saying a permission is missing, add only that one permission.
+   to anyone, including in a chat. Browser Run is not needed: the deploy never calls it, and the site builds PDF reports through its own built-in browser
+   connection, which uses no token. If a deploy ever stops saying a permission is missing, add only that one permission.
 
 ## Step 2. GitHub: secrets (5 minutes)
 
