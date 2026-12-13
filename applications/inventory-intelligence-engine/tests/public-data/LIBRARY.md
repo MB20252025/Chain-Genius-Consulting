@@ -195,9 +195,17 @@ customer's own export (the real-file policy applies: processed locally, never in
 | Business Central | Items; stock; purchase lines; production | No., Description, Base Unit of Measure, Unit Cost, Unit Price, Replenishment System → made or bought in, Inventory, Qty. on Purch. Order, Qty. on Sales Order → allocated, Reorder Point, Safety Stock Quantity | | Documented field names; fixture tested (also the manufacturer example) |
 | Xero | Inventory items | *ItemCode, ItemName, PurchasesUnitPrice, SalesUnitPrice | | Documented headings; fixture tested (test-stage3-matching EX1) |
 | Sage 50 | Inventory items | Item ID, Item Description | | Documented headings; fixture tested |
+| Business Central | Item ledger entries (sales history) | Posting Date → sale date, Item No., Quantity; Entry Type found: only Sale rows kept and their negative quantities made positive (returns reduce the month) | purchases and adjustments never counted as sales; quantity held as Unsure until the person keeps the sales rows | Documented fields (Microsoft Item Ledger Entry table); fixture tested (LG1-LG5) |
+| Business Central | Purchase lines | Document No., Buy-from Vendor No., Order Date, Expected Receipt Date, Quantity, Quantity Received, Direct Unit Cost Excl. VAT | read as purchase orders, never as sales | Documented fields (Purchase Line table); fixture tested (BCP1). Item code ("No.") chosen by the person |
+| Sage 50 | Product transactions (sales history) | Type, Product Code, Date, Quantity; only GO (goods out) kept | GI, GR, AI, AO, MI, MO, DI, DO, WO never counted as sales | Documented transaction types (Sage glossary); fixture tested (LG6-LG7) |
+| Unleashed | Stock On Hand Enquiry | Product Code, Warehouse → location, Qty On Hand, Allocated Qty, Avg Cost → unit cost | "Available Qty" and "Total Cost" never used | Documented columns (Unleashed help centre); fixture tested (UL1-UL2) |
+| Odoo | Any export showing products as "[internal reference] name" | split into Internal Reference (the code) and Name; the original kept | | Fixture tested (OD1-OD2) **and real export tested** (RX22-RX23) |
 | Unleashed | Products | *Product Code, *Product Description, Default Purchase Price, Default Sell Price, Minimum Order Quantity | | Documented headings; fixture tested |
 
-Known gaps: Business Central "Lead Time Calculation" holds date formulas (2W, 14D), not days, so it is never taken as a lead
+Searches for genuine Sage 50, Unleashed and Business Central exports in public repositories (13 Dec 2026: GitHub code search on
+each system's own headings) found none; those layouts are tested only on fixtures built from the publishers' documentation.
+
+Known gaps: Business Central purchase lines head the item code "No.", too general to match without a person; Business Central "Lead Time Calculation" holds date formulas (2W, 14D), not days, so it is never taken as a lead
 time without a person (convert to days first); QuickBooks documents "Quantity as of date" as MM/DD/YYYY in some regions, which
 SCIE does not read as text (choose an Excel date); Shopify and Odoo purchase orders for products bought for resale are not
 analysed (SCIE reads purchase orders for materials only: KNOWN-LIMITATIONS).
@@ -224,6 +232,8 @@ are right for a real business. Not commercial validation.
 | xero-andi-qty.csv | Xero inventory items with Quantity | same repository, `Xero/InventoryItems-20250721.csv` | eaa1eba | 16 | 905d21612616c49b |
 | xero-kenzo.csv | Xero inventory items (`*ItemCode`) | KenzoRei/TWL-UPS-Invoice-Parser `data/mappings/InventoryItems-20260319.csv` | 346bddc | 73 | 61d5c1f57baf91e6 |
 | quickbooks-team23.csv | QuickBooks Online products and services | nalvarez508/team23-backend `OO3_Inventory.csv` | 8be7424 | 2,965 | af2715fe8968830a |
+| odoo-products-isgalvez.csv | Odoo product list export (default list columns) | isgalvez24/odoo-mqtt-addon `demo_data/demo_data_3.csv` | 7093abb | 6 | ee398583b23ac88c |
+| odoo-count-harrybird.csv | Odoo stock count, products as "[internal reference] name" | harrybirdnz/dev `.config/Code/User/History/11a46fdd/wzVQ.csv` | 27dbeaa | 41 | c6af15ffc7d866e3 |
 
 **What the real files found (all fixed, 13 Dec 2026), which the heading-only tests had missed:**
 1. Shopify's older export (Location, Incoming, Unavailable, Committed, Available, On hand) and the "All states" export were taken

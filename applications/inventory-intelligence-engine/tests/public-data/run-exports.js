@@ -19,7 +19,9 @@ const FILES = { // file: [sha256 prefix, system, layout]
   'xero-andi.csv': ['8887a52f4dd0f507', 'Xero', 'inventory items export (older layout, no quantity)'],
   'xero-andi-qty.csv': ['905d21612616c49b', 'Xero', 'inventory items export with Quantity'],
   'xero-kenzo.csv': ['61d5c1f57baf91e6', 'Xero', 'inventory items export (*ItemCode heading)'],
-  'quickbooks-team23.csv': ['af2715fe8968830a', 'QuickBooks Online', 'products and services export, 2,965 items'] };
+  'quickbooks-team23.csv': ['af2715fe8968830a', 'QuickBooks Online', 'products and services export, 2,965 items'],
+  'odoo-products-isgalvez.csv': ['ee398583b23ac88c', 'Odoo', 'product list export (Odoo\'s default list columns, with Forecasted Quantity)'],
+  'odoo-count-harrybird.csv': ['c6af15ffc7d866e3', 'Odoo', 'stock count export, products as "[internal reference] name"'] };
 if (!process.env.PUBLIC_DATA_DIR || !fs.existsSync(DIR)) { console.log('BLOCKED: PUBLIC_DATA_DIR/exports not found (the real export files are fetched, not stored in the repository)'); process.exit(3); }
 const ctx = vm.createContext({ TextDecoder, Uint8Array, Buffer, console, Date }); ctx.globalThis = ctx;
 vm.runInContext(read('assets/xlsx.mini.min.js'), ctx); ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
@@ -66,6 +68,14 @@ for (const [f, locs] of [['shopify-available-omar.csv', 3], ['shopify-available-
 { const r = run('quickbooks-team23.csv');
   ok(r.prof.sheets[0].rows === 2965 && r.get('Inventory', 'On_Hand_Qty').src === 'Quantity on Hand' && r.get('Inventory', 'Item_ID').src === 'SKU', 'RX15 QuickBooks: 2,965 items; Quantity on Hand and SKU matched');
   ok(r.get('Products', 'Product_Name').src === 'Product/Service Name' && r.get('Products', 'Selling_Price_GBP').src === 'Sales Price / Rate', 'RX16 QuickBooks: product name (behind a byte-order mark) and selling price matched'); }
+// Odoo (13 Dec 2026)
+{ const r = run('odoo-products-isgalvez.csv');
+  ok(r.get('Products', 'SKU').src === 'Internal Reference' && r.get('Products', 'Standard_Cost_GBP').src === 'Cost' && r.get('Inventory', 'On_Hand_Qty').src === 'Quantity On Hand' && !r.plan.some(p => p.cols.some(c => c.src === 'Forecasted Quantity')), 'RX21 Odoo product export: Internal Reference, Cost and Quantity On Hand matched; "Forecasted Quantity" never used'); }
+{ const before = run('odoo-count-harrybird.csv'), d = I.displayCodes(before.wb, before.n);
+  ok(!before.get('Inventory', 'Item_ID') && d && d.withCode === d.rows && d.rows === 41, 'RX22 Odoo stock count: no code column as exported; all 41 products carry "[internal reference] name" and the split is offered', d);
+  I.addDisplayCodes(before.wb, d); const plan = L.initialPlan(before.wb); I.propose(before.wb, plan); const inv = plan.find(p => p.sheet === 'Inventory'), f = n => (inv.cols.find(c => c.name === n) || {}).src;
+  const rows = X.utils.sheet_to_json(before.wb.Sheets[before.n], { defval: null });
+  ok(f('Item_ID') === 'Internal Reference' && f('On_Hand_Qty') === 'inventoried quantity' && rows.every(x => x['Internal Reference'] && !/[\[\]]/.test(x['Internal Reference'])) && rows.some(x => x.Name === 'M8 SS316 nut, bolt, washer (qty 50)'), 'RX23 after the split: each code on its own (no brackets), names kept, the counted quantity matched as stock on hand'); }
 // across every file
 { const all = Object.keys(FILES).map(f => run(f, { melt: true, keys: true }));
   ok(all.every(r => !anyMoneyAsQty(r)), 'RX17 no money column is matched to a quantity in any file (QuickBooks "Sales Price / Rate" was once suggested as allocated)');

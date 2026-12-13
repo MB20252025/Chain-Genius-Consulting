@@ -189,6 +189,8 @@
           c.conf = null; c.preview = []; c.reason = null; c.candidate = cand; if (col.need === 'required') sum.missingRequired++; return; }
         const vals = rows.map(r => r[c.src]), j2 = judge(s, col, c.src, vals);
         c.conf = j2.conf; c.reason = j2.reason; c.preview = vals.filter(v => !isBlank(v)).slice(0, 3).map(short); c.candidate = null;
+        if (p.sheet === 'Demand History' && c.name === 'Units_Sold' && c.how !== 'chosen') { const ml = movementLedger(wb, p.src); // purchases and adjustments must not become sales
+          if (ml) { c.conf = 'Unsure'; c.reason = `This sheet lists every stock movement (${ml.otherTypes.join(', ')} as well as sales). Choose "Use the sales rows only" first.`; if (c.accepted === true && c.how !== 'chosen') c.accepted = false; } }
         if (c.how === 'chosen') c.accepted = true; else if (c.accepted !== true) c.accepted = c.conf === 'Certain';
         sum[c.conf.toLowerCase()]++; if (!c.accepted) sum.toConfirm++; });
     }
@@ -436,6 +438,54 @@
     rows.forEach(r => { r[v.column] = !isBlank(r[sku]) ? String(r[sku]).trim() : [r[h('handle')], ...opts.map(o => r[o]).filter(x => !isBlank(x) && !/^default title$/i.test(String(x)))].filter(x => !isBlank(x)).join(' / '); });
     wb.Sheets[v.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: [...hs.filter(x => x !== v.column), v.column] }); return rows.length;
   }
+  /* Odoo writes a product as "[internal reference] name" in one column in many exports (a stock count, stock by location,
+     sales and purchase lines). Without the code the rows cannot be joined to the product list. Found when at least 80% of a
+     column's filled cells have that form; offered to the person, never applied silently; the stored file is not changed.
+     The code goes into a column headed "Internal Reference" (Odoo's own heading for it) and the rest into "Name" (as in Odoo's product export).
+     A row without brackets (an Odoo product with no internal reference) gets no code, and SCIE's checks then say so. */
+  const ODOO_REF = /^\[([^\]\s][^\]]*)\]\s*(.*)$/;
+  function displayCodes(wb, sheet) {
+    const ws = wb.Sheets[sheet]; if (!ws) return null; const hs = L.headersOf(ws).map(String); if (hs.some(h => /^(internal reference|name)$/i.test(h.trim()))) return null;
+    const rows = rowsOf(ws);
+    for (const h of hs) { const vals = rows.map(r => r[h]).filter(v => !isBlank(v)).map(v => String(v).trim()); if (vals.length < 2) continue;
+      const hit = vals.filter(v => ODOO_REF.test(v)).length; if (hit / vals.length >= 0.8) return { sheet, column: h, rows: vals.length, withCode: hit, code: 'Internal Reference', name: 'Name' }; }
+    return null;
+  }
+  function addDisplayCodes(wb, d) { // in place: adds the code and name columns beside the original, which is kept
+    const ws = wb.Sheets[d.sheet], hs = L.headersOf(ws).map(String), rows = rowsOf(ws);
+    const kept = 'Display name (as exported)'; // the original column, renamed in this copy so it is not mistaken for the code
+    rows.forEach(r => { const v = r[d.column], m = isBlank(v) ? null : String(v).trim().match(ODOO_REF); r[d.code] = m ? m[1].trim() : null; r[d.name] = m ? m[2].trim() : isBlank(v) ? null : String(v).trim(); r[kept] = v; delete r[d.column]; });
+    wb.Sheets[d.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: [d.code, d.name, ...hs.filter(x => x !== d.column && x !== d.code && x !== d.name), kept], cellDates: true }); return rows.length;
+  }
+  /* Stock movement ledgers used as sales history (owner brief 13 Dec 2026, "first live customers"). Business Central's item
+     ledger entries and Sage 50's product transactions list every movement in one sheet: sales, purchases, adjustments,
+     transfers, production. Read as they are, purchases and adjustments would count as sales, and Business Central's sales
+     (negative quantities, as Microsoft documents) would reduce demand. Found from the movement-type column; offered to the
+     person, never applied silently; the stored file is not changed. Keeping sales keeps only sale rows and, where sales are
+     recorded as stock going out (negative), reverses the sign, so a customer return (a sale entry with a positive quantity)
+     correctly reduces the month's sales. Types left out are listed so the person can see what was excluded. */
+  const LEDGER = [
+    { system: 'Business Central', head: /^(item ledger )?entry type$/i, sale: /^sale$/i, known: /^(sale|purchase|positive adjmt\.?|negative adjmt\.?|transfer|consumption|output|assembly consumption|assembly output)$/i },
+    { system: 'Sage 50', head: /^(type|transaction type|trans\.? type)$/i, sale: /^go$/i, known: /^(ai|ao|gi|go|gr|mi|mo|di|do|wo)$/i },
+    { system: 'a stock movement list', head: /(movement|transaction|entry) type|^type$/i, sale: /^(sale|sales|sales shipment|shipment|despatch|dispatch|sales invoice|invoice|goods out)$/i, known: /./ }];
+  function movementLedger(wb, sheet) {
+    const ws = wb.Sheets[sheet]; if (!ws) return null; const hs = L.headersOf(ws).map(String), rows = rowsOf(ws); if (rows.length < 2) return null;
+    const qty = hs.find(h => /^(quantity|qty|invoiced quantity)$/i.test(h.trim())); if (!qty) return null;
+    for (const k of LEDGER) for (const h of hs.filter(x => k.head.test(x.trim()))) {
+      const vals = rows.map(r => r[h]).filter(v => !isBlank(v)).map(v => String(v).trim()); if (vals.length < 2) continue;
+      if (vals.filter(v => k.known.test(v)).length / vals.length < 0.9 || !vals.some(v => k.sale.test(v))) continue;
+      const types = [...new Set(vals)], sales = rows.filter(r => !isBlank(r[h]) && k.sale.test(String(r[h]).trim())), q = sales.map(r => Number(r[qty])).filter(Number.isFinite);
+      if (types.length < 2 && !(q.length && q.filter(x => x < 0).length > q.length / 2)) return null; // only sales, mostly positive (a return may be negative): nothing to do
+      return { sheet, system: k.system, column: h, qty, saleTypes: types.filter(v => k.sale.test(v)), otherTypes: types.filter(v => !k.sale.test(v)), rows: rows.length, saleRows: sales.length,
+        negative: q.length > 0 && q.filter(x => x < 0).length > q.length / 2 };
+    }
+    return null;
+  }
+  function keepSales(wb, m) { // in place: only sale rows; negative sales made positive (returns then reduce the month's sales)
+    const ws = wb.Sheets[m.sheet], hs = L.headersOf(ws).map(String), k = LEDGER.find(x => x.system === m.system);
+    const rows = rowsOf(ws).filter(r => !isBlank(r[m.column]) && k.sale.test(String(r[m.column]).trim())).map(r => { const n = Number(r[m.qty]); if (m.negative && Number.isFinite(n)) r[m.qty] = -n; return r; });
+    wb.Sheets[m.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: hs, cellDates: true }); return rows.length;
+  }
   /* Missing stock cost (owner brief 13 Dec 2026, "stock valuation and missing cost handling"). Many stock exports (Shopify,
      Xero, a stock count) carry no cost, while the product or material list does. The engine values stock from the stock
      sheet's Unit_Cost_GBP only, so without this every stock value is "not available". Applied to the SCIE-layout workbook the
@@ -481,5 +531,5 @@
   }
   function signatures(wb, plan) { const o = {}; plan.forEach(p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP && wb.Sheets[n]).forEach(n => { o[n] = signature(wb, n); })); return o; }
 
-  G.CGIntel = Object.freeze({ wideLocations, meltLocations, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, fillStockCost, _: { profileColumn, classify, judge, keyNorm, facts } });
+  G.CGIntel = Object.freeze({ wideLocations, meltLocations, displayCodes, addDisplayCodes, movementLedger, keepSales, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, fillStockCost, _: { profileColumn, classify, judge, keyNorm, facts } });
 })(typeof window !== 'undefined' ? window : globalThis);

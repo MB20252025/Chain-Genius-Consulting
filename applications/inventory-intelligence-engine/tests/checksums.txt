@@ -610,7 +610,8 @@ file d7505450b8ea8e78a0739db00711dfb9f87b82c9cd6a0e4bb584586ab6dbbb80 tests/test
 # tests/test-examples.js re-hashed in place (13 Dec 2026, a GREEN garden centre and a RED new gift shop: 42 -> 53; PENDING). Previous hash 3138ca350b7c89f1.
 file ef9a59cb921fd06a50756520fca04476f6cad8870a22f903d59168d598bed8ab tests/test-examples.js
 # Export layouts (12 Dec 2026; PENDING until the next baseline).
-file d00b8e578d680529c3fb18dc7d4590e7243f3bdb787a8f5bf5601a41214e0974 tests/test-export-layouts.js
+# tests/test-export-layouts.js re-hashed in place (13 Dec 2026, Business Central, Sage 50, Unleashed and Odoo sales history, stock and purchase orders: 16 -> 30; PENDING). Previous hash d00b8e578d680529.
+file 2cca15ff44d16c1eaef982c467d6b96f86ecd2ce3a71125a40f440eb216446ce tests/test-export-layouts.js
 # Customer cases Stage 2 (12 Dec 2026; PENDING until the next baseline).
 file 7272651960ed36e5256d688829b708251c80db55397602a543663f3be0c10126 tests/browser-cases-chrome.js
 # Reseller replenishment (13 Dec 2026; owner brief section 2; PENDING until the next baseline).

@@ -48,7 +48,7 @@
       ['Qty_Per_Finished_Unit', 'Quantity of material per product unit', 'required', 'number', ['quantity', 'qty', 'qty per', 'quantity per', 'usage', 'qty per unit']],
       ['Scrap_Factor_Pct', 'Scrap allowance (as a fraction, e.g. 0.02 for 2%)', 'optional', 'fraction', ['scrap', 'scrap factor', 'waste', 'scrap %', 'scrap pct']]] },
     { sheet: 'Demand History', what: 'Units sold per product per month (at least 12 months is best).', alt: ['sales history', 'sales', 'demand', 'monthly sales', 'sales by month'], cols: [
-      ['Month_Start', 'Month (any date in the month)', 'required', 'date', ['month', 'period', 'date', 'month start', 'sale date', 'sales date', 'date sold', 'order date', 'invoice date', 'transaction date', 'created at']],
+      ['Month_Start', 'Month (any date in the month)', 'required', 'date', ['month', 'period', 'date', 'month start', 'sale date', 'sales date', 'date sold', 'order date', 'invoice date', 'transaction date', 'created at', 'posting date', 'shipment date', 'despatch date', 'dispatch date']],
       ['SKU', 'Product code', 'required', 'id', ['product code', 'product', 'item code', 'item', 'lineitem sku', 'variant sku', 'code', 'item no', 'item ref', 'product ref', 'stock code']],
       ['Units_Sold', 'Units sold', 'required', 'number', ['qty sold', 'quantity sold', 'sales units', 'units', 'quantity', 'sales qty', 'demand', 'lineitem quantity', 'qty', 'qty sold units']],
       ['Customer_Orders', 'Number of customer orders', 'optional', 'number', ['orders', 'order count', 'number of orders']],
@@ -71,16 +71,16 @@
       ['Standard_Lead_Time_Days', 'Standard lead time (days)', 'optional', 'number', ['lead time', 'leadtime', 'lead time days']],
       ['Payment_Terms', 'Payment terms', 'optional', 'text', ['terms']],
       ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status']]] },
-    { sheet: 'Purchase Orders', skippable: true, what: 'Purchase-order lines, open and received (gives real lead times and supplier reliability).', alt: ['pos', 'po lines', 'purchases', 'purchase order lines', 'orders'], cols: [
+    { sheet: 'Purchase Orders', skippable: true, what: 'Purchase-order lines, open and received (gives real lead times and supplier reliability).', alt: ['pos', 'po lines', 'purchases', 'purchase order lines', 'orders', 'purchase lines', 'purchase order line'], cols: [
       ['PO_ID', 'Purchase order number', 'recommended', 'id', ['po', 'po number', 'order number', 'po no', 'order no', 'document no', 'purchase order']],
-      ['Supplier_ID', 'Supplier code', 'recommended', 'id', ['supplier', 'vendor', 'supplier code', 'vendor code']],
+      ['Supplier_ID', 'Supplier code', 'recommended', 'id', ['supplier', 'vendor', 'supplier code', 'vendor code', 'buy-from vendor no', 'buy from vendor no', 'vendor no']],
       ['Material_ID', 'Material code', 'recommended', 'id', ['material', 'material code', 'item code', 'part number', 'item', 'item no', 'product code', 'code', 'sku']],
-      ['Order_Date', 'Order date', 'recommended', 'date', ['ordered', 'date ordered', 'po date', 'order placed']],
-      ['Promised_Date', 'Promised or due date', 'recommended', 'date', ['due date', 'promised', 'expected date', 'delivery date', 'eta']],
+      ['Order_Date', 'Order date', 'recommended', 'date', ['ordered', 'date ordered', 'po date', 'order placed', 'order date']],
+      ['Promised_Date', 'Promised or due date', 'recommended', 'date', ['due date', 'promised', 'expected date', 'delivery date', 'eta', 'expected receipt date', 'promised receipt date', 'requested receipt date', 'expected arrival', 'required date']],
       ['Received_Date', 'Received date (blank if still open)', 'recommended', 'date', ['received', 'date received', 'receipt date', 'grn date']],
       ['Ordered_Qty', 'Quantity ordered', 'recommended', 'number', ['qty ordered', 'quantity', 'order qty', 'qty']],
-      ['Received_Qty', 'Quantity received', 'recommended', 'number', ['qty received', 'received quantity', 'receipt qty']],
-      ['Unit_Cost_GBP', 'Unit cost (£)', 'recommended', 'number', ['cost', 'price', 'unit price', 'unit cost', 'direct unit cost']],
+      ['Received_Qty', 'Quantity received', 'recommended', 'number', ['qty received', 'received quantity', 'receipt qty', 'quantity received', 'qty. received']],
+      ['Unit_Cost_GBP', 'Unit cost (£)', 'recommended', 'number', ['cost', 'price', 'unit price', 'unit cost', 'direct unit cost', 'direct unit cost excl. vat', 'direct unit cost excl vat']],
       ['PO_Status', 'Status (e.g. Open, Received)', 'recommended', 'text', ['status', 'order status', 'line status']]] },
     { sheet: 'Production Orders', skippable: true, what: 'Production or works orders (only if you make products).', alt: ['works orders', 'jobs', 'manufacturing orders', 'production'], cols: [
       ['Production_Order_ID', 'Production order number', 'recommended', 'id', ['works order', 'job', 'job number', 'wo', 'order number', 'mo', 'order no', 'works order no']],
