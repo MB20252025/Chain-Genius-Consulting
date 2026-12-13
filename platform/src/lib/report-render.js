@@ -1,0 +1,92 @@
+// Automatic PDF report (owner brief 13 Dec 2026, section 1). A headless browser (Cloudflare Browser Rendering, or a local Chrome
+// in development) does what the consultant does by hand: it opens SCIE with the case's matched files, lets SCIE's own engine
+// analyse them, opens SCIE's own Diagnostic report and prints it to PDF. The calculations, safeguards, wording and design are
+// SCIE's: nothing is recalculated here. The portal adds, in SCIE's own report markup and styles:
+//   - the consultant's commentary, as its own page after the cover;
+//   - for a business that buys products for resale, the separate reseller reordering section (vendor/resale-ordering.js);
+//   - a scope line that is true for the hosted service (the files were uploaded to the portal, not kept on one device);
+// It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
+// (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+export async function renderReport(browser, { base, token, customerName, commentary, consultant, timeoutMs = 120000 }) {
+  const hdr = { 'X-CG-Render': token }, errors = [];
+  const p1 = await browser.newPage();
+  await p1.setExtraHTTPHeaders(hdr);
+  await p1.goto(base + '/render.html', { waitUntil: 'load', timeout: 30000 });
+  await p1.waitForFunction(() => !!(window.CGRender && window.CGIntake), { timeout: 15000 });
+  const prep = await p1.evaluate(t => window.CGRender.prepare(t).catch(e => ({ error: String(e && e.message || e) })), token);
+  await p1.close();
+  if (!prep || prep.error) throw new Error('The files could not be prepared for SCIE: ' + (prep && prep.error || 'unknown reason'));
+
+  const page = await browser.newPage();
+  page.on('pageerror', e => errors.push(String(e && e.message || e).slice(0, 300)));
+  await page.setExtraHTTPHeaders(hdr);
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.goto(`${base}/scie/?case=${encodeURIComponent(prep.job.case.id)}`, { waitUntil: 'load', timeout: 30000 });
+  await page.waitForFunction(() => { const i = document.getElementById('f'); return i && typeof i.onchange === 'function' && document.readyState === 'complete'; }, { timeout: 30000 });
+  await page.evaluate((b64, name) => {
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer(); dt.items.add(new File([u], name)); const inp = document.getElementById('f'); inp.files = dt.files; inp.dispatchEvent(new Event('change'));
+  }, prep.b64, prep.name);
+  try {
+    await page.waitForFunction(() => document.body.classList.contains('scie-on') && /What needs attention first/.test((document.getElementById('scie-view') || {}).innerText || ''), { timeout: timeoutMs, polling: 500 });
+  } catch (e) {
+    const st = await page.evaluate(() => (document.getElementById('st') || {}).textContent || '').catch(() => '');
+    throw new Error('SCIE did not finish the analysis' + (st ? `: ${st}` : '') + (errors.length ? ` (${errors[0]})` : ''));
+  }
+  await page.evaluate(() => { const b = document.querySelector('[data-go="reports/report"]'); if (b) b.click(); }); await sleep(700);
+  await page.evaluate(() => { const b = document.querySelector('[data-act="doc-diagnostic"]'); if (b) b.click(); }); await sleep(1000);
+  const has = await page.evaluate(() => !!document.querySelector('.scie-report .scie-report-cover'));
+  if (!has) throw new Error('SCIE did not open its Diagnostic report.');
+  if (customerName) await page.evaluate(n => { const el = document.querySelector('input[data-report-for]'); if (el) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); } }, String(customerName).slice(0, 120));
+  await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
+
+  const summary = await page.evaluate((comment, who) => {
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const rep = document.querySelector('.scie-report'), out = { resale: null, notes: [] };
+    // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
+    try {
+      const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;
+      if (wb && RS && wb.Sheets[RS.SHEET]) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[RS.SHEET], { defval: null }), sup = wb.Sheets.Suppliers ? XLSX.utils.sheet_to_json(wb.Sheets.Suppliers, { defval: null }) : [];
+        const lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
+        const a = RS.analyse(CGEngine.current().result, rows, { supplierLead: lead, supplierNames: names });
+        const secs = [...rep.querySelectorAll('.scie-report-sec')], scope = secs.find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || ''));
+        const num = scope ? +((scope.querySelector('h2').textContent.match(/^(\d+)/) || [])[1]) : secs.length + 1;
+        const holder = document.createElement('div'); holder.innerHTML = RS.reportHtml(a, num); const sec = holder.firstElementChild;
+        if (scope) { scope.before(sec); secs.slice(secs.indexOf(scope)).forEach(s => { const h = s.querySelector('h2'); h.textContent = h.textContent.replace(/^(\d+)/, d => String(+d + 1)); }); } else rep.appendChild(sec);
+        const toc = rep.querySelector('.scie-report-toc'); if (toc) { const li = document.createElement('li'); li.textContent = 'Reordering products you buy in'; const at = [...toc.children].find(x => /Scope and method/.test(x.textContent)); at ? at.before(li) : toc.appendChild(li); }
+        /* SCIE's own sections say purchase orders were not supplied (the engine reads purchase orders for materials only).
+           Where the reseller section uses them, say so beside each of those statements, so the report does not contradict itself */
+        const said = /Purchase Orders?|purchase orders/, missing = /not supplied|not available|left out|cannot be|no purchase orders/i, note = ` (For this business, the purchase orders for products bought in are analysed separately in section ${num}.)`;
+        [...rep.querySelectorAll('li, dd, td, p')].filter(el => !sec.contains(el) && said.test(el.textContent) && missing.test(el.textContent) && ![...el.querySelectorAll('li, dd, td, p')].some(k => said.test(k.textContent) && missing.test(k.textContent)))
+          .forEach(el => { const s = document.createElement('span'); s.className = 'scie-note scie-resale-ref'; s.textContent = note; el.appendChild(s); });
+        out.resale = { products: a.products, lines: a.lines, open: a.openLines, findings: a.findings.map(f => ({ id: f.id, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence })),
+          actNow: a.rows.filter(r => r.status === 'Act now').length, notAssessed: a.rows.filter(r => r.status === 'Not assessed').length };
+      }
+    } catch (e) { out.notes.push('The reseller section could not be added: ' + String(e && e.message || e)); }
+    // 2. a scope line that is true for the hosted service
+    [...rep.querySelectorAll('li')].forEach(li => { if (/the file did not leave the device/.test(li.textContent)) li.textContent = 'Calculated by SCIE from the files uploaded to the Chain Genius customer portal and read in a secure browser session. No data was sent to any AI service.'; });
+    // 3. the consultant's commentary, its own page after the cover
+    if (comment && comment.trim()) {
+      const sec = document.createElement('section'); sec.className = 'scie-report-sec scie-report-commentary';
+      sec.innerHTML = `<h2 class="scie-report-h">Consultant's commentary</h2>${comment.trim().split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}<p class="scie-note">${esc(who || 'Chain Genius Consulting')}</p>`;
+      const cover = rep.querySelector('.scie-report-cover'); cover.after(sec);
+    }
+    // 4. what the consultant reviews before approving: every finding in the report, most urgent first
+    out.findings = [...rep.querySelectorAll('.scie-finding')].map(li => ({ tier: (li.querySelector('.scie-ftier') || {}).textContent || '', title: (li.querySelector('.scie-ftitle') || {}).textContent || '',
+      impact: (li.querySelector('.scie-fimpact') || {}).textContent || '', confidence: ((li.querySelector('.scie-fconf') || {}).textContent || '').replace(/^Data confidence:\s*/, ''), status: (li.querySelector('.scie-fstatus') || {}).textContent || null }));
+    out.sections = [...rep.querySelectorAll('.scie-report-sec h2')].map(h => h.textContent);
+    out.cover = ((rep.querySelector('.scie-report-cover [data-cover-for]') || {}).textContent || '').trim();
+    return out;
+  }, commentary || '', consultant || '');
+
+  await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
+  await page.emulateMediaType('print');
+  // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are
+  const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+  await page.close();
+  summary.pageErrors = errors.slice(0, 5);
+  return { pdf: pdf instanceof Uint8Array ? pdf : new Uint8Array(pdf), summary };
+}

@@ -8,6 +8,7 @@ import { sniff, maxBytes, cleanName, keyFor, store, download } from '../lib/file
 import { parseLink, fetchShared } from '../lib/links.js';
 import { sendMail } from '../lib/mail.js';
 import { TERMS_VERSION } from './auth.js';
+import { queueBuild, buildReady } from '../lib/render-jobs.js';
 
 const OPEN_FOR_FILES = ['draft', 'submitted', 'checking', 'more-data'];
 export const EXAMPLES = { 'pet-shop': 'Paws & Claws Pet Supplies', 'builders-merchant': 'Ridgeway Building Supplies', 'manufacturer': 'Calder Precision Engineering', 'messy-pet-shop': 'Whiskers Corner' };
@@ -21,7 +22,7 @@ function readyToSend(u) {
 const fileOut = f => ({ id: f.id, kind: f.kind, name: f.name, size: f.size, source: f.source, linkStatus: f.link_status, linkNote: f.link_note,
   uploadedAt: f.uploaded_at, releasedAt: f.released_at, deletedAt: f.deleted_at, deletedReason: f.deleted_reason, replaces: f.replaces || null,
   checkStatus: f.check_status || null, checkNote: f.check_note || null, profile: f.profile_json ? JSON.parse(f.profile_json) : null,
-  version: f.version || null, reportStatus: f.report_status || null, commentary: f.commentary || null, approvedAt: f.approved_at || null, sha256: f.kind === 'report' ? f.sha256 : undefined });
+  version: f.version || null, reportStatus: f.report_status || null, commentary: f.commentary || null, approvedAt: f.approved_at || null, sha256: f.kind === 'report' ? f.sha256 : undefined, builtAt: f.built_at || null, commentaryAt: f.commentary_at || null });
 export const caseOut = c => ({ id: c.id, orgId: c.org_id, title: c.title, package: c.package, packageName: PACKAGES[c.package] || c.package,
   status: c.status, statusNote: c.status_note, createdAt: c.created_at, updatedAt: c.updated_at, submittedAt: c.submitted_at,
   releasedAt: c.released_at, closedAt: c.closed_at, deleteDataBy: c.delete_data_by, dataDeletedAt: c.data_deleted_at, example: c.example || null });
@@ -32,7 +33,7 @@ async function notifyConsultant(ctx, subject, body) { if (ctx.env.ADMIN_EMAIL) a
 export async function caseDetail(env, user, c) {
   const isAdmin = user.role === 'admin';
   const files = (await env.DB.prepare('SELECT * FROM files WHERE case_id=? ORDER BY uploaded_at').bind(c.id).all()).results
-    .filter(f => isAdmin || f.kind !== 'report' || f.released_at).map(fileOut);
+    .filter(f => isAdmin || f.kind !== 'report' || f.released_at).map(f => Object.assign(fileOut(f), isAdmin && f.summary_json ? { summary: JSON.parse(f.summary_json), source: f.source } : {}));
   const m = await env.DB.prepare('SELECT plan_json, result_json, updated_at, status FROM mappings WHERE case_id=?').bind(c.id).first();
   const reqs = (await env.DB.prepare('SELECT * FROM requests WHERE case_id=? ORDER BY created_at DESC').bind(c.id).all()).results;
   const ev = (await env.DB.prepare('SELECT at, action, detail FROM audit WHERE case_id=? ORDER BY id').bind(c.id).all()).results
@@ -162,10 +163,19 @@ export function customerRoutes(r) {
     const n = await ctx.env.DB.prepare("SELECT count(*) n FROM files WHERE case_id=? AND deleted_at IS NULL AND kind IN ('data','link')").bind(c.id).first();
     if (!n.n) throw bad('Add at least one file before sending.');
     const msg = String((await readJson(ctx.req)).message || '').slice(0, 2000);
-    await ctx.env.DB.prepare("UPDATE cases SET status='submitted', status_note=NULL, submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(now(), now(), c.id).run();
+    /* automation (13 Dec 2026): a complete matching whose data SCIE can analyse goes straight to analysis, and SCIE prepares a
+       draft report for the consultant to review. Anything uncertain (matches to confirm, more information needed) waits for the
+       consultant, who is told exactly what. Nothing reaches the customer without the consultant's approval. */
+    const m = await ctx.env.DB.prepare('SELECT status, result_json FROM mappings WHERE case_id=?').bind(c.id).first(), res = m && m.result_json ? JSON.parse(m.result_json) : null;
+    const overall = res && res.readiness && res.readiness.overall, auto = m && m.status === 'complete' && ['ready', 'limited'].includes(overall);
+    const why = !m ? 'no column matching was saved' : m.status === 'needs-confirmation' ? 'some column matches wait for confirmation' : m.status !== 'complete' ? 'the column matching is not complete' : !auto ? 'SCIE says more information is needed for the main analyses' : null;
+    const st = auto ? 'analysing' : 'checking', note = auto ? 'SCIE is analysing your data. Your consultant reviews the results before your report is sent.' : 'Your consultant is checking your data.';
+    await ctx.env.DB.prepare("UPDATE cases SET status=?, status_note=?, submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(st, note, now(), now(), c.id).run();
     await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: msg || null });
-    await notifyConsultant(ctx, `Data received: ${c.id}`, `${u.name} (${u.email}) sent data for ${c.title} (${c.id}).${msg ? '\n\nMessage:\n' + msg : ''}`);
-    return json({ ok: true });
+    if (auto) await queueBuild(ctx.env, c, { reason: 'submitted', by: u.id });
+    await notifyConsultant(ctx, `Data received: ${c.id}`, `${u.name} (${u.email}) sent data for ${c.title} (${c.id}).${msg ? '\n\nMessage:\n' + msg : ''}\n\n` +
+      (auto ? (buildReady(ctx.env) ? `The matching is complete. Automatic reports are not set up (${buildReady(ctx.env)}), so analyse it in SCIE from the admin area.` : 'The matching is complete: SCIE will prepare a draft report within the hour for you to review.') : `Needs you: ${why}. Open the case in the admin area.`));
+    return json({ ok: true, status: st });
   });
 
   r.on('GET', '/api/requests', async ctx => {

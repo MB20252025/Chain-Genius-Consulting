@@ -1,0 +1,124 @@
+// Automatic PDF reports and the consultant's work queue (owner brief 13 Dec 2026, sections 1, 2 and 4), end to end on the real
+// Workers runtime with Browser Rendering in local mode (a local Chrome; see tests/local-chrome.mjs). A customer sends the pet
+// shop example's files with a complete matching; the platform analyses them in SCIE and builds the draft PDF on its own; the
+// consultant reviews, adds commentary, rebuilds, approves and releases; the customer downloads the finished PDF. The PDF text
+// is read back with pdftotext. Demonstration data only.
+import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = '/home/claude/scie/applications/inventory-intelligence-engine';
+let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 500))); };
+class Client {
+  constructor() { this.cookie = ''; }
+  async req(method, path, body, { raw = false } = {}) {
+    const h = { 'X-CG-Request': '1' }; if (this.cookie) h.Cookie = this.cookie; let b = body; if (body !== undefined && !raw) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }
+    const r = await fetch(BASE + path, { method, headers: h, body: b, redirect: 'manual' }), sc = r.headers.get('set-cookie'); if (sc) { const v = sc.split(';')[0]; this.cookie = v.endsWith('=') ? '' : v; }
+    const ct = r.headers.get('content-type') || ''; return { status: r.status, data: ct.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()), headers: r.headers };
+  }
+  get(p) { return this.req('GET', p); } post(p, b) { return this.req('POST', p, b ?? {}); } put(p, b) { return this.req('PUT', p, b); }
+}
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function totp(secret, offset = 0) { let bits = 0, val = 0; const out = []; for (const c of secret) { val = (val << 5) | B32.indexOf(c); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  const step = Math.floor(Date.now() / 30000) + offset, msg = Buffer.alloc(8); msg.writeUInt32BE(Math.floor(step / 2 ** 32), 0); msg.writeUInt32BE(step >>> 0, 4);
+  const h = crypto.createHmac('sha1', Buffer.from(out)).update(msg).digest(), o = h[19] & 15; return String(((h[o] & 127) << 24 | h[o + 1] << 16 | h[o + 2] << 8 | h[o + 3]) % 1e6).padStart(6, '0'); }
+const pdfText = buf => { const f = join(tmpdir(), 'cg-report-' + process.pid + '.pdf'); fs.writeFileSync(f, buf); try { return execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' }); } finally { fs.rmSync(f, { force: true }); } };
+
+// the portal's own browser code (intake.js and the SCIE files it uses), run in Node to prepare the matching as the customer's browser would
+const W = vm.createContext({ TextDecoder, Uint8Array, ArrayBuffer, Date, console, btoa, atob }); W.window = W; W.globalThis = W; W.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
+for (const f of [APP + '/assets/xlsx.mini.min.js', APP + '/js/import/customer-matching.js', APP + '/js/import/data-intel.js', APP + '/js/resale/resale-ordering.js', 'public/js/common.js', 'public/js/intake.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), W, { filename: f });
+const X = W.XLSX, IN = W.CGIntake, L = W.CGMap.logic, GEN = require(APP + '/examples/generate.js');
+const shop = GEN.build().find(b => b.id === 'pet-shop'), files = GEN.toBuffers(X, shop);
+
+const anon = new Client(), admin = new Client(), cust = new Client(), other = new Client();
+const ADMIN = { email: 'consultant@chain.test', password: 'river lantern orchard 2026', name: 'Benn' }, PW = 'correct horse battery staple';
+await anon.post('/api/setup', { token: 'test-setup-token-123456', ...ADMIN });
+await admin.post('/api/auth/login', { email: ADMIN.email, password: ADMIN.password }); const secret = (await admin.post('/api/auth/mfa/setup')).data.secret; await admin.post('/api/auth/mfa/enable', { code: totp(secret) });
+const verify = async (who, email) => { const o = (await admin.get('/api/admin/outbox')).data.outbox.find(m => m.to_email === email && m.body.includes('/verify.html#')); await anon.post('/api/auth/verify', { token: o.body.match(/verify\.html#([\w-]+)/)[1] });
+  await who.post('/api/auth/login', { email, password: PW }); const me = (await who.get('/api/auth/me')).data; await who.post('/api/auth/terms', { accept: true, version: me.user.termsVersion }); };
+await anon.post('/api/auth/register', { name: 'Pat', business: 'Paws & Claws Pet Supplies (fictional)', email: 'pat@paws.test', password: PW }); await verify(cust, 'pat@paws.test');
+await anon.post('/api/auth/register', { name: 'Olly', business: 'Other Ltd', email: 'olly@other.test', password: PW }); await verify(other, 'olly@other.test');
+
+// --- the customer: a Stock Diagnostic with the pet shop's five files
+let r = await cust.post('/api/cases', { package: 'diagnostic-stock', title: 'Stock Diagnostic' }); const cid = r.data.id;
+for (const f of files) { r = await cust.req('POST', `/api/cases/${cid}/files?name=${encodeURIComponent(f.name)}`, f.buf, { raw: true }); if (r.status !== 201) ok(false, 'upload ' + f.name, r.data); }
+// the matching, as the portal's matching screen prepares it: the customer accepts SCIE's proposals and answers the open questions
+const { wb } = IN.combine(files.map(f => ({ name: f.name, buf: f.buf.buffer.slice(f.buf.byteOffset, f.buf.byteOffset + f.buf.byteLength) })));
+const P = IN.plan(wb, null, null, 'diagnostic-stock').plan, o = Object.assign({}, { gbp: true, dates: 'dmy', productOnly: true, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] });
+P.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
+const res = IN.check(wb, P, o);
+ok(res.ok && res.toConfirm === 0 && P.find(p => p.sheet === 'Purchase Orders').src && P.find(p => p.sheet === 'Purchase Orders').src !== L.SKIP, 'P1 the pet shop matching is complete, with its purchase orders kept for the reseller analysis', res.errors);
+ok(res.readiness.items.find(i => i.id === 'supplier').status === 'ready', 'P2 readiness: supplier delivery is measured from the purchase orders of products bought in');
+r = await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave ? IN.forSave(P) : P, result: res, signatures: IN.signatures(wb, P) }); ok(r.status === 200 && r.data.status === 'complete', 'P3 matching saved: complete', r.data);
+r = await cust.post(`/api/cases/${cid}/submit`, { message: 'Here is our data.' });
+ok(r.status === 200 && r.data.status === 'analysing', 'P4 sent with a complete matching: the assessment goes straight to analysis (no manual step)', r.data);
+let ov = (await admin.get('/api/admin/overview')).data;
+ok(ov.reports === 'automatic' && ov.queue.some(q => q.kind === 'building' && q.caseId === cid), 'P5 the consultant\'s queue shows the build waiting; reports are automatic in this set-up', ov.queue);
+ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => /Data received/.test(m.subject) && /prepare a draft report within the hour/.test(m.body)), 'P6 the consultant is told the draft will be prepared automatically');
+
+// --- the hourly step builds the draft
+const t0 = Date.now(); r = await admin.post('/api/test/queue'); const ms = Date.now() - t0;
+ok(r.status === 200 && r.data.length === 1 && r.data[0].ok, `P7 the queued build runs: SCIE analyses the files and prints its Diagnostic report (${ms} ms)`, r.data);
+let d = (await admin.get(`/api/admin/cases/${cid}`)).data, rep = d.files.find(f => f.kind === 'report');
+ok(rep && rep.reportStatus === 'draft' && rep.source === 'scie' && rep.version === 1 && rep.summary && rep.summary.findings.length > 0, 'P8 a draft report (version 1) with a findings summary for review', rep && { st: rep.reportStatus, src: rep.source, n: rep.summary && rep.summary.findings.length });
+ok(rep.summary.findings.some(f => /Act now/.test(f.tier) && /dog food|PS-1003|reorder|running out|critical/i.test(f.title + f.impact)) && rep.summary.resale && rep.summary.resale.findings.some(f => f.id === 'RS-OVERDUE'), 'P9 the summary lists the urgent findings, including the reseller ones (overdue order)', rep.summary.resale);
+ok(rep.summary.cover === 'Prepared for Paws & Claws Pet Supplies (fictional)' && !rep.summary.pageErrors.length, 'P10 the cover names the customer; SCIE ran without page errors', [rep.summary.cover, rep.summary.pageErrors]);
+ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => /Draft report ready to review/.test(m.subject) && /Nothing has been sent to the customer/.test(m.body)), 'P11 the consultant is told the draft is ready; the customer is told nothing yet');
+let pdf1 = (await admin.get(`/api/cases/${cid}/files/${rep.id}/download`)).data, txt = pdfText(pdf1);
+ok(pdf1.slice(0, 4).toString() === '%PDF' && /Supply Chain Diagnostic/.test(txt) && /Reordering products you buy in/.test(txt) && /Brightpaw/.test(txt) && /Page 1 of \d+/.test(txt), 'P12 the PDF is SCIE\'s Diagnostic report with the reseller section, supplier names and page numbers', txt.slice(0, 300));
+ok(/uploaded to the Chain Genius customer portal/.test(txt) && !/did not leave the device/.test(txt), 'P13 the scope line is true for the hosted service');
+ok(/analysed separately in section \d/.test(txt) && (txt.match(/Page 1 of/g) || []).length === 1, 'P13b where SCIE says purchase orders were not supplied, the report points to the reseller section; one footer per page (SCIE\'s own)');
+ok(/SCIE suggests; the business decides|SCIE suggests; you decide/.test(txt) && !/NaN|undefined/.test(txt), 'P14 the report keeps SCIE\'s safeguard wording; no "NaN" or "undefined"');
+r = await cust.get(`/api/cases/${cid}`); ok(!r.data.files.some(f => f.kind === 'report'), 'P15 the customer cannot see the draft');
+r = await other.get(`/api/cases/${cid}`); ok(r.status === 404, 'P16 another customer cannot see the assessment');
+
+// --- the render token: only for the job, only while it runs
+r = await fetch(BASE + '/api/render/job', { headers: { 'X-CG-Render': 'x'.repeat(43) } }); ok(r.status === 401, 'P17 the renderer\'s API refuses an unknown token');
+r = await fetch(BASE + '/scie/', { headers: { 'X-CG-Render': 'x'.repeat(43) }, redirect: 'manual' }); ok(r.status === 302, 'P18 SCIE is not opened by an unknown render token');
+
+// --- the consultant: commentary, rebuild, approve, release
+r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/commentary`, { commentary: 'Order the grain-free dog food today and chase Brightpaw for the training treats.\n\nThe raincoat order should be cancelled.' });
+r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/approve`, { confirm: true });
+ok(r.status === 400 && /Rebuild the PDF/.test(r.data.error), 'P19 approval is refused until the PDF includes the latest commentary', r.data);
+ov = (await admin.get('/api/admin/overview')).data; ok(ov.queue.some(q => q.kind === 'review' && /rebuild the PDF/i.test(q.text)), 'P20 the queue says the PDF needs rebuilding');
+r = await admin.post(`/api/admin/cases/${cid}/reports/build`); ok(r.status === 200 && r.data.file === rep.id, 'P21 rebuilt in place (the same draft version)', r.data);
+d = (await admin.get(`/api/admin/cases/${cid}`)).data; rep = d.files.find(f => f.kind === 'report' && f.id === rep.id); txt = pdfText((await admin.get(`/api/cases/${cid}/files/${rep.id}/download`)).data);
+ok(/Consultant's commentary/.test(txt) && /chase Brightpaw for the training treats/.test(txt) && d.files.filter(f => f.kind === 'report').length === 1, 'P22 the rebuilt PDF carries the commentary on its own page');
+r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/approve`, { confirm: true }); ok(r.status === 200, 'P23 approved (frozen)');
+r = await admin.post(`/api/admin/cases/${cid}/reports/build`); ok(r.status === 200 && r.data.file !== rep.id, 'P24 a later build makes a new draft version; the approved one is never overwritten', r.data);
+d = (await admin.get(`/api/admin/cases/${cid}`)).data; ok(d.files.find(f => f.id === rep.id).sha256 === rep.sha256 && d.files.find(f => f.id === r.data.file).version === 2, 'P25 the approved version is unchanged; the new draft is version 2');
+await admin.post(`/api/admin/cases/${cid}/reports/${r.data.file}/withdraw`);
+r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/release`); ok(r.status === 200, 'P26 released');
+r = await cust.get(`/api/cases/${cid}`); const shown = r.data.files.filter(f => f.kind === 'report');
+ok(r.data.case.status === 'report-ready' && shown.length === 1 && shown[0].id === rep.id, 'P27 the customer sees only the released version');
+const got = (await cust.get(`/api/cases/${cid}/files/${rep.id}/download`)).data; if (process.env.SAVE_PDF) fs.writeFileSync(process.env.SAVE_PDF, got); ok(crypto.createHash('sha256').update(got).digest('hex') === rep.sha256, 'P28 the customer downloads exactly the approved PDF');
+ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => m.to_email === 'pat@paws.test' && /Your report is ready/.test(m.subject)), 'P29 the customer is emailed when the report is released');
+ov = (await admin.get('/api/admin/overview')).data; ok(!ov.queue.some(q => q.caseId === cid), 'P30 nothing left in the consultant\'s queue for this assessment', ov.queue.filter(q => q.caseId === cid));
+
+// --- exceptions go to the consultant, not to automation
+r = await cust.post('/api/cases', { package: 'diagnostic-stock', title: 'Second' }); const c2 = r.data.id;
+await cust.req('POST', `/api/cases/${c2}/files?name=stock.csv`, Buffer.from('Code,Qty\nA,1\n'), { raw: true });
+r = await cust.put(`/api/cases/${c2}/mapping`, { plan: [], result: { ok: true, toConfirm: 3 } }); r = await cust.post(`/api/cases/${c2}/submit`, {});
+ok(r.data.status === 'checking', 'P31 matches waiting for confirmation: the assessment waits for the consultant (no automatic analysis)', r.data);
+ov = (await admin.get('/api/admin/overview')).data; ok(ov.queue.some(q => q.caseId === c2 && q.kind === 'matching'), 'P32 the queue asks the consultant to review the matching');
+r = await admin.post(`/api/admin/cases/${c2}/reports/build`); ok(r.status === 422 && /confirmation/.test(r.data.error), 'P33 a build is refused while matches wait for confirmation (unconfirmed matches are never analysed)', r.data);
+ov = (await admin.get('/api/admin/overview')).data; ok(ov.queue.some(q => q.caseId === c2 && q.kind === 'build-failed'), 'P34 the failed build is listed with its reason');
+
+// --- reminders
+r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now() + 6 * 864e5).toISOString())}`); const rem = r.data;
+await cust.post('/api/cases', { package: 'health-check', title: 'Later' });
+r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now() + 7 * 864e5).toISOString())}`);
+ok(Array.isArray(rem) && r.data.some(x => x.step === 'upload') && !r.data.some(x => x.case === cid || x.case === c2), 'P35 reminders: a customer who started but uploaded nothing is reminded once; sent assessments are not', [rem, r.data]);
+r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now() + 8 * 864e5).toISOString())}`); ok(r.data.length === 0, 'P36 no second reminder for the same step');
+
+// --- the largest example: the 2,500-item manufacturer, through the same automatic build
+{ const mf = GEN.build().find(b => b.id === 'manufacturer'), mfiles = GEN.toBuffers(X, mf);
+  const c3 = (await cust.post('/api/cases', { package: 'diagnostic-manufacturing', title: 'Manufacturing Diagnostic' })).data.id;
+  for (const f of mfiles) await cust.req('POST', `/api/cases/${c3}/files?name=${encodeURIComponent(f.name)}`, f.buf, { raw: true });
+  const w3 = IN.combine(mfiles.map(f => ({ name: f.name, buf: f.buf.buffer.slice(f.buf.byteOffset, f.buf.byteOffset + f.buf.byteLength) }))).wb, P3 = IN.plan(w3, null, null, 'diagnostic-manufacturing').plan;
+  P3.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; }); });
+  const o3 = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, mf.matching), r3 = IN.check(w3, P3, o3);
+  await cust.put(`/api/cases/${c3}/mapping`, { plan: IN.forSave(P3), result: r3, signatures: IN.signatures(w3, P3) });
+  r = await cust.post(`/api/cases/${c3}/submit`, {}); const t1 = Date.now(); const q = await admin.post('/api/test/queue'); const ms3 = Date.now() - t1;
+  const f3 = (await admin.get(`/api/admin/cases/${c3}`)).data.files.find(f => f.kind === 'report'), t3 = f3 ? pdfText((await admin.get(`/api/cases/${c3}/files/${f3.id}/download`)).data) : '';
+  ok(r.data.status === 'analysing' && q.data[0] && q.data[0].ok && /Supply Chain Diagnostic/.test(t3) && /Kestrel Electronics/.test(t3) && !/Reordering products you buy in/.test(t3), `P37 the 2,500-item manufacturer builds automatically (${ms3} ms); material findings present; no reseller section for a manufacturer`, [r.data, q.data, t3.slice(0, 200)]); }
+
+console.log(`\nreport: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

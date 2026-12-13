@@ -2029,3 +2029,21 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   browser-retail-journey 45/45, browser-report-partial 44/44, browser-chrome 53/53, browser-cases 13/13; public-data library 56
   passed, 0 failed. Customer platform (local Cloudflare runtime): static 9, links 18, API 134, browser 49, all passed.
 - Nothing weakened or removed; no approved test, golden file, snapshot, calculation or expected result changed.
+
+## Reseller replenishment, real export files, automatic reports (13 Dec 2026, owner brief; PENDING until the next baseline tag)
+- New `test-resale-ordering.js` (20, fast and full): RS1-RS2 two products worked by hand (expected receipt = due + supplier
+  slip; measured lead time; act-by; suggested quantity; unknown cost stays unknown, never £0; assumed lead time caps confidence
+  at Medium); RS3-RS9 edge cases (no sales rate, made products, cancelled and unknown lines, no stock date, clean report text);
+  RS10 **engine results and findings identical with and without the reseller sheet**; RS11-RS20 the pet shop and builders
+  merchant: reorder now, overdue order, order into excess, on-order mismatch, late supplier.
+- `test-examples.js` (39, unchanged count) and `test-data-intel.js` (25, unchanged count) re-hashed in place: a reseller's
+  purchase orders are now kept for the reseller analysis (EX1d, DI7 updated to the new rule; previously "not supported").
+- New `tests/public-data/run-exports.js` (36): ten genuine Shopify, Xero and QuickBooks export files (not in the repository; see
+  LIBRARY.md "Real export files"). Found and fixed seven matching faults that heading-only tests had missed.
+- `test-a1-static` 43 -> 44 (one more file under rule 2: js/resale/resale-ordering.js); `check-protection` 524 -> 525.
+- Results: guard 12 passed, 0 failed; fast tier 77 tests passed (+ pre-flight) with the single count change above, then
+  test-a1-static 44/44 at the raised count; browser-journey (approved) 27/27, browser-retail-journey 45/45,
+  browser-report-partial 44/44, browser-chrome 53/53, browser-cases 13/13; public-data library 56 passed; real exports 36 passed.
+  Customer platform (local Cloudflare runtime, Browser Rendering in local mode): static 9, links 18, API 134, browser 49,
+  report 38 (automatic PDF for the pet shop and the 2,500-item manufacturer, approval, release, exceptions, reminders).
+- Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.

@@ -12,7 +12,7 @@ vm.runInContext(read('assets/xlsx.mini.min.js'), ctx);
 vm.runInContext(['calculations', 'forecasting', 'app', 'excel-import', 'engine/engine-api'].map(n => read('js/' + n + '.js')).join('\n') +
   ';globalThis.__E=CGEngine;globalThis.__S=CGShared;globalThis.__setR=r=>{R=r};', ctx, { filename: 'engine' });
 ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
-for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js']) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js']) vm.runInContext(read(f), ctx, { filename: f });
 const X = ctx.XLSX, L = ctx.CGMap.logic, I = ctx.CGIntel, E = ctx.__E, SH = ctx.__S, GEN = require(path.join(APP, 'examples', 'generate.js'));
 let pass = 0, fail = 0; const ok = (c, m, d) => { let v = false; try { v = !!(typeof c === 'function' ? c() : c); } catch (e) { d = String(e && e.stack || e).slice(0, 300); }
   v ? pass++ : fail++; console.log((v ? 'PASS: ' : 'FAIL: ') + m + (v || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 400))); };
@@ -24,11 +24,17 @@ function combine(files) { // as the portal does (platform/public/js/intake.js): 
   return X.read(X.write(wb, { type: 'buffer', bookType: 'xlsx' }), { cellDates: true });
 }
 // the person: accepts what SCIE proposed, says which sheets were not sent, chooses none (0) for allocated where it is not
-// recorded; purchase orders of a reseller are not analysed (SCIE reads purchase orders for materials only)
+// recorded. A reseller's purchase orders are kept: the portal passes them to the separate reseller analysis (13 Dec 2026)
 function person(plan, b) {
   plan.forEach(p => { const sp = ctx.CGMap.SPEC.find(q => q.sheet === p.sheet);
-    if (!p.src && (sp.skippable || b.matching.productOnly)) p.src = L.SKIP; if (b.matching.productOnly && p.sheet === 'Purchase Orders') p.src = L.SKIP;
+    if (!p.src && (sp.skippable || b.matching.productOnly)) p.src = L.SKIP;
     p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
+}
+// as the portal builds it (platform/public/js/intake.js build()): a reseller's purchase orders go to their own sheet, never to the engine
+function engineBook(wb, plan, o) {
+  const po = plan.find(p => p.sheet === 'Purchase Orders'); if (!(o.productOnly && po && po.src && po.src !== L.SKIP)) return L.build(wb, plan, o);
+  const rs = ctx.CGResale.split(L.prepare(wb, plan, o).sheets), out = L.build(wb, plan.map(p => p === po ? Object.assign({}, p, { src: L.SKIP }) : p), o);
+  if (rs) X.utils.book_append_sheet(out, X.utils.json_to_sheet(rs.rows, { header: rs.header, cellDates: true }), ctx.CGResale.SHEET); return out;
 }
 const list = GEN.build(), again = GEN.build();
 ok(() => JSON.stringify(list.map(b => b.files)) === JSON.stringify(again.map(b => b.files)), 'EXG1 the generator is deterministic (same seed, same data)');
@@ -37,7 +43,7 @@ const out = {};
 for (const b of list) {
   const files = GEN.toBuffers(X, b), wb = combine(files), prof = I.profile(wb), plan = L.initialPlan(wb), sum = I.propose(wb, plan);
   person(plan, b); const o = Object.assign({ gbp: true }, b.matching), v = L.validate(wb, plan, o);
-  let e = null, F = null, G = null, ms = 0; if (v.ok) { const t0 = Date.now(); e = E.runEngine({ workbook: X.read(X.write(L.build(wb, plan, o), { type: 'buffer', bookType: 'xlsx' }), { cellDates: true }) }); ctx.__setR(e.result); F = SH.findingsModel(); G = SH.safeguards(); ms = Date.now() - t0; }
+  let e = null, F = null, G = null, ms = 0; if (v.ok) { const t0 = Date.now(); e = E.runEngine({ workbook: X.read(X.write(engineBook(wb, plan, o), { type: 'buffer', bookType: 'xlsx' }), { cellDates: true }) }); ctx.__setR(e.result); F = SH.findingsModel(); G = SH.safeguards(); ms = Date.now() - t0; }
   out[b.id] = { b, files, wb, prof, plan, sum, o, v, e, F, G, ms, rel: I.relationships(wb, plan, o), chk: I.checks(wb, plan, o), rd: I.readiness(wb, plan, o) };
   ok(() => files.filter(f => /\.xlsx$/.test(f.name)).every(f => { const w = X.read(f.buf); return w.SheetNames.includes('Read me') && /Fictional demonstration data/.test(JSON.stringify(X.utils.sheet_to_json(w.Sheets['Read me'], { header: 1 }))); }), `${b.name}: every Excel file carries the fictional label`);
   ok(() => prof.sheets.every(s => s.guess && s.guess.type), `${b.name}: SCIE recognises what every sheet holds`, prof.sheets.map(s => s.name + '→' + s.guess.type));
@@ -50,7 +56,7 @@ const f = (id, fid) => out[id].F.rows.find(r => r.id === fid), cls = (id, code) 
 ok(() => out['pet-shop'].sum.toConfirm === 0 && col('pet-shop', 'Products', 'SKU') === 'Code' && col('pet-shop', 'Products', 'Selling_Price_GBP') === 'Retail price' && col('pet-shop', 'Inventory', 'Safety_Stock_Qty') === 'Safety stock', 'EX1a pet shop: clean files match without anything to confirm, each column to the right field');
 ok(() => /PS-1003/.test(f('pet-shop', 'FG-CRITICAL').affected) && f('pet-shop', 'FG-CRITICAL').tier === 'Act now', 'EX1b pet shop: grain-free dog food 12kg at critical risk of running out (Act now)');
 ok(() => cls('pet-shop', 'PS-1019') === 'Excess stock' && cls('pet-shop', 'PS-1023') === 'Potentially obsolete', 'EX1c pet shop: dog raincoats are excess stock; the hamster wheel (no sales since February) potentially obsolete');
-ok(() => out['pet-shop'].rd.items.find(i => i.id === 'supplier').status === 'not-supported' && /resale/.test(out['pet-shop'].rd.items.find(i => i.id === 'supplier').says), 'EX1d pet shop: supplier scores from purchase orders are stated as not supported for resale (a known limitation, not hidden)');
+ok(() => out['pet-shop'].rd.items.find(i => i.id === 'supplier').status === 'ready' && /buy in/.test(out['pet-shop'].rd.items.find(i => i.id === 'supplier').says) && out['pet-shop'].rd.items.find(i => i.id === 'leadtime').status === 'ready', 'EX1d pet shop: supplier delivery and lead times are measured from its purchase orders for products bought in (reseller analysis, 13 Dec 2026)');
 // 2. builders merchant
 const bm = out['builders-merchant'], inv = L.prepare(bm.wb, bm.plan, bm.o).sheets.Inventory.rows;
 ok(() => inv.length === 250 && bm.wb.Sheets['Branch stock'] && X.utils.sheet_to_json(bm.wb.Sheets['Branch stock']).length === 500, 'EX2a merchant: 500 branch stock rows added up into 250 items (one per product)');

@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.7 Reseller replenishment, real export files (13 Dec 2026, owner brief; NOT a release, no tag)
+- **Reseller replenishment** (`js/resale/resale-ordering.js`, new; separate from the engine): for products bought for resale,
+  the latest date to order so stock (counting open purchase orders on their expected dates) stays above safety stock, with a
+  suggested quantity (one month of sales plus safety stock, less stock and open orders); lead times measured from the
+  business's own orders; supplier delivery (on time, over 3 days late, short); overdue orders; open orders for products already
+  in excess; on-order reconciliation. Built on the shadow revision-2 rule; the engine never reads these lines, and its results
+  are proven identical (test-resale-ordering RS10).
+- **Matching from real exports**: Shopify older and "All states" layouts no longer mistaken for the location layout; money never
+  matched to a quantity (QuickBooks "Sales Price / Rate"); byte-order marks removed; Shopify "not stocked" read as blank; one
+  export offered as both product list and stock (Likely); Shopify products without SKUs can use handle and options; the
+  converted Shopify "Available" offered for stock on hand only as Unsure; "count date" recognised as the stock date.
+- Readiness for resellers: supplier delivery and lead times measured from their purchase orders (previously "not supported").
+- Example pet shop and builders merchant: planted open, overdue and excess-adding purchase orders, and an on-order mismatch.
+- Tests: test-resale-ordering.js (20); public-data/run-exports.js (36, real files, not in the repository); test-examples.js and
+  test-data-intel.js updated for the reseller rule (counts unchanged).
+
+## Customer platform, third batch (13 Dec 2026; platform/, NOT deployed)
+- **Automatic PDF reports**: SCIE's own Diagnostic report, built by a headless browser (Cloudflare Browser Rendering) from the
+  case's matched files, with the consultant's commentary on its own page, the reseller section, and a scope line true for the
+  hosted service. Draft only: review, rebuild after commentary, approve (frozen), release.
+- **Automation**: a complete matching goes straight to analysis on sending; drafts are built hourly; the consultant is told
+  when a draft is ready or a build fails; customers get one reminder per unfinished step. Uncertain matching, more information
+  needed, failed builds, reviews and releases go to the consultant's "Needs you" queue.
+- **Customer guidance**: a "How it works" page; what to send by package; what happens next; how to read the report; the data
+  guide and template served by the portal (the earlier link was broken).
+- **Hosted-testing kit**: preflight check, staging environment, hosted smoke test, first-admin script, DEPLOY-RUNBOOK.md.
+
 ## v0.7 Customer data intelligence, example businesses, export layouts, report workflow (12 Dec 2026, owner brief; NOT a release, no tag)
 - **Data intelligence** (js/import/data-intel.js, new; reads data only, no calculation): profiling of every file (rows, columns,
   kinds, blanks, repeated rows, numbers stored as text, currencies, mixed or ambiguous date formats, codes with spaces or

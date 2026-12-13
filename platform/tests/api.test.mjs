@@ -153,7 +153,7 @@ r = await A.post('/api/cases', { package: 'diagnostic-stock', example: 'not-an-e
 // --- matching and submit
 r = await A.put(`/api/cases/${caseA}/mapping`, { plan: [{ sheet: 'Inventory', src: 'Stock', cols: [] }], result: { ok: false, errors: ['x'], warnings: [] } }); ok(r.status === 200, 'P1 matching saved');
 r = await A.post(`/api/cases/${caseA}/submit`, { message: 'Thanks' }); ok(r.status === 200, 'P2 assessment sent');
-r = await A.get(`/api/cases/${caseA}`); ok(r.data.case.status === 'submitted' && r.data.mapping && r.data.timeline.some(e => e.action === 'case.submitted'), 'P3 status, matching and history visible to A');
+r = await A.get(`/api/cases/${caseA}`); ok(r.data.case.status === 'checking' && r.data.mapping && r.data.timeline.some(e => e.action === 'case.submitted'), 'P3 status, matching and history visible to A (an incomplete matching waits for the consultant: "checking"; automation 13 Dec 2026, see report.test.mjs)');
 ok(!r.data.timeline.some(e => e.action === 'file.download'), 'P4 internal events are not shown to the customer');
 r = await A.del(`/api/cases/${caseA}/files/${fileA}`); ok(r.status === 400, 'P5 files cannot be removed after sending');
 r = await admin.get('/api/admin/outbox'); ok(r.data.outbox.some(m => m.to_email === 'consultant@example.test' && m.subject.includes(caseA)), 'P6 consultant notified');

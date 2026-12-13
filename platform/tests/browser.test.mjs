@@ -38,7 +38,7 @@ await api(ad, 'POST', '/api/setup', { token: 'test-setup-token-123456', email: '
 await ad.type('#login input[name=email]', 'benn@chain.test'); await ad.type('#login input[name=password]', 'river lantern orchard 2026'); await ad.click('#login button');
 ok(await waitText(ad, /Required before you can use the admin area/), 'B1 consultant is sent to two-step set-up first');
 const secret = await ad.$eval('#mfa-secret', e => e.textContent); await ad.type('#mfa-en input', totp(secret)); await ad.click('#mfa-en button');
-ok(await waitText(ad, /Needs action/), 'B2 two-step on; the Work page opens');
+ok(await waitText(ad, /Needs you/), 'B2 two-step on; the Work page opens (with the work queue)');
 await ad.screenshot({ path: SHOTS + '/admin-work.png' });
 
 // customer registers and signs in on a phone
@@ -104,7 +104,7 @@ await cu.click('#check'); await cu.waitForSelector('#match fieldset', { timeout:
 await cu.$eval('#match select[aria-label="Inventory: Quantity allocated or reserved"]', s => { const o = [...s.options].find(x => /None/.test(x.textContent)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
 const skip = await cu.$('[data-skip-rest]'); if (skip) await skip.click();
 for (let i = 0; i < 20; i++) { const b = await cu.$('#match [data-acc], #match [data-acc-sheet]'); if (!b) break; await b.click(); }
-ok(/Purchase order.*probably purchase orders\. SCIE reads purchase orders for materials only/.test(await cu.$eval('#match', e => e.innerText)), 'B18j a reseller\'s purchase orders are explained, not silently analysed');
+ok(await cu.$eval('#match select[aria-label="Purchase Orders: Purchase order number"]', s => s.value === 'PO number') && !/SCIE reads purchase orders for materials only/.test(await cu.$eval('#match', e => e.innerText)), 'B18j a reseller\'s purchase orders are matched for the reseller reordering analysis (13 Dec 2026; previously set aside)');
 await cu.click('#save'); ok(await waitText(cu, /Saved \(complete/, 20000), 'B18k the example\'s matching completes');
 await cu.reload({ waitUntil: 'networkidle0' }); await cu.waitForSelector('#exscie:not([disabled])');
 const bx = (await browser2.pages()).length; await cu.click('#exscie');

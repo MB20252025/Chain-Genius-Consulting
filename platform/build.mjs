@@ -1,6 +1,6 @@
 // Builds dist/ for the Worker's static assets: the portal pages, SCIE's own matching code and SheetJS (vendor/), and a copy
 // of the SCIE app (scie/) so the consultant can analyse a case from the admin area. Nothing in the SCIE app is changed.
-import { cpSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,16 @@ cpSync(join(here, 'public'), dist, { recursive: true });
 cpSync(join(app, 'assets', 'xlsx.mini.min.js'), join(dist, 'vendor', 'xlsx.mini.min.js'));
 cpSync(join(app, 'js', 'import', 'customer-matching.js'), join(dist, 'vendor', 'customer-matching.js'));
 cpSync(join(app, 'js', 'import', 'data-intel.js'), join(dist, 'vendor', 'data-intel.js'));
+cpSync(join(app, 'js', 'resale', 'resale-ordering.js'), join(dist, 'vendor', 'resale-ordering.js'));
+// the customer data guide and blank template from the website, so the portal's own help links work; links to website pages
+// are pointed at the portal's equivalents (terms and data handling, How it works)
+mkdirSync(join(dist, 'resources'), { recursive: true });
+cpSync(join(here, '..', 'resources', 'SCIE-data-template.xlsx'), join(dist, 'resources', 'SCIE-data-template.xlsx'));
+{ // the portal's security policy allows no inline styles: the guide's stylesheet becomes a file
+  let g = readFileSync(join(here, '..', 'resources', 'data-requirements-guide.html'), 'utf8'), css = '';
+  g = g.replace(/<style[^>]*>([\s\S]*?)<\/style>/g, (m, c) => { css += c; return ''; }).replace('</head>', '<link rel="stylesheet" href="guide.css"></head>').replace(/ style="[^"]*"/g, '')
+    .replace(/href="\.\.\/data-protection\.html"/g, 'href="../terms.html"').replace(/href="\.\.\/resources\.html"/g, 'href="../help.html"');
+  writeFileSync(join(dist, 'resources', 'data-requirements-guide.html'), g); writeFileSync(join(dist, 'resources', 'guide.css'), css); }
 for (const p of ['index.html', 'assets', 'css', 'js']) cpSync(join(app, p), join(dist, 'scie', p), { recursive: true });
 if (!existsSync(join(dist, 'scie', 'index.html'))) throw new Error('SCIE app copy missing');
 // the four fictional example businesses, generated from their definitions and seeds (applications/.../examples/generate.js)

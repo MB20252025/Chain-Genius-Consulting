@@ -1,0 +1,43 @@
+// The first test against a HOSTED portal (staging), after the owner deploys it (DEPLOY-RUNBOOK.md, step 6). Read-only unless
+// SMOKE_WRITE=1. Never point it at a portal holding real customers' data with SMOKE_WRITE=1.
+//   PORTAL_URL=https://chain-genius-portal-staging.<account>.workers.dev node tests/hosted-smoke.mjs
+//   + SMOKE_WRITE=1 SMOKE_ADMIN_EMAIL=... SMOKE_ADMIN_PASSWORD=... SMOKE_TOTP_SECRET=...  (the staging consultant account)
+// What it proves on Cloudflare itself: HTTPS and the security headers; secure cookies; customer separation; the render API
+// refusing strangers; the database and storage bindings; and, with SMOKE_WRITE, a full journey with the automatic PDF built by
+// Cloudflare Browser Rendering (the one thing the local tests cannot prove).
+import crypto from 'node:crypto';
+const BASE = (process.env.PORTAL_URL || '').replace(/\/$/, ''); const LOCAL = process.env.SMOKE_ALLOW_HTTP === '1'; // only to check this script against a local portal (tests/run.mjs)
+if (!/^https:\/\//.test(BASE) && !LOCAL) { console.log('BLOCKED: set PORTAL_URL to the hosted https:// address'); process.exit(3); }
+let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 300))); };
+class Client { constructor() { this.cookie = ''; }
+  async req(method, path, body, raw) { const h = { 'X-CG-Request': '1' }; if (this.cookie) h.Cookie = this.cookie; let b = body; if (body !== undefined && !raw) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }
+    const r = await fetch(BASE + path, { method, headers: h, body: b, redirect: 'manual' }), sc = r.headers.get('set-cookie'); if (sc) { this.set = sc; const v = sc.split(';')[0]; this.cookie = v.endsWith('=') ? '' : v; }
+    const ct = r.headers.get('content-type') || ''; return { status: r.status, headers: r.headers, data: ct.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) }; }
+  get(p) { return this.req('GET', p); } post(p, b) { return this.req('POST', p, b ?? {}); } put(p, b) { return this.req('PUT', p, b); } }
+const anon = new Client();
+let r = await anon.get('/api/health'); ok(r.status === 200 && r.data.ok && r.data.db, 'HS1 the Worker answers and reaches its D1 database');
+const h = r.headers; ok(/max-age=\d{7,}/.test(h.get('strict-transport-security') || '') && /default-src 'self'/.test(h.get('content-security-policy') || '') && h.get('x-content-type-options') === 'nosniff' && /DENY|SAMEORIGIN/.test(h.get('x-frame-options') || ''), 'HS2 security headers on Cloudflare: HSTS, CSP, nosniff, frame protection', Object.fromEntries(h));
+if (!LOCAL) { r = await fetch(BASE.replace(/^https/, 'http') + '/api/health', { redirect: 'manual' }).catch(() => null); ok(!r || [301, 302, 307, 308].includes(r.status) || r.status === 403, 'HS3 plain http is not served (redirected to https)', r && r.status); }
+r = await anon.post('/api/auth/login', { email: 'nobody@example.invalid', password: 'wrong password here' }); ok(r.status === 401 || r.status === 400, 'HS4 sign-in refuses unknown accounts');
+r = await anon.req('POST', '/api/auth/login', { email: 'x@y.z', password: 'x' }); const csrf = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); ok(csrf.status === 403, 'HS5 a call without the request header is refused (cross-site protection)');
+r = await anon.get('/api/admin/overview'); ok(r.status === 401, 'HS6 the admin API needs a signed-in consultant');
+r = await fetch(BASE + '/scie/', { redirect: 'manual' }); ok(r.status === 302, 'HS7 SCIE is not served to anyone signed out');
+r = await fetch(BASE + '/api/render/job', { headers: { 'X-CG-Render': crypto.randomBytes(32).toString('base64url') } }); ok(r.status === 401, 'HS8 the report renderer\'s API refuses an unknown token');
+for (const p of ['/', '/dashboard.html', '/help.html', '/resources/data-requirements-guide.html', '/resources/SCIE-data-template.xlsx', '/examples/manifest.json', '/vendor/resale-ordering.js']) { const x = await fetch(BASE + p); ok(x.status === 200, `HS9 ${p} served`, x.status); }
+if (!LOCAL) { r = await fetch(BASE + '/api/test/sweep', { method: 'POST', headers: { 'X-CG-Request': '1' } }); ok(r.status === 404, 'HS10 test-only routes do not exist on the hosted portal'); }
+
+if (process.env.SMOKE_WRITE === '1') {
+  const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', totp = (s, off = 0) => { let bits = 0, val = 0; const out = []; for (const c of s) { val = (val << 5) | B32.indexOf(c); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+    const step = Math.floor(Date.now() / 30000) + off, msg = Buffer.alloc(8); msg.writeUInt32BE(Math.floor(step / 2 ** 32), 0); msg.writeUInt32BE(step >>> 0, 4); const hm = crypto.createHmac('sha1', Buffer.from(out)).update(msg).digest(), o = hm[19] & 15; return String(((hm[o] & 127) << 24 | hm[o + 1] << 16 | hm[o + 2] << 8 | hm[o + 3]) % 1e6).padStart(6, '0'); };
+  const admin = new Client(); r = await admin.post('/api/auth/login', { email: process.env.SMOKE_ADMIN_EMAIL, password: process.env.SMOKE_ADMIN_PASSWORD });
+  ok(/Secure/.test(admin.set || '') && /HttpOnly/.test(admin.set || '') && /SameSite=Strict/.test(admin.set || '') && /__Host-/.test(admin.set || ''), 'HW1 the session cookie is Secure, HttpOnly, SameSite=Strict and __Host- on the hosted portal');
+  r = await admin.post('/api/auth/mfa', { code: totp(process.env.SMOKE_TOTP_SECRET) }); r = await admin.get('/api/admin/overview'); ok(r.status === 200, 'HW2 the consultant signs in with two-step');
+  ok(r.data.reports === 'automatic', 'HW3 automatic reports are set up (Browser Rendering binding and APP_URL)', r.data.reports);
+  // an example business, matched with SCIE's own Certain/Likely proposals as the portal would, then built by Cloudflare's browser
+  const c = (await admin.get('/api/admin/cases')).data.cases.find(x => x.example === 'pet-shop' && x.status !== 'closed');
+  if (!c) console.log('NOTE: start the pet shop example as a test customer, complete its matching in the portal, then run again to build its PDF on Cloudflare.');
+  else { const t0 = Date.now(); r = await admin.post(`/api/admin/cases/${c.id}/reports/build`); ok(r.status === 200 && r.data.bytes > 50000, `HW4 Cloudflare Browser Rendering built the pet shop report (${Date.now() - t0} ms, ${r.data && r.data.bytes} bytes)`, r.data);
+    const d = (await admin.get(`/api/admin/cases/${c.id}`)).data, f = d.files.find(x => x.id === r.data.file); r = await admin.get(`/api/cases/${c.id}/files/${f.id}/download`);
+    ok(r.data.slice(0, 4).toString() === '%PDF' && crypto.createHash('sha256').update(r.data).digest('hex') === f.sha256, 'HW5 the PDF in R2 matches its recorded fingerprint'); }
+}
+console.log(`\nhosted smoke: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

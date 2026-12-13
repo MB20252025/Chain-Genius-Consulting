@@ -54,7 +54,7 @@
       ['Customer_Orders', 'Number of customer orders', 'optional', 'number', ['orders', 'order count', 'number of orders']],
       ['Forecast_Units', 'Your forecast (units)', 'optional', 'number', ['forecast', 'forecast qty', 'forecast units']]] },
     { sheet: 'Inventory', what: 'Stock on hand at one date: one row per product and per material.', alt: ['stock', 'stock levels', 'stock on hand', 'inventory levels', 'soh'], cols: [
-      ['Snapshot_Date', 'Stock date', 'recommended', 'date', ['date', 'stock date', 'as at', 'as of', 'snapshot', 'quantity as-of date', 'quantity as of date']],
+      ['Snapshot_Date', 'Stock date', 'recommended', 'date', ['date', 'stock date', 'as at', 'as of', 'snapshot', 'quantity as-of date', 'quantity as of date', 'count date', 'stock count date', 'stocktake date']],
       ['Item_Type', 'Item type (Finished_Good or Raw_Material)', 'recommended', 'text', ['type', 'item type', 'category']],
       ['Item_ID', 'Product or material code', 'required', 'id', ['item code', 'code', 'sku', 'item', 'part number', 'product code', 'material code', 'variant sku', 'item id', 'item no', 'item ref', 'product ref', 'stock code', 'internal reference', 'product', 'no']],
       ['On_Hand_Qty', 'Quantity on hand', 'required', 'number', ['on hand', 'stock', 'qty on hand', 'soh', 'quantity', 'stock qty', 'free stock', 'on hand (current)', 'quantity on hand', 'qty in stock', 'in stock', 'variant inventory qty', 'inventory', 'qty', 'inventoried quantity']],

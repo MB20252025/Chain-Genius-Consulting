@@ -31,8 +31,9 @@
   /* CSV files are read without guessing: a date such as 03/04/2026 stays as written (day-first or month-first is the customer's
      choice), and only unambiguous values are converted: ISO dates (2026-04-03) and plain numbers (not codes with leading zeros). */
   function readCsv(text) {
-    const X = G.XLSX, wb = X.read(text, { type: 'string', raw: true }), ws = wb.Sheets[wb.SheetNames[0]];
+    const X = G.XLSX, wb = X.read(String(text).replace(/^\uFEFF/, ''), { type: 'string', raw: true }), ws = wb.Sheets[wb.SheetNames[0]]; // a leading byte-order mark (QuickBooks, Xero) is not part of the first heading
     for (const k of Object.keys(ws)) { if (k[0] === '!') continue; const c = ws[k]; if (c.t !== 's') continue; const v = String(c.v).trim(); let m;
+      if (/^not stocked$/i.test(v)) { delete ws[k]; continue; } // Shopify's marker for a location that holds none of the item: blank, never a number or zero
       if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v))) { const d0 = new Date(+m[1], +m[2] - 1, +m[3]); if (d0.getMonth() === +m[2] - 1) { c.t = 'd'; c.v = d0; delete c.w; } }
       else if (/^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(v) && v.length < 16) { c.t = 'n'; c.v = Number(v); delete c.w; } }
     return wb;
@@ -94,6 +95,7 @@
       const ids = cols.filter(c => c.codeLike), dates = cols.filter(c => c.kind === 'date'), nums = cols.filter(c => c.kind === 'number');
       if (s.sheet === 'Demand History' && dates.length && nums.length && ids.some(c => !c.unique)) { score += 2; why.push('dates, quantities and product codes that repeat (several rows per product)'); }
       if (s.sheet === 'Inventory' && nums.length && ids.some(c => c.unique) && !dates.length) { score += 1; why.push('one row per code with quantities'); }
+      if (s.sheet === 'Inventory' && hs.includes('handle') && hs.includes('title') && hs.includes('location') && hs.some(h => /^(onhand|available|committed)/.test(h))) { score += 8; why.push('the layout of Shopify\'s inventory export (one row per product and location)'); }
       if (s.sheet === 'BOM' && ids.filter(c => !c.unique).length >= 2 && nums.length) { score += 2; why.push('two columns of repeating codes and a quantity (parent and component)'); }
       if (s.sheet === 'Purchase Orders' && dates.length >= 2 && nums.length) { score += 2; why.push('several date columns with quantities'); }
       if ((s.sheet === 'Products' || s.sheet === 'Materials') && ids.some(c => c.unique) && cols.some(c => c.kind === 'text' && !c.codeLike)) { score += 1; why.push('unique codes with descriptions'); }
@@ -141,6 +143,10 @@
     if (h === norm(col.name) || h === norm(col.label)) return { level: 'exact', why: `the heading "${header}" is SCIE's own name for ${col.label.toLowerCase()}` };
     const a = (col.alt || []).find(x => norm(x) === h); if (a) return { level: 'alt', why: `"${header}" is a common heading for ${col.label.toLowerCase()}` };
     const t = tokens(header), want = new Set(tokens(col.label).concat(...(col.alt || []).map(tokens)));
+    /* real exports (13 Dec 2026): QuickBooks' "Sales Price / Rate" shared the word "sales" with "Qty on sales order". A money
+       heading is never a quantity, and a quantity heading is never money. */
+    if (/_Qty$/.test(col.name) && /price|cost|rate|value|amount|£|gbp|margin/i.test(header) && !/qty|quantity/i.test(header)) return { level: 'none', why: `the heading "${header}" is a money amount, not a quantity` };
+    if (/GBP|Price|Cost/.test(col.name) && /\bqty\b|quantity|units?\b|on hand|in stock/i.test(header) && !/price|cost|value|£/i.test(header)) return { level: 'none', why: `the heading "${header}" is a quantity, not money` };
     const common = t.filter(x => want.has(x)); if (common.length && common.every(x => GENERIC.has(x))) return { level: 'generic', why: `the heading "${header}" shares only the general word "${common[0]}"` };
     if (common.length) return { level: 'partial', why: `the heading "${header}" shares the word${common.length > 1 ? 's' : ''} "${common.join('", "')}"` };
     return { level: 'none', why: `the heading "${header}" does not match` };
@@ -206,6 +212,22 @@
       const hs = L.headersOf(wb.Sheets[p.src]);
       p.cols.forEach((c, j) => { if (!c.src && c.suggest && used.has(c.suggest)) { const sc = s.cols[j], alt = hs.find(h => !used.has(h) && (sc.alt || []).some(a => norm(a) === norm(h))); c.suggest = alt || null; }
         if (!c.src && c.suggest && !used.has(c.suggest) && fitOf(s.cols[j].name === 'Item_Type' ? 'itemtype' : s.cols[j].type, rows.map(r => r[c.suggest])).fit >= 0.5) { c.src = c.suggest; c.how = 'suggested'; used.add(c.src); } }); }
+    /* real exports (13 Dec 2026): Shopify, Xero and QuickBooks put the product list and the stock in ONE export. When the stock
+       (or the product list) has no sheet of its own, the same sheet is offered for it too, as Likely: the person confirms. */
+    const both = [['Products', 'Inventory', ['On_Hand_Qty']], ['Inventory', 'Products', ['Product_Name', 'Standard_Cost_GBP', 'Selling_Price_GBP']]];
+    for (const [have, want, signal] of both) { const ph = plan.find(q => q.sheet === have), pw = plan.find(q => q.sheet === want);
+      if (!ph || !pw || !ph.src || ph.src === SKIP || pw.src || !wb.Sheets[ph.src]) continue;
+      const s = SPEC.find(q => q.sheet === want), hs = L.headersOf(wb.Sheets[ph.src]), rows = rowsOf(wb.Sheets[ph.src]), used = new Set();
+      const cols = s.cols.map(c => { const g = L.suggestCol(c, hs.filter(h => !used.has(h))); let src = g.pick || g.suggest || null;
+        if (src && fitOf(c.name === 'Item_Type' ? 'itemtype' : c.type, rows.map(r => r[src])).fit < 0.5) src = null; if (src) used.add(src); return { name: c.name, src, how: src ? 'suggested' : null, suggest: null }; });
+      if (!cols.some(c => c.src && signal.includes(c.name)) || !(cols.find(c => c.name === (want === 'Inventory' ? 'Item_ID' : 'SKU')) || {}).src) continue;
+      pw.src = ph.src; pw.srcHow = 'detected'; pw.srcConf = 'Likely'; pw.srcAccepted = false; pw.cols = cols;
+      pw.srcReason = `Your sheet "${ph.src}" also holds ${want === 'Inventory' ? 'stock quantities' : 'product names, costs or prices'}: one export often holds both (Shopify, Xero, QuickBooks).`; }
+    { const inv = plan.find(q => q.sheet === 'Inventory'); if (inv && inv.src && inv.src !== SKIP && wb.Sheets[inv.src]) { const oh = inv.cols.find(c => c.name === 'On_Hand_Qty'), av = L.headersOf(wb.Sheets[inv.src]).find(h => h === 'Available (all locations sheet)');
+      if (oh && !oh.src && av) Object.assign(oh, { src: av, how: 'suggested', conf: 'Unsure', accepted: false, reason: 'Shopify\'s "Available" is stock not yet promised to orders, not stock on hand. Accept it to analyse available stock (orders already promised are then left out, and nothing is counted twice), or send Shopify\'s "All states" export instead.' }); } }
+    { const inv = plan.find(q => q.sheet === 'Inventory'), pr = plan.find(q => q.sheet === 'Products'); // the variant key, once added, is the item code
+      [[inv, 'Item_ID'], [pr, 'SKU']].forEach(([p, f]) => { if (!p || !p.src || p.src === SKIP || !wb.Sheets[p.src]) return; const vk = L.headersOf(wb.Sheets[p.src]).find(h => h === 'Variant (handle and options)'), c = p.cols.find(x => x.name === f);
+        if (vk && c && c.src !== vk) Object.assign(c, { src: vk, how: 'suggested', conf: 'Likely', accepted: false, reason: 'The SKU, or for products without one, the handle and options (the key you asked SCIE to build).' }); }); }
     for (const p of plan) if (p.src && p.src !== SKIP && p.srcAccepted === undefined) { p.srcAccepted = p.srcHow !== 'detected'; if (!p.srcConf) { p.srcConf = 'Certain'; p.srcReason = `Your sheet is called "${p.src}".`; } }
     const sum = assess(wb, plan);
     // a field with no name match but a clear content candidate is proposed (Unsure, unaccepted)
@@ -297,7 +319,11 @@
     const mixedU = [...uom.entries()].filter(([, s]) => s.size > 1); if (mixedU.length) add('check', 'Units of measure', `${mixedU.length} code${mixedU.length === 1 ? ' has' : 's have'} different units of measure in different lists (for example "${mixedU[0][0]}": ${[...mixedU[0][1]].join(' and ')}).`);
     if (!opts || !opts.sumLocations) { const c = new Map(); inv.forEach(r => { if (!isBlank(r.Item_ID)) { const k = String(r.Item_ID); const s = c.get(k) || []; s.push(r.On_Hand_Qty); c.set(k, s); } });
       const conflict = [...c.entries()].filter(([, q]) => q.length > 1 && new Set(q.map(String)).size > 1); if (conflict.length) add('fix', 'Stock', `${conflict.length} item${conflict.length === 1 ? ' has' : 's have'} different stock figures on different rows (for example "${conflict[0][0]}"). If these are locations, tick "add them up"; if they are two exports of the same stock, keep one.`); }
-    if (po.length && opts && opts.productOnly) add('check', 'Purchase orders', `SCIE reads purchase orders for materials only. For a business that buys finished products for resale, ordering advice comes from stock, sales, lead times and safety stock; the ${po.length} order lines are kept for the consultant but would be reported as unknown materials if analysed. Choose "I don't have this" for purchase orders unless the consultant asks otherwise.`);
+    /* resellers (13 Dec 2026): purchase orders for products feed the separate reseller reordering analysis (js/resale/); the engine
+       never reads them. A note only when the lines cannot support it. */
+    if (po.length && opts && opts.productOnly) { const open = po.filter(r => !(r.Received_Date instanceof Date) && !/^(received|closed|complete|completed|cancel.*|rejected|void)$/i.test(String(r.PO_Status || '').trim()));
+      if (!po.some(r => r.Promised_Date instanceof Date)) add('check', 'Purchase orders', 'The purchase orders have no due dates, so open orders cannot be placed on a delivery date and supplier delivery cannot be measured. Add the due (promised) date if your system has it.');
+      else if (open.some(r => !(r.Promised_Date instanceof Date))) add('check', 'Purchase orders', `${open.filter(r => !(r.Promised_Date instanceof Date)).length} open order lines have no due date: those products are not assessed for reordering until they have one.`); }
     if (sup.length) { const noName = sup.filter(s => isBlank(s.Supplier_Name)); if (noName.length) add('check', 'Suppliers', `${noName.length} supplier${noName.length === 1 ? ' has' : 's have'} no name.`); }
     return out;
   }
@@ -355,8 +381,8 @@
       case 'forecast': return sales === 'none' ? r(MORE, f.months ? `Only ${f.months} month${f.months === 1 ? '' : 's'} of sales: at least 6 are needed.` : 'No sales history was supplied.', ['sales by product and month, 12 months or more']) : sales === 'short' ? r(LIMITED, `${f.months} months of sales: forecasts carry lower confidence and seasonality is not judged.`, ['12 months of sales']) : r(READY, `${f.months} months of sales.`);
       case 'shortage': return !f.stock || sales === 'none' ? r(MORE, 'Needs stock and sales history.', ['stock report', 'sales by month']) : !f.ltStated && !f.poReceived ? r(LIMITED, 'No lead times: shortage dates are approximate.', ['lead times or purchase-order history']) : !f.onOrder ? r(LIMITED, 'Quantities on order are not supplied: incoming stock is not counted.', ['quantity on order']) : r(READY, 'Stock, sales, lead times and on-order quantities are supplied.');
       case 'replenishment': return !f.stock || sales === 'none' ? r(MORE, 'Needs stock and sales history.', ['stock report', 'sales by month']) : !f.ltStated && !f.poReceived ? r(LIMITED, 'No lead times: ordering advice is limited.', ['lead times (days) by item or supplier']) : !f.rop ? r(LIMITED, 'No reorder points or safety stock: SCIE uses its own calculation and cannot compare with yours.', ['your reorder points or safety stock']) : r(READY, 'Stock, sales, lead times and your reorder settings are supplied.');
-      case 'supplier': return f.productOnly ? r(NONE, 'Supplier performance is measured from purchase orders for materials; products bought for resale are not yet covered (a known limitation).') : !f.poLines ? r(MORE, 'No purchase orders were supplied.', ['purchase-order lines with promised and received dates']) : !f.poPromised ? r(LIMITED, 'Purchase orders lack promised or received dates, so delivery performance cannot be measured.', ['promised and received dates']) : f.poPromised < 20 ? r(LIMITED, `Only ${f.poPromised} received order lines with promised dates: treat scores as indicative.`, ['more order history']) : r(READY, `${f.poPromised} received order lines with promised dates.`);
-      case 'leadtime': return f.productOnly ? (f.ltStated ? r(LIMITED, 'Stated lead times are used; for products bought for resale they cannot yet be checked against order history.') : r(MORE, 'No lead times were supplied.', ['lead times (days) by supplier or product'])) : !f.poReceived && !f.ltStated ? r(MORE, 'No lead times or purchase-order history.', ['lead times', 'purchase-order history']) : !f.poReceived ? r(LIMITED, 'Stated lead times only: they cannot be checked against actual deliveries.', ['purchase-order history with received dates']) : r(READY, `${f.poReceived} received order lines.`);
+      case 'supplier': return f.productOnly ? (!f.poLines ? r(MORE, 'No purchase orders were supplied, so supplier delivery cannot be measured.', ['purchase-order lines with due and received dates']) : !f.poPromised ? r(LIMITED, 'Purchase orders lack due or received dates, so delivery performance cannot be measured.', ['due and received dates']) : f.poPromised < 20 ? r(LIMITED, `Only ${f.poPromised} received order lines with due dates: treat supplier figures as indicative.`, ['12 months of purchase orders']) : r(READY, `Supplier delivery is measured from ${f.poPromised} received order lines for the products you buy in.`)) : !f.poLines ? r(MORE, 'No purchase orders were supplied.', ['purchase-order lines with promised and received dates']) : !f.poPromised ? r(LIMITED, 'Purchase orders lack promised or received dates, so delivery performance cannot be measured.', ['promised and received dates']) : f.poPromised < 20 ? r(LIMITED, `Only ${f.poPromised} received order lines with promised dates: treat scores as indicative.`, ['more order history']) : r(READY, `${f.poPromised} received order lines with promised dates.`);
+      case 'leadtime': return f.productOnly ? (f.poReceived ? r(READY, `Lead times are measured from ${f.poReceived} received order lines for the products you buy in.`) : f.ltStated ? r(LIMITED, 'Stated lead times are used; without purchase-order history they cannot be checked against actual deliveries.', ['purchase orders with order and received dates']) : r(MORE, 'No lead times were supplied.', ['lead times (days) by supplier, or purchase orders with order and received dates'])) : !f.poReceived && !f.ltStated ? r(MORE, 'No lead times or purchase-order history.', ['lead times', 'purchase-order history']) : !f.poReceived ? r(LIMITED, 'Stated lead times only: they cannot be checked against actual deliveries.', ['purchase-order history with received dates']) : r(READY, `${f.poReceived} received order lines.`);
       case 'bom': return f.productOnly ? r(NONE, 'You buy and sell finished products only, so bills of materials do not apply.') : !f.bomLines ? r(MORE, 'No bill of materials was supplied.', ['bill of materials', 'or mark bought-in products "Bought"']) : f.bomGap >= 0.05 ? r(LIMITED, `${Math.round(f.bomGap * 100)}% of sold, made products have no bill of materials: material quantities and values are withheld.`, ['missing bills of materials', 'or mark bought-in products "Bought"']) : f.bomGap > 0 ? r(LIMITED, 'A few sold products have no bill of materials: confidence in material figures is reduced.', ['the missing bills of materials']) : r(READY, 'Every sold, made product has a bill of materials.');
       case 'mrp': return f.productOnly ? r(NONE, 'You buy and sell finished products only, so production and material requirements do not apply.') : !f.bomLines || !f.materials ? r(MORE, 'Needs a bill of materials and a material list.', ['bill of materials', 'material list']) : sales === 'none' ? r(MORE, 'Needs sales history to plan materials.', ['sales by month']) : f.bomGap >= 0.05 ? r(LIMITED, 'Material quantities are withheld until bills of materials are complete.', ['missing bills of materials']) : !f.production ? r(LIMITED, 'No production orders: material requirements are given, schedule attainment is not assessed.', ['production or works orders']) : r(READY, 'Bill of materials, materials, stock, sales and production orders are supplied.');
       case 'financial': return !f.stocked ? r(MORE, 'No stock figures were supplied.', ['stock report']) : f.costShare < 0.5 ? r(MORE, `Only ${Math.round(f.costShare * 100)}% of stocked items have a cost: money figures are withheld.`, ['unit costs']) : f.costShare < 0.95 ? r(LIMITED, `Costs cover ${Math.round(f.costShare * 100)}% of stocked items: figures are "at least" amounts.`, ['the missing costs']) : r(READY, 'Costs cover the stocked items.');
@@ -386,12 +412,29 @@
      gives one row per item and location (Location, Available), which SCIE adds up per item when "add up locations" is ticked.
      Available is stock after committed orders, so nothing is matched to "allocated" (no double counting); the stock figure is
      available stock, and the customer is told so. Shopify's "All states" export is better: it has On hand and Committed. */
-  const SHOPIFY_COLS = /^(handle|title|option\d+ (name|value)|sku|hs code|coo|location|bin name|incoming \(not editable\)|unavailable \(not editable\)|committed \(not editable\)|available \(not editable\)|on hand \(current\)|on hand \(new\))$/i;
+  /* real exports (13 Dec 2026): Shopify's older inventory export has a Location column and plain quantity headings (Incoming,
+     Unavailable, Committed, Available, On hand); none of those is a location. A sheet with a Location column is already one row
+     per location, so it is never converted. */
+  const SHOPIFY_COLS = /^(handle|title|option\d+ (name|value)|sku|hs code|coo|location|bin name|(incoming|unavailable|committed|available|on hand)( \((not editable|current|new)\))?|variant .*)$/i;
   function wideLocations(wb, sheet) {
     const ws = wb.Sheets[sheet]; if (!ws) return null; const hs = L.headersOf(ws).filter(h => !isBlank(h)).map(String);
-    if (!hs.some(h => /^handle$/i.test(h)) || !hs.some(h => /^title$/i.test(h))) return null;
+    if (!hs.some(h => /^handle$/i.test(h)) || !hs.some(h => /^title$/i.test(h)) || hs.some(h => /^location$/i.test(h.trim()))) return null;
     const rows = rowsOf(ws), locs = hs.filter(h => !SHOPIFY_COLS.test(h) && rows.filter(r => !isBlank(r[h])).every(r => numLike(r[h]) || /^not stocked$/i.test(String(r[h]).trim())));
     return locs.length ? { sheet, locations: locs, ids: hs.filter(h => !locs.includes(h)) } : null;
+  }
+  /* Shopify products without a SKU (common in small shops): each variant can be identified by its handle and option values,
+     for example "school-shoe / 37". Offered to the person, never applied silently; the stored file is not changed. */
+  function variantKeys(wb, sheet) {
+    const ws = wb.Sheets[sheet]; if (!ws) return null; const hs = L.headersOf(ws).map(String);
+    if (!hs.some(h => /^handle$/i.test(h)) || !hs.some(h => /^sku$/i.test(h))) return null;
+    const rows = rowsOf(ws), sku = hs.find(h => /^sku$/i.test(h)), blank = rows.filter(r => isBlank(r[sku])).length;
+    return blank ? { sheet, blank, rows: rows.length, column: 'Variant (handle and options)' } : null;
+  }
+  function addVariantKeys(wb, v) { // in place: adds the key column; rows with a SKU use the SKU, so codes still match other files
+    const ws = wb.Sheets[v.sheet], hs = L.headersOf(ws).map(String), rows = rowsOf(ws), h = n => hs.find(x => new RegExp('^' + n + '$', 'i').test(x));
+    const sku = h('sku'), opts = [1, 2, 3].map(i => h(`option${i} value`)).filter(Boolean);
+    rows.forEach(r => { r[v.column] = !isBlank(r[sku]) ? String(r[sku]).trim() : [r[h('handle')], ...opts.map(o => r[o]).filter(x => !isBlank(x) && !/^default title$/i.test(String(x)))].filter(x => !isBlank(x)).join(' / '); });
+    wb.Sheets[v.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: [...hs.filter(x => x !== v.column), v.column] }); return rows.length;
   }
   function meltLocations(wb, w) { // in place: the sheet becomes one row per item and location
     const rows = rowsOf(wb.Sheets[w.sheet]), out = [];
@@ -422,5 +465,5 @@
   }
   function signatures(wb, plan) { const o = {}; plan.forEach(p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP && wb.Sheets[n]).forEach(n => { o[n] = signature(wb, n); })); return o; }
 
-  G.CGIntel = Object.freeze({ wideLocations, meltLocations, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, _: { profileColumn, classify, judge, keyNorm, facts } });
+  G.CGIntel = Object.freeze({ wideLocations, meltLocations, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, _: { profileColumn, classify, judge, keyNorm, facts } });
 })(typeof window !== 'undefined' ? window : globalThis);

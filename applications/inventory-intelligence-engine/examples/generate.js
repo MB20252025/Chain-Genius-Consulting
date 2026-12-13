@@ -58,13 +58,18 @@ function petShop() {
     sales.push([m, p[0], demand(R, base, m, season[p[1]] || null, 0)]); }
   const items = P.map(p => ({ code: p[0], supplier: p[3], cost: p[4], orderQty: Math.max(6, Math.round(p[6] * 1.5)), orderEvery: 1.5 }));
   const po = purchaseOrders(R, items, supp, 12, 'PO');
+  // planted for the reseller analysis (13 Dec 2026): an overdue order from the late supplier, an order for stock already in
+  // excess, two ordinary open orders, and on-order in the stock count that no purchase order supports
+  const plant = (code, sup, od, due, qty, cost) => po.push({ po: `PO${pad(900 + po.length, 5)}`, supplier: sup, code, od, due, rec: null, qty, recQty: 0, cost, status: 'Open' });
+  plant('PS-1010', 'BPW', new Date(2026, 9, 28), new Date(2026, 10, 7), 60, 1.9); plant('PS-1019', 'CAC', new Date(2026, 10, 20), new Date(2026, 11, 11), 30, 7.5);
+  plant('PS-1001', 'NPF', new Date(2026, 10, 27), new Date(2026, 11, 4), 40, 6.2); plant('PS-1012', 'MDF', new Date(2026, 10, 25), new Date(2026, 11, 6), 50, 3.6);
   const onOrder = new Map(); po.filter(x => x.status === 'Open').forEach(x => onOrder.set(x.code, (onOrder.get(x.code) || 0) + x.qty));
-  onOrder.delete('PS-1003'); for (const x of po) if (x.code === 'PS-1003' && x.status === 'Open') { x.status = 'Received'; x.rec = addDays(x.due, 9); x.recQty = x.qty; }
+  onOrder.delete('PS-1003'); for (const x of po) if (x.code === 'PS-1003' && x.status === 'Open') { x.status = 'Received'; x.rec = addDays(x.due, 9); x.recQty = x.qty; } onOrder.set('PS-1014', 20);
   return { id: 'pet-shop', name: 'Paws & Claws Pet Supplies', sector: 'Independent pet shop (retail)', package: 'diagnostic-stock', size: '25 products, 4 suppliers, 24 months of sales, 12 months of purchase orders',
     description: 'A single-shop independent pet retailer buying finished products from four suppliers. Clean, complete data: a good first look at what SCIE does.',
     contains: ['Product list with costs, prices and reorder levels', 'Stock count at 30 Nov 2026 with quantities on order, reorder levels and safety stock', 'Monthly sales for 24 months', 'Supplier list with lead times', 'Purchase orders with promised and received dates'],
     missing: ['No bills of materials or production (it buys and sells finished products)', 'No allocated quantities (a shop has no customer orders waiting)'],
-    expect: ['Grain-free dog food 12kg at critical risk of running out (stock below safety stock, cover shorter than the lead time)', 'Excess stock of dog raincoats (140 in stock, a few sold a month)', 'The hamster wheel has had no sales since February 2026', 'The purchase orders are kept but not analysed: SCIE measures supplier delivery for materials only (a known limitation for resellers)'],
+    expect: ['Grain-free dog food 12kg at critical risk of running out (stock below safety stock, cover shorter than the lead time)', 'Excess stock of dog raincoats (140 in stock, a few sold a month)', 'The hamster wheel has had no sales since February 2026', 'Reordering for products bought in: grain-free dog food to reorder now; an order for training treats from Brightpaw is three weeks overdue; an open order adds more dog raincoats to excess stock; the stock count shows rabbit nuggets on order with no purchase order behind it; Brightpaw delivers late on more than 1 order in 5'],
     files: [
       { name: 'Product list.xlsx', sheets: { Products: [['Code', 'Description', 'Category', 'Supplier', 'Cost price', 'Retail price'], ...P.map(p => [p[0], p[1], p[2], p[3], p[4], p[5]])] } },
       { name: 'Stock count Nov 2026.csv', rows: [['Code', 'Qty on hand', 'On order', 'Reorder level', 'Safety stock', 'Count date'], ...P.map(p => [p[0], p[7], onOrder.get(p[0]) || 0, p[8], Math.round(p[8] * 0.5), '30/11/2026'])] },
@@ -106,12 +111,14 @@ function builders() {
     const yard = Math.round(total * (['Timber', 'Aggregates & cement', 'Cement', 'Insulation', 'Drainage'].includes(p.cat) ? 0.8 : 0.3));
     const ss = Math.round(p.base * 0.5); stock.push(['Yard', p.code, p.name, yard, 0, 0, p.min, ss, p.cost], ['Trade counter', p.code, p.name, total - yard, Math.round(R() * 3), 0, p.min, ss, p.cost]); }
   const po = purchaseOrders(R, P.map(p => ({ code: p.code, supplier: p.sup, cost: p.cost, orderQty: Math.max(5, Math.round(p.base * 1.2)), orderEvery: p.cat === 'Tools' ? 3 : 1.5 })), S, 12, 'RPO');
+  // planted for the reseller analysis (13 Dec 2026): an open order for imported hand tools already in excess
+  po.push({ po: 'RPO09001', supplier: 'S07', code: P.filter(p => p.overstock)[1].code, od: new Date(2026, 10, 10), due: new Date(2026, 11, 15), rec: null, qty: 20, recQty: 0, cost: P.filter(p => p.overstock)[1].cost, status: 'Open' });
   po.filter(x => x.status === 'Open').forEach(x => { const row = stock.find(s => s[1] === x.code && s[0] === 'Yard'); row[5] += x.qty; });
   return { id: 'builders-merchant', name: 'Ridgeway Building Supplies', sector: 'Building supplies wholesaler and trade counter', package: 'diagnostic-stock', size: '250 products, 10 suppliers, 2 branches, 24 months of sales lines, 12 months of purchase orders',
     description: 'A builders\' merchant selling to trades from a yard and a trade counter. Seasonal ranges, lead times from 3 to 45 days, and stock held at two branches.',
     contains: ['Product list with categories, suppliers, costs and prices', 'Stock at 30 Nov 2026 for each branch (one row per product per branch)', 'Sales invoice lines for 24 months (SCIE adds them up by month)', 'Supplier list with lead times', 'Purchase orders'],
     missing: ['No stock date on the stock report (the export date is used)', 'No bills of materials (it buys and sells finished products)'],
-    expect: ['Stock at the two branches is added up per product, not double counted', 'Imported hand tools hold several months of stock (excess)', 'General purpose cement at critical risk of running out', 'Three paint lines stopped selling in January 2026', 'The purchase orders are kept but not analysed: SCIE measures supplier delivery for materials only (a known limitation for resellers)'],
+    expect: ['Stock at the two branches is added up per product, not double counted', 'Imported hand tools hold several months of stock (excess)', 'General purpose cement at critical risk of running out', 'Three paint lines stopped selling in January 2026', 'Reordering for products bought in: general purpose cement to reorder now; an order for hand tools adds to stock already in excess; supplier delivery measured from 12 months of purchase orders'],
     files: [
       { name: 'Products.csv', rows: [['Product code', 'Description', 'Category', 'Supplier code', 'Cost price', 'Trade price'], ...P.map(p => [p.code, p.name, p.cat, p.sup, p.cost, p.price])] },
       { name: 'Branch stock.xlsx', sheets: { 'Stock by branch': [['Branch', 'Product code', 'Description', 'Qty on hand', 'Qty allocated', 'Qty on order', 'Min stock', 'Safety stock', 'Avg cost'], ...stock] } },

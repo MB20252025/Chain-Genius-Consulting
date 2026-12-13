@@ -52,12 +52,12 @@
     }
     if (remembered && remembered.plan && remembered.plan.length) {
       const r = I.reuse(wb, remembered, fresh); I.propose(wb, r.plan);
-      const rp = (remembered.plan || []).find(q => q.sheet === 'Purchase Orders');
-      if (STOCK.test(pkg || '') && !(rp && rp.src && rp.src !== L.SKIP)) r.plan.forEach(ps => { if (ps.sheet === 'Purchase Orders') { ps.src = L.SKIP; ps.srcAccepted = true; } });
       return { plan: r.plan, changes: r.changes, from: 'remembered' };
     }
     I.propose(wb, fresh);
-    if (STOCK.test(pkg || '')) fresh.forEach(ps => { if ((!ps.src && /^(Materials|BOM|Production Orders)$/.test(ps.sheet)) || ps.sheet === 'Purchase Orders') { ps.src = L.SKIP; ps.srcAccepted = true; } });
+    // a business that buys and sells finished products: no materials, bills of materials or production. Its purchase orders are
+    // kept: they feed the separate reseller reordering analysis (vendor/resale-ordering.js), never the engine (13 Dec 2026)
+    if (STOCK.test(pkg || '')) fresh.forEach(ps => { if (!ps.src && /^(Materials|BOM|Production Orders)$/.test(ps.sheet)) { ps.src = L.SKIP; ps.srcAccepted = true; } });
     return { plan: fresh, changes: [], from: 'new' };
   }
   const NEED = { required: 'Needed', recommended: 'Recommended', optional: 'Optional' };
@@ -68,10 +68,11 @@
   }
   // Shopify "Available" exports (one column per location) converted to one row per location, when the person chose it.
   // Applied to the in-memory copy each time the files are read; the stored file is never changed.
-  function applyWide(wb, opts) { ((opts && opts.wide) || []).forEach(n => { const w = I.wideLocations(wb, n); if (w) I.meltLocations(wb, w); }); return wb; }
+  function applyWide(wb, opts) { ((opts && opts.wide) || []).forEach(n => { const w = I.wideLocations(wb, n); if (w) I.meltLocations(wb, w); });
+    ((opts && opts.variants) || []).forEach(n => { const v = I.variantKeys(wb, n); if (v) I.addVariantKeys(wb, v); }); return wb; } // Shopify products without a SKU: handle and options
   // Renders the matching screen into el. Returns { plan, opts, accepted(), result() }.
   function matcher(el, wb, p, opts, extra) {
-    const o = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, opts || {});
+    const o = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [], variants: [] }, opts || {});
     applyWide(wb, o);
     const sheetProfiles = (extra && extra.profiles) || I.profile(wb).sheets, changes = (extra && extra.changes) || [], onChange = extra && extra.onChange;
     const assigned = () => new Set(p.map(q => [q.src, ...(q.extra || [])]).flat().filter(x => x && x !== L.SKIP));
@@ -80,7 +81,8 @@
       const waiting = I.confirmations(p).length, likely = p.some(q => (q.srcAccepted === false && q.srcConf === 'Likely') || q.cols.some(c => c.src && !c.accepted && c.conf === 'Likely'));
       const unused = sheetProfiles.filter(s => !assigned().has(s.name));
       const wide = wb.SheetNames.map(n => I.wideLocations(wb, n)).filter(Boolean);
-      el.innerHTML = `${wide.map(w => `<div class="cg-banner"><strong>"${esc(w.sheet)}" has one column per location</strong> (${w.locations.slice(0, 6).map(esc).join(', ')}${w.locations.length > 6 ? ', …' : ''}). This looks like Shopify's "Available" inventory export: its figures are stock not committed to orders. SCIE can turn it into one row per location and add the locations up. Shopify's "All states" export is better if you can send it: it has stock on hand and committed orders. <button type="button" class="cg-btn cg-small" data-melt="${esc(w.sheet)}">Use one row per location</button></div>`).join('')}${changes.length ? `<div class="cg-banner"><strong>Matching from your last assessment.</strong><ul>${changes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      const vks = wb.SheetNames.map(n => I.variantKeys(wb, n)).filter(v => v && !L.headersOf(wb.Sheets[v.sheet]).includes(v.column));
+      el.innerHTML = `${vks.map(v => `<div class="cg-banner"><strong>${v.blank} of ${v.rows} rows in "${esc(v.sheet)}" have no SKU.</strong> SCIE needs a code for every product. Shopify products without a SKU can be identified by their handle and options instead (for example "school-shoe / 37"). If your sales file uses SKUs, adding them in Shopify is better. <button type="button" class="cg-btn cg-small" data-vkey="${esc(v.sheet)}">Use handle and options</button></div>`).join('')}${wide.map(w => `<div class="cg-banner"><strong>"${esc(w.sheet)}" has one column per location</strong> (${w.locations.slice(0, 6).map(esc).join(', ')}${w.locations.length > 6 ? ', …' : ''}). This looks like Shopify's "Available" inventory export: its figures are stock not committed to orders. SCIE can turn it into one row per location and add the locations up. Shopify's "All states" export is better if you can send it: it has stock on hand and committed orders. <button type="button" class="cg-btn cg-small" data-melt="${esc(w.sheet)}">Use one row per location</button></div>`).join('')}${changes.length ? `<div class="cg-banner"><strong>Matching from your last assessment.</strong><ul>${changes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
       <div class="cg-opts">
         <label><input type="checkbox" data-o="productOnly"${o.productOnly ? ' checked' : ''}> We buy and sell finished products only (no materials or bill of materials)</label>
         <label><input type="checkbox" data-o="salesLines"${o.salesLines ? ' checked' : ''}> Our sales sheet has one row per sale or order line (add them up by month)</label>
@@ -116,6 +118,7 @@
     el.addEventListener('click', e => { const t = e.target;
       if (t.dataset.acc) { const [i, j] = t.dataset.acc.split(':').map(Number); const c = p[i].cols[j]; c.accepted = true; c.how = 'chosen'; changed(); }
       if (t.dataset.accSheet) { p[+t.dataset.accSheet].srcAccepted = true; changed(); }
+      if (t.dataset.vkey) { const v = I.variantKeys(wb, t.dataset.vkey); if (v) { I.addVariantKeys(wb, v); o.variants = [...new Set([...(o.variants || []), v.sheet])]; p.forEach(q => { if (q.src === v.sheet) { refill(wb, q); } }); I.propose(wb, p); } changed(); }
       if (t.dataset.melt) { const w = I.wideLocations(wb, t.dataset.melt); if (w) { I.meltLocations(wb, w); o.wide = [...new Set([...(o.wide || []), w.sheet])]; o.sumLocations = true; p.forEach(q => { if (q.src === w.sheet) refill(wb, q); }); } changed(); }
       if (t.dataset.skipRest) { p.forEach(q => { const sp = M.SPEC.find(s => s.sheet === q.sheet); if (!q.src && (sp.skippable || (o.productOnly && /^(Materials|BOM)$/.test(q.sheet)))) { q.src = L.SKIP; q.srcAccepted = true; } }); changed(); }
       if (t.dataset.acceptLikely) { p.forEach(q => { if (q.srcAccepted === false && q.srcConf === 'Likely') q.srcAccepted = true; q.cols.forEach(c => { if (c.src && !c.accepted && c.conf === 'Likely') { c.accepted = true; c.how = 'chosen'; } }); }); changed(); } });
@@ -146,6 +149,14 @@
   }
   function build(wb, p, opts) { // the matched workbook in SCIE's layout (accepted matches only)
     const forL = p.map(q => Object.assign({}, q, { cols: q.cols.map(c => Object.assign({}, c, { src: c.accepted ? c.src : null })) }));
+    /* a reseller's purchase orders (products, not materials) go to their own sheet for the reseller analysis; the engine reads
+       purchase orders for materials only, so its own sheet is left empty and none of its results change */
+    const po = forL.find(q => q.sheet === 'Purchase Orders'), RS = G.CGResale;
+    if (opts && opts.productOnly && RS && po && po.src && po.src !== L.SKIP) {
+      const rs = RS.split(L.prepare(wb, forL, opts).sheets), out = L.build(wb, forL.map(q => q === po ? Object.assign({}, q, { src: L.SKIP }) : q), opts);
+      if (rs) X.utils.book_append_sheet(out, X.utils.json_to_sheet(rs.rows, { header: rs.header, cellDates: true }), RS.SHEET);
+      return X.write(out, { type: 'array', bookType: 'xlsx' });
+    }
     return X.write(L.build(wb, forL, opts), { type: 'array', bookType: 'xlsx' });
   }
   /* Opens SCIE (served by the portal at /scie/) in a new tab with the files read into this browser's memory, already matched

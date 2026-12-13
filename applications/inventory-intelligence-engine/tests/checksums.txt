@@ -602,10 +602,14 @@ file 0fd051adcfbfeb1148236ebe38998d6b0fdd86d9c91e170cabb1498b2b398de7 tests/test
 # Stage 3 matching: made or bought in, export layouts (12 Dec 2026; PENDING until the next baseline).
 file 1926723547809e6363681b17a3d8b9afb67b466ba3daa33cc45eef19e4282093 tests/test-stage3-matching.js
 # Customer-file data intelligence (12 Dec 2026; PENDING until the next baseline).
-file fc95eeb41043e4f34edcbbb16b93ed0b1fd0957217cfe3e363d07f5d07d30222 tests/test-data-intel.js
+# tests/test-data-intel.js re-hashed in place (13 Dec 2026, reseller analysis: reseller purchase orders now analysed; PENDING). Previous hash fc95eeb41043e4f3.
+file d7505450b8ea8e78a0739db00711dfb9f87b82c9cd6a0e4bb584586ab6dbbb80 tests/test-data-intel.js
 # The four example businesses (12 Dec 2026; PENDING until the next baseline).
-file d20a70793faf5d4fdfb24abb26edaad6157da3a41c20f546730eff515f41199e tests/test-examples.js
+# tests/test-examples.js re-hashed in place (13 Dec 2026, reseller analysis: reseller purchase orders now analysed; PENDING). Previous hash d20a70793faf5d4f.
+file dec60116c1a53113bc96d88c6f8682d89f9f9aa89691307beba85aea2d65d772 tests/test-examples.js
 # Export layouts (12 Dec 2026; PENDING until the next baseline).
 file d00b8e578d680529c3fb18dc7d4590e7243f3bdb787a8f5bf5601a41214e0974 tests/test-export-layouts.js
 # Customer cases Stage 2 (12 Dec 2026; PENDING until the next baseline).
 file 7272651960ed36e5256d688829b708251c80db55397602a543663f3be0c10126 tests/browser-cases-chrome.js
+# Reseller replenishment (13 Dec 2026; owner brief section 2; PENDING until the next baseline).
+file 1435634bdd463650710b269c3c13d4616bf3480af37d8d1b05d7dc596ad8e893 tests/test-resale-ordering.js

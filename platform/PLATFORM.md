@@ -10,7 +10,7 @@ requests, retention and deletion, and an admin area to run every customer and as
 | Stage | State |
 | --- | --- |
 | Built | Yes: everything in this document |
-| Tested locally | Yes, on Cloudflare's own runtime (workerd, through `wrangler dev`) with local D1 and R2: 210 checks |
+| Tested locally | Yes, on Cloudflare's own runtime (workerd, through `wrangler dev`) with local D1 and R2, and Browser Rendering in local mode: see the test counts below |
 | Tested against the hosted runtime | **No**: needs deployment (an owner decision) |
 | Ready for launch | **No**: the decisions at the end, then one hosted test run |
 | Live | **No** |
@@ -29,7 +29,7 @@ Consultant's browser ──► admin area ──► "Analyse in SCIE": files rea
 | Part | Choice | Why |
 | --- | --- | --- |
 | Hosting | One Cloudflare Worker (`src/worker.js`) serving the static portal (`public/`) and a JSON API | Already the company's host; no servers to patch; scales far beyond 1-2 customers a month |
-| Database | Cloudflare D1 (SQLite), schema in `schema/` | Relational, simple, point-in-time recovery for 30 days, room to grow |
+| Database | Cloudflare D1 (SQLite), schema in `schema/` | Relational, simple, point-in-time recovery (30 days on Workers Paid, 7 on Free), room to grow |
 | File storage | Cloudflare R2, EU jurisdiction, keys `org/<org>/case/<case>/<kind>/<file>` | Encrypted at rest, no egress fees, data kept in the EU |
 | Checking and matching | In the browser, with SCIE's own matching code (`vendor/customer-matching.js`, copied at build) | Instant feedback for the customer; one source of truth with SCIE; no server CPU |
 | Analysis | SCIE, unchanged, served to the consultant at `/scie/` and fed the case files in memory | Protected calculations untouched; no copies on disk |
@@ -65,7 +65,7 @@ already separates admin and customer); larger files can move to direct-to-storag
   03:17 UTC), or at once by the consultant on request. A hold needs a written reason and is logged.
 - A deletion is recorded only after storage confirms every object has gone. The record lists the files, any downloads
   (so copies on a computer can be deleted), and what may remain: file *records* (names and sizes, not contents) in the
-  database's 30-day point-in-time recovery. No other copies are held: there is no separate file backup.
+  database's point-in-time recovery (30 days on Workers Paid, 7 days on the free plan). No other copies are held: there is no separate file backup.
 - Reports and records: listed for the consultant 12 months after a customer's last service; "Delete all records" removes
   every file and report and closes the account.
 - The laptop case store (Stage 2) stays available for offline work; the platform is now the main system.
@@ -81,7 +81,7 @@ node tests/run.mjs           # static, links, API and browser tests, each on a f
 
 Create the first consultant locally by posting to `/api/setup` with the `SETUP_TOKEN` (see `tests/api.test.mjs`).
 
-Tests (12 Dec 2026): static 9, links 18, API 134, browser 49: **210 passed, 0 failed**, each file on a fresh local portal. The
+Tests (13 Dec 2026): see the latest counts in `CHANGELOG.md` and `tests/V07-TEST-RECORD.md`; report.test.mjs (automatic PDF, automation, reminders) runs Browser Rendering in local mode. Each file runs on a fresh local portal. The
 browser test runs the whole journey in headless Chrome on a phone-sized screen and a desktop one: registration, email
 confirmation, terms, multi-file upload with profiling, matching with Certain/Likely/Unsure, accepting, "not sent" sheets,
 readiness, sending, a damaged file and Replace, the remembered matching on the next assessment, an example business analysed
@@ -102,9 +102,27 @@ release, and the customer reading the report and the commentary.
    customer's next assessment; changed headings must be confirmed again. Examples never mix with real matchings.
 4. **Analysis**: the consultant (or a customer exploring an example) opens SCIE with the files read into browser memory and
    matched. Unconfirmed matches are never analysed.
-5. **Report**: SCIE's Diagnostic report, printed to PDF, uploaded as a draft version; the consultant adds commentary and approves
-   it, which freezes it (SHA-256); release checks the stored file against that fingerprint, emails the customer and starts the
-   30-day data-deletion clock. A later version supersedes the earlier one, which stays visible.
+5. **Report**: built automatically (`src/lib/render-jobs.js`, `src/lib/report-render.js`): a headless browser (Cloudflare
+   Browser Rendering) opens SCIE with the matched files, SCIE's engine analyses them, and SCIE's own Diagnostic report is printed
+   to PDF with the consultant's commentary on its own page and, for resellers, the reseller section. The renderer reads the case
+   only through a 15-minute token stored as a hash. The draft is reviewed (findings summary in the admin area), rebuilt after any
+   commentary change, approved (frozen by SHA-256) and released, which re-checks the fingerprint, emails the customer and starts
+   the 30-day deletion clock. A PDF can still be uploaded by hand.
+
+## Automation and the consultant's queue (13 Dec 2026)
+
+| Step | Who | Automatic? |
+| --- | --- | --- |
+| File checks, profiling, what each sheet holds | Customer's browser | Yes |
+| Matching suggestions; Certain accepted | Customer's browser | Yes; Likely and Unsure wait for a person |
+| Checks, relationships, readiness | Customer's browser | Yes |
+| Sending with a complete matching | Platform | Goes straight to analysis; the draft is built within the hour |
+| Matching to confirm; "more information required" | Consultant | No: listed under "Needs you" |
+| Draft PDF and findings summary | Platform | Yes; the consultant is emailed |
+| Review findings, commentary, approval | Consultant | No: human approval |
+| Release and customer email | Consultant presses Release; email automatic (or by hand from the outbox until a provider is chosen) | Partly |
+| Reminders for unfinished steps | Platform, daily | Yes, one per step |
+| Data deletion 30 days after release | Platform, daily | Yes |
 
 ## Example businesses
 
@@ -135,8 +153,6 @@ find" statement is checked against the real engine by `tests/test-examples.js` (
    `wrangler d1 migrations apply --remote` and `wrangler deploy`, create the consultant account, then remove the token.
 
 ## Not yet built
-
-- Automatic PDF generation on the server (needs Cloudflare Browser Rendering, a paid feature): reports are printed from SCIE.
 
 - Customer self-service OneDrive/Google Drive *pickers* (needs registered Microsoft and Google apps, an owner decision);
   sharing links work now.

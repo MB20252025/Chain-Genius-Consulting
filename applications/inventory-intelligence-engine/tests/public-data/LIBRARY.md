@@ -203,3 +203,54 @@ SCIE does not read as text (choose an Excel date); Shopify and Odoo purchase ord
 analysed (SCIE reads purchase orders for materials only: KNOWN-LIMITATIONS).
 Sources: help.shopify.com (inventory CSV), quickbooks.intuit.com (import products and services), the Odoo 20 Community book
 (cybrosys.com, inventory reporting), learn.microsoft.com (Business Central item table fields).
+
+## Real export files (13 Dec 2026, owner brief section 3)
+
+Genuine inventory exports published in public GitHub repositories, found by searching for each system's exact export
+headings. **None of these repositories states a licence**, so the files are not copied into this repository: they are fetched
+into `PUBLIC_DATA_DIR/exports` (by sparse `git clone` of the commit below) and only read by `tests/public-data/run-exports.js`.
+They are other people's test or small-shop data; they show that SCIE reads each system's real layout, not that SCIE's results
+are right for a real business. Not commercial validation.
+
+| File (cache name) | System and layout | Source repository and path | Commit | Rows | SHA-256 (first 16) |
+| --- | --- | --- | --- | --- | --- |
+| shopify-old-bandisha.csv | Shopify inventory, older layout | shrodinger123/bandisha `ynf_products/inventory_export.csv` | 5d2f51b | 2 | f6fbd01508911e4f |
+| shopify-old-jevon.csv | Shopify inventory, older layout, 2 locations | Jevon-James/Jevon-James-2.myshopify.com `inventory_export (5) (1).csv` | d3a0777 | 57 | 07975f838f6ff9c2 |
+| shopify-allstates-olbap.csv | Shopify "All states" | new-olbap/stock-shopify `exemples/export_shopify.csv` | 9179487 | 9 | b24bd8a35e9b8bc2 |
+| shopify-available-omar.csv | Shopify "Available", 3 locations | Omar-tn/automatedInventoryService `inventory_export_1.csv` | 6b3ca97 | 24 | 57f5b171d2769fb9 |
+| shopify-available-chageni.csv | Shopify "Available", 11 locations | mitsoltech8/Chageni-Garden `inventory_export_1.csv` | 9a6f448 | 57 | d90ba58fd09c0285 |
+| shopify-available-schoolshoes.csv | Shopify "Available", 1 location, no SKUs | AdamTV/School-Shoes `SchoolShoes/inventory_export.csv` | 088910d | 244 | 39d8c04a5c2bd7d3 |
+| xero-andi.csv | Xero inventory items (older, no quantity) | AndiAlvin/testing_v2_20250711 `Xero/InventoryItems.csv` | eaa1eba | 1 | 8887a52f4dd0f507 |
+| xero-andi-qty.csv | Xero inventory items with Quantity | same repository, `Xero/InventoryItems-20250721.csv` | eaa1eba | 16 | 905d21612616c49b |
+| xero-kenzo.csv | Xero inventory items (`*ItemCode`) | KenzoRei/TWL-UPS-Invoice-Parser `data/mappings/InventoryItems-20260319.csv` | 346bddc | 73 | 61d5c1f57baf91e6 |
+| quickbooks-team23.csv | QuickBooks Online products and services | nalvarez508/team23-backend `OO3_Inventory.csv` | 8be7424 | 2,965 | af2715fe8968830a |
+
+**What the real files found (all fixed, 13 Dec 2026), which the heading-only tests had missed:**
+1. Shopify's older export (Location, Incoming, Unavailable, Committed, Available, On hand) and the "All states" export were taken
+   for the one-column-per-location layout, so their quantity columns were treated as locations and the rows were mangled.
+2. QuickBooks' "Sales Price / Rate" was suggested as the allocated quantity (it shared the word "sales" with "Qty on sales
+   order"). A money heading is now never matched to a quantity, and a quantity heading never to money.
+3. A byte-order mark at the start of the Xero and QuickBooks files hid the first heading (ItemCode, Product/Service Name).
+4. Shopify's "not stocked" marker made "On hand" look like text, so it was not matched. It is now read as blank.
+5. One export holds both the product list and the stock (Shopify, Xero, QuickBooks); only one role was used. The other is now
+   offered too, as Likely, for the person to confirm.
+6. Shopify products without a SKU had no code. SCIE now offers the handle and option values as the code (the person chooses).
+7. After the location conversion the sheet was guessed as a bill of materials; it is now recognised as stock, and "Available"
+   is offered for stock on hand only as Unsure, with the reason.
+
+**Result:** `run-exports.js` 36 passed, 0 failed. The engine is not run on these files: they hold no sales history.
+
+### Tested with real files, and supported by documented headings only
+
+| System | Status |
+| --- | --- |
+| Shopify | **Tested with real files**: older, "All states" and "Available" layouts (6 files) |
+| Xero | **Tested with real files**: inventory items export (3 files) |
+| QuickBooks Online | **Tested with real files**: products and services export (1 file, 2,965 items) |
+| Sage 50 | Documented headings only: no genuine export found in public repositories |
+| Unleashed | Documented headings only: no genuine export found (its API fields are public, its CSV exports are not) |
+| Odoo | Documented headings only: no genuine stock export found |
+| Business Central | Documented headings only. Field names confirmed against Microsoft's own source code (microsoft/BCApps, MIT licence: "Qty. on Purch. Order", "Qty. on Sales Order"), but no exported file was found |
+
+Not yet tested with any real file: sales-history exports from any of these systems (Shopify orders, Xero invoices, QuickBooks
+sales by product). The first customer's files remain the real test (the real-file policy).

@@ -8,6 +8,7 @@ import { sendMail } from '../lib/mail.js';
 import { setDataDeadline, deleteCaseFiles, dueList } from '../lib/retention.js';
 import { caseDetail, caseOut, saveMapping } from './customer.js';
 import { createInvite } from './auth.js';
+import { queueBuild, runJob, buildReady } from '../lib/render-jobs.js';
 
 const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
 async function membersOf(env, orgId) { return (await env.DB.prepare('SELECT u.id, u.email, u.name, u.email_verified_at, u.totp_enabled, u.disabled_at, u.terms_version, u.created_at, m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=?').bind(orgId).all()).results; }
@@ -21,6 +22,29 @@ function sniffReport(buf, name) {
   throw bad('Reports can be PDF, Excel (.xlsx) or an SCIE record file.');
 }
 
+/* The consultant's work queue (13 Dec 2026): only what needs a person, most urgent first. Routine steps (profiling, matching
+   suggestions, checks, readiness, analysis, the draft PDF, notifications) run without the consultant. */
+async function workQueue(env) {
+  const D = env.DB, q = [], add = (kind, c, text, action) => q.push({ kind, caseId: c.id, title: c.title, orgName: c.org_name, text, action, at: c.updated_at || c.at || null });
+  const cases = (await D.prepare("SELECT c.*, o.name org_name, m.status mstatus, m.result_json FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND c.status IN ('submitted','checking','analysing')").all()).results;
+  for (const c of cases) {
+    const rd = c.result_json ? (JSON.parse(c.result_json).readiness || {}) : {};
+    if (c.mstatus === 'needs-confirmation') add('matching', c, 'Column matches wait for confirmation.', 'Review the matching');
+    else if (c.mstatus !== 'complete') add('matching', c, 'The column matching is not complete.', 'Review the matching');
+    else if (rd.overall === 'more-info') add('data', c, 'SCIE says more information is needed for the main analyses.', 'Ask for more data, or analyse with what is there');
+  }
+  const drafts = (await D.prepare("SELECT f.*, c.title, o.name org_name FROM files f JOIN cases c ON c.id=f.case_id JOIN orgs o ON o.id=c.org_id WHERE f.kind='report' AND f.deleted_at IS NULL AND f.report_status IN ('draft','approved')").all()).results;
+  for (const f of drafts) { const s = f.summary_json ? JSON.parse(f.summary_json) : null, acts = s ? (s.findings || []).filter(x => /^Act now/.test(x.tier)).length : null;
+    if (f.report_status === 'draft') add('review', { id: f.case_id, title: f.title, org_name: f.org_name, updated_at: f.built_at || f.uploaded_at }, `Draft report version ${f.version} to review${s ? `: ${(s.findings || []).length} findings, ${acts} to act on now` : ''}.` + (f.commentary_at && f.built_at && f.built_at < f.commentary_at ? ' Commentary changed: rebuild the PDF.' : ''), 'Review, add commentary, approve');
+    else add('release', { id: f.case_id, title: f.title, org_name: f.org_name, updated_at: f.approved_at }, `Version ${f.version} is approved and not yet released.`, 'Release to the customer'); }
+  const failed = (await D.prepare("SELECT j.*, c.title, o.name org_name FROM render_jobs j JOIN cases c ON c.id=j.case_id JOIN orgs o ON o.id=c.org_id WHERE j.status='failed' AND NOT EXISTS (SELECT 1 FROM render_jobs k WHERE k.case_id=j.case_id AND k.created_at>j.created_at)").all()).results;
+  failed.forEach(j => add('build-failed', { id: j.case_id, title: j.title, org_name: j.org_name, updated_at: j.finished_at }, `The automatic report could not be built: ${j.error}`, 'Fix the cause and rebuild, or upload a PDF'));
+  const running = (await D.prepare("SELECT j.*, c.title, o.name org_name FROM render_jobs j JOIN cases c ON c.id=j.case_id JOIN orgs o ON o.id=c.org_id WHERE j.status IN ('queued','running')").all()).results;
+  running.forEach(j => add('building', { id: j.case_id, title: j.title, org_name: j.org_name, updated_at: j.created_at }, 'SCIE is preparing the draft report (hourly).', 'Nothing to do yet'));
+  const ORDER = ['build-failed', 'matching', 'data', 'review', 'release', 'building'];
+  return q.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+}
+
 export function adminRoutes(r) {
   r.on('GET', '/api/admin/overview', async ctx => {
     requireAdmin(ctx); const D = ctx.env.DB;
@@ -30,7 +54,7 @@ export function adminRoutes(r) {
     const unverified = (await D.prepare("SELECT count(*) n FROM users WHERE role='customer' AND email_verified_at IS NULL AND disabled_at IS NULL").first()).n;
     const work = (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status IN ('submitted','checking','more-data','analysing') ORDER BY c.updated_at").all()).results;
     return json({ byStatus, openRequests: openReq, outboxUnsent: outbox, unverified, work: work.map(c => ({ ...caseOut(c), orgName: c.org_name })), retention: await dueList(ctx.env),
-      email: ctx.env.RESEND_API_KEY ? 'provider' : 'manual' });
+      email: ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue: await workQueue(ctx.env) });
   });
 
   r.on('GET', '/api/admin/orgs', async ctx => {
@@ -111,17 +135,25 @@ export function adminRoutes(r) {
       .bind(fid, c.id, c.org_id, name, buf.byteLength, sha, key, ct, u.id, now(), ver).run();
     await audit(ctx.env, ctx, 'report.uploaded', { org: c.org_id, case: c.id, detail: `${name} (version ${ver}, draft)` }); return json({ id: fid, version: ver }, 201);
   });
+  // automatic PDF (13 Dec 2026): SCIE analyses the case's matched files and its own Diagnostic report is printed to PDF, with the
+  // consultant's commentary. The result is a DRAFT: review, approve and release as for any report.
+  r.on('POST', '/api/admin/cases/:id/reports/build', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), why = buildReady(ctx.env); if (why) throw bad(why, 'no_browser');
+    const jid = await queueBuild(ctx.env, c, { reason: 'consultant', by: u.id }); const r = await runJob(ctx.env, jid);
+    await audit(ctx.env, ctx, 'report.build_requested', { org: c.org_id, case: c.id }); return json({ ok: true, file: r.file, summary: r.summary, bytes: r.bytes });
+  });
   const reportOf = async (ctx, c, fid) => { const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE id=? AND case_id=? AND kind='report' AND deleted_at IS NULL").bind(fid, c.id).first(); if (!f) throw notFound('Report not found.'); return f; };
   r.on('POST', '/api/admin/cases/:id/reports/:fid/commentary', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
     if ((f.report_status || 'draft') !== 'draft') throw bad('This version is approved and frozen. Upload a new version to change it.');
     const text = String((await readJson(ctx.req, 64 * 1024)).commentary || '').slice(0, 20000);
-    await ctx.env.DB.prepare('UPDATE files SET commentary=? WHERE id=?').bind(text || null, f.id).run(); await audit(ctx.env, ctx, 'report.commentary', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
+    await ctx.env.DB.prepare('UPDATE files SET commentary=?, commentary_at=? WHERE id=?').bind(text || null, now(), f.id).run(); await audit(ctx.env, ctx, 'report.commentary', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/reports/:fid/approve', async (ctx, p) => { // freezes the version: file and commentary can no longer change
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
     if ((f.report_status || 'draft') !== 'draft') throw bad('Only a draft can be approved.');
     if ((await readJson(ctx.req)).confirm !== true) throw bad('Confirm that you have reviewed the findings and the report.');
+    if (f.source === 'scie' && f.commentary_at && (!f.built_at || f.built_at < f.commentary_at)) throw bad('Your commentary changed after this PDF was built. Rebuild the PDF so the customer receives your latest commentary, then approve it.');
     await ctx.env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by=? WHERE id=?").bind(now(), u.id, f.id).run();
     await audit(ctx.env, ctx, 'report.approved', { org: c.org_id, case: c.id, detail: `${f.name} (version ${f.version}, SHA-256 ${f.sha256})` }); return json({ ok: true });
   });

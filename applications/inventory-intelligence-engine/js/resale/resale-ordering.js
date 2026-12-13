@@ -1,0 +1,172 @@
+/* Reseller replenishment: products bought for resale (owner brief 13 Dec 2026, section 2).
+ *
+ * A SEPARATE analysis. It reads the engine's finished-product results (R.fg) and the customer's purchase-order lines for
+ * products (sheet 'Resale Purchase Orders', written by the portal when the business buys and sells finished products only). It
+ * changes no engine result, no approved calculation and no material ordering rule: the engine never sees these lines, and the
+ * material rule (mrpCalc, "order at safety stock", 7 Dec 2026) is untouched.
+ *
+ * The ordering rule is the bought-in product rule already reviewed in shadow (js/shadow/fg-buyby-shadow.js, revision 2, owner
+ * approval 11 Dec 2026), which mirrors the approved material rule, with the reseller's own purchase orders supplying what the
+ * shadow had to assume:
+ *   - scope: finished products with no bill of materials (bought in);
+ *   - act-by days = days until projected stock reaches the safety stock in use, minus the lead time; the engine's even daily
+ *     demand (x.d), available stock (x.av) and safety stock (x.ssU);
+ *   - open purchase orders count on their expected receipt dates: promised date + the supplier's median slip (received - promised)
+ *     over orders received in the 182 days before the snapshot, floored at 0 (as for materials). An order already past its date
+ *     counts from today and is listed separately as overdue, because the projection depends on it arriving;
+ *   - lead time: measured from the business's own orders (median of received - ordered over the last 365 days: the product's own
+ *     when it has 2 or more, otherwise the supplier's when it has 3 or more), else the supplier's stated lead time, else the
+ *     engine's lead time. An assumed lead time is said on the row and caps data confidence at Medium;
+ *   - suggested quantity = one review period of demand (default 1 month) + safety stock - available - open orders, rounded up;
+ *     value = quantity x recorded cost, or null (never £0) when the cost is unknown. A suggestion only: nothing is ordered;
+ *   - status thresholds as for materials: act-by today or passed = Act now; 1-7 days = Act this week; 8-14 = Monitor.
+ * Supplier delivery (on-time share, median days late, short deliveries) and on-order reconciliation come from the same lines.
+ * Missing inputs make a product Not assessed, with the reason. Nothing is estimated in their place. */
+(function (G) {
+  'use strict';
+  const DAY = 864e5, DPM = 365 / 12, fin = v => typeof v === 'number' && isFinite(v);
+  const median = a => { const s = a.filter(fin).sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+  const toTime = v => { if (v == null || v === '') return null; if (v instanceof Date || Object.prototype.toString.call(v) === '[object Date]') { const t = +v; return isFinite(t) ? t : null; }
+    if (typeof v === 'number' && isFinite(v) && v > 20000 && v < 80000) return Math.round((v - 25569) * DAY); // an Excel serial date
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
+  const num = v => (v == null || v === '' ? null : fin(+v) ? +v : null);
+  const DONE = /^(received|closed|complete|completed|fully received|delivered|invoiced)$/i, VOID = /^(cancel.*|rejected|void|deleted)$/i;
+  const daysToSS = (av, d, thr, rec) => { let stock = av, t = 0; for (const r of rec) { const tout = t + (stock - thr) / d; if (tout < r.t) return Math.max(t, tout); stock -= d * (r.t - t); t = r.t; stock += r.q; } return Math.max(t, t + (stock - thr) / d); };
+  const SHEET = 'Resale Purchase Orders', HEADER = ['PO_ID', 'Supplier_ID', 'SKU', 'Order_Date', 'Promised_Date', 'Received_Date', 'Ordered_Qty', 'Received_Qty', 'Unit_Cost_GBP', 'PO_Status'];
+
+  /* the purchase-order lines as SCIE names them (from the matching), for products; Material_ID holds the product code */
+  function lines(rows) {
+    return (rows || []).map(r => ({ po: r.PO_ID == null ? '' : String(r.PO_ID).trim(), sup: r.Supplier_ID == null ? '' : String(r.Supplier_ID).trim(), sku: String(r.SKU != null ? r.SKU : r.Material_ID != null ? r.Material_ID : '').trim(),
+      od: toTime(r.Order_Date), due: toTime(r.Promised_Date), rec: toTime(r.Received_Date), q: num(r.Ordered_Qty), rq: num(r.Received_Qty), cost: num(r.Unit_Cost_GBP), status: r.PO_Status == null ? '' : String(r.PO_Status).trim() }))
+      .filter(l => l.sku);
+  }
+  const state = l => VOID.test(l.status) ? 'cancelled' : DONE.test(l.status) || (!l.status && l.rec != null) ? 'received' : 'open';
+
+  function analyse(res, poRows, opts) {
+    opts = opts || {};
+    /* the stock date: the engine's, else the one supplied, else the end of the last month of sales (said in the notes) */
+    const lastM = (res.months || []).length ? +res.months[res.months.length - 1] : null, endM = lastM ? (() => { const d = new Date(lastM); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0); })() : null;
+    const t0 = +res.snap > 0 ? +res.snap : toTime(opts.snapshot) != null ? toTime(opts.snapshot) : endM, snapNote = +res.snap > 0 ? null : toTime(opts.snapshot) != null ? 'the stock date you gave' : 'the last day of your latest month of sales (no stock date was supplied)';
+    if (t0 == null) return { snapshot: null, products: 0, lines: 0, linesUnmatched: 0, openLines: 0, rows: [], suppliers: [], recon: [], intoExcess: [], overdue: [], findings: [], notAssessed: 'No stock date and no sales months: the reseller analysis needs one of them.' };
+    const REV = Math.min(12, Math.max(0.25, opts.reviewMonths || 1)), stated = opts.supplierLead || {}, names = opts.supplierNames || {};
+    const made = new Set(Object.values(res.bom || {}).flat().map(b => b && b.SKU).filter(Boolean));
+    const fg = (res.fg || []).filter(x => !made.has(x.id)), byId = new Map(fg.map(x => [x.id, x]));
+    const L = lines(poRows).map(l => Object.assign(l, { st: state(l) }));
+    const known = L.filter(l => byId.has(l.sku)), unknown = L.filter(l => !byId.has(l.sku));
+    const recd = known.filter(l => l.st === 'received' && l.rec != null);
+    /* supplier slip (182 days, as for materials) and delivery performance (365 days) */
+    const sup = {};
+    for (const l of recd) { const s = sup[l.sup] || (sup[l.sup] = { id: l.sup, slip: [], late: 0, late3: 0, n: 0, short: 0, lt: [] }), age = (t0 - l.rec) / DAY;
+      if (age < 0 || age > 365) continue;
+      if (l.due != null) { const dl = Math.round((l.rec - l.due) / DAY); if (age <= 182) s.slip.push(dl); s.n++; if (dl > 0) s.late++; if (dl > 3) s.late3++; }
+      if (l.q != null && l.rq != null && l.rq < l.q) s.short++;
+      if (l.od != null) s.lt.push(Math.round((l.rec - l.od) / DAY)); }
+    const suppliers = Object.values(sup).filter(s => s.n || s.lt.length).map(s => ({ id: s.id, name: names[s.id] || null, orders: s.n, onTimePct: s.n ? Math.round((s.n - s.late) / s.n * 100) : null, late3Pct: s.n ? Math.round(s.late3 / s.n * 100) : null,
+      medianDaysLate: median(s.slip), slipUsed: Math.max(0, median(s.slip) || 0), shortPct: s.n ? Math.round(s.short / s.n * 100) : null, medianLeadDays: median(s.lt), statedLeadDays: fin(+stated[s.id]) ? +stated[s.id] : null }))
+      .sort((a, b) => (a.late3Pct == null) - (b.late3Pct == null) || b.late3Pct - a.late3Pct);
+    const supById = new Map(suppliers.map(s => [s.id, s]));
+    /* the product's supplier: the one on its latest order */
+    const lastSup = {}; known.slice().sort((a, b) => (a.od || 0) - (b.od || 0)).forEach(l => { if (l.sup) lastSup[l.sku] = l.sup; });
+    const prodLT = {}; recd.forEach(l => { if (l.od != null && (t0 - l.rec) / DAY <= 365 && l.rec >= l.od) (prodLT[l.sku] || (prodLT[l.sku] = [])).push(Math.round((l.rec - l.od) / DAY)); });
+    /* open orders: outstanding quantity on its expected date */
+    const open = known.filter(l => l.st === 'open').map(l => { const out = l.q == null ? null : Math.max(0, l.q - (l.rq || 0)), s = supById.get(l.sup), slip = s ? s.slipUsed : 0;
+      const exp = l.due != null ? l.due + slip * DAY : null;
+      return Object.assign({}, l, { out, expected: exp, overdue: l.due != null && l.due < t0, daysOverdue: l.due != null && l.due < t0 ? Math.round((t0 - l.due) / DAY) : 0 }); })
+      .filter(l => l.out == null || l.out > 0);
+    const openBy = {}; open.forEach(l => (openBy[l.sku] || (openBy[l.sku] = [])).push(l));
+    const lastCost = {}; known.slice().sort((a, b) => (a.od || 0) - (b.od || 0)).forEach(l => { if (l.cost != null && l.cost >= 0) lastCost[l.sku] = l.cost; });
+    const costOf = x => (fin(x.cost) ? { v: x.cost, from: 'recorded cost' } : fin(lastCost[x.id]) ? { v: lastCost[x.id], from: 'latest purchase price' } : { v: null, from: null });
+    const rows = fg.map(x => {
+      const mine = openBy[x.id] || [], s = lastSup[x.id] ? supById.get(lastSup[x.id]) : null, pm = prodLT[x.id] || [];
+      let lt = null, ltSource = null, assumed = false;
+      if (pm.length >= 2) { lt = median(pm); ltSource = `measured from ${pm.length} of your orders for this product`; }
+      else if (s && s.medianLeadDays != null && s.orders >= 3) { lt = s.medianLeadDays; ltSource = `measured from ${s.orders} orders from ${s.name || s.id}`; }
+      else if (lastSup[x.id] && fin(+stated[lastSup[x.id]])) { lt = +stated[lastSup[x.id]]; ltSource = 'the supplier\'s stated lead time'; }
+      else if (fin(x.lt)) { lt = x.lt; ltSource = x.ltSrc || 'the engine\'s lead time'; assumed = /^Assumed/i.test(String(x.ltSrc || '')); }
+      const badOpen = mine.filter(l => l.out == null || l.expected == null);
+      const miss = [[x.d, 'no sales rate'], [lt, 'no lead time'], [x.av, 'available stock unknown'], [x.ssU, 'no safety stock recorded']].filter(q => !fin(q[0]) || (q[1] === 'no sales rate' && !(q[0] > 0))).map(q => q[1]);
+      if (badOpen.length) miss.push(`${badOpen.length} open order${badOpen.length > 1 ? 's' : ''} without a quantity or due date`);
+      const base = { id: x.id, name: x.name, supplier: lastSup[x.id] || null, av: fin(x.av) ? x.av : null, risk: x.cat || null, sev: fin(x.sev) ? x.sev : null, cls: x.cls || null, openOrders: mine.length, overdueOrders: mine.filter(l => l.overdue).length };
+      if (miss.length) return Object.assign(base, { status: 'Not assessed', why: miss.join('; '), tier: null, qty: null, valueGBP: null, lt, ltSource, ltAssumed: assumed, conf: null });
+      const rec = mine.map(l => ({ t: Math.max(0, (l.expected - t0) / DAY), q: l.out })).sort((a, b) => a.t - b.t), onOrder = rec.reduce((q, r) => q + r.q, 0);
+      const ob = daysToSS(x.av, x.d, x.ssU, rec) - lt, net = Math.max(0, x.m * REV + x.ssU - x.av - onOrder), qty = net > 0 ? Math.ceil(net) : 0;
+      const status = ob <= 0 ? 'Act now' : ob <= 7 ? 'Act this week' : ob <= 14 ? 'Monitor' : net <= 0 ? 'Covered' : 'Plan';
+      const urgent = status === 'Act now' || status === 'Act this week' || status === 'Monitor';
+      const lateFirst = urgent && !(qty > 0) ? rec.filter(r => r.t > ob + lt) : [];
+      const action = !urgent ? (status === 'Covered' ? 'Open orders and stock cover the next review period' : 'No action yet') : qty > 0 ? 'Place a new order' : lateFirst.length ? 'Bring an open order forward' : 'Review: no new quantity needed';
+      return Object.assign(base, { status, tier: urgent ? status : null, actByDays: Math.round(ob * 10) / 10, actByDate: new Date(t0 + Math.max(0, ob) * DAY).toISOString().slice(0, 10), onOrder, qty,
+        valueGBP: qty > 0 ? (costOf(x).v != null ? Math.round(qty * costOf(x).v * 100) / 100 : null) : 0, costFrom: qty > 0 ? costOf(x).from : null, lt: Math.round(lt * 10) / 10, ltSource, ltAssumed: assumed, action,
+        conf: assumed ? ({ High: 'Medium' }[x.conf] || x.conf || null) : (x.conf || null), reviewMonths: REV,
+        wording: urgent ? (fin(x.sev) && x.sev >= 2 ? 'At risk: order now' : 'Reorder now to stay above safety stock') : null });
+    });
+    /* on-order in the stock list against outstanding open orders */
+    const recon = fg.filter(x => fin(x.ooI)).map(x => { const po = (openBy[x.id] || []).reduce((q, l) => q + (l.out || 0), 0); return { id: x.id, name: x.name, stockList: x.ooI, openOrders: po, diff: x.ooI - po }; })
+      .filter(r => Math.abs(r.diff) > Math.max(1, 0.05 * Math.max(r.stockList, r.openOrders)));
+    const intoExcess = open.filter(l => { const x = byId.get(l.sku); return x && /excess|obsolete/i.test(String(x.cls || '')); })
+      .map(l => { const x = byId.get(l.sku); return { po: l.po, id: l.sku, name: x.name, cls: x.cls, qty: l.out, valueGBP: l.out != null && fin(l.cost != null ? l.cost : x.cost) ? Math.round(l.out * (l.cost != null ? l.cost : x.cost) * 100) / 100 : null }; });
+    const overdue = open.filter(l => l.overdue).map(l => ({ po: l.po, supplier: l.sup, supplierName: names[l.sup] || null, id: l.sku, name: (byId.get(l.sku) || {}).name || '', due: new Date(l.due).toISOString().slice(0, 10), daysOverdue: l.daysOverdue, qty: l.out,
+      valueGBP: l.out != null && fin(l.cost != null ? l.cost : (byId.get(l.sku) || {}).cost) ? Math.round(l.out * (l.cost != null ? l.cost : byId.get(l.sku).cost) * 100) / 100 : null })).sort((a, b) => b.daysOverdue - a.daysOverdue);
+    const out = { sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
+    out.findings = findings(out);
+    return out;
+  }
+
+  const money = v => (v == null ? 'unknown (no cost recorded)' : '£' + Math.round(v).toLocaleString('en-GB'));
+  const sum = (a, k) => { const v = a.map(x => x[k]); return v.some(x => x == null) ? null : v.reduce((p, q) => p + q, 0); };
+  const list = (a, f, n) => a.slice(0, n || 8).map(f).join('; ') + (a.length > (n || 8) ? `; and ${a.length - (n || 8)} more` : '');
+  function findings(o) {
+    const F = [], urgent = o.rows.filter(r => r.status === 'Act now'), week = o.rows.filter(r => r.status === 'Act this week');
+    const assumedN = o.rows.filter(r => r.ltAssumed).length, conf = a => (a.some(r => r.conf === 'Low') ? 'Low' : a.some(r => r.conf === 'Medium' || r.ltAssumed) ? 'Medium' : 'High');
+    if (urgent.length) F.push({ id: 'RS-REORDER-NOW', tier: 'Act now', confidence: conf(urgent), title: `Reorder now: ${urgent.length} product${urgent.length > 1 ? 's' : ''} will reach safety stock within the lead time`,
+      impact: `Suggested orders ${money(sum(urgent.filter(r => r.qty > 0), 'valueGBP'))}`, affected: list(urgent, r => `${r.id} ${r.name}`),
+      why: 'Stock, counting open orders on their expected dates, reaches the safety level before a new order placed today could arrive.',
+      action: 'Check each product and place or bring forward orders. The quantities are suggestions (one month of sales, plus safety stock, less stock and open orders); you decide what to order.',
+      evidence: list(urgent, r => `${r.id}: act by ${r.actByDate}, lead time ${r.lt} days (${r.ltSource}), suggested ${r.qty}`, 6),
+      limits: assumedN ? `${assumedN} products use an assumed lead time; their dates are less certain.` : 'Lead times come from your own orders or your suppliers\' stated lead times.', items: urgent });
+    if (week.length) F.push({ id: 'RS-REORDER-WEEK', tier: 'Act this week', confidence: conf(week), title: `Reorder this week: ${week.length} product${week.length > 1 ? 's' : ''}`,
+      impact: `Suggested orders ${money(sum(week.filter(r => r.qty > 0), 'valueGBP'))}`, affected: list(week, r => `${r.id} ${r.name}`), why: 'The latest date to order without falling below safety stock is within 7 days.',
+      action: 'Plan these orders this week.', evidence: list(week, r => `${r.id}: act by ${r.actByDate}`, 6), limits: '', items: week });
+    if (o.overdue.length) { const v = sum(o.overdue, 'valueGBP'); F.push({ id: 'RS-OVERDUE', tier: 'Act now', confidence: 'High', title: `${o.overdue.length} purchase order line${o.overdue.length > 1 ? 's are' : ' is'} past the due date`,
+      impact: `Outstanding ${money(v)}`, affected: list(o.overdue, x => `${x.po} (${x.id}, ${x.daysOverdue} days late)`),
+      why: 'The reorder dates above assume these orders arrive now. If they do not, the products concerned may run short sooner.',
+      action: 'Chase the supplier for a delivery date, or cancel and reorder elsewhere.', evidence: list(o.overdue, x => `${x.po}: due ${x.due}, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}`, 6), limits: 'Based on the status and dates in your purchase-order export.', items: o.overdue }); }
+    if (o.intoExcess.length) F.push({ id: 'RS-ORDER-INTO-EXCESS', tier: 'Act this week', confidence: 'Medium', title: `Open orders for ${new Set(o.intoExcess.map(x => x.id)).size} product${o.intoExcess.length > 1 ? 's' : ''} already holding excess stock`,
+      impact: `On order ${money(sum(o.intoExcess, 'valueGBP'))} (an upper bound, not a loss)`, affected: list(o.intoExcess, x => `${x.id} ${x.name} (${x.po})`),
+      why: 'These products already hold more stock than their sales need; the open orders add to it.', action: 'Ask whether the orders can be reduced, delayed or cancelled.',
+      evidence: list(o.intoExcess, x => `${x.po}: ${x.qty} of ${x.id} (${x.cls})`, 6), limits: 'Excess is SCIE\'s finished-product classification; check for planned promotions or seasonal stock.', items: o.intoExcess });
+    const poor = o.suppliers.filter(s => s.orders >= 5 && s.late3Pct != null && s.late3Pct >= 20);
+    if (poor.length) F.push({ id: 'RS-SUPPLIER-LATE', tier: 'Monitor', confidence: poor.every(s => s.orders >= 10) ? 'High' : 'Medium', title: `${poor.length} supplier${poor.length > 1 ? 's deliver' : ' delivers'} more than 3 days late on at least 1 order in 5`,
+      impact: list(poor, s => `${s.name || s.id}: ${s.late3Pct}% of orders over 3 days late`), affected: list(poor, s => s.name || s.id), why: 'Late deliveries make stock run short between orders. SCIE already allows for each supplier\'s typical delay in the dates above.',
+      action: 'Raise delivery performance with these suppliers, or hold more safety stock for their products.', evidence: list(poor, s => `${s.name || s.id}: ${s.orders} orders, median ${s.medianDaysLate} days late, ${s.shortPct}% short`), limits: 'Orders received in the last 12 months.', items: poor });
+    if (o.recon.length) F.push({ id: 'RS-ONORDER-RECON', tier: 'Monitor', status: 'Verify first', confidence: 'Medium', title: `Stock on order disagrees with your open purchase orders for ${o.recon.length} product${o.recon.length > 1 ? 's' : ''}`,
+      impact: 'Check before relying on the reorder dates', affected: list(o.recon, r => `${r.id} ${r.name}`), why: 'Your stock list and your purchase orders give different quantities on order. The reorder dates use the purchase orders.',
+      action: 'Check which figure is right and correct the other.', evidence: list(o.recon, r => `${r.id}: stock list ${r.stockList}, open orders ${r.openOrders}`, 6), limits: '', items: o.recon });
+    return F;
+  }
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TONE = { 'Act now': 'red', 'Act this week': 'orange', Monitor: 'blue' }, CK = { High: 'high', Medium: 'medium', Low: 'low' };
+  /* the report section, in SCIE's own report markup and styles */
+  function reportHtml(o, n) {
+    const row = (l, v) => (v ? `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>` : '');
+    const fl = o.findings.length ? `<ol class="scie-findings">${o.findings.map((x, i) => `<li class="scie-finding" data-tier="${TONE[x.tier] || 'blue'}"><details open><summary><span class="scie-frank">R${i + 1}</span><span class="scie-ftier">${esc(x.tier)}</span>${x.status ? `<span class="scie-fstatus" data-status="verify">${esc(x.status)}</span>` : ''}<span class="scie-fconf" data-conf="${CK[x.confidence] || 'na'}">Data confidence: ${esc(x.confidence)}</span><span class="scie-ftitle">${esc(x.title)}</span><span class="scie-fimpact">${esc(x.impact)}</span></summary>
+      <dl class="scie-fdl">${row('Affected', x.affected)}${row('Why it matters', x.why)}${row('What to do', x.action)}${row('Evidence', x.evidence)}${row('Limitations', x.limits)}</dl></details></li>`).join('')}</ol>`
+      : '<p>No product needs reordering within its lead time, and no purchase order needs attention.</p>';
+    const act = o.rows.filter(r => r.tier).sort((a, b) => a.actByDays - b.actByDays);
+    const tbl = act.length ? `<div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Status</th><th>Act by</th><th>Available</th><th>On order</th><th>Lead time (days)</th><th>Suggested qty</th><th>Value</th></tr></thead><tbody>${act.map(r => `<tr><td>${esc(r.id)} ${esc(r.name)}</td><td>${esc(r.status)}</td><td>${esc(r.actByDate)}</td><td>${r.av == null ? '–' : esc(Math.round(r.av))}</td><td>${esc(r.onOrder)}</td><td>${esc(r.lt)}${r.ltAssumed ? ' (assumed)' : ''}</td><td>${esc(r.qty)}</td><td>${r.valueGBP == null ? 'unknown' : esc(money(r.valueGBP))}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const sup = o.suppliers.length ? `<h3 class="scie-subhead">Supplier deliveries (last 12 months)</h3><div class="w"><table class="scie-table"><thead><tr><th>Supplier</th><th>Orders received</th><th>On or before due date</th><th>Over 3 days late</th><th>Median days late</th><th>Short deliveries</th><th>Lead time: measured / stated (days)</th></tr></thead><tbody>${o.suppliers.map(s => `<tr><td>${esc(s.name || s.id)}</td><td>${s.orders}</td><td>${s.onTimePct == null ? '–' : s.onTimePct + '%'}</td><td>${s.late3Pct == null ? '–' : s.late3Pct + '%'}</td><td>${s.medianDaysLate == null ? '–' : s.medianDaysLate}</td><td>${s.shortPct == null ? '–' : s.shortPct + '%'}</td><td>${s.medianLeadDays == null ? '–' : Math.round(s.medianLeadDays)} / ${s.statedLeadDays == null ? '–' : s.statedLeadDays}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const na = o.rows.filter(r => r.status === 'Not assessed');
+    return `<section class="scie-report-sec scie-resale"><h2 class="scie-report-h">${esc(n)}. Reordering products you buy in</h2>
+      <p>This section uses your purchase orders for products you buy and resell. For each product it works out the latest date to order so that stock, counting your open orders on their expected delivery dates, stays above safety stock. SCIE suggests; you decide. It places no orders.</p>
+      <p class="scie-note">${o.products} products assessed from ${o.lines} purchase-order lines (${o.openLines} still open). Suggested quantities cover ${o.reviewMonths === 1 ? 'one month' : o.reviewMonths + ' months'} of sales plus safety stock, less stock and open orders. Expected delivery dates add each supplier's typical delay over the last six months.${o.linesUnmatched ? ` ${o.linesUnmatched} lines name products not in your product list and are left out.` : ''}${na.length ? ` ${na.length} products could not be assessed: ${esc(list(na, r => `${r.id} (${r.why})`, 5))}.` : ''}</p>
+      ${fl}${act.length ? `<h3 class="scie-subhead">Products to reorder</h3>${tbl}` : ''}${sup}</section>`;
+  }
+
+  /* split a finished-products-only business's purchase orders out of the engine's sheet: the engine reads purchase orders for
+     materials, so these lines go to their own sheet, read only by this module */
+  function split(prepared) {
+    const po = prepared && prepared['Purchase Orders'];
+    return po && po.rows && po.rows.length ? { header: HEADER, rows: po.rows.map(r => { const o = {}; HEADER.forEach(h => { o[h] = h === 'SKU' ? r.Material_ID : r[h]; }); return o; }) } : null;
+  }
+  G.CGResale = Object.freeze({ analyse, reportHtml, split, lines, SHEET, HEADER });
+})(typeof window !== 'undefined' ? window : globalThis);

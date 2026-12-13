@@ -3,6 +3,7 @@
 name = "chain-genius-portal"
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]   # needed by @cloudflare/puppeteer (automatic PDF reports)
 workers_dev = false
 
 [assets]
@@ -23,10 +24,40 @@ bucket_name = "chain-genius-portal-files"              # create with the EU juri
 jurisdiction = "eu"
 
 [triggers]
-crons = ["17 3 * * *"]   # daily retention sweep, 03:17 UTC
+crons = ["17 3 * * *", "41 * * * *"]   # 03:17 UTC daily: retention sweep and reminders; hourly at :41: queued report builds
+
+# Automatic PDF reports: Cloudflare Browser Rendering (free plan: 10 browser-minutes a day; Workers Paid: 10 hours a month
+# included). A report build takes well under a minute. Without this binding, reports are uploaded by hand as before.
+[browser]
+binding = "BROWSER"
 
 [vars]
 MAX_UPLOAD_MB = "50"
-# APP_URL = "https://portal.example"   set at deployment
+# APP_URL = "https://portal.example"   set at deployment; also the address the report renderer opens
 # ADMIN_EMAIL = "..."                   consultant notification address, set at deployment
 # Secrets (wrangler secret put): SETUP_TOKEN (first admin, remove after use); optional RESEND_API_KEY + MAIL_FROM
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# Staging: a separate database, bucket and address for the first hosted test, so test accounts and files never sit beside real
+# customers' data. Deploying it is an owner decision (see DEPLOY-RUNBOOK.md). `npx wrangler deploy --env staging`
+[env.staging]
+name = "chain-genius-portal-staging"
+workers_dev = true            # a free *.workers.dev address for testing only; no DNS change
+compatibility_flags = ["nodejs_compat"]
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "chain-genius-portal-staging"
+database_id = "00000000-0000-0000-0000-000000000000"   # replace with the staging database ID
+migrations_dir = "schema"
+[[env.staging.r2_buckets]]
+binding = "FILES"
+bucket_name = "chain-genius-portal-staging-files"
+jurisdiction = "eu"
+[env.staging.browser]
+binding = "BROWSER"
+[env.staging.triggers]
+crons = ["17 3 * * *", "41 * * * *"]
+[env.staging.vars]
+MAX_UPLOAD_MB = "50"
+# APP_URL = "https://chain-genius-portal-staging.<account>.workers.dev"   set once the staging address is known
+# ADMIN_EMAIL = "..."

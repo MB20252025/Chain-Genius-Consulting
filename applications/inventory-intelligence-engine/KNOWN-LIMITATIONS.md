@@ -214,14 +214,23 @@ Verified facts are marked (V); things not tested are marked (NT).
       contains genuinely obsolete materials.
     - The 5% threshold rests on two synthetic datasets; review it after the first real manufacturer's data.
 
-34. **Purchase orders for products bought for resale are not analysed.** (Recorded 12 Dec 2026, from the example businesses.)
-    SCIE reads purchase orders for materials only: an order line whose item is a finished product is reported as "PO
-    references unknown supplier/material". For retailers and wholesalers this means supplier delivery performance and actual
-    lead times from order history are not measured; ordering advice still comes from stock, sales, stated lead times and
-    safety stock. The portal does not analyse a reseller's purchase-order file by default and says why; readiness marks
-    supplier performance "Not supported" and lead-time analysis "limited" for resellers. Engine support for resale purchase
-    orders is the deferred wholesale/resale decision (B14); nothing in the engine was changed.
+34. **Purchase orders for products bought for resale: analysed separately, on a rule still to be confirmed.** (Recorded 12 Dec
+    2026; revised 13 Dec 2026.) The engine still reads purchase orders for materials only. Since 13 Dec 2026 a reseller's
+    purchase orders go to a separate module (`js/resale/resale-ordering.js`) that the engine never sees: reorder dates using open
+    orders on their expected dates, measured lead times, supplier delivery, overdue orders, orders into excess stock and on-order
+    reconciliation. It appears in the PDF built by the portal (section "Reordering products you buy in"), not in SCIE's own
+    screens (SCIE's script list is pinned by a protected test). Its ordering rule is the bought-in product rule reviewed in
+    shadow (revision 2), which the owner has not yet approved for customer use as a business rule: see the decision in the
+    final report. Products whose lead time is assumed are marked and capped at Medium confidence. Sales for products without a
+    SKU (Shopify handle-and-options keys) are not yet linked automatically: the sales export must use the same code.
 35. **Matching quality rests on documented headings and fictional examples.** (Recorded 12 Dec 2026.) Export layouts are
     recognised from the headings each publisher documents and from four fictional businesses; no real customer export has
     been matched yet. Certain / Likely / Unsure is a guide for review, not a guarantee: zero wrong Certain matches in these
     tests is necessary, not sufficient. Real-export acceptance (the real-file policy) remains required.
+36. **The automatic PDF is SCIE's report printed by a headless browser.** (Recorded 13 Dec 2026.) Locally it is tested with
+    Cloudflare's own Browser Rendering binding in local mode (a local Chrome). Cloudflare's hosted browsers have not run it yet:
+    the hosted smoke test (`platform/tests/hosted-smoke.mjs`, SMOKE_WRITE) proves that after deployment. If the binding or
+    APP_URL is missing, builds fail with a plain reason and the consultant uploads the PDF by hand, as before.
+37. **Real exports tested: Shopify, Xero and QuickBooks stock and product files only.** (Recorded 13 Dec 2026.) Sage 50,
+    Unleashed, Odoo and Business Central are supported through documented headings only; no system's sales-history export has
+    been tested with a real file. See `tests/public-data/LIBRARY.md`, "Real export files".

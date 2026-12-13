@@ -8,7 +8,7 @@
     'quarterly-stock': 'Quarterly Stock Review: Stock', 'quarterly-manufacturing': 'Quarterly Stock Review: Manufacturing', 'findings-review': 'Findings Review', 'custom': 'Custom Support' };
 
   function nav() {
-    document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/messages">Messages</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
+    document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/messages">Messages</a><a href="help.html">How it works</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
   function banners() {
@@ -57,6 +57,23 @@
       location.hash = '#/case/' + r.id;
     } catch (e) { msg(m, e.message, 'err'); busy(btn, false); }
   }
+  // plain-language guidance for someone who has never used SCIE (13 Dec 2026)
+  const MAKES = /manufacturing/;
+  function whatToSend(pkg) {
+    const m = MAKES.test(pkg || ''), row = (what, need) => `<li><strong>${what}</strong> <span class="cg-hint">${need}</span></li>`;
+    return `<details class="cg-box" open><summary>What to send${m ? ' (manufacturer)' : ''}</summary><ul class="cg-send">
+      ${row('Stock list', 'needed: each item and the quantity in stock, and on order if you have it')}
+      ${row('Sales history', 'needed: units sold by product and month, or invoice lines; 12 months or more is best')}
+      ${row('Product list with costs and prices', 'recommended')}${row('Supplier list with lead times', 'recommended')}
+      ${row('Purchase orders, open and received', m ? 'recommended: real lead times and supplier reliability' : 'recommended: which products to reorder, overdue orders and how reliably suppliers deliver')}
+      ${m ? row('Bills of materials and a materials list', 'needed for material ordering advice') + row('Works orders', 'optional') : ''}</ul>
+      <p class="cg-hint">Missing something? Send what you have: SCIE tells you what each missing file would add, and you can add files later. <a href="help.html#exports" target="_blank" rel="noopener">Where to find these in Shopify, Xero, Sage, QuickBooks, Odoo or Business Central</a> · <a href="resources/data-requirements-guide.html" target="_blank" rel="noopener">Full data guide</a> · <a href="resources/SCIE-data-template.xlsx">Blank template</a></p></details>`;
+  }
+  function nextSteps(c) {
+    const at = { submitted: 0, checking: 0, analysing: 1 }[c.status] || 0, steps = ['We check your files and the matching', 'SCIE analyses your data', 'Your consultant reviews the findings and adds commentary', 'You are emailed when your report is ready to download'];
+    return `<section class="cg-card"><h2>What happens next</h2>${c.statusNote ? `<p>${esc(c.statusNote)}</p>` : ''}<ol class="cg-howto">${steps.map((s, i) => `<li${i < at ? ' class="cg-done"' : i === at ? ' class="cg-now"' : ''}>${esc(s)}${i < at ? ' ✓' : ''}</li>`).join('')}</ol>
+      <p class="cg-hint">Nothing is sent to you until your consultant has approved it. You do not need to do anything unless we message you; you can still send us a message below.</p></section>`;
+  }
   async function casePage(id) {
     const d = await api('/api/cases/' + encodeURIComponent(id)), c = d.case;
     if (cache.id !== id) cache = { id, files: {} };
@@ -68,13 +85,20 @@
       ${exm ? `<div class="cg-banner"><strong>Fictional demonstration.</strong> ${esc(exm.label)} Explore each step as you would with your own files; nothing here is sent to the consultant.
         <details><summary>What SCIE should find</summary><ul>${exm.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : ''}
       ${c.status === 'more-data' && c.statusNote ? `<div class="cg-banner"><strong>We need a little more:</strong> ${esc(c.statusNote)}</div>` : ''}
+      ${!c.example && ['submitted', 'checking', 'analysing'].includes(c.status) ? nextSteps(c) : ''}
       ${reports.length ? `<section class="cg-card"><h2>Your report</h2>${(() => { const rs = reports.slice().sort((a, b) => (b.version || 0) - (a.version || 0)), cur = rs.find(f => f.reportStatus !== 'superseded') || rs[0], old = rs.filter(f => f !== cur);
           return `<p><a class="cg-btn" href="/api/cases/${esc(c.id)}/files/${esc(cur.id)}/download">Download ${esc(cur.name)}</a> <span class="cg-hint">${cur.version > 1 ? 'version ' + cur.version + ', ' : ''}released ${date(cur.releasedAt)}</span></p>
           ${cur.commentary ? `<div class="cg-box"><h4>Consultant's commentary</h4><p class="cg-pre">${esc(cur.commentary)}</p></div>` : ''}
           ${old.length ? `<details><summary>Earlier versions (${old.length})</summary><ul>${old.map(f => `<li><a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> <span class="cg-hint">version ${f.version}, released ${date(f.releasedAt)}, replaced</span></li>`).join('')}</ul></details>` : ''}`; })()}
+        <details class="cg-box"><summary>How to read your report</summary><ul>
+          <li>Start with the <strong>executive summary</strong>: what needs doing first, in plain language.</li>
+          <li>Each finding says <strong>how urgent</strong> it is (Act now, Act this week, Monitor) and, separately, the <strong>data confidence</strong>: how complete the data behind it is.</li>
+          <li><strong>Money figures</strong> are sales at risk, suggested purchasing or potential excess. They are never added together and none of them is a saving.</li>
+          <li>SCIE suggests; you decide. It places no orders. <a href="help.html#findings" target="_blank" rel="noopener">More about reading findings</a></li></ul></details>
         <p class="cg-hint">Want to go through it together, or book the next review? <a href="#" data-req="follow-up">Ask for follow-up work</a>.</p></section>` : ''}
       ${open ? `<section class="cg-card"><h2>1. Send your files</h2>
-        <p>Excel (.xlsx, .xls) or CSV, up to 50 MB each. Send whatever your system exports; the <a href="/resources/data-requirements-guide.html" target="_blank" rel="noopener">data guide</a> explains what helps.</p>
+        <p>Excel (.xlsx, .xls) or CSV, up to 50 MB each. Send the exports exactly as your system produces them: no need to rearrange anything.</p>
+        ${whatToSend(c.package)}
         <label class="cg-drop" id="drop"><input type="file" id="pick" multiple accept=".xlsx,.xls,.xlsm,.csv"><span>Choose files, or drop them here</span></label>
         <div id="up"></div>
         <details class="cg-more"><summary>Share from OneDrive, SharePoint or Google Drive instead</summary>
@@ -84,7 +108,8 @@
           <td>${f.deletedAt ? esc(f.deletedReason || 'Deleted') : f.kind === 'link' ? esc(f.linkNote || 'Link') : FSTATUS(f)}</td><td>${date(f.deletedAt || f.uploadedAt)}</td>
           <td>${open && !f.deletedAt ? `<button type="button" class="cg-link" data-rep="${esc(f.id)}">Replace</button>${editable ? ` · <button type="button" class="cg-link" data-del="${esc(f.id)}">Remove</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table><input type="file" id="rep-pick" accept=".xlsx,.xls,.xlsm,.csv" hidden>` : '<p>No files yet.</p>'}
         ${c.dataDeletedAt ? `<p class="cg-hint">Data files deleted on ${date(c.dataDeletedAt)}, as agreed.</p>` : c.deleteDataBy ? `<p class="cg-hint">Your data files will be deleted on ${date(c.deleteDataBy)}, as agreed.</p>` : ''}</section>
-      ${open && live.some(f => f.kind === 'data') ? `<section class="cg-card"><h2>3. Check and match your columns</h2><p>SCIE reads your files in your browser, works out what each sheet holds and suggests which of your columns hold each item it uses. Certain matches are accepted for you; please accept or change the rest. You can leave anything you are unsure about: we will check it.</p>
+      ${open && !live.some(f => f.kind === 'data') && editable ? `<section class="cg-card cg-later"><h2>3. Check and match your columns</h2><p class="cg-hint">Available once your files are uploaded. SCIE suggests which of your columns hold each item it needs; you confirm the suggestions. <a href="help.html#matching" target="_blank" rel="noopener">How matching works</a></p></section>` : ''}
+      ${open && live.some(f => f.kind === 'data') ? `<section class="cg-card"><h2>3. Check and match your columns</h2><p>SCIE reads your files in your browser, works out what each sheet holds and suggests which of your columns hold each item it uses. Certain matches are accepted for you; please accept or change the rest. You can leave anything you are unsure about: we will check it. <a href="help.html#matching" target="_blank" rel="noopener">How matching works</a></p>
         ${d.mapping ? `<p>Matching ${d.mapping.status === 'complete' ? '<strong>complete</strong>' : d.mapping.status === 'needs-confirmation' ? '<strong>waiting for confirmation</strong>' : 'started'} (${dateTime(d.mapping.updatedAt)}).</p>` : ''}
         <button type="button" class="cg-btn" id="check">${d.mapping ? 'Review the matching' : 'Check my files'}</button><div id="match"></div><div id="result"></div></section>` : ''}
       ${c.example ? `<section class="cg-card"><h2>4. See the analysis</h2><p>Once the matching is complete, open SCIE with this example. It runs in your browser.</p>
