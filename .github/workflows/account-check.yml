@@ -1,0 +1,43 @@
+# Check Cloudflare account: READ-ONLY. Lists what the owner's Cloudflare account already has and changes nothing. It contains
+# no deploy, database, secret or create steps.
+# Why it starts from a file and not a "Run workflow" button: GitHub only shows that button for workflows on the default branch
+# (main), and main is not being changed. So this runs when platform/ACCOUNT-CHECK.txt is changed on development/v0.7 (on a
+# phone: open the file on GitHub, tap the pencil, change the date, Commit changes). Nothing else starts it.
+# Note: the repository is public, so this log is public. It shows database and Worker names and the workers.dev address,
+# never the token or the account ID (GitHub hides secrets in logs).
+name: Check Cloudflare account (read-only)
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/ACCOUNT-CHECK.txt']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: platform } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Secrets present
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "The CLOUDFLARE_API_TOKEN secret is missing."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "The CLOUDFLARE_ACCOUNT_ID secret is missing."; exit 1; }
+      - run: npm ci
+      - name: Token check
+        run: |
+          { curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/user/tokens/verify" | grep -q '"success":true' && echo '{"success":true}'; } || curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.success?'Token valid and active.':'Token problem: '+JSON.stringify(j.errors))}catch(e){console.log('Could not verify the token.')}})"
+      - name: Account check (read-only)
+        run: |
+          echo "== D1 databases already in this account"; npx wrangler d1 list 2>&1 || true
+          echo "== Workers already in this account (Workers Free allows 5 scheduled triggers per account; Chain Genius uses 2)"
+          curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);if(!j.success){console.log('Could not list Workers: '+JSON.stringify(j.errors));return}console.log(j.result.length?j.result.map(w=>'- '+w.id).join('\\n'):'(none)')}catch(e){console.log('Could not list Workers.')}})"
+          echo "== workers.dev address"
+          curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.success&&j.result&&j.result.subdomain?'The site would be at https://chain-genius.'+j.result.subdomain+'.workers.dev':'No workers.dev subdomain yet (or not readable): open Workers & Pages once in the Cloudflare dashboard.')}catch(e){console.log('Could not read the workers.dev subdomain.')}})"
+          echo "== Chain Genius database"; npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name==='chain-genius');console.log(x?'Exists: chain-genius':'Not created yet (the deploy creates it, free).')}catch(e){console.log('Could not read the database list.')}})"
+          echo "Account checked. Nothing was created or changed."
