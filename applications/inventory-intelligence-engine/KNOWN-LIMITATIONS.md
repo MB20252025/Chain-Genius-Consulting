@@ -250,10 +250,12 @@ Verified facts are marked (V); things not tested are marked (NT).
     Sage "GR" (goods returned) rows are left out rather than guessed as customer returns or supplier returns. A movement list
     from another system is recognised only when its type column holds plain words such as "Sale" or "Shipment".
 41. **New businesses may start up to 10 assessments a day** (a limit against misuse; more by contacting the consultant).
-42. **Shops without purchase orders get assumed lead times.** (Recorded 13 Dec 2026.) SCIE's engine measures lead times for
-    products bought in only from purchase orders; supplier-list lead times are not linked to products (the product layout has
-    no supplier column). Such reports are correctly held AMBER (A-LEADTIME). Proposed fix, awaiting the owner's approval of
-    the reseller reorder rule: an optional "Supplier" column in the product list, used only by the reseller analysis.
+42. **Supplier lead times for shops without purchase orders** (updated 13 Dec 2026, owner approval). When the product list
+    has a clearly named supplier column ("Supplier", "Supplier code", "Vendor"...), the reseller analysis links each product
+    to its supplier's stated lead time in the supplier list and says so in the report; lead times measured from purchase
+    orders always take precedence. Not covered: a supplier column with another heading (for example "Supplied by"), which is
+    not recognised; a supplier the supplier list does not have, or one with a blank lead time, keeps the assumed lead time and
+    is listed in the report. SCIE's engine itself is unchanged and still assumes lead times for these products.
 43. **No public support email on the website** (contact is LinkedIn, and Messages in the portal for customers) until the
     owner chooses an address on the company domain.
 

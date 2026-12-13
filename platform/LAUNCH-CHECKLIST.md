@@ -9,10 +9,10 @@ give access or approval in a session, Claude can run it for you.
 | # | What | Why | Cost | Claude can do it? |
 |---|---|---|---|---|
 | 1 | Create a Cloudflare account and take the **Workers Paid** plan | Hosts the portal, database, files and report builder. Free plan's 10 ms limit makes sign-ins fail | about US$5 a month | No: an account and a card are yours |
-| 2 | `npx wrangler login`, then create the staging database and EU file bucket (DEPLOY-RUNBOOK step 2) | Where staging keeps its data | included | Yes, with the logged-in session |
+| 2 | Create the staging database, EU file bucket and a deployment key by clicking in Cloudflare, and add four GitHub secrets (STAGING-GUIDE.md, steps 2-6) | Where staging keeps its data; how GitHub deploys it | included | No clicks needed from me; you send only the database ID |
 | 3 | Choose a consultant email address for notifications (`ADMIN_EMAIL`) | Where held reports, failures and messages are sent | free | Yes, once you give the address |
-| 4 | Approve the staging deployment; run `node scripts/deploy.mjs --env staging` | Puts the platform online at a private workers.dev address | included | Yes, after your approval |
-| 5 | Create the consultant account (`scripts/first-admin.mjs`), set up two-step sign-in on your phone | Your admin access | free | Partly: the password and phone app are yours |
+| 4 | Approve the staging deployment; press "Run workflow" on **Deploy staging** in GitHub (works from your phone) | Puts the platform online at a private workers.dev address | included | You press the button; I prepare everything before |
+| 5 | Create the consultant account on `/setup.html`, set up two-step sign-in on your phone | Your admin access | free | Partly: the password and phone app are yours |
 | 6 | Run the hosted test (`tests/hosted-smoke.mjs`), try the examples on your Android phone | Proves the parts local tests cannot: Cloudflare's report builder, scheduled tasks, secure cookies | free | Yes, except using your phone |
 
 ## Essential before taking paying customers

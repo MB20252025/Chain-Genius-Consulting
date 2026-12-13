@@ -44,6 +44,20 @@ ok(() => h.findings.some(f => f.id === 'RS-REORDER-NOW' && /Product B/.test(f.af
   ok(() => r2.snapshot === '2026-11-30' && /no stock date/.test(r2.snapshotFrom), 'RS8 no stock date: the last day of the latest sales month is used, and the report says so'); }
 ok(() => { const s = RS.reportHtml(h, 6); return /Reordering products you buy in/.test(s) && /SCIE suggests; you decide/.test(s) && !/undefined|NaN/.test(s); }, 'RS9 the report section reads cleanly (no "undefined" or "NaN") and says SCIE places no orders');
 
+// ---- 1b. supplier links from the product list (owner approval 13 Dec 2026) ------------------------------------------------
+{ const lead = { S1: 12, S2: null }, names = { S1: 'Supplier One', S2: 'Supplier Two' };
+  // no purchase orders: B linked by code (S1, stated 12 days), C linked by NAME ("supplier two", no stated lead time), A linked to a supplier not in the list
+  const n = RS.analyse(res, [], { supplierLead: lead, supplierNames: names, productSupplier: { B: 'S1', C: 'supplier two', A: 'Unknown Ltd' } }), r = id => n.rows.find(x => x.id === id);
+  ok(() => r('B').lt === 12 && !r('B').ltAssumed && /Supplier One's stated lead time \(supplier list\), linked to this product by your product list/.test(r('B').ltSource), 'RL1 no purchase orders: the product list links B to S1, whose stated 12 days is used, and the row says where it came from', r('B'));
+  ok(() => r('A').lt === 7 && r('A').ltAssumed && r('C').ltAssumed && n.links.unknown.join() === 'A' && n.links.noLeadTime.join() === 'C' && n.links.fromProductList === 1, 'RL2 a supplier the supplier list does not know (A), or one with no stated lead time (C, found by name): never guessed, lead time stays assumed and is reported', n.links);
+  const html = RS.reportHtml(n, 6);
+  ok(() => /No purchase orders were supplied/.test(html) && /For 1 products the lead time is the supplier's stated lead time/.test(html) && /1 products name a supplier your supplier list does not have \(A\)/.test(html) && /1 products' supplier has no stated lead time/.test(html) && !/undefined|NaN/.test(html), 'RL3 the report says no purchase orders were supplied, how many lead times came from supplier links, and which links failed');
+  const m = RS.analyse(res, po, { supplierLead: lead, supplierNames: names, productSupplier: { A: 'S1', B: 'S1' } });
+  ok(() => m.rows.find(x => x.id === 'A').lt === 10 && /measured from 3 of your orders/.test(m.rows.find(x => x.id === 'A').ltSource) && m.rows.find(x => x.id === 'B').lt === 12 && m.links.fromProductList === 1, 'RL4 a lead time measured from purchase orders always wins; the product-list link only fills a gap (B)');
+  const none = RS.analyse(res, po, {}); ok(() => JSON.stringify(none.rows) === JSON.stringify(h.rows), 'RL5 without supplier links every result is exactly as before (the approved behaviour is unchanged)');
+  const ps = RS.productSuppliers([{ SKU: 'B', 'Supplier code': 'S1', Name: 'x' }, { SKU: 'C', 'Supplier code': '' }], 'SKU'), no = RS.productSuppliers([{ SKU: 'B', 'Supplied by': 'S1' }], 'SKU');
+  ok(() => ps.column === 'Supplier code' && ps.rows.length === 1 && ps.rows[0].Supplier === 'S1' && no === null, 'RL6 only a clearly named supplier column is used ("Supplier code" yes, "Supplied by" no); blank cells are skipped'); }
+
 // ---- 2. the examples, as the portal prepares them -------------------------------------------------------------------------
 function combine(files) {
   const wb = X.utils.book_new(), multi = files.length > 1, used = new Set();

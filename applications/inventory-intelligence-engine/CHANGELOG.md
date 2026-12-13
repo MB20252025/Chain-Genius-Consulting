@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7 Supplier lead times and the staging trial (13 Dec 2026, owner approval; NOT a release, no tag)
+- Reseller analysis: a clearly named supplier column in the product list links products bought in to the supplier list's
+  stated lead times (source shown per product; unknown suppliers and blank lead times reported, never guessed); measured
+  lead times still take precedence; SCIE's engine input unchanged (separate sheet). Fixed: a blank stated lead time was read
+  as 0 days (also in the purchase-order path).
+- Staging: ENVIRONMENT = "staging" (red banner, "[TEST]" emails, sign-up confirms fictional data only); one-time set-up page
+  for the consultant account; GitHub workflows run only by the owner: Deploy staging, Roll back staging, Check staging.
+  STAGING-GUIDE.md; SALES-HISTORY-EXPORTS-NEEDED.md.
+
 ## v0.7 Launch readiness (13 Dec 2026, owner brief; NOT a release, no tag)
 - Release rules 2026-12-13b: R-FACTS (fail safe: never released if SCIE's figures cannot be read), A-STALE (stock count over
   60 days old or over 60 days from the latest sales month); every decision stores its evidence and rules version, shown to

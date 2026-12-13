@@ -2098,3 +2098,17 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
   the new panel's function name clashed with the progress box, so released reports showed the pre-report box.
 - SCIE app files unchanged in this batch: fast tier not rerun (79 passed earlier on 13 Dec 2026).
 - Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.
+
+## Supplier lead times and the staging trial (13 Dec 2026, owner approval; PENDING until the next baseline tag)
+- `test-resale-ordering.js` 20 -> 26 (re-hashed in place): RL1-RL6, supplier links from the product list (source shown per
+  product, unknown suppliers and blank lead times reported, measured lead times still first, results without links
+  unchanged). Fault found and fixed: a blank stated lead time was read as 0 days (purchase-order path too).
+- Fast tier 79 tests passed (+ pre-flight), 0 FAIL, 0 ERROR; guard 12 passed; no test artefacts left in tests/logs.
+- Customer platform: static 9, links 18, API 134, browser 53, report 38, automation 55, retry 7, stripe-setup 13,
+  integrations 28, **staging 5** (new: banner, [TEST] emails, sign-up confirms fictional data), **setup-page 7** (new: the
+  one-time consultant set-up page on a phone screen). A fault found and fixed: the staging banner code assumed a browser and
+  stopped three tests that load the page script outside one.
+- Quality evidence: see QC-EVIDENCE.md (15 scenarios). The clean shop with no purchase orders no longer trips A-LEADTIME;
+  it is held by A-LIMITED (lead times stated, not measured; supplier performance unavailable): an owner decision.
+- GitHub workflows (deploy, roll back, check staging) are manual-only and have not been run.
+- Nothing weakened; no approved test, golden file, snapshot, calculation, ordering rule or protected file changed.

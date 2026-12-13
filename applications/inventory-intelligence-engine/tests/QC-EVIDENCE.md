@@ -10,18 +10,19 @@ held or returned. The expected decision for every scenario was written down **be
 decide it. The examples customers can try are included with their published expected outcome. Automatic release was on
 (`AUTO_RELEASE = "green"`), as it would be once approved.
 
-**Result: 13 of 14 decisions agree with the expected decision; 1 differs, explained below.** 11 scenarios had a problem planted or too
+**Result: 14 of 15 decisions agree with the expected decision; 1 differs, explained below.** 12 scenarios had a problem planted or too
 little data: none was released automatically. 3 had clean data: not all were released automatically.
 
 | Scenario | Problem planted | Expected | Decided (rules) | What happened | Agrees |
 | --- | --- | --- | --- | --- | --- |
 | clean | nothing: complete, consistent data | GREEN | GREEN  | released | yes |
 | clean-12-months | nothing, with 12 months of sales instead of 24 | GREEN | GREEN  | released | yes |
-| clean-no-orders | no purchase orders, but supplier lead times stated in the supplier list | GREEN | AMBER A-LIMITED, A-LEADTIME | held | explained (below) |
+| clean-no-orders | no purchase orders; supplier lead times stated in the supplier list, products linked by the product list's Supplier column | GREEN | AMBER A-LIMITED | held | explained (below) |
+| no-orders-unknown-supplier | no purchase orders, and the product list names suppliers the supplier list does not have | AMBER (A-LEADTIME) | AMBER A-LIMITED, A-LEADTIME | held | yes |
 | short-history | only the last 5 months of sales | RED | RED  | returned | yes |
 | missing-costs | no cost for 12 of 40 products, in the stock count and the product list | AMBER (A-VALUE) | AMBER A-LIMITED, A-DQ-HIGH, A-VALUE | held | yes |
 | on-order-mismatch | stock count shows 60 on order for 3 products with no open purchase order | AMBER (A-VERIFY) | AMBER A-VERIFY | held | yes |
-| no-lead-times | no purchase orders and no supplier lead times | AMBER (A-LEADTIME) | AMBER A-LIMITED, A-LEADTIME | held | yes |
+| no-lead-times | no purchase orders and no supplier lead times | AMBER (A-LEADTIME) | AMBER A-LIMITED, A-VERIFY, A-LEADTIME | held | yes |
 | negative-stock | negative stock on hand for 4 products | AMBER | AMBER A-LOW-URGENT, A-DQ-HIGH | held | yes |
 | unknown-sales-codes | a quarter of sales rows for product codes not in the product list or stock count | AMBER | AMBER A-DQ-HIGH | held | yes |
 | example:pet-shop | Held for a person: the stock count shows rabbit nuggets on order, but no purchase order supports it ("Verify first"). | AMBER | AMBER A-VERIFY | held | yes |
@@ -35,11 +36,12 @@ report and the purchase orders disagree); A-LEADTIME over half of lead times ass
 issue; A-LOW-URGENT an urgent finding resting on low-confidence data; A-LIMITED an analysis limited by the data. RED at
 intake: SCIE's readiness check says the data cannot support the main analyses, and the customer is told what to add.
 
-**Explained difference: clean-no-orders.** Expected GREEN before running; decided AMBER, and the rule is right about the report: SCIE's engine does not use supplier-list lead times for products bought in (only measured ones, from purchase orders), so this report's reorder advice rests on assumed lead times. The gap is in the analysis, not the rule: letting the reseller analysis use stated supplier lead times when no purchase orders exist needs the owner's approval (reseller reorder rule).
+**Explained difference: clean-no-orders.** Expected GREEN before running. With the supplier links, A-LEADTIME no longer fires (lead times come from the supplier list, shown per product). The report is still held AMBER by A-LIMITED: SCIE's readiness check says lead times are stated rather than measured, and supplier performance cannot be assessed without purchase orders. That limitation is real and the report states it; whether a report whose only limitation is this may be released automatically is an owner decision (it would make shops without purchase orders eligible for automatic release).
 
 **What this shows.** On these scenarios the rules hold every planted problem and release clean data, including a clean
-variant chosen to catch over-caution (a year of history instead of two). The one difference is the rule correctly describing a
-report whose advice rests on assumed lead times; it points to an improvement in the analysis, not the rules.
+variant chosen to catch over-caution (a year of history instead of two). The one difference is a shop with no purchase orders: its
+lead times now come from the supplier list (no longer assumed), but SCIE's readiness check still calls them limited (stated,
+not measured) and supplier performance unavailable. Releasing such reports automatically is an owner decision.
 Several held reports cite more than one rule: the rules are cautious, which is intended before real customers.
 
 **What it does not show.** These are invented businesses. Real exports have problems no scenario anticipated, so this is

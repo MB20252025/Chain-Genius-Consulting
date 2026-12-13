@@ -1,0 +1,23 @@
+# Read-only checks of the PRIVATE STAGING portal from GitHub (no secrets, changes nothing): HTTPS and security headers,
+# separation, the report renderer refusing strangers, every page and resource served, test routes absent.
+name: Check staging
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'The staging address, e.g. https://chain-genius-portal-staging.NAME.workers.dev'
+        required: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: platform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Hosted checks (read-only)
+        env: { PORTAL_URL: '${{ github.event.inputs.url }}' }
+        run: node tests/hosted-smoke.mjs

@@ -17,7 +17,7 @@ import { HttpError } from './lib/util.js';
 const router = new Router();
 authRoutes(router); customerRoutes(router); adminRoutes(router); renderRoutes(router); billingRoutes(router);
 router.on('POST', '/api/admin/retention/run', async ctx => { requireAdmin(ctx); return json(await sweep(ctx.env)); });
-router.on('GET', '/api/health', async ctx => json({ ok: true, db: !!(await ctx.env.DB.prepare('SELECT 1 x').first()) }));
+router.on('GET', '/api/health', async ctx => json({ ok: true, db: !!(await ctx.env.DB.prepare('SELECT 1 x').first()), environment: ctx.env.ENVIRONMENT === 'staging' ? 'staging' : 'production' }));
 // Test-only: run the retention sweep as if at a given time. Registered only when TEST_MODE=1 (never set in wrangler.toml).
 const testRouter = new Router();
 testRouter.on('POST', '/api/test/sweep', async ctx => json(await sweep(ctx.env, new URL(ctx.req.url).searchParams.get('at'))));

@@ -64,5 +64,6 @@ crons = ["17 3 * * *", "*/5 * * * *"]
 [env.staging.vars]
 MAX_UPLOAD_MB = "50"
 AUTO_RELEASE = "green"        # staging only holds fictional data: automatic release is tested here first
+ENVIRONMENT = "staging"       # red "TEST ENVIRONMENT" banner on every page, "[TEST]" on every email, sign-up confirms fictional data only
 # APP_URL = "https://chain-genius-portal-staging.<account>.workers.dev"   set once the staging address is known
 # ADMIN_EMAIL = "..."

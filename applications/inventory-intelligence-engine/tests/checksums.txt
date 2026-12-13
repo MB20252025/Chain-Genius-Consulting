@@ -616,4 +616,5 @@ file 2cca15ff44d16c1eaef982c467d6b96f86ecd2ce3a71125a40f440eb216446ce tests/test
 file 7272651960ed36e5256d688829b708251c80db55397602a543663f3be0c10126 tests/browser-cases-chrome.js
 # Reseller replenishment (13 Dec 2026; owner brief section 2; PENDING until the next baseline).
 # tests/test-resale-ordering.js re-hashed in place (13 Dec 2026, loop limited to the two shops it checks, after two examples were added; still 20; PENDING). Previous hash 1435634bdd463650.
-file c1e9c37f4a29f3fb72836b2369fc3a6244179ac1d37844f5736ddf65da4e1761 tests/test-resale-ordering.js
+# tests/test-resale-ordering.js re-hashed in place (13 Dec 2026, owner approval: supplier links from the product list, RL1-RL6: 20 -> 26; PENDING). Previous hash c1e9c37f4a29f3fb.
+file 35457192e8c406a928d62bc27c2767699968e7366446b39c6724d011062b0050 tests/test-resale-ordering.js

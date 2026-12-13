@@ -48,10 +48,11 @@ export async function renderReport(browser, { base, token, customerName, comment
     // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
     try {
       const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;
-      if (wb && RS && wb.Sheets[RS.SHEET]) {
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[RS.SHEET], { defval: null }), sup = wb.Sheets.Suppliers ? XLSX.utils.sheet_to_json(wb.Sheets.Suppliers, { defval: null }) : [];
+      if (wb && RS && (wb.Sheets[RS.SHEET] || (RS.SUPPLIER_SHEET && wb.Sheets[RS.SUPPLIER_SHEET]))) {
+        const rows = wb.Sheets[RS.SHEET] ? XLSX.utils.sheet_to_json(wb.Sheets[RS.SHEET], { defval: null }) : [], link = {};
+        if (RS.SUPPLIER_SHEET && wb.Sheets[RS.SUPPLIER_SHEET]) XLSX.utils.sheet_to_json(wb.Sheets[RS.SUPPLIER_SHEET], { defval: null }).forEach(r => { if (r.SKU != null) link[String(r.SKU).trim()] = r.Supplier; }); sup = wb.Sheets.Suppliers ? XLSX.utils.sheet_to_json(wb.Sheets.Suppliers, { defval: null }) : [];
         const lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
-        const a = RS.analyse(CGEngine.current().result, rows, { supplierLead: lead, supplierNames: names });
+        const a = RS.analyse(CGEngine.current().result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link });
         const secs = [...rep.querySelectorAll('.scie-report-sec')], scope = secs.find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || ''));
         const num = scope ? +((scope.querySelector('h2').textContent.match(/^(\d+)/) || [])[1]) : secs.length + 1;
         const holder = document.createElement('div'); holder.innerHTML = RS.reportHtml(a, num); const sec = holder.firstElementChild;
@@ -62,7 +63,7 @@ export async function renderReport(browser, { base, token, customerName, comment
         const said = /Purchase Orders?|purchase orders/, missing = /not supplied|not available|left out|cannot be|no purchase orders/i, note = ` (For this business, the purchase orders for products bought in are analysed separately in section ${num}.)`;
         [...rep.querySelectorAll('li, dd, td, p')].filter(el => !sec.contains(el) && said.test(el.textContent) && missing.test(el.textContent) && ![...el.querySelectorAll('li, dd, td, p')].some(k => said.test(k.textContent) && missing.test(k.textContent)))
           .forEach(el => { const s = document.createElement('span'); s.className = 'scie-note scie-resale-ref'; s.textContent = note; el.appendChild(s); });
-        out.resale = { products: a.products, lines: a.lines, open: a.openLines, findings: a.findings.map(f => ({ id: f.id, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence })),
+        out.resale = { links: a.links ? { fromProductList: a.links.fromProductList, unknown: a.links.unknown.length, noLeadTime: a.links.noLeadTime.length } : null, products: a.products, lines: a.lines, open: a.openLines, findings: a.findings.map(f => ({ id: f.id, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence })),
           actNow: a.rows.filter(r => r.status === 'Act now').length, notAssessed: a.rows.filter(r => r.status === 'Not assessed').length,
           ltAssumedShare: a.rows.filter(r => r.lt != null).length ? a.rows.filter(r => r.lt != null && r.ltAssumed).length / a.rows.filter(r => r.lt != null).length : 0 };
       }

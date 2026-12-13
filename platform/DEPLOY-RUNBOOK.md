@@ -1,6 +1,6 @@
 # Deploying the customer portal: runbook
 
-**Nothing here has been done.** Every step that deploys, publishes, changes DNS, spends money or accepts real data is the
+**For the staging trial, follow `STAGING-GUIDE.md` instead: the same steps by clicking, deployed from GitHub.** **Nothing here has been done.** Every step that deploys, publishes, changes DNS, spends money or accepts real data is the
 owner's decision. This runbook makes those steps short and checkable. Order: staging first (test accounts and fictional data
 only), then production once staging has passed.
 

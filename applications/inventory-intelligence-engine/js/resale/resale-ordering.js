@@ -32,6 +32,12 @@
   const num = v => (v == null || v === '' ? null : fin(+v) ? +v : null);
   const DONE = /^(received|closed|complete|completed|fully received|delivered|invoiced)$/i, VOID = /^(cancel.*|rejected|void|deleted)$/i;
   const daysToSS = (av, d, thr, rec) => { let stock = av, t = 0; for (const r of rec) { const tout = t + (stock - thr) / d; if (tout < r.t) return Math.max(t, tout); stock -= d * (r.t - t); t = r.t; stock += r.q; } return Math.max(t, t + (stock - thr) / d); };
+  /* Supplier links from the product list (owner approval 13 Dec 2026): a shop with no purchase orders still has supplier lead
+     times in its supplier list, but nothing links a product to its supplier. A clearly named supplier column in the product
+     list ("Supplier", "Supplier code", "Vendor"...) provides that link. It goes to its own sheet, read only by this module (the
+     engine never reads it), and is used only when no purchase order measures the lead time. Every row says where its lead
+     time came from; a supplier the supplier list does not know, or one without a stated lead time, is reported, never guessed. */
+  const SUPPLIER_SHEET = 'Resale Product Suppliers', SUPPLIER_COL = /^\s*(default |main |preferred |primary )?(supplier|vendor)( code| id| ref| reference| no\.?| number| name)?\s*$/i;
   const SHEET = 'Resale Purchase Orders', HEADER = ['PO_ID', 'Supplier_ID', 'SKU', 'Order_Date', 'Promised_Date', 'Received_Date', 'Ordered_Qty', 'Received_Qty', 'Unit_Cost_GBP', 'PO_Status'];
 
   /* the purchase-order lines as SCIE names them (from the matching), for products; Material_ID holds the product code */
@@ -48,7 +54,12 @@
     const lastM = (res.months || []).length ? +res.months[res.months.length - 1] : null, endM = lastM ? (() => { const d = new Date(lastM); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0); })() : null;
     const t0 = +res.snap > 0 ? +res.snap : toTime(opts.snapshot) != null ? toTime(opts.snapshot) : endM, snapNote = +res.snap > 0 ? null : toTime(opts.snapshot) != null ? 'the stock date you gave' : 'the last day of your latest month of sales (no stock date was supplied)';
     if (t0 == null) return { snapshot: null, products: 0, lines: 0, linesUnmatched: 0, openLines: 0, rows: [], suppliers: [], recon: [], intoExcess: [], overdue: [], findings: [], notAssessed: 'No stock date and no sales months: the reseller analysis needs one of them.' };
-    const REV = Math.min(12, Math.max(0.25, opts.reviewMonths || 1)), stated = opts.supplierLead || {}, names = opts.supplierNames || {};
+    const REV = Math.min(12, Math.max(0.25, opts.reviewMonths || 1)), stated = opts.supplierLead || {}, names = opts.supplierNames || {}, linked = opts.productSupplier || {};
+    /* a product-list supplier value: the supplier's code, or (if not a code) its name in the supplier list */
+    const byName = new Map(Object.entries(names).filter(([, v]) => v != null).map(([k, v]) => [String(v).trim().toLowerCase(), k]));
+    const resolve = v => { if (v == null || String(v).trim() === '') return null; const t = String(v).trim(); return Object.prototype.hasOwnProperty.call(stated, t) || Object.prototype.hasOwnProperty.call(names, t) ? t : byName.get(t.toLowerCase()) || null; };
+    const links = { fromProductList: 0, unknown: [], noLeadTime: [] };
+    const said = id => { const v = stated[id]; return v == null || String(v).trim() === '' || !(+v >= 0) ? null : +v; }; // a blank stated lead time is missing, never 0 days
     const made = new Set(Object.values(res.bom || {}).flat().map(b => b && b.SKU).filter(Boolean));
     const fg = (res.fg || []).filter(x => !made.has(x.id)), byId = new Map(fg.map(x => [x.id, x]));
     const L = lines(poRows).map(l => Object.assign(l, { st: state(l) }));
@@ -62,7 +73,7 @@
       if (l.q != null && l.rq != null && l.rq < l.q) s.short++;
       if (l.od != null) s.lt.push(Math.round((l.rec - l.od) / DAY)); }
     const suppliers = Object.values(sup).filter(s => s.n || s.lt.length).map(s => ({ id: s.id, name: names[s.id] || null, orders: s.n, onTimePct: s.n ? Math.round((s.n - s.late) / s.n * 100) : null, late3Pct: s.n ? Math.round(s.late3 / s.n * 100) : null,
-      medianDaysLate: median(s.slip), slipUsed: Math.max(0, median(s.slip) || 0), shortPct: s.n ? Math.round(s.short / s.n * 100) : null, medianLeadDays: median(s.lt), statedLeadDays: fin(+stated[s.id]) ? +stated[s.id] : null }))
+      medianDaysLate: median(s.slip), slipUsed: Math.max(0, median(s.slip) || 0), shortPct: s.n ? Math.round(s.short / s.n * 100) : null, medianLeadDays: median(s.lt), statedLeadDays: said(s.id) }))
       .sort((a, b) => (a.late3Pct == null) - (b.late3Pct == null) || b.late3Pct - a.late3Pct);
     const supById = new Map(suppliers.map(s => [s.id, s]));
     /* the product's supplier: the one on its latest order */
@@ -81,8 +92,11 @@
       let lt = null, ltSource = null, assumed = false;
       if (pm.length >= 2) { lt = median(pm); ltSource = `measured from ${pm.length} of your orders for this product`; }
       else if (s && s.medianLeadDays != null && s.orders >= 3) { lt = s.medianLeadDays; ltSource = `measured from ${s.orders} orders from ${s.name || s.id}`; }
-      else if (lastSup[x.id] && fin(+stated[lastSup[x.id]])) { lt = +stated[lastSup[x.id]]; ltSource = 'the supplier\'s stated lead time'; }
-      else if (fin(x.lt)) { lt = x.lt; ltSource = x.ltSrc || 'the engine\'s lead time'; assumed = /^Assumed/i.test(String(x.ltSrc || '')); }
+      else if (lastSup[x.id] && said(lastSup[x.id]) != null) { lt = said(lastSup[x.id]); ltSource = 'the supplier\'s stated lead time'; }
+      else if (!lastSup[x.id] && linked[x.id] != null && String(linked[x.id]).trim() !== '') { const sid = resolve(linked[x.id]);
+        if (sid && said(sid) != null) { lt = said(sid); ltSource = `${names[sid] || sid}'s stated lead time (supplier list), linked to this product by your product list`; links.fromProductList++; }
+        else if (sid) links.noLeadTime.push(x.id); else links.unknown.push(x.id); }
+      if (lt == null && fin(x.lt)) { lt = x.lt; ltSource = x.ltSrc || 'the engine\'s lead time'; assumed = /^Assumed/i.test(String(x.ltSrc || '')); }
       const badOpen = mine.filter(l => l.out == null || l.expected == null);
       const miss = [[x.d, 'no sales rate'], [lt, 'no lead time'], [x.av, 'available stock unknown'], [x.ssU, 'no safety stock recorded']].filter(q => !fin(q[0]) || (q[1] === 'no sales rate' && !(q[0] > 0))).map(q => q[1]);
       if (badOpen.length) miss.push(`${badOpen.length} open order${badOpen.length > 1 ? 's' : ''} without a quantity or due date`);
@@ -106,7 +120,7 @@
       .map(l => { const x = byId.get(l.sku); return { po: l.po, id: l.sku, name: x.name, cls: x.cls, qty: l.out, valueGBP: l.out != null && fin(l.cost != null ? l.cost : x.cost) ? Math.round(l.out * (l.cost != null ? l.cost : x.cost) * 100) / 100 : null }; });
     const overdue = open.filter(l => l.overdue).map(l => ({ po: l.po, supplier: l.sup, supplierName: names[l.sup] || null, id: l.sku, name: (byId.get(l.sku) || {}).name || '', due: new Date(l.due).toISOString().slice(0, 10), daysOverdue: l.daysOverdue, qty: l.out,
       valueGBP: l.out != null && fin(l.cost != null ? l.cost : (byId.get(l.sku) || {}).cost) ? Math.round(l.out * (l.cost != null ? l.cost : byId.get(l.sku).cost) * 100) / 100 : null })).sort((a, b) => b.daysOverdue - a.daysOverdue);
-    const out = { sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
+    const out = { links, sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
     out.findings = findings(out);
     return out;
   }
@@ -157,8 +171,8 @@
     const sup = o.suppliers.length ? `<h3 class="scie-subhead">Supplier deliveries (last 12 months)</h3><div class="w"><table class="scie-table"><thead><tr><th>Supplier</th><th>Orders received</th><th>On or before due date</th><th>Over 3 days late</th><th>Median days late</th><th>Short deliveries</th><th>Lead time: measured / stated (days)</th></tr></thead><tbody>${o.suppliers.map(s => `<tr><td>${esc(s.name || s.id)}</td><td>${s.orders}</td><td>${s.onTimePct == null ? '–' : s.onTimePct + '%'}</td><td>${s.late3Pct == null ? '–' : s.late3Pct + '%'}</td><td>${s.medianDaysLate == null ? '–' : s.medianDaysLate}</td><td>${s.shortPct == null ? '–' : s.shortPct + '%'}</td><td>${s.medianLeadDays == null ? '–' : Math.round(s.medianLeadDays)} / ${s.statedLeadDays == null ? '–' : s.statedLeadDays}</td></tr>`).join('')}</tbody></table></div>` : '';
     const na = o.rows.filter(r => r.status === 'Not assessed');
     return `<section class="scie-report-sec scie-resale"><h2 class="scie-report-h">${esc(n)}. Reordering products you buy in</h2>
-      <p>This section uses your purchase orders for products you buy and resell. For each product it works out the latest date to order so that stock, counting your open orders on their expected delivery dates, stays above safety stock. SCIE suggests; you decide. It places no orders.</p>
-      <p class="scie-note">${o.products} products assessed from ${o.lines} purchase-order lines (${o.openLines} still open). Suggested quantities cover ${o.reviewMonths === 1 ? 'one month' : o.reviewMonths + ' months'} of sales plus safety stock, less stock and open orders. Expected delivery dates add each supplier's typical delay over the last six months.${o.linesUnmatched ? ` ${o.linesUnmatched} lines name products not in your product list and are left out.` : ''}${na.length ? ` ${na.length} products could not be assessed: ${esc(list(na, r => `${r.id} (${r.why})`, 5))}.` : ''}</p>
+      <p>This section uses ${o.lines ? 'your purchase orders' : 'your sales, stock and supplier lead times'} for products you buy and resell. For each product it works out the latest date to order so that stock, counting your open orders on their expected delivery dates, stays above safety stock. SCIE suggests; you decide. It places no orders.</p>
+      <p class="scie-note">${o.lines ? `${o.products} products assessed from ${o.lines} purchase-order lines (${o.openLines} still open).` : `${o.products} products assessed. No purchase orders were supplied, so lead times are not measured and supplier reliability cannot be shown.`}${o.links && o.links.fromProductList ? ` For ${o.links.fromProductList} products the lead time is the supplier's stated lead time from your supplier list, linked by the supplier named in your product list.` : ''}${o.links && o.links.unknown.length ? ` ${o.links.unknown.length} products name a supplier your supplier list does not have (${esc(list(o.links.unknown.map(id => ({ id })), r => r.id, 5))}): their lead time is assumed.` : ''}${o.links && o.links.noLeadTime.length ? ` ${o.links.noLeadTime.length} products' supplier has no stated lead time: their lead time is assumed.` : ''} Suggested quantities cover ${o.reviewMonths === 1 ? 'one month' : o.reviewMonths + ' months'} of sales plus safety stock, less stock and open orders. Expected delivery dates add each supplier's typical delay over the last six months.${o.linesUnmatched ? ` ${o.linesUnmatched} lines name products not in your product list and are left out.` : ''}${na.length ? ` ${na.length} products could not be assessed: ${esc(list(na, r => `${r.id} (${r.why})`, 5))}.` : ''}</p>
       ${fl}${act.length ? `<h3 class="scie-subhead">Products to reorder</h3>${tbl}` : ''}${sup}</section>`;
   }
 
@@ -168,5 +182,11 @@
     const po = prepared && prepared['Purchase Orders'];
     return po && po.rows && po.rows.length ? { header: HEADER, rows: po.rows.map(r => { const o = {}; HEADER.forEach(h => { o[h] = h === 'SKU' ? r.Material_ID : r[h]; }); return o; }) } : null;
   }
-  G.CGResale = Object.freeze({ analyse, reportHtml, split, lines, SHEET, HEADER });
+  /* the product list's supplier column, if it has one clearly named so: { column, rows: [{ SKU, Supplier }] } */
+  function productSuppliers(rows, skuCol) {
+    const hs = rows && rows.length ? Object.keys(rows[0]) : [], col = hs.find(h => SUPPLIER_COL.test(h) && h !== skuCol); if (!col || !skuCol) return null;
+    const out = rows.filter(r => r[skuCol] != null && String(r[skuCol]).trim() !== '' && r[col] != null && String(r[col]).trim() !== '').map(r => ({ SKU: String(r[skuCol]).trim(), Supplier: String(r[col]).trim() }));
+    return out.length ? { column: col, rows: out } : null;
+  }
+  G.CGResale = Object.freeze({ analyse, reportHtml, split, lines, productSuppliers, SHEET, HEADER, SUPPLIER_SHEET });
 })(typeof window !== 'undefined' ? window : globalThis);

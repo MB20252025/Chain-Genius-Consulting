@@ -23,6 +23,7 @@ async function deliver(env, m) {
 }
 
 export async function sendMail(env, to, subject, body) {
+  if (env.ENVIRONMENT === 'staging') { subject = '[TEST] ' + subject; body = 'This email comes from the Chain Genius TEST environment (fictional data only).\n\n' + body; }
   const mid = id('m_'); await env.DB.prepare('INSERT INTO outbox (id,to_email,subject,body,created_at) VALUES (?,?,?,?,?)').bind(mid, to, subject, body, now()).run();
   if (mailOn(env)) await deliver(env, { id: mid, to_email: to, subject, body });
   return mid;

@@ -22,4 +22,12 @@
   function busy(btn, on) { if (!btn) return; btn.disabled = !!on; btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = on ? 'Please wait…' : btn.dataset.label; }
   const token = () => decodeURIComponent((location.hash || '').slice(1));
   G.CG = { esc, api, date, dateTime, size, STATUS, STEPS, msg, form, busy, token };
+  // the private test environment says so on every page, and sign-up asks for confirmation of fictional data only
+  if (typeof location !== 'undefined' && typeof document !== 'undefined' && document.body !== undefined && typeof fetch === 'function' && !/render\.html$/.test(location.pathname)) fetch('/api/health').then(r => r.json()).then(h => { if (!h || h.environment !== 'staging') return;
+    const show = () => { const d = document.createElement('div'); d.className = 'cg-testenv'; d.setAttribute('role', 'note');
+      d.textContent = 'TEST ENVIRONMENT: use fictional data only. Do not upload real business or customer data.';
+      d.style.cssText = 'background:#8a1c1c;color:#fff;text-align:center;padding:8px 12px;font-weight:600;font-size:14px'; document.body.prepend(d);
+      const reg = document.getElementById('register'); if (reg && !reg.querySelector('[name=fictionalOnly]')) { const l = document.createElement('label');
+        l.innerHTML = '<input type="checkbox" name="fictionalOnly" required> I will use fictional test data only (this is a test environment)'; const btn = reg.querySelector('button'); reg.insertBefore(l, btn); } };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', show) : show(); }).catch(() => null);
 })(window);

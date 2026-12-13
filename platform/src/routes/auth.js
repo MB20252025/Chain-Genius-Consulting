@@ -65,6 +65,8 @@ export function authRoutes(r) {
     const email = str(b.email, 'Email', { max: 254 }).toLowerCase(); if (!isEmail(email)) throw bad('Enter a valid email address.');
     const name = str(b.name, 'Your name', { max: 100 }), business = str(b.business, 'Business name', { max: 150 });
     const pp = passwordProblem(b.password, email); if (pp) throw bad(pp, 'password');
+    // the private test environment holds fictional data only: every account confirms it at sign-up
+    if (ctx.env.ENVIRONMENT === 'staging' && !b.fictionalOnly) throw bad('This is a test environment. Tick the box to confirm you will use fictional test data only.', 'test_only');
     const existing = await ctx.env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
     if (existing) { // same answer either way, so the form cannot be used to find out who has an account
       await sendMail(ctx.env, email, 'Chain Genius account', `Hello,\n\nSomeone tried to create a Chain Genius account with this email address, which already has one. You can sign in at ${appUrl(ctx)}/ or reset your password there.\n\nChain Genius Consulting`);
