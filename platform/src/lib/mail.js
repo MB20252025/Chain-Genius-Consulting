@@ -9,7 +9,10 @@ const MAX_TRIES = 5, PROVIDER = 'https://api.resend.com/emails';
 export const resendOn = env => !!(env.RESEND_API_KEY && env.MAIL_FROM);
 export const mailOn = env => smtpOn(env) || resendOn(env); // a mailbox (SMTP, free) or Resend (needs a verified domain)
 
+// .internal addresses (the showcase login) have no mailbox: keep the message in the outbox and never try to send it.
+export const noMailbox = to => /\.internal$/i.test(String(to || ''));
 async function deliver(env, m) {
+  if (noMailbox(m.to_email)) return false;
   const t = now();
   if (!resendOn(env)) { // the mailbox route
     try { await smtpSend(env, { id: m.id, to: m.to_email, subject: m.subject, text: m.body, replyTo: env.MAIL_REPLY_TO || null });
