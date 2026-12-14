@@ -1,7 +1,7 @@
 Deployment request for Chain Genius (read by .github/workflows/deploy.yml).
 
 To deploy, the owner changes the line below to exactly:
-Request: none
+Request: deploy chain genius
 and commits it on development/v0.7. Any other text deploys nothing. After a deploy, change it back to "Request: none".
 
-Request: none
+Request: deploy chain genius
