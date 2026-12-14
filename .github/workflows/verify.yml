@@ -1,0 +1,34 @@
+# One-off read-only check after deployment, 14 Dec 2026. The log is public: counts and yes/no only.
+name: Post-deploy check
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/VERIFY.txt']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: platform } }
+    env: { SITE: 'https://chain-genius.mckinlay-benn.workers.dev' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Plain http is redirected
+        run: curl -s -o /dev/null -w 'HTTP-CHECK %{http_code} -> %{redirect_url}\n' "${SITE/https:/http:}/signin.html"
+      - name: Owner account and secret names
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ID=$(npx wrangler d1 list --json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const x=JSON.parse(d).find(b=>b.name==='chain-genius');process.stdout.write(x?x.uuid:'')})")
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          npx wrangler d1 execute chain-genius --remote --json --command "SELECT COUNT(*) owners, SUM(totp_enabled=1 AND disabled_at IS NULL) owners_two_step FROM users WHERE role='admin'" > /tmp/q.json
+          node -e "console.log('STATE',JSON.stringify(require('/tmp/q.json')[0].results[0]))"
+          npx wrangler secret list --format json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log('SECRET NAMES',JSON.parse(d).map(s=>s.name).sort().join(' ')))"
+      - name: Live site checks
+        env: { PORTAL_URL: 'https://chain-genius.mckinlay-benn.workers.dev' }
+        run: node tests/hosted-smoke.mjs
