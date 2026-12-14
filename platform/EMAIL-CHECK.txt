@@ -1,0 +1,1 @@
+One-off live email check (14 Dec 2026, owner request). No deployment. The log is public: no addresses, links or secrets.
