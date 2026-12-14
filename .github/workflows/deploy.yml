@@ -106,7 +106,7 @@ jobs:
           # secret list was read successfully AND does not contain it.
           LIST=$(npx wrangler secret list --format json 2>/dev/null) || { echo "Could not read the secret list: pepper left unchanged; stopping."; exit 1; }
           if printf '%s' "$LIST" | grep -q '"PASSWORD_PEPPER"'; then echo "Password pepper already set (never replaced)."; else put PASSWORD_PEPPER "$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))")"; fi
-          if [ -n "$GMAIL_ADDRESS" ] && [ -n "$GMAIL_APP_PASSWORD" ]; then put SMTP_USER "$GMAIL_ADDRESS"; put SMTP_PASS "$(printf '%s' "$GMAIL_APP_PASSWORD" | tr -d ' ')"; else echo "No Gmail details: emails wait in the admin outbox."; fi
+          if [ -n "$GMAIL_ADDRESS" ] && [ -n "$GMAIL_APP_PASSWORD" ]; then put SMTP_USER "$GMAIL_ADDRESS"; put SMTP_PASS "$(printf '%s' "$GMAIL_APP_PASSWORD" | tr -d ' ')"; else echo "No Gmail details in GitHub: any email secrets already on the Worker are left unchanged."; fi
           if [ -n "$STRIPE_SECRET_KEY" ]; then put STRIPE_SECRET_KEY "$STRIPE_SECRET_KEY"; else echo "No Stripe key: prices are shown, purchases are arranged by message."; fi
       - name: Next
         if: env.MODE == 'deploy'

@@ -8,8 +8,14 @@ const b64 = s => { const b = te.encode(s); let out = ''; for (let i = 0; i < b.l
 const header = s => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`; // non-ASCII subjects and names (£, –) encoded
 export const smtpOn = env => !!(env.SMTP_USER && env.SMTP_PASS);
 
+// Pasted secrets often carry stray spaces (Google shows app passwords in four groups): remove what Gmail would refuse.
+export function smtpCredentials(env) {
+  const gmail = (env.SMTP_HOST || 'smtp.gmail.com') === 'smtp.gmail.com';
+  return { user: String(env.SMTP_USER || '').trim(), pass: gmail ? String(env.SMTP_PASS || '').replace(/\s+/g, '') : String(env.SMTP_PASS || '') };
+}
+
 export async function smtpSend(env, { id, to, subject, text, replyTo }) {
-  const host = env.SMTP_HOST || 'smtp.gmail.com', port = +(env.SMTP_PORT || 465), from = env.MAIL_FROM || env.SMTP_USER;
+  const host = env.SMTP_HOST || 'smtp.gmail.com', port = +(env.SMTP_PORT || 465), cred = smtpCredentials(env), from = env.MAIL_FROM || cred.user;
   const addr = (from.match(/<([^>]+)>/) || [, from])[1];
   const sock = connect({ hostname: host, port }, { secureTransport: env.SMTP_TLS === 'off' ? 'off' : 'on', allowHalfOpen: false });
   const w = sock.writable.getWriter(), rd = sock.readable.getReader(); let buf = '';
@@ -20,7 +26,7 @@ export async function smtpSend(env, { id, to, subject, text, replyTo }) {
     if (!ok.includes(r.code)) { const e = new Error(`SMTP ${r.code}: ${r.text.slice(0, 200)}`); e.permanent = r.code >= 500 && r.code !== 535; throw e; } return r; };
   try {
     await send(null, [220]); await send('EHLO chain-genius.workers.dev', [250]);
-    await send('AUTH PLAIN ' + b64('\0' + env.SMTP_USER + '\0' + env.SMTP_PASS), [235]);
+    await send('AUTH PLAIN ' + b64('\0' + cred.user + '\0' + cred.pass), [235]);
     await send(`MAIL FROM:<${addr}>`, [250]); await send(`RCPT TO:<${to}>`, [250, 251]); await send('DATA', [354]);
     const body = b64(text).replace(/(.{76})/g, '$1\r\n');
     const msg = [`From: ${header('Chain Genius Consulting')} <${addr}>`, `To: <${to}>`, `Subject: ${header(subject)}`, `Date: ${new Date().toUTCString()}`,
