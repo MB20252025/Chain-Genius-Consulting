@@ -1,1 +1,0 @@
-One-off read-only check after the 14 Dec 2026 deployment.
