@@ -4,4 +4,4 @@ To deploy, the owner changes the line below to exactly:
 Request: deploy chain genius
 and commits it on development/v0.7. Any other text deploys nothing. After a deploy, change it back to "Request: none".
 
-Request: none
+Request: none (read-only secrets check, 2026-12-14)
