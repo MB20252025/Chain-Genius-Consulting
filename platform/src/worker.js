@@ -58,7 +58,10 @@ export default {
 // files in R2 when the portal has a bucket; otherwise in the D1 database (Workers Free, no payment method: lib/d1-files.js)
 const withStorage = env => env.FILES && env.FILES_IN_D1 !== '1' ? env : { ...env, FILES: d1Files(env.DB) };
 async function handle(req, env, exec) {
-    const url = new URL(req.url); await learnOrigin(env, req);
+    const url = new URL(req.url);
+    // the free workers.dev address also answers plain http: send it to https before anything else happens
+    if (url.protocol === 'http:' && url.hostname.endsWith('.workers.dev')) { url.protocol = 'https:'; return new Response(null, { status: 308, headers: { Location: url.href } }); }
+    await learnOrigin(env, req);
     if (url.pathname.startsWith('/api/')) return withSecurity(await api(req, await withSettings(env), exec));
     const res = url.pathname.startsWith('/scie/') ? null : await env.ASSETS.fetch(req);
     if (url.pathname.startsWith('/scie/')) { // the SCIE app: for the consultant (and the platform's own report renderer)
