@@ -84,9 +84,19 @@ ov = (await admin.get('/api/admin/overview')).data; ok(ov.queue.some(q => q.kind
 r = await admin.post(`/api/admin/cases/${cid}/reports/build`); ok(r.status === 200 && r.data.file === rep.id, 'P21 rebuilt in place (the same draft version)', r.data);
 d = (await admin.get(`/api/admin/cases/${cid}`)).data; rep = d.files.find(f => f.kind === 'report' && f.id === rep.id); txt = pdfText((await admin.get(`/api/cases/${cid}/files/${rep.id}/download`)).data);
 ok(/Consultant's commentary/.test(txt) && /chase Brightpaw for the training treats/.test(txt) && d.files.filter(f => f.kind === 'report').length === 1, 'P22 the rebuilt PDF carries the commentary on its own page');
+// the Northstar loop (16 Dec 2026): pressing Approve re-saves the commentary box; unchanged text must not make the PDF stale
+{ const before = (await admin.get(`/api/admin/cases/${cid}`)).data.files.find(f => f.id === rep.id), same = before.commentary;
+  r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/commentary`, { commentary: same + '\n' });
+  const after = (await admin.get(`/api/admin/cases/${cid}`)).data.files.find(f => f.id === rep.id);
+  ok(r.status === 200 && r.data.unchanged && !after.commentaryStale && after.commentaryAt === before.commentaryAt, 'P22b re-saving the same commentary (as the Approve button does) saves nothing and the PDF stays current', { r: r.data, stale: after.commentaryStale }); }
 r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/approve`, { confirm: true }); ok(r.status === 200, 'P23 approved (frozen)');
 r = await admin.post(`/api/admin/cases/${cid}/reports/build`); ok(r.status === 200 && r.data.file !== rep.id, 'P24 a later build makes a new draft version; the approved one is never overwritten', r.data);
 d = (await admin.get(`/api/admin/cases/${cid}`)).data; ok(d.files.find(f => f.id === rep.id).sha256 === rep.sha256 && d.files.find(f => f.id === r.data.file).version === 2, 'P25 the approved version is unchanged; the new draft is version 2');
+{ const v2 = r.data.file || d.files.find(f => f.version === 2).id;
+  let x = await admin.post(`/api/admin/cases/${cid}/reports/${v2}/commentary`, { commentary: 'A genuinely new paragraph for version 2.' });
+  const st = (await admin.get(`/api/admin/cases/${cid}`)).data.files.find(f => f.id === v2).commentaryStale;
+  x = await admin.post(`/api/admin/cases/${cid}/reports/${v2}/approve`, { confirm: true });
+  ok(st === true && x.status === 400 && /Rebuild the PDF/.test(x.data.error), 'P25b changed commentary still blocks approval until the PDF is rebuilt (the safeguard is kept)', { st, x: x.data }); }
 await admin.post(`/api/admin/cases/${cid}/reports/${r.data.file}/withdraw`);
 r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/release`); ok(r.status === 200, 'P26 released');
 r = await cust.get(`/api/cases/${cid}`); const shown = r.data.files.filter(f => f.kind === 'report');

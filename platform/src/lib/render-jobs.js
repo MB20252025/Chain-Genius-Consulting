@@ -79,7 +79,8 @@ export async function runJob(env, jid, { launch } = {}) {
   finally { if (browser) try { await browser.close(); } catch (e) { /* already closed */ } }
   // the automatic quality decision
   const res = m && m.result_json ? JSON.parse(m.result_json) : {}, f = out.summary.facts || {}, p = CATALOG[c.package] || {};
-  const first = !(await env.DB.prepare("SELECT 1 FROM cases WHERE org_id=? AND released_at IS NOT NULL AND id<>?").bind(c.org_id, c.id).first());
+  // a customer's first REAL report (fictional examples they tried do not count, and are never held for this reason)
+  const first = !c.example && !(await env.DB.prepare("SELECT 1 FROM cases WHERE org_id=? AND released_at IS NOT NULL AND example IS NULL AND id<>?").bind(c.org_id, c.id).first());
   const qc = assess({ ...f, findings: out.summary.findings, buildErrors: out.summary.pageErrors, notes: out.summary.notes, mapping: { status: m ? m.status : null },
     readiness: res.readiness, resale: out.summary.resale, productOnly: !!(res.opts && res.opts.productOnly),
     ltAssumedShare: out.summary.resale ? out.summary.resale.ltAssumedShare : f.ltAssumedShare }, // a business that buys in: the lead times its reordering advice uses (measured from its orders)
@@ -89,11 +90,11 @@ export async function runJob(env, jid, { launch } = {}) {
   let fid;
   if (prev) { // a draft built earlier is rebuilt in place: drafts are not frozen; approval is what freezes a version
     const sha = await store(env, prev.r2_key, out.pdf, 'application/pdf');
-    await env.DB.prepare('UPDATE files SET size=?, sha256=?, name=?, built_at=?, summary_json=?, qc_level=?, qc_json=? WHERE id=?').bind(out.pdf.byteLength, sha, name, bt, summary, qc.level, JSON.stringify(qc), prev.id).run(); fid = prev.id;
+    await env.DB.prepare('UPDATE files SET size=?, sha256=?, name=?, built_at=?, summary_json=?, qc_level=?, qc_json=?, built_commentary=? WHERE id=?').bind(out.pdf.byteLength, sha, name, bt, summary, qc.level, JSON.stringify(qc), prev.commentary || '', prev.id).run(); fid = prev.id;
   } else {
     fid = id('f_'); const key = keyFor(c.org_id, c.id, 'report', fid), sha = await store(env, key, out.pdf, 'application/pdf');
     const ver = ((await env.DB.prepare("SELECT max(version) v FROM files WHERE case_id=? AND kind='report'").bind(c.id).first()).v || 0) + 1;
-    await env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at,version,report_status,built_at,summary_json,qc_level,qc_json) VALUES (?,?,?,'report',?,?,?,?,'application/pdf','scie',?,?,?,'draft',?,?,?,?)")
+    await env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at,version,report_status,built_at,summary_json,qc_level,qc_json,built_commentary) VALUES (?,?,?,'report',?,?,?,?,'application/pdf','scie',?,?,?,'draft',?,?,?,?,'')")
       .bind(fid, c.id, c.org_id, name, out.pdf.byteLength, sha, key, j.requested_by || 'system', bt, ver, bt, summary, qc.level, JSON.stringify(qc)).run();
   }
   await env.DB.prepare("UPDATE render_jobs SET status='done', finished_at=?, token_hash=NULL, file_id=?, next_attempt_at=NULL WHERE id=?").bind(now(), fid, jid).run();

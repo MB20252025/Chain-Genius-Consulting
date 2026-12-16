@@ -1,4 +1,4 @@
-// portal-vars: AUTO_RELEASE=green QC_TODAY=2026-12-13
+// portal-vars: AUTO_RELEASE=green REVIEW_FIRST_REPORTS=off QC_TODAY=2026-12-13
 // Evidence for the Green/Amber/Red decisions (owner brief 13 Dec 2026, "make the automated quality system dependable").
 // Each scenario is a fictional business with ONE known problem planted in otherwise clean data (or none), sent through the
 // real automated pipeline exactly as a customer's data is: matching, readiness, SCIE's engine, the PDF built by the

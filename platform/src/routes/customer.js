@@ -1,4 +1,5 @@
 import { now, addDays, id, caseId as newCaseId, str, oneOf, bad, forbidden, notFound, HttpError, PACKAGES } from '../lib/util.js';
+import { commentaryStale } from '../lib/commentary.js';
 import { json, readJson } from '../lib/http.js';
 import { requireCustomer, requireUser, requireAdmin } from '../lib/auth.js';
 import { orgIdsOf, caseFor, fileFor } from '../lib/access.js';
@@ -25,7 +26,7 @@ function readyToSend(u) {
 const fileOut = f => ({ id: f.id, kind: f.kind, name: f.name, size: f.size, source: f.source, linkStatus: f.link_status, linkNote: f.link_note,
   uploadedAt: f.uploaded_at, releasedAt: f.released_at, deletedAt: f.deleted_at, deletedReason: f.deleted_reason, replaces: f.replaces || null,
   checkStatus: f.check_status || null, checkNote: f.check_note || null, profile: f.profile_json ? JSON.parse(f.profile_json) : null,
-  version: f.version || null, reportStatus: f.report_status || null, commentary: f.commentary || null, approvedAt: f.approved_at || null, sha256: f.kind === 'report' ? f.sha256 : undefined, builtAt: f.built_at || null, commentaryAt: f.commentary_at || null });
+  version: f.version || null, reportStatus: f.report_status || null, commentaryStale: commentaryStale(f), commentary: f.commentary || null, approvedAt: f.approved_at || null, sha256: f.kind === 'report' ? f.sha256 : undefined, builtAt: f.built_at || null, commentaryAt: f.commentary_at || null });
 export const caseOut = c => ({ id: c.id, orgId: c.org_id, title: c.title, package: c.package, packageName: (CATALOG[c.package] || {}).name || c.package, reviewMode: c.review_mode || (CATALOG[c.package] || {}).review || null,
   status: c.status, statusNote: c.status_note, createdAt: c.created_at, updatedAt: c.updated_at, submittedAt: c.submitted_at,
   releasedAt: c.released_at, closedAt: c.closed_at, deleteDataBy: c.delete_data_by, dataDeletedAt: c.data_deleted_at, example: c.example || null });

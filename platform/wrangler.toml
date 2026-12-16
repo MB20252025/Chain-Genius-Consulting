@@ -39,6 +39,7 @@ MAX_UPLOAD_MB = "3"           # a 5 MB upload measured 10 ms; customers with big
 BROWSER_CONCURRENCY = "1"
 QUEUE_JOBS_PER_RUN = "1"      # Free allows 50 database queries per invocation; one report build uses about 19
 AUTO_RELEASE = "green"        # GREEN reports of automated packages are released without the owner; AMBER and RED are held (lib/qc.js)
+REVIEW_FIRST_REPORTS = "on"   # owner decision 16 Dec 2026: every customer's FIRST report is held for the owner, GREEN included (rule P-FIRST)
 # APP_URL is learned from the first request; ADMIN_EMAIL is set by the deploy workflow from the OWNER_EMAIL secret.
 # Secrets (set by the deploy workflow from GitHub secrets, never in this file): SETUP_TOKEN, PASSWORD_PEPPER (generated),
 # SMTP_USER + SMTP_PASS (email through the owner's Gmail with an app password), STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET.

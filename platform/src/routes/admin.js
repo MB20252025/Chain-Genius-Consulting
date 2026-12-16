@@ -1,4 +1,5 @@
 import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, sha256Hex, PACKAGES, STATUSES, HttpError } from '../lib/util.js';
+import { commentaryStale, sameCommentary } from '../lib/commentary.js';
 import { json, readJson } from '../lib/http.js';
 import { requireAdmin } from '../lib/auth.js';
 import { caseFor } from '../lib/access.js';
@@ -185,13 +186,14 @@ export function adminRoutes(r) {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
     if ((f.report_status || 'draft') !== 'draft') throw bad('This version is approved and frozen. Upload a new version to change it.');
     const text = String((await readJson(ctx.req, 64 * 1024)).commentary || '').slice(0, 20000);
+    if (sameCommentary(text, f.commentary)) return json({ ok: true, unchanged: true }); // nothing changed: nothing saved, the PDF stays current
     await ctx.env.DB.prepare('UPDATE files SET commentary=?, commentary_at=? WHERE id=?').bind(text || null, now(), f.id).run(); await audit(ctx.env, ctx, 'report.commentary', { org: c.org_id, case: c.id, detail: `version ${f.version}` }); return json({ ok: true });
   });
   r.on('POST', '/api/admin/cases/:id/reports/:fid/approve', async (ctx, p) => { // freezes the version: file and commentary can no longer change
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
     if ((f.report_status || 'draft') !== 'draft') throw bad('Only a draft can be approved.');
     if ((await readJson(ctx.req)).confirm !== true) throw bad('Confirm that you have reviewed the findings and the report.');
-    if (f.source === 'scie' && f.commentary_at && (!f.built_at || f.built_at < f.commentary_at)) throw bad('Your commentary changed after this PDF was built. Rebuild the PDF so the customer receives your latest commentary, then approve it.');
+    if (commentaryStale(f)) throw bad('Your commentary changed after this PDF was built. Rebuild the PDF so the customer receives your latest commentary, then approve it.');
     await ctx.env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by=?, decision=CASE WHEN qc_level IS NOT NULL THEN 'approved' END, decided_at=? WHERE id=?").bind(now(), u.id, now(), f.id).run();
     await audit(ctx.env, ctx, 'report.approved', { org: c.org_id, case: c.id, detail: `${f.name} (version ${f.version}, SHA-256 ${f.sha256})` }); return json({ ok: true });
   });
