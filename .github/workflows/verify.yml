@@ -1,0 +1,48 @@
+# One-off READ-ONLY check, 19 Dec 2026 (second deploy): the owner's 17 Dec test upload re-run through the portal's matching code,
+# the upgrade column and route, and the live site's hosted checks. Changes nothing. The log is public: headings and outcomes only.
+name: Post-deploy check
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/VERIFY.txt']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: platform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && node build.mjs > /dev/null
+      - name: Re-run the 17 Dec upload (read-only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ID=$(npx wrangler d1 list --json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const x=JSON.parse(d).find(b=>b.name==='chain-genius');process.stdout.write(x?x.uuid:'')})")
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          q() { npx wrangler d1 execute chain-genius --remote --json --command "$1" 2>/dev/null; }
+          q "SELECT f.r2_key, f.name, c.package, m.plan_json, m.status FROM files f JOIN cases c ON c.id=f.case_id LEFT JOIN mappings m ON m.case_id=c.id WHERE f.kind='data' AND f.deleted_at IS NULL AND c.status='checking' ORDER BY f.uploaded_at DESC LIMIT 1" > /tmp/f.json
+          node -e "const r=require('/tmp/f.json')[0].results[0]; if(!r){console.log('NO FILE');process.exit(1)} require('fs').writeFileSync('/tmp/key',r.r2_key); require('fs').writeFileSync('/tmp/name',r.name); require('fs').writeFileSync('/tmp/pkg',r.package); if(r.plan_json) require('fs').writeFileSync('/tmp/saved.json',JSON.stringify({plan:JSON.parse(r.plan_json),status:r.status})); console.log('FILE',r.name,'package',r.package,'saved matching',r.status)"
+          KEY=$(cat /tmp/key)
+          q "SELECT part, hex(data) h FROM file_blobs WHERE key='$KEY' ORDER BY part" > /tmp/b.json
+          node -e "const r=require('/tmp/b.json')[0].results; const b=Buffer.concat(r.map(x=>Buffer.from(x.h,'hex'))); require('fs').writeFileSync('/tmp/upload.bin',b); console.log('BYTES',b.length)"
+          FILE_NAME="$(cat /tmp/name)" node scripts/recheck-upload.mjs /tmp/upload.bin /tmp/saved.json "$(cat /tmp/pkg)"
+          q "SELECT (SELECT count(*) FROM orgs WHERE showcase=1) showcase_orgs, (SELECT count(*) FROM users u JOIN memberships m ON m.user_id=u.id JOIN orgs o ON o.id=m.org_id WHERE o.showcase=1 AND u.must_change_pw=0) showcase_password_chosen, (SELECT count(*) FROM cases c JOIN orgs o ON o.id=c.org_id WHERE o.showcase=1) showcase_cases, (SELECT count(*) FROM cases WHERE package='health-check' AND released_at IS NOT NULL AND example IS NULL) released_health_checks, (SELECT count(*) FROM cases WHERE upgraded_from IS NOT NULL) upgrades" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log('COUNTS',JSON.stringify(JSON.parse(d)[0].results[0])))"
+          q "SELECT count(*) n FROM pragma_table_info('cases') WHERE name='upgraded_from'" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log('UPGRADED_FROM_COLUMN',JSON.parse(d)[0].results[0].n===1))"
+          q "SELECT count(*) n FROM d1_migrations WHERE name='0012_upgrades.sql'" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log('MIGRATION_0012_RECORDED',JSON.parse(d)[0].results[0].n===1))"
+          q "SELECT name FROM sqlite_master WHERE name='heading_rules'" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log('HEADING_RULES_TABLE',JSON.parse(d)[0].results.length===1))"
+      - name: Live site checks (read-only)
+        env: { PORTAL_URL: 'https://chain-genius.mckinlay-benn.workers.dev' }
+        run: |
+          node tests/hosted-smoke.mjs
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-CG-Request: 1' -H 'Content-Type: application/json' -d '{"package":"diagnostic-stock"}' "$PORTAL_URL/api/cases/CG-00000000-XXXX/upgrade"); echo "UPGRADE_ROUTE_SIGNED_OUT $code (401 expected: route present, sign-in required)"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-CG-Request: 1' "$PORTAL_URL/api/heading-rules"); echo "HEADING_RULES_SIGNED_OUT $code (401 expected)"
+          curl -s "$PORTAL_URL/api/health" | head -c 300; echo
+          curl -s "$PORTAL_URL/js/portal.js" | grep -c "Upgrade to the full SCIE Diagnostic" | sed 's/^/UPGRADE_PANEL_IN_SERVED_PORTAL /'
+          curl -s "$PORTAL_URL/js/portal.js" | grep -c "/api/prices" | sed 's/^/PANEL_READS_PRICES /'
+          curl -s "$PORTAL_URL/api/prices" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{for(const p of JSON.parse(d).prices.filter(p=>/^(health-check|diagnostic-)/.test(p.key)))console.log('PRICE',p.key,'available='+p.available,'price='+(p.price==null?'not set':p.price),p.note||'')})"
+          curl -s "$PORTAL_URL/faq.html" | grep -c "upgrade it to an SCIE Diagnostic" | sed 's/^/FAQ_UPGRADE_SENTENCE /'
