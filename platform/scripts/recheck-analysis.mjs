@@ -82,4 +82,8 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
   console.log('COVER_DAYS', JSON.stringify({ n: cv.length, p10: Math.round(q(0.1)), median: Math.round(q(0.5)), p90: Math.round(q(0.9)) }));
   const dh = X.utils.sheet_to_json(book.Sheets['Demand History'], { defval: null }), key = r => r.Item_ID + '|' + (r.Month_Start instanceof Date ? r.Month_Start.toISOString().slice(0, 7) : r.Month_Start), seen = new Map(); dh.forEach(r => seen.set(key(r), (seen.get(key(r)) || 0) + 1));
   const raw = X.utils.sheet_to_json(wb.Sheets['Sales History'] || {}, { defval: null });
+  const dhKey = dh[0] ? Object.keys(dh[0]) : [], rk = new Map(); raw.forEach(r => { const k = r.SKU + '|' + (r.Sales_Month instanceof Date ? r.Sales_Month.toISOString().slice(0, 7) : String(r.Sales_Month).slice(0, 7)); rk.set(k, (rk.get(k) || 0) + 1); });
+  const whPerSku = new Map(); raw.forEach(r => { const k = String(r.SKU); (whPerSku.get(k) || whPerSku.set(k, new Set()).get(k)).add(String(r.Warehouse_ID)); });
+  const tot = raw.reduce((t, r) => t + (+r.Units_Sold || 0), 0), totBuilt = dh.reduce((t, r) => t + (+r.Demand_Qty || +r.Qty || +r.Units || 0), 0);
+  console.log('SALES_CHECK', JSON.stringify({ builtColumns: dhKey, rawSkuMonths: rk.size, rawRowsPerSkuMonthMax: Math.max(...rk.values()), warehousesPerSkuMax: Math.max(...[...whPerSku.values()].map(x => x.size)), unitsRaw: tot, unitsBuilt: totBuilt }));
   console.log('SALES_ROWS', JSON.stringify({ builtRows: dh.length, distinctItemMonths: seen.size, rowsPerItemMonthMax: Math.max(...seen.values()), rawRows: raw.length, rawColumns: raw[0] ? Object.keys(raw[0]) : [], salesLinesOption: !!o.salesLines })); }
