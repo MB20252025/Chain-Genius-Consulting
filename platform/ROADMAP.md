@@ -69,6 +69,24 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   excess or obsolete, seasonal, or a single high month). The owner's data: sales read correctly (one row per product and month);
   260 of 300 products genuinely in excess (median cover 348 days), already reported by the engine.
 
+## Stock availability, old orders and connected analysis (built and tested, NOT deployed)
+
+- Stock-out before replenishment (RS-STOCKOUT-GAP, Act now): day by day over the lead time, with open orders on their expected
+  dates (due date plus the supplier's usual lateness), products that run out before any new order could arrive; days without stock,
+  units and sales value at risk; the recent rate when sales are rising. Not repeated for products the stock-health section already
+  calls critical; when an open order rescues such a product, that is said instead (RS-CRITICAL-COVERED). On the owner's workbook:
+  3 products, 25 product-days without stock, about £3,053 of sales at risk.
+- Old open orders confirmed by the customer: the matching screen lists open lines over 60 days past due (judged at the stock date)
+  and asks whether they are still coming: all, none, or one by one. Nothing changes without an answer; the answer is saved with the
+  matching (and copied on a Health Check upgrade), applied to the analysed copy only, and stated in the report. The report says what
+  is at stake: on the owner's workbook, 300 lines; if none are coming, 2 more products would run out within the lead time.
+- Connected analysis: the demand findings now use the open orders from purchase orders (they were missed for resellers); "Reorder
+  now" warns when a product's sales have fallen 40% or more (the suggested quantity, from the approved calculation, is unchanged).
+- Representative business for challenging findings: tests/fixtures/representative-wholesaler.mjs ("Northfield Trade Supplies",
+  fictional): growth, decline, a seasonal pattern, a one-off month, over-forecasts, a late supplier, receipts in their own sheet,
+  old and recent overdue orders. tests/representative.test.mjs checks that each finding names exactly the intended products and that
+  steady and seasonal products are not reported.
+
 ## Notifications
 
 - Existing and deployed: every email recorded in the outbox; automatic retries with back-off for 3 days; customer release email only on formal release (never for a draft or approval); owner told when data is sent and when a report is held.

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7 Stock availability and old orders (19 Dec 2026; NOT a release, no tag)
+- js/resale/resale-ordering.js: gapProjection (stock-out within the lead time, open orders on expected dates, lost sales; recent rate
+  when sales rise), RS-STOCKOUT-GAP and RS-CRITICAL-COVERED; salesShift warning in RS-REORDER-NOW; RS-OVERDUE-OLD states how many
+  products would run out if the old lines are not coming; confirmedNotComing counted and stated. Statuses, dates and suggested
+  quantities unchanged (test-resale-ordering 26/26, examples 53/53).
+- js/import/customer-matching.js: oldOpenLines() and the customer's answer (opts.oldLines) applied in prepare() to the analysed copy.
+- js/analysis/demand-signals.js: open orders from the reseller analysis (ctx.onOrder).
+
 ## v0.7 Changes in demand (19 Dec 2026; NOT a release, no tag)
 - New js/analysis/demand-signals.js (CGDemand): DM-RISING, DM-FALLING, DM-SPIKE, DM-FORECAST from the engine's results; no engine
   calculation, class, reorder date or quantity changed. Season check against the same months a year earlier where 24 months exist.
