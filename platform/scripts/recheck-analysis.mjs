@@ -51,3 +51,12 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
     const s = by[p[P.sup]] || (by[p[P.sup]] = { lt: [], late: 0, n: 0, short: 0, qn: 0 }); s.lt.push(Math.round((g.d - od) / 864e5)); const due = T(p[P.due]); if (due != null) { s.n++; if (g.d > due) s.late++; } if (p[P.q] != null) { s.qn++; if (g.q < +p[P.q]) s.short++; } });
   const med = v => { const s = v.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
   for (const [k, s] of Object.entries(by)) console.log('INDEPENDENT', anon(k), JSON.stringify({ deliveries: s.lt.length, medianLead: med(s.lt), onTimePct: s.n ? Math.round(100 * (s.n - s.late) / s.n) : null, short: s.short + '/' + s.qn })); }
+// status against evidence: what each PO_Status value means in this file (status words are generic, safe to print)
+{ const rs = book.Sheets[RS.SHEET] ? X.utils.sheet_to_json(book.Sheets[RS.SHEET], { defval: null }) : [], tab = {};
+  rs.forEach(r => { const st = r.PO_Status == null ? '(blank)' : String(r.PO_Status).trim(), k = st.slice(0, 30), t = tab[k] || (tab[k] = { lines: 0, withReceipt: 0, fullyReceived: 0, partly: 0, noReceipt: 0, dueBeforeSnapshot: 0 });
+    t.lines++; const rq = +r.Received_Qty || 0, q = +r.Ordered_Qty; if (r.Received_Date != null) t.withReceipt++; else t.noReceipt++; if (q && rq >= q) t.fullyReceived++; else if (rq > 0) t.partly++;
+    const due = r.Promised_Date instanceof Date ? +r.Promised_Date : Date.parse(r.Promised_Date); if (due < Date.parse(a.snapshot)) t.dueBeforeSnapshot++; });
+  console.log('STATUS_VS_RECEIPTS', JSON.stringify(tab));
+  const ds = rs.map(r => r.Promised_Date instanceof Date ? +r.Promised_Date : Date.parse(r.Promised_Date)).filter(x => x > 0).sort((p, q) => p - q), rd = rs.map(r => r.Received_Date instanceof Date ? +r.Received_Date : NaN).filter(x => x > 0).sort((p, q) => p - q), od = rs.map(r => r.Order_Date instanceof Date ? +r.Order_Date : NaN).filter(x => x > 0).sort((p, q) => p - q);
+  const iso = v => v ? new Date(v).toISOString().slice(0, 10) : null;
+  console.log('DATE_RANGES', JSON.stringify({ snapshot: a.snapshot, orders: [iso(od[0]), iso(od[od.length - 1])], due: [iso(ds[0]), iso(ds[ds.length - 1])], received: [iso(rd[0]), iso(rd[rd.length - 1])], receivedWithin365: rd.filter(x => (Date.parse(a.snapshot) - x) / 864e5 <= 365).length })); }
