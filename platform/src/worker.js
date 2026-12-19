@@ -9,6 +9,7 @@ import { renderRoutes } from './routes/render.js';
 import { billingRoutes } from './routes/billing.js';
 import { ownerRoutes, publicPriceRoutes } from './routes/owner.js';
 import { headingRoutes } from './routes/headings.js';
+import { upgradeRoutes } from './routes/upgrade.js';
 import { jobFromToken, runQueue } from './lib/render-jobs.js';
 import { learnOrigin } from './lib/site.js';
 import { withSettings } from './lib/settings.js';
@@ -20,7 +21,7 @@ import { sweep } from './lib/retention.js';
 import { HttpError } from './lib/util.js';
 
 const router = new Router();
-authRoutes(router); customerRoutes(router); adminRoutes(router); renderRoutes(router); billingRoutes(router); ownerRoutes(router); publicPriceRoutes(router); headingRoutes(router);
+authRoutes(router); customerRoutes(router); adminRoutes(router); renderRoutes(router); billingRoutes(router); ownerRoutes(router); publicPriceRoutes(router); headingRoutes(router); upgradeRoutes(router);
 router.on('POST', '/api/admin/retention/run', async ctx => { requireAdmin(ctx); return json(await sweep(ctx.env)); });
 router.on('GET', '/api/health', async ctx => json({ ok: true, db: !!(await ctx.env.DB.prepare('SELECT 1 x').first()), environment: ctx.env.ENVIRONMENT === 'staging' ? 'staging' : 'production' }));
 // Test-only: run the retention sweep as if at a given time. Registered only when TEST_MODE=1 (never set in wrangler.toml).

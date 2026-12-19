@@ -93,8 +93,32 @@
     return `<section class="cg-card"><h2>What happens next</h2>${c.statusNote ? `<p>${esc(c.statusNote)}</p>` : ''}<ol class="cg-howto">${steps.map((s, i) => `<li${i < at ? ' class="cg-done"' : i === at ? ' class="cg-now"' : ''}>${esc(s)}${i < at ? ' ✓' : ''}</li>`).join('')}</ol>
       <p class="cg-hint">${auto ? 'No report is released until it has passed the quality checks.' : 'Nothing is sent to you until your consultant has approved it.'} You do not need to do anything unless we message you; you can still send us a message below.</p></section>`;
   }
+  /* Free Health Check -> paid assessment (19 Dec 2026): what the Diagnostic adds, the price, and one button that starts it with
+     the Health Check's files and matching. Payment is taken when the Diagnostic is sent, as for any paid assessment. */
+  view.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-upgrade]'); if (!b) return;
+    const cid = (location.hash.match(/^#\/case\/([^/?]+)/) || [])[1]; if (!cid) return; busy(b, true);
+    try { const r = await api(`/api/cases/${cid}/upgrade`, { method: 'POST', body: { package: b.dataset.upgrade } }); location.hash = '#/case/' + encodeURIComponent(r.id); }
+    catch (err) { busy(b, false); msg(document.getElementById('upg-msg'), err.message, 'err'); } });
+  let PRICES = null;
+  function upgradePanel(d) {
+    const u = d.upgrade; if (!u) return '';
+    if (u.state === 'upgraded') return `<section class="cg-card"><h2>Full Diagnostic</h2><p>You have upgraded this Health Check. <a class="cg-btn cg-small" href="#/case/${encodeURIComponent(u.caseId)}">Open your Diagnostic</a></p></section>`;
+    if (u.state === 'not-yet') return `<section class="cg-card cg-upsell"><h2>After your Health Check</h2><p class="cg-hint">When your Health Check is ready you can upgrade it to the full SCIE Diagnostic here, using the same files and matching.</p></section>`;
+    if (u.state === 'data-deleted') return `<section class="cg-card cg-upsell"><h2>Want the full picture?</h2><p>This Health Check's data has been deleted (we keep data 30 days after the report). Start a <a href="#/">new Diagnostic</a> and upload your files again.</p></section>`;
+    const pr = k => (PRICES || []).find(x => x.key === k) || {}, offers = CAT.products.filter(p => /^diagnostic-/.test(p.key) && pr(p.key).available !== false),
+      price = p => pr(p.key).price != null ? `<strong>${money(Math.round(pr(p.key).price * 100), 'gbp')}</strong>${pr(p.key).note ? ' ' + esc(pr(p.key).note) : ''}` : 'Price on request';
+    return `<section class="cg-card cg-upsell"><h2>Upgrade to the full SCIE Diagnostic</h2>
+      <p>Your Health Check is a short overview. The Diagnostic analyses the same data in full:</p>
+      <table class="cg-table cg-compare"><thead><tr><th></th><th>Health Check</th><th>Diagnostic</th></tr></thead><tbody>
+        ${[['Headline figures and stock health', '✓', '✓'], ['Priority findings', 'Top 5', 'All, with evidence'], ['Highest-risk products', '✓', '✓'], ['Forecasts and when to reorder', '–', '✓'], ['Excess and slow-moving stock with value', '–', '✓'], ['Supplier lead times and reliability', '–', '✓'], ['Data-quality review and action plan', 'Confidence only', '✓'], ['Written report', 'Summary', 'Full report']]
+          .map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
+      <p class="cg-hint">No uploading or matching again: your files and matching are copied. ${u.keepUntil ? `Available until ${date(u.keepUntil)}, when this Health Check's data is deleted.` : ''} You pay when you send the Diagnostic${CAT.payments === 'online' ? '' : ' (payment is agreed with us before work starts)'}.</p>
+      <div class="cg-list">${offers.map(p => `<div class="cg-item"><strong>${esc(p.name)}</strong><br><span class="cg-hint">${esc(p.what || '')}</span><br>${price(p)}<br><button type="button" class="cg-btn" data-upgrade="${esc(p.key)}">Upgrade to ${esc(p.name.replace('SCIE Diagnostic: ', ''))} Diagnostic</button></div>`).join('') || '<p>The Diagnostic is not offered at the moment. <a href="#/messages">Ask us</a>.</p>'}</div>
+      <p class="cg-msg" id="upg-msg"></p></section>`;
+  }
   async function casePage(id) {
     const d = await api('/api/cases/' + encodeURIComponent(id)), c = d.case;
+    if (d.upgrade && d.upgrade.state === 'available' && !PRICES) { try { PRICES = (await api('/api/prices')).prices; } catch (e) { PRICES = []; } }
     if (cache.id !== id) cache = { id, files: {} };
     const data = d.files.filter(f => f.kind !== 'report'), reports = d.files.filter(f => f.kind === 'report');
     const open = ['draft', 'submitted', 'checking', 'more-data'].includes(c.status), editable = ['draft', 'more-data'].includes(c.status);
@@ -103,6 +127,8 @@
     view.innerHTML = banners() + `<p><a href="#/">‹ All assessments</a></p><h1>${esc(c.title)}</h1><p class="cg-hint">${esc(c.packageName)} · ${esc(c.id)}</p>${stepper(c.status)}
       ${exm ? `<div class="cg-banner"><strong>Fictional demonstration.</strong> ${esc(exm.label)} Go through each step as you would with your own files, then see the report SCIE prepares and its quality decision. Nothing here is sent to the consultant.${exm.quality ? ` <strong>Expected quality: ${esc(exm.quality.expected.toUpperCase())}.</strong> ${esc(exm.quality.why)}` : ''}
         <details><summary>What SCIE should find</summary><ul>${exm.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : ''}
+      ${upgradePanel(d)}
+      ${d.upgradedFrom ? `<div class="cg-banner"><strong>Started from your Free Health Check.</strong> Your files and matching were copied from <a href="#/case/${encodeURIComponent(d.upgradedFrom.id)}">${esc(d.upgradedFrom.title)}</a>, so nothing needs uploading again. Check the matching below, then send it: SCIE prepares the full Diagnostic report.</div>` : ''}
       ${c.status === 'more-data' && c.statusNote ? `<div class="cg-banner"><strong>We need a little more:</strong> ${esc(c.statusNote)}</div>` : ''}
       ${!c.example && ['submitted', 'checking', 'analysing'].includes(c.status) ? nextSteps(c) : ''}
       ${!c.example && c.reviewMode !== 'consultant' && !['report-ready', 'closed', 'not-proceeding'].includes(c.status) && CAT.products.some(p => p.key === 'consultant-review') ? `<section class="cg-card"><h2>Want a consultant to look at it?</h2><p>Your report is prepared and checked automatically. Add <strong>consultant review and commentary</strong> and your consultant checks the findings and writes commentary for you before it is released.</p><p><button type="button" class="cg-btn cg-ghost" id="addreview">Add consultant review</button> <span class="cg-msg" id="addreview-msg"></span></p></section>` : ''}

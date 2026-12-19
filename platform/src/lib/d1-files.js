@@ -20,7 +20,13 @@ export function d1Files(db) {
       if (at !== m.size) throw new Error('Stored file is incomplete: ' + key);
       return { key, size: m.size, httpMetadata: { contentType: m.content_type }, body: out, arrayBuffer: async () => out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) };
     },
-    async delete(keys) { const ks = Array.isArray(keys) ? keys : [keys];
+    async copy(from, to) { // a copy inside the database (no file contents pass through the Worker); for the Health Check upgrade
+    const m = await db.prepare('SELECT size, content_type FROM file_meta WHERE key=?').bind(from).first(); if (!m) return false;
+    await db.batch([db.prepare('DELETE FROM file_blobs WHERE key=?').bind(to), db.prepare('INSERT INTO file_blobs (key, part, data) SELECT ?, part, data FROM file_blobs WHERE key=?').bind(to, from),
+      db.prepare('INSERT OR REPLACE INTO file_meta (key, size, content_type, created_at) VALUES (?,?,?,?)').bind(to, m.size, m.content_type, new Date().toISOString())]);
+    return true;
+  },
+  async delete(keys) { const ks = Array.isArray(keys) ? keys : [keys];
       for (let i = 0; i < ks.length; i += 40) { const part = ks.slice(i, i + 40); await db.batch(part.flatMap(k => [db.prepare('DELETE FROM file_blobs WHERE key=?').bind(k), db.prepare('DELETE FROM file_meta WHERE key=?').bind(k)])); } }
   };
 }

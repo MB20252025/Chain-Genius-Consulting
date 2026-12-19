@@ -18,7 +18,7 @@ async function withPortal(fn, extra = []) {
   for (let i = 0; i < 60 && !up; i++) { await new Promise(r => setTimeout(r, 1000)); try { up = (await fetch(url + '/api/health')).ok; } catch { /* starting */ } }
   try { if (!up) throw new Error('portal did not start'); return await fn(url); } finally { srv.kill('SIGTERM'); await new Promise(r => setTimeout(r, 500)); rmSync(dir, { recursive: true, force: true }); }
 }
-const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/automation.test.mjs', 'tests/stripe-setup.test.mjs', 'tests/integrations.test.mjs', 'tests/staging.test.mjs', 'tests/setup-page.test.mjs', 'tests/retry.test.mjs', 'tests/intake-offers.test.mjs', 'tests/site.test.mjs', 'tests/smtp.test.mjs', 'tests/stripe-connect.test.mjs', 'tests/heading-recognition.test.mjs', 'tests/mapping-screen.test.mjs'];
+const tests = process.argv.slice(2).length ? process.argv.slice(2) : ['tests/static.test.mjs', 'tests/links.test.mjs', 'tests/api.test.mjs', 'tests/browser.test.mjs', 'tests/report.test.mjs', 'tests/upgrade.test.mjs', 'tests/showcase.test.mjs', 'tests/automation.test.mjs', 'tests/stripe-setup.test.mjs', 'tests/integrations.test.mjs', 'tests/staging.test.mjs', 'tests/setup-page.test.mjs', 'tests/retry.test.mjs', 'tests/intake-offers.test.mjs', 'tests/site.test.mjs', 'tests/smtp.test.mjs', 'tests/stripe-connect.test.mjs', 'tests/heading-recognition.test.mjs', 'tests/mapping-screen.test.mjs'];
 execFileSync(process.execPath, [join(here, 'tests', 'local-chrome.mjs')], { stdio: 'inherit' }); // Browser Rendering's local mode (report.test.mjs)
 let code = 0;
 for (const t of tests) {

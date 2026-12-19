@@ -98,7 +98,33 @@ export async function renderReport(browser, { base, token, customerName, comment
     return out;
   }, commentary || '', consultant || '', prep.cost || null);
 
-  await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
+  /* Free Health Check (19 Dec 2026): the offer is a short overview, not the full Diagnostic. SCIE's own Health Check print
+     (the Overview: headline figures, the top findings, highest-risk products and how far to rely on them) is the PDF; the quality
+     facts above are still read from the full analysis, so the same rules apply. A last page says what the Diagnostic adds. */
+  const health = (prep.job.case || {}).package === 'health-check';
+  if (health) {
+    await page.evaluate(() => { const b = document.querySelector('[data-go="overview/dashboard"]'); if (b) b.click(); }); await sleep(900);
+    const ok = await page.evaluate(() => !!document.querySelector('.scie-printonly') && /What needs attention first/.test((document.getElementById('scie-view') || {}).innerText || ''));
+    if (!ok) throw new Error('SCIE did not open its Health Check summary.');
+    await page.evaluate((n, days, resaleUsed) => {
+      const el = document.querySelector('#scie-view input[data-report-for]'); if (el && n) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); }
+      const cov = document.querySelector('#scie-view .scie-printonly [data-cover-for]'); if (cov && n) cov.textContent = 'Prepared for ' + n;
+      // the laptop app's privacy lines do not describe the portal: say where the analysis ran
+      const tw = document.createTreeWalker(document.getElementById('scie-view') || document.body, NodeFilter.SHOW_TEXT);
+      for (let t = tw.nextNode(); t; t = tw.nextNode()) t.nodeValue = t.nodeValue.replace(/calculated in your browser;?\s*your file never leaves this device\.?/i, 'calculated by SCIE from the files uploaded to your Chain Genius account.')
+        .replace(/the file did not leave the device\.?/i, 'the files were uploaded to the Chain Genius customer portal.');
+      // as in the Diagnostic: where the reseller analysis uses the purchase orders, SCIE's "not supplied" line must not contradict it
+      if (resaleUsed) [...document.querySelectorAll('#scie-view .scie-finding, #scie-view li, #scie-view dd, #scie-view p')].filter(el => /Purchase Orders?/.test(el.textContent) && /not supplied/i.test(el.textContent) && !el.querySelector('.scie-resale-ref'))
+        .slice(0, 1).forEach(el => { const s = document.createElement('p'); s.className = 'scie-note scie-resale-ref'; s.textContent = 'For this business, the purchase orders for products bought in were supplied: the full Diagnostic analyses them (supplier delivery and overdue orders).'; el.appendChild(s); });
+      const up = document.createElement('section'); up.className = 'scie-printonly scie-hc-upgrade';
+      up.innerHTML = '<h2>What the full SCIE Diagnostic adds</h2><p>This Free Health Check is a short overview. The SCIE Diagnostic analyses the same data in full and gives you a written report with:</p><ul>'
+        + ['every finding, not only the top five, with the evidence behind each one', 'forecast demand for each product and when to reorder, using order-at-safety-stock', 'excess and slow-moving stock with its value', 'supplier lead times and reliability from your purchase orders', 'a data-quality review: what to fix and what it would change', 'a prioritised action plan']
+          .map(t => '<li>' + t + '</li>').join('') + '</ul><p>Your files and matching are kept for ' + days + ' days after this report: you can upgrade in your customer portal without uploading again.</p>';
+      (document.getElementById('scie-view') || document.body).appendChild(up);
+      window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-overview');
+    }, customerName ? String(customerName).slice(0, 120) : '', 30, !!summary.resale);
+    summary.reportKind = 'health-check';
+  } else await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are
   const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });

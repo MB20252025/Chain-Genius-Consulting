@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7 Free Health Check versus Diagnostic, and the upgrade (19 Dec 2026; NOT a release, no tag)
+- Recognition: four more alternative headings from the owner's 17 Dec upload: "Sales_Month" (Month_Start), "Stock_On_Hand_Units"
+  (On_Hand_Qty), "Purchase_Order_ID" (PO_ID), "Promised_Delivery_Date" (Promised_Date). Values are still checked before acceptance.
+- Platform (no change to SCIE's calculations or ordering): the Free Health Check prints SCIE's own Overview print (the short report)
+  instead of the full Diagnostic; a customer upgrades a released Health Check to a Diagnostic without uploading or matching again.
+  See platform/ROADMAP.md.
+
 ## v0.7 Upload matching: recognition and attention-first screen (19 Dec 2026; NOT a release, no tag)
 - Recognition: headings with the same words once unit and currency words are read alike are recognised ("Allocated_Units",
   "Reorder_Point_Units", "Safety_Stock_Units", "Unit_Cost_GBP", "Payment_Terms_Days", "Warehouse_ID", "Active_Status"), from

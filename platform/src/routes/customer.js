@@ -1,4 +1,5 @@
 import { now, addDays, id, caseId as newCaseId, str, oneOf, bad, forbidden, notFound, HttpError, PACKAGES } from '../lib/util.js';
+import { upgradeState } from './upgrade.js';
 import { commentaryStale } from '../lib/commentary.js';
 import { json, readJson } from '../lib/http.js';
 import { requireCustomer, requireUser, requireAdmin } from '../lib/auth.js';
@@ -44,7 +45,8 @@ export async function caseDetail(env, user, c) {
   const reqs = (await env.DB.prepare('SELECT * FROM requests WHERE case_id=? ORDER BY created_at DESC').bind(c.id).all()).results;
   const ev = (await env.DB.prepare('SELECT at, action, detail FROM audit WHERE case_id=? ORDER BY id').bind(c.id).all()).results
     .filter(e => isAdmin || VISIBLE_EVENTS.includes(e.action));
-  return { case: caseOut(c), files, mapping: m ? { plan: JSON.parse(m.plan_json), result: m.result_json ? JSON.parse(m.result_json) : null, updatedAt: m.updated_at, status: m.status || null } : null,
+  const upgrade = await upgradeState(env, c), from = c.upgraded_from ? await env.DB.prepare('SELECT id, title FROM cases WHERE id=?').bind(c.upgraded_from).first() : null;
+  return { case: caseOut(c), upgrade, upgradedFrom: from ? { id: from.id, title: from.title } : null, files, mapping: m ? { plan: JSON.parse(m.plan_json), result: m.result_json ? JSON.parse(m.result_json) : null, updatedAt: m.updated_at, status: m.status || null } : null,
     requests: reqs.map(q => ({ id: q.id, type: q.type, message: q.message, status: q.status, response: q.response, createdAt: q.created_at, answeredAt: q.answered_at })),
     timeline: ev.map(e => ({ at: e.at, action: e.action, detail: e.action === 'file.download' || isAdmin ? e.detail : (e.action === 'case.status' ? e.detail : null) })) };
 }
