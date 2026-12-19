@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7 Accuracy from the owner's 17 Dec data (19 Dec 2026; NOT a release, no tag)
+- Matching: multiLocation() recognises a stock list with one row per product and location; plain YYYY-MM-DD text dates are read in
+  any date setting (timestamps still need the person's choice).
+- Reseller findings: RS-OVERDUE limited to lines up to 60 days late; RS-OVERDUE-OLD (Act this week, Verify first) for older lines;
+  RS-REORDER-NOW title splits new orders from open-order cover; RS-ORDER-INTO-EXCESS leaves out lines reported as old overdue;
+  RS-LEADTIME-VARIABLE needs 12 deliveries and skips suppliers in RS-SUPPLIER-LATE, whose evidence now shows the spread.
+  The reorder calculation is unchanged (test-resale-ordering 26/26, examples 53/53).
+
 ## v0.7 Supplier performance from goods received (19 Dec 2026; NOT a release, no tag)
 - Reseller section (js/resale/resale-ordering.js): four findings from purchase orders and receipts: RS-LEADTIME-STATED (planned
   on a stated lead time the supplier's own deliveries do not meet), RS-LEADTIME-RISING (last 90 days against the 9 months before),

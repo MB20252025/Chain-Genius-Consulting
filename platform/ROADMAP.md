@@ -43,6 +43,20 @@ Last updated 19 Dec 2026 (evening). Live version 2916bbe4 = commit 87df028, depl
   widely varying lead times on products already close to reordering. Each appears only when it changes what to do.
 - Supplier table adds the slowest 1 in 10 lead time and the last 90 days. Findings are listed Act now, Act this week, Monitor.
 
+## SCIE accuracy fixes from the owner's own 17 Dec data (built and tested, NOT deployed)
+
+Read-only run of the full analysis on the owner's workbook (anonymised log) found, and these commits fix:
+- Stock held at 3 warehouses was analysed as 900 separate products (each with the product's full sales). When the stock list shows
+  one row per product and location, "add them up" is now ticked for the customer and explained; it can be unticked. Real duplicates
+  still get the warning.
+- 329 overdue purchase-order lines were all "Act now: chase the supplier", including lines 685 days late (£3.5M recorded value).
+  Now: up to 60 days late, chase (Act now); older, "check whether they are still coming" (Act this week, Verify first), because the
+  reorder dates count them as arriving.
+- "Reorder now" now says how many need a new order and how many depend on open orders; old overdue lines are not repeated as
+  orders into excess; widely varying lead times need 12 deliveries and are not repeated for suppliers already reported as late.
+- Plain text dates written 2025-11-01 are read without asking (they can only mean one thing); timestamps still ask.
+- Figures checked against an independent recount from the raw sheets: lead-time medians agree within a day.
+
 ## Notifications
 
 - Existing and deployed: every email recorded in the outbox; automatic retries with back-off for 3 days; customer release email only on formal release (never for a draft or approval); owner told when data is sent and when a report is held.
