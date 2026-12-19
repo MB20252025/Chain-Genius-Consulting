@@ -60,3 +60,9 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
   const ds = rs.map(r => r.Promised_Date instanceof Date ? +r.Promised_Date : Date.parse(r.Promised_Date)).filter(x => x > 0).sort((p, q) => p - q), rd = rs.map(r => r.Received_Date instanceof Date ? +r.Received_Date : NaN).filter(x => x > 0).sort((p, q) => p - q), od = rs.map(r => r.Order_Date instanceof Date ? +r.Order_Date : NaN).filter(x => x > 0).sort((p, q) => p - q);
   const iso = v => v ? new Date(v).toISOString().slice(0, 10) : null;
   console.log('DATE_RANGES', JSON.stringify({ snapshot: a.snapshot, orders: [iso(od[0]), iso(od[od.length - 1])], due: [iso(ds[0]), iso(ds[ds.length - 1])], received: [iso(rd[0]), iso(rd[rd.length - 1])], receivedWithin365: rd.filter(x => (Date.parse(a.snapshot) - x) / 864e5 <= 365).length })); }
+{ const fg = e.result.fg || [], ids = fg.map(x => String(x.id)), dup = ids.length - new Set(ids).size, rowsDup = a.rows.length - new Set(a.rows.map(r => r.id)).size;
+  const keys = fg[0] ? Object.keys(fg[0]).filter(k => /loc|ware|site|branch/i.test(k)) : [];
+  console.log('DUPLICATES', JSON.stringify({ engineItems: fg.length, distinctIds: new Set(ids).size, duplicateIds: dup, analysisRowsDuplicated: rowsDup, locationFields: keys, inventoryRows: (X.utils.sheet_to_json(book.Sheets.Inventory, { defval: null }) || []).length, sumLocations: !!o.sumLocations }));
+  const t0 = Date.parse(a.snapshot), age = a.overdue.map(x => x.daysOverdue), band = (lo, hi) => age.filter(d => d > lo && d <= hi).length;
+  console.log('OVERDUE_AGE', JSON.stringify({ upTo30: band(0, 30), d31to60: band(30, 60), d61to180: band(60, 180), over180: band(180, 1e9) }));
+  const actNow = a.rows.filter(r => r.status === 'Act now'); console.log('ACT_NOW', JSON.stringify({ n: actNow.length, qtyZero: actNow.filter(r => !(r.qty > 0)).length, actions: actNow.reduce((m, r) => (m[r.action] = (m[r.action] || 0) + 1, m), {}) })); }
