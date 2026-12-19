@@ -69,6 +69,8 @@
       od: toTime(r.Order_Date), due: toTime(r.Promised_Date), rec: toTime(r.Received_Date), q: num(r.Ordered_Qty), rq: num(r.Received_Qty), cost: num(r.Unit_Cost_GBP), status: r.PO_Status == null ? '' : String(r.PO_Status).trim() }))
       .filter(l => l.sku);
   }
+  // the customer's answer on an old open order, recorded on the matching screen (20 Dec 2026)
+  const answerOf = st => /customer confirmed still coming/i.test(st || '') ? 'coming' : /customer unsure/i.test(st || '') ? 'unsure' : null;
   const state = l => VOID.test(l.status) ? 'cancelled' : DONE.test(l.status) || (!l.status && l.rec != null) ? 'received' : 'open';
 
   function analyse(res, poRows, opts) {
@@ -142,14 +144,14 @@
         wording: urgent ? (fin(x.sev) && x.sev >= 2 ? 'At risk: order now' : 'Reorder now to stay above safety stock') : null },
         gapProjection(x, rec, lt), salesShift(x),
         // what is at stake in the old-orders question: does the product run out within the lead time if its lines over 60 days late are not coming?
-        mine.some(l => l.daysOverdue > 60) ? { runsOutIfOldNotComing: (gapProjection(x, mine.filter(l => l.daysOverdue <= 60).map(l => ({ t: Math.max(0, (l.expected - t0) / DAY), q: l.out })), lt).gapDays || 0) > 0 } : {});
+        mine.some(l => l.daysOverdue > 60 && answerOf(l.status) !== 'coming') ? { runsOutIfOldNotComing: (gapProjection(x, mine.filter(l => l.daysOverdue <= 60 || answerOf(l.status) === 'coming').map(l => ({ t: Math.max(0, (l.expected - t0) / DAY), q: l.out })), lt).gapDays || 0) > 0 } : {});
     });
     /* on-order in the stock list against outstanding open orders */
     const recon = fg.filter(x => fin(x.ooI)).map(x => { const po = (openBy[x.id] || []).reduce((q, l) => q + (l.out || 0), 0); return { id: x.id, name: x.name, stockList: x.ooI, openOrders: po, diff: x.ooI - po }; })
       .filter(r => Math.abs(r.diff) > Math.max(1, 0.05 * Math.max(r.stockList, r.openOrders)));
     const intoExcess = open.filter(l => { const x = byId.get(l.sku); return x && /excess|obsolete/i.test(String(x.cls || '')); })
       .map(l => { const x = byId.get(l.sku); return { po: l.po, id: l.sku, name: x.name, cls: x.cls, qty: l.out, valueGBP: l.out != null && fin(l.cost != null ? l.cost : x.cost) ? Math.round(l.out * (l.cost != null ? l.cost : x.cost) * 100) / 100 : null }; });
-    const overdue = open.filter(l => l.overdue).map(l => ({ po: l.po, supplier: l.sup, supplierName: names[l.sup] || null, id: l.sku, name: (byId.get(l.sku) || {}).name || '', due: new Date(l.due).toISOString().slice(0, 10), daysOverdue: l.daysOverdue, qty: l.out,
+    const overdue = open.filter(l => l.overdue).map(l => ({ po: l.po, supplier: l.sup, supplierName: names[l.sup] || null, id: l.sku, name: (byId.get(l.sku) || {}).name || '', due: new Date(l.due).toISOString().slice(0, 10), daysOverdue: l.daysOverdue, qty: l.out, answer: answerOf(l.status),
       valueGBP: l.out != null && fin(l.cost != null ? l.cost : (byId.get(l.sku) || {}).cost) ? Math.round(l.out * (l.cost != null ? l.cost : byId.get(l.sku).cost) * 100) / 100 : null })).sort((a, b) => b.daysOverdue - a.daysOverdue);
     const confirmedNotComing = L.filter(l => /customer confirmed not coming/i.test(l.status)).length; // the customer's answer on the matching screen
     const out = { confirmedNotComing, links, sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
@@ -175,20 +177,20 @@
     /* Overdue lines (19 Dec 2026): a line a few weeks late is worth chasing; one months past its due date is more likely an order
        that will not come or was never closed in the system, and chasing it is the wrong advice. Both are counted by the reorder
        dates as arriving now (unchanged), so the old ones are reported as a check on those dates. */
-    const STALE = 60, recentOver = o.overdue.filter(x => x.daysOverdue <= STALE), stale = o.overdue.filter(x => x.daysOverdue > STALE);
+    const STALE = 60, recentOver = o.overdue.filter(x => x.daysOverdue <= STALE || x.answer === 'coming'), stale = o.overdue.filter(x => x.daysOverdue > STALE && x.answer !== 'coming'), unsure = stale.filter(x => x.answer === 'unsure');
     if (recentOver.length) { const v = sum(recentOver, 'valueGBP'); F.push({ id: 'RS-OVERDUE', tier: 'Act now', confidence: 'High', title: `${recentOver.length} purchase order line${recentOver.length > 1 ? 's are' : ' is'} past the due date`,
       impact: `Outstanding ${money(v)}`, affected: list(recentOver, x => `${x.po} (${x.id}, ${x.daysOverdue} days late)`),
       why: 'The reorder dates above assume these orders arrive now. If they do not, the products concerned may run short sooner.',
-      action: 'Chase the supplier for a delivery date, or cancel and reorder elsewhere.', evidence: list(recentOver, x => `${x.po}: due ${x.due}, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}`, 6), limits: 'Based on the status and dates in your purchase-order export.', items: recentOver }); }
+      action: 'Chase the supplier for a delivery date, or cancel and reorder elsewhere.', evidence: list(recentOver, x => `${x.po}: due ${x.due}, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}${x.answer === 'coming' ? ` (${x.daysOverdue} days late; you confirmed it is still coming)` : ''}`, 6), limits: 'Based on the status and dates in your purchase-order export.', items: recentOver }); }
     if (stale.length) { const prods = new Set(stale.map(x => x.id)), oldest = Math.max(...stale.map(x => x.daysOverdue));
-      F.push({ id: 'RS-OVERDUE-OLD', tier: 'Act this week', status: 'Verify first', confidence: 'High', title: `${stale.length} purchase order line${stale.length > 1 ? 's are' : ' is'} more than ${STALE} days past due: check whether ${stale.length > 1 ? 'they are' : 'it is'} still coming`,
+      F.push({ id: 'RS-OVERDUE-OLD', tier: 'Act this week', status: 'Verify first', confidence: 'High', title: unsure.length === stale.length ? `${stale.length} old purchase order line${stale.length > 1 ? 's' : ''} you are unsure about: confirm whether ${stale.length > 1 ? 'they are' : 'it is'} still coming` : `${stale.length} purchase order line${stale.length > 1 ? 's are' : ' is'} more than ${STALE} days past due: check whether ${stale.length > 1 ? 'they are' : 'it is'} still coming${unsure.length ? ` (${unsure.length} marked unsure)` : ''}`,
         impact: `${prods.size} product${prods.size > 1 ? 's count' : ' counts'} ${stale.length > 1 ? 'these lines' : 'this line'} as stock on the way` + ((k => k ? `; if they are not coming, ${k} of them would run out within the lead time` : '')(o.rows.filter(r => r.runsOutIfOldNotComing && !(r.gapDays > 0)).length)), affected: list([...prods], id => id),
-        why: `Orders this late (up to ${oldest} days) are usually not coming, or were received or cancelled without the order being closed. SCIE counts every open line as arriving now, so if these are not coming, the reorder dates for these products are later than they should be, and some products shown as covered are not.`,
+        why: (unsure.length ? `You marked ${unsure.length === stale.length ? 'these' : unsure.length + ' of these'} as unsure, so SCIE keeps ${unsure.length === 1 ? 'it' : 'them'} as stock on the way, as you asked; the results below depend on ${unsure.length === 1 ? 'it' : 'them'} arriving. ` : '') + `Orders this late (up to ${oldest} days) are usually not coming, or were received or cancelled without the order being closed. SCIE counts every open line as arriving now, so if these are not coming, the reorder dates for these products are later than they should be, and some products shown as covered are not.`,
         action: 'Confirm each line with the supplier or your records: close or cancel the ones that are not coming, then run the analysis again for reliable reorder dates.',
         evidence: list(stale, x => `${x.po}: due ${x.due}, ${x.daysOverdue} days past due, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}`, 6),
         limits: `The value outstanding on these lines (${money(sum(stale, 'valueGBP'))}) is what your system records, not money at risk.` + (o.confirmedNotComing ? ` You confirmed ${o.confirmedNotComing} other old line${o.confirmedNotComing === 1 ? '' : 's'} as not coming; ${o.confirmedNotComing === 1 ? 'it is' : 'they are'} left out.` : ' You can confirm which are still coming on the matching screen, and SCIE will recalculate.'), items: stale }); }
     // lines more than 60 days past due are reported once, under "check whether they are still coming", not again here
-    const oldKey = new Set(o.overdue.filter(x => x.daysOverdue > 60).map(x => x.po + '\u0000' + x.id)), ix = o.intoExcess.filter(x => !oldKey.has(x.po + '\u0000' + x.id)), ixOld = o.intoExcess.length - ix.length;
+    const oldKey = new Set(o.overdue.filter(x => x.daysOverdue > 60 && x.answer !== 'coming').map(x => x.po + '\u0000' + x.id)), ix = o.intoExcess.filter(x => !oldKey.has(x.po + '\u0000' + x.id)), ixOld = o.intoExcess.length - ix.length;
     if (ix.length) F.push({ id: 'RS-ORDER-INTO-EXCESS', tier: 'Act this week', confidence: 'Medium', title: (n => `Open orders for ${n} product${n > 1 ? 's' : ''} already holding excess stock`)(new Set(ix.map(x => x.id)).size),
       impact: `On order ${money(sum(ix, 'valueGBP'))} (an upper bound, not a loss)`, affected: list(ix, x => `${x.id} ${x.name} (${x.po})`),
       why: 'These products already hold more stock than their sales need; the open orders add to it.', action: 'Ask whether the orders can be reduced, delayed or cancelled.',

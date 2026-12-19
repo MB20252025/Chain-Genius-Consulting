@@ -5,7 +5,7 @@ import { loadScie, analyseWorkbook } from '../scripts/lib-analyse.mjs';
 import { build } from './fixtures/representative-wholesaler.mjs';
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 600))); };
 const ctx = loadScie(), r = analyseWorkbook(ctx, build(ctx.XLSX).wb);
-ok(r.resale && r.demand && !r.chk.errors.length && r.chk.toConfirm === 0, 'RP1 the workbook is matched and analysed without errors (receipts linked from their own sheet)', r.chk && r.chk.errors);
+ok(r.resale && r.demand && !r.chk.errors.length && r.chk.toConfirm === 1 && r.chk.waiting.length === 1 && /1 old open order line .* needs your answer/.test(r.chk.waiting[0]), 'RP1 the workbook is matched and analysed without errors (receipts linked from their own sheet); the only thing waiting is the answer on the 625-day-old order', r.chk && [r.chk.errors, r.chk.waiting]);
 const all = [...r.resale.findings, ...r.demand.findings], F = id => all.find(f => f.id === id), ids = f => (f ? (f.items || []).map(x => x.id || x.po || x.supplier || x).map(String) : []);
 const named = f => JSON.stringify([f.title, f.impact, f.affected, f.evidence, f.items]);
 ok(F('RS-STOCKOUT-GAP') && ids(F('RS-STOCKOUT-GAP')).join() === 'G01' && F('RS-STOCKOUT-GAP').items[0].nextArrivalDay != null, 'RP2 G01 runs out before its open order arrives, and only G01', ids(F('RS-STOCKOUT-GAP')));

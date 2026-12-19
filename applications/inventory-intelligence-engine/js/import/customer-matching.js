@@ -239,7 +239,7 @@
      received or cancelled without being closed. SCIE counts open lines as stock arriving now, so the customer is asked, line by
      line or all at once, whether they are still coming. Nothing changes until they answer; their answer is saved with the matching
      (opts.oldLines: which lines, when) and applied in prepare() above to the analysed copy only. */
-  const OLD_DAYS = 60, NOT_COMING = 'Cancelled (customer confirmed not coming)', DONE_ST = /^(received|closed|complete|completed|fully received|delivered|invoiced)$/i, VOID_ST = /^(cancel.*|rejected|void|deleted)$/i;
+  const OLD_DAYS = 60, NOT_COMING = 'Cancelled (customer confirmed not coming)', UNSURE = '(customer unsure: investigate)', COMING = '(customer confirmed still coming)', DONE_ST = /^(received|closed|complete|completed|fully received|delivered|invoiced)$/i, VOID_ST = /^(cancel.*|rejected|void|deleted)$/i;
   const isoOf = v => v instanceof Date && !isNaN(v) ? new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate())).toISOString().slice(0, 10) : (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : null);
   const lineKey = r => [r.PO_ID, r.Material_ID, isoOf(r.Promised_Date)].map(v => v == null ? '' : String(v).trim()).join('|');
   function oldOpenLines(wb, plan, opts) {
@@ -269,9 +269,12 @@
       const codes = mapped.filter(c => /(^SKU$|_ID$)/.test(c.name)).map(c => c.name);
       if (codes.length) data.forEach(r => { for (const k of codes) if (typeof r[k] === 'string') { r[k] = r[k].trim(); if (o.caseFold) r[k] = r[k].toUpperCase(); } });
       /* old open orders the customer confirmed are not coming (19 Dec 2026): treated as cancelled in the copy SCIE analyses only */
-      if (s.sheet === 'Purchase Orders' && o.oldLines && Array.isArray(o.oldLines.notComing) && o.oldLines.notComing.length && header.includes('PO_Status')) {
-        const no = new Set(o.oldLines.notComing); let n = 0; data.forEach(r => { if (no.has(lineKey(r))) { r.PO_Status = NOT_COMING; n++; } });
-        if (n) notes.push(`Purchase Orders: ${n} old open order line${n === 1 ? '' : 's'} you confirmed ${n === 1 ? 'is' : 'are'} not coming ${n === 1 ? 'is' : 'are'} treated as cancelled. Your file is not changed.`); }
+      // three answers (20 Dec 2026): not coming = cancelled; still coming and unsure stay open, marked so the report can tell them apart
+      if (s.sheet === 'Purchase Orders' && o.oldLines && header.includes('PO_Status')) {
+        const no = new Set(o.oldLines.notComing || []), un = new Set(o.oldLines.unsure || []), yes = new Set(o.oldLines.coming || []); let n = 0, u = 0, y = 0;
+        data.forEach(r => { const k = lineKey(r), was = isBlank(r.PO_Status) ? 'Open' : String(r.PO_Status).trim();
+          if (no.has(k)) { r.PO_Status = NOT_COMING; n++; } else if (un.has(k)) { r.PO_Status = `${was} ${UNSURE}`; u++; } else if (yes.has(k)) { r.PO_Status = `${was} ${COMING}`; y++; } });
+        if (n || u || y) notes.push(`Purchase Orders: your answers on old open orders are applied to this analysis (${[n && `${n} not coming, treated as cancelled`, y && `${y} still coming`, u && `${u} unsure, kept as on order and marked to investigate`].filter(Boolean).join('; ')}). Your file is not changed.`); }
       if (s.sheet === 'Demand History' && o.salesLines && data.length) {
         const g = new Map(), skus = new Set(), months = new Set(); let used = 0;
         for (const r of data) { const dt = r.Month_Start instanceof Date && !isNaN(r.Month_Start) ? r.Month_Start : null, q = typeof r.Units_Sold === 'number' ? r.Units_Sold : NaN;
@@ -491,6 +494,6 @@
     wrapped.__scieMap = true;
     inp.onchange = wrapped;
   }
-  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ oldOpenLines, NOT_COMING, multiLocation, norm, canon, setRules, ruleFor, whyNotNeeded, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
+  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ oldOpenLines, NOT_COMING, OLD_UNSURE: UNSURE, OLD_COMING: COMING, multiLocation, norm, canon, setRules, ruleFor, whyNotNeeded, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', hook); else hook();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

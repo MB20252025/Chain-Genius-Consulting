@@ -90,3 +90,5 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
 
 { const old = L.oldOpenLines(wb, plan, o); console.log('OLD_LINES_QUESTION', JSON.stringify(old ? { n: old.lines.length, asOf: old.asOf, from: old.asOfFrom, canRecord: old.canRecord, oldestDays: old.lines[0] && old.lines[0].daysOverdue } : null));
   const g = a.rows.filter(r => r.gapDays > 0); console.log('GAPS', JSON.stringify({ products: g.length, critical: a.rows.filter(r => r.sev === 3).length, withOpenOrder: g.filter(r => r.gapNextArrivalDay != null).length, rateRecent: g.filter(r => r.rateBasis === 'recent').length, units: g.reduce((q, r) => q + r.gapUnits, 0) })); }
+
+{ const S = await import('./study-demand-measure.mjs'); console.log('STUDY', JSON.stringify(S.study(e.result.fg))); console.log('VARIANTS', JSON.stringify(S.variants(e.result.fg))); }
