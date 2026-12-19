@@ -29,12 +29,14 @@ jobs:
           ID=$(npx wrangler d1 list --json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const x=JSON.parse(d).find(b=>b.name==='chain-genius');process.stdout.write(x?x.uuid:'')})")
           sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
           q() { npx wrangler d1 execute chain-genius --remote --json --command "$2" > /tmp/$1.json 2>/tmp/e.txt || { echo "$1 query failed:"; tail -3 /tmp/e.txt; }; }
+          q link "SELECT 'job' kind, j.status, substr(j.created_at,1,16) at, c.status case_status, c.package, (SELECT m.status FROM mappings m WHERE m.case_id=c.id) mapping, (SELECT group_concat(lower(f.name) LIKE '%northstar%') FROM files f WHERE f.case_id=c.id AND f.kind='data') northstar FROM render_jobs j JOIN cases c ON c.id=j.case_id UNION ALL SELECT 'report', f.report_status, substr(f.built_at,1,16), c.status, c.package, (SELECT m.status FROM mappings m WHERE m.case_id=c.id), (SELECT group_concat(lower(x.name) LIKE '%northstar%') FROM files x WHERE x.case_id=c.id AND x.kind='data') FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='report'"
           q reports "SELECT f.report_status, f.qc_level, f.version, substr(f.built_at,1,16) built, substr(f.commentary_at,1,16) commentary_saved, f.built_commentary IS NOT NULL printed_recorded, (f.commentary IS NOT NULL AND f.commentary<>'') has_commentary, substr(f.approved_at,1,16) approved, substr(f.released_at,1,16) released FROM files f WHERE f.kind='report' ORDER BY f.uploaded_at DESC LIMIT 10"
           q jobs "SELECT status, reason, attempts, substr(created_at,1,16) created, substr(replace(COALESCE(error,''),char(10),' '),1,120) error FROM render_jobs ORDER BY created_at DESC LIMIT 10"
           q cases "SELECT c.status, c.package, c.example IS NOT NULL example, (SELECT count(*) FROM files f WHERE f.case_id=c.id AND f.kind='data') data_files, (SELECT group_concat(lower(f.name) LIKE '%northstar%') FROM files f WHERE f.case_id=c.id AND f.kind='data') northstar_flags FROM cases c ORDER BY c.created_at DESC LIMIT 20"
           q maps "SELECT m.status, m.plan_json, m.signatures_json, c.example IS NOT NULL example FROM mappings m JOIN cases c ON c.id=m.case_id ORDER BY m.updated_at DESC LIMIT 20"
           node -e "
             const r=n=>{try{return require('/tmp/'+n+'.json')[0].results}catch(e){return 'unavailable'}};
+            console.log('LINK',JSON.stringify(r('link')));
             console.log('REPORTS',JSON.stringify(r('reports')));
             console.log('JOBS',JSON.stringify(r('jobs')));
             console.log('CASES',JSON.stringify(r('cases')));
