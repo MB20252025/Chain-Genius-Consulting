@@ -204,8 +204,9 @@
       try { const files = await loadFiles(c, d); if (!files.length) throw new Error('None of the files could be read. Replace them with re-saved copies.');
         const { wb, sources } = CGIntake.combine(files);
         const rem = d.mapping ? null : (await api(`/api/cases/${encodeURIComponent(c.id)}/remembered`)).remembered;
-        const st = CGIntake.plan(wb, d.mapping, rem, c.package), saved = d.mapping && d.mapping.result && d.mapping.result.opts;
-        const m = CGIntake.matcher(document.getElementById('match'), wb, st.plan, saved || (rem && rem.opts) || CGIntake.defaultOpts(c.package), { changes: st.changes });
+        await CGIntake.loadRules(); const st = CGIntake.plan(wb, d.mapping, rem, c.package), saved = d.mapping && d.mapping.result && d.mapping.result.opts;
+        const m = CGIntake.matcher(document.getElementById('match'), wb, st.plan, saved || (rem && rem.opts) || CGIntake.defaultOpts(c.package), { changes: st.changes,
+          help: h => api('/api/requests', { method: 'POST', body: { type: 'question', caseId: c.id, message: `Help with a heading: "${h.heading}" in my sheet "${h.sheet}" (SCIE ${h.scie}). I could not tell which SCIE field it is.` } }).catch(() => null) });
         res.innerHTML = `<p class="cg-hint">Read ${sources.length} file${sources.length > 1 ? 's' : ''}: ${sources.map(s => esc(s.file)).join(', ')}.</p><button type="button" class="cg-btn" id="save">Check and save</button><div id="vres"></div>`;
         document.getElementById('save').onclick = async ev => { busy(ev.target, true);
           try { const r = m.result(); CGIntake.showResult(document.getElementById('vres'), r);

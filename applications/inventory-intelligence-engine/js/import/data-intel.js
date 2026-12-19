@@ -138,10 +138,13 @@
     return { fit: ok / f.length, filled: f.length / vals.length }; };
   const GENERIC = new Set(['number', 'code', 'date', 'price', 'quantity', 'name', 'id', 'value', 'total', 'cost', 'type', 'unit', 'units', 'item', 'order', 'status', 'per', 'days', 'time', 'in']);
   const tokens = s => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 1 && !['qty', 'no', 'of', 'the', 'gbp'].includes(t));
-  function nameMatch(col, header) {
+  function nameMatch(col, header, sheet) {
     const h = norm(header);
     if (h === norm(col.name) || h === norm(col.label)) return { level: 'exact', why: `the heading "${header}" is SCIE's own name for ${col.label.toLowerCase()}` };
     const a = (col.alt || []).find(x => norm(x) === h); if (a) return { level: 'alt', why: `"${header}" is a common heading for ${col.label.toLowerCase()}` };
+    // same words once units/quantity and currency words are read alike (19 Dec 2026): "Allocated_Units" = "Allocated_Qty"
+    if (L.canon && L.canon(header) && [col.name, col.label, ...(col.alt || [])].map(L.canon).includes(L.canon(header))) return { level: 'alt', why: `"${header}" means the same as SCIE's "${col.name}" (${col.label.toLowerCase()})` };
+    if (L.ruleFor && sheet && L.ruleFor(sheet, col.name, header)) return { level: 'rule', why: `"${header}" is matched to ${col.label.toLowerCase()} by a heading rule set by Chain Genius` };
     const t = tokens(header), want = new Set(tokens(col.label).concat(...(col.alt || []).map(tokens)));
     /* real exports (13 Dec 2026): QuickBooks' "Sales Price / Rate" shared the word "sales" with "Qty on sales order". A money
        heading is never a quantity, and a quantity heading is never money. */
@@ -156,8 +159,8 @@
   const TRAPS = [{ field: 'On_Hand_Qty', words: /available|committed|unavailable|incoming|new|free/i, why: 'it may be stock after orders are allowed for (for example Shopify "Available" or Odoo "Free to Use"), not stock on hand: using it with "allocated" would count orders twice' },
     { field: /^(Unit_Cost_GBP|Standard_Cost_GBP)$/, words: /price/i, unless: /cost/i, cap: 'Likely', why: 'a "price" can be what you pay or what you charge: confirm it is your cost' }];
   function judge(s, col, header, vals) {
-    const ftype = col.name === 'Item_Type' ? 'itemtype' : col.type, nm = nameMatch(col, header), { fit, filled } = fitOf(ftype, vals), pf = Math.round(fit * 100);
-    let conf = (nm.level === 'exact' || nm.level === 'alt') && fit >= 0.95 ? 'Certain' : (nm.level === 'exact' || nm.level === 'alt') && fit >= 0.7 ? 'Likely' : nm.level === 'partial' && fit >= 0.95 ? 'Likely' : 'Unsure';
+    const ftype = col.name === 'Item_Type' ? 'itemtype' : col.type, nm = nameMatch(col, header, s && s.sheet), { fit, filled } = fitOf(ftype, vals), pf = Math.round(fit * 100);
+    let conf = (nm.level === 'exact' || nm.level === 'alt') && fit >= 0.95 ? 'Certain' : (nm.level === 'exact' || nm.level === 'alt') && fit >= 0.7 ? 'Likely' : nm.level === 'partial' && fit >= 0.95 ? 'Likely' : nm.level === 'rule' && fit >= 0.7 ? 'Likely' : 'Unsure'; // a heading rule never makes a match Certain
     let reason = `${nm.why[0].toUpperCase()}${nm.why.slice(1)}; ${pf}% of the filled values are ${TYPE_WORD[ftype] || 'suitable'}`;
     if (ftype === 'itemtype' && fit < 0.7) conf = 'Unsure';
     if (filled < 0.5 && col.need !== 'optional') { if (conf === 'Certain') conf = 'Likely'; reason += `; only ${Math.round(filled * 100)}% of rows are filled`; }
@@ -206,7 +209,7 @@
       p.src = sh.name; p.srcHow = 'detected'; p.srcConf = sh.guess.confidence; p.srcReason = sh.guess.reason; p.srcAccepted = sh.guess.confidence === 'Certain'; taken.add(sh.name);
       const s = SPEC.find(q => q.sheet === p.sheet), hs = L.headersOf(wb.Sheets[sh.name]), used = new Set();
       const rows = rowsOf(wb.Sheets[sh.name]);
-      p.cols = s.cols.map(c => { const g = L.suggestCol(c, hs.filter(h => !used.has(h))); let src = g.pick || g.suggest || null;
+      p.cols = s.cols.map(c => { const g = L.suggestCol(c, hs.filter(h => !used.has(h)), s.sheet); let src = g.pick || g.suggest || null;
         if (src && fitOf(c.name === 'Item_Type' ? 'itemtype' : c.type, rows.map(r => r[src])).fit < 0.5) src = null; // the contents contradict the name
         if (src) used.add(src); return { name: c.name, src, how: src ? 'suggested' : null, suggest: null }; }); }
     // sheets recognised by name keep SCIE's own name-based column suggestions: apply them (still to be confirmed unless Certain)
@@ -220,7 +223,7 @@
     for (const [have, want, signal] of both) { const ph = plan.find(q => q.sheet === have), pw = plan.find(q => q.sheet === want);
       if (!ph || !pw || !ph.src || ph.src === SKIP || pw.src || !wb.Sheets[ph.src]) continue;
       const s = SPEC.find(q => q.sheet === want), hs = L.headersOf(wb.Sheets[ph.src]), rows = rowsOf(wb.Sheets[ph.src]), used = new Set();
-      const cols = s.cols.map(c => { const g = L.suggestCol(c, hs.filter(h => !used.has(h))); let src = g.pick || g.suggest || null;
+      const cols = s.cols.map(c => { const g = L.suggestCol(c, hs.filter(h => !used.has(h)), s.sheet); let src = g.pick || g.suggest || null;
         if (src && fitOf(c.name === 'Item_Type' ? 'itemtype' : c.type, rows.map(r => r[src])).fit < 0.5) src = null; if (src) used.add(src); return { name: c.name, src, how: src ? 'suggested' : null, suggest: null }; });
       if (!cols.some(c => c.src && signal.includes(c.name)) || !(cols.find(c => c.name === (want === 'Inventory' ? 'Item_ID' : 'SKU')) || {}).src) continue;
       pw.src = ph.src; pw.srcHow = 'detected'; pw.srcConf = 'Likely'; pw.srcAccepted = false; pw.cols = cols;

@@ -62,6 +62,10 @@
   }
   const NEED = { required: 'Needed', recommended: 'Recommended', optional: 'Optional' };
   const badge = c => c ? `<span class="cg-conf cg-conf-${c.toLowerCase()}">${c}</span>` : '';
+  // What a SCIE field holds, in plain words (19 Dec 2026): the format and unit, shown with the field and in the destination search
+  const FMT = { id: 'a code', text: 'text', number: 'a number', date: 'a date', yn: 'Y/N', fraction: 'a fraction, 0 to 1' };
+  const fmtOf = sc => `${FMT[sc.type] || 'a value'}${/£/.test(sc.label) ? ' in £' : /days/i.test(sc.label) ? ' in days' : /_Qty\b|quantity|units/i.test(sc.name + ' ' + sc.label) ? ', in units' : ''}`;
+  const EFFECT = { required: 'SCIE cannot analyse this sheet without it.', recommended: 'The report still runs, but these results are reduced and flagged.', optional: 'Nothing is lost without it.' };
   function refill(wb, p) { // a sheet chosen by hand: columns suggested afresh from names, then judged
     const s = M.SPEC.find(q => q.sheet === p.sheet), hs = p.src && p.src !== L.SKIP && wb.Sheets[p.src] ? L.headersOf(wb.Sheets[p.src]) : [], used = new Set();
     p.cols = s.cols.map(c => { const g = L.suggestCol(c, hs.filter(h => !used.has(h))), src = g.pick || g.suggest || null; if (src) used.add(src); return { name: c.name, src, how: src ? 'suggested' : null }; });
@@ -76,6 +80,7 @@
     ((opts && opts.ledger) || []).forEach(n => { const m = I.movementLedger(wb, n); if (m) I.keepSales(wb, m); }); return wb; } // movement ledgers: sales only // Shopify products without a SKU: handle and options
   // Renders the matching screen into el. Returns { plan, opts, accepted(), result() }.
   function matcher(el, wb, p, opts, extra) {
+    const expanded = new Set(); // sheets whose automatically recognised matches are shown (hidden by default)
     const o = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [], variants: [], codes: [], ledger: [], related: [], invoices: [] }, opts || {});
     applyWide(wb, o);
     const sheetProfiles = (extra && extra.profiles) || I.profile(wb).sheets, changes = (extra && extra.changes) || [], onChange = extra && extra.onChange;
@@ -97,32 +102,68 @@
         <label><input type="checkbox" data-o="caseFold"${o.caseFold ? ' checked' : ''}> Treat codes that differ only in capitals as the same</label>
         <label><input type="checkbox" data-o="gbp"${o.gbp ? ' checked' : ''}> Money values are in pounds sterling (£)</label>
         <label>Dates written as text <select data-o="dates"><option value="">We use Excel dates</option><option value="dmy"${o.dates === 'dmy' ? ' selected' : ''}>Day first (31/12/2026)</option><option value="ymd"${o.dates === 'ymd' ? ' selected' : ''}>Year first (2026-12-31)</option></select></label></div>
-      <p class="cg-legend">${badge('Certain')} accepted automatically ${badge('Likely')} ${badge('Unsure')} wait for you: accept each one, or choose another column.</p>
+      <p class="cg-legend">${badge('Certain')} recognised and accepted automatically (hidden unless you show them) ${badge('Likely')} ${badge('Unsure')} suggestions: accept each one or choose another heading. Anything you change yourself is marked "Changed by you".</p>
       ${p.some(q => !q.src && (M.SPEC.find(s => s.sheet === q.sheet).skippable || (o.productOnly && /^(Materials|BOM)$/.test(q.sheet)))) ? '<p><button type="button" class="cg-btn cg-ghost cg-small" data-skip-rest="1">I haven\'t sent the remaining sheets</button> <span class="cg-hint">Marks each unanswered sheet as "I don\'t have this".</span></p>' : ''}
       ${waiting ? `<p class="cg-banner"><strong>${waiting} match${waiting === 1 ? '' : 'es'} to confirm.</strong> ${likely ? '<button type="button" class="cg-btn cg-small" data-accept-likely="1">Accept all Likely matches</button>' : ''}</p>` : ''}` +
+      outstanding() +
       p.map((ps, i) => { const sp = M.SPEC.find(s => s.sheet === ps.sheet), skippable = sp.skippable || (o.productOnly && /^(Materials|BOM)$/.test(sp.sheet));
         const on = ps.src && ps.src !== L.SKIP && wb.Sheets[ps.src], hs = on ? L.headersOf(wb.Sheets[ps.src]).filter(Boolean) : [], usedCols = new Set(ps.cols.map(c => c.src));
+        const isAuto = c => c.src && c.accepted && c.how !== 'chosen' && c.conf === 'Certain', isOpenOpt = (c, sc) => !c.src && !c.unavailable && sc.need === 'optional';
+        const nAuto = on ? ps.cols.filter(isAuto).length : 0, showAll = expanded.has(i);
         const rows = on ? ps.cols.map((c, j) => { const sc = sp.cols[j], val = c.unavailable ? NA : c.src || '';
-          return `<tr class="cg-need-${sc.need}${c.src && !c.accepted ? ' cg-wait' : ''}"><th scope="row">${esc(sc.label)} <span class="cg-tag">${NEED[sc.need]}</span></th>
-            <td><select data-s="${i}" data-c="${j}" aria-label="${esc(sp.sheet + ': ' + sc.label)}"><option value="">Choose…</option><option value="${NA}"${val === NA ? ' selected' : ''}>Not in my data</option>${sc.zeroOK ? `<option value="${L.ZERO}"${c.src === L.ZERO ? ' selected' : ''}>None (0 for every row)</option>` : ''}${hs.map(h => `<option${h === c.src ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></td>
-            <td>${c.src && c.src !== L.ZERO ? badge(c.conf) : ''}${c.src && !c.accepted ? ` <button type="button" class="cg-btn cg-small" data-acc="${i}:${j}">Accept</button>` : ''}</td>
-            <td class="cg-why">${c.reason ? esc(c.reason) : ''}${c.preview && c.preview.length ? `<br><span class="cg-hint">e.g. ${c.preview.map(esc).join(' · ')}</span>` : ''}</td></tr>`; }).join('') : '';
+          if (!showAll && (isAuto(c) || isOpenOpt(c, sc))) return '';
+          const missing = !c.src && !c.unavailable;
+          return `<tr class="cg-need-${sc.need}${c.src && !c.accepted ? ' cg-wait' : ''}${missing && sc.need !== 'optional' ? ' cg-missing' : ''}"><th scope="row"><span class="cg-dest">SCIE field</span> ${esc(sc.label)} <span class="cg-tag">${NEED[sc.need]}</span><br><span class="cg-hint">${esc(fmtOf(sc))}</span></th>
+            <td><span class="cg-dest">Your heading</span><select data-s="${i}" data-c="${j}" aria-label="${esc(sp.sheet + ': ' + sc.label)}"><option value="">Choose…</option><option value="${NA}"${val === NA ? ' selected' : ''}>Not in my data</option>${sc.zeroOK ? `<option value="${L.ZERO}"${c.src === L.ZERO ? ' selected' : ''}>None (0 for every row)</option>` : ''}${hs.map(h => `<option${h === c.src ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></td>
+            <td>${c.manual && c.src ? '<span class="cg-conf cg-conf-certain">Changed by you</span>' : c.how === 'chosen' && c.src ? '<span class="cg-conf cg-conf-certain">Confirmed by you</span>' : c.src && c.src !== L.ZERO ? badge(c.conf) : missing && sc.need !== 'optional' ? '<span class="cg-tag">Still needed</span>' : ''}${c.src && !c.accepted ? ` <button type="button" class="cg-btn cg-small" data-acc="${i}:${j}">Accept</button>` : ''}</td>
+            <td class="cg-why">${missing ? esc(EFFECT[sc.need] + ' If your file has it under another heading, choose that heading; if not, choose "Not in my data".') : c.manual && c.src && c.src !== L.ZERO ? 'You chose this heading.' : c.reason ? esc((c.src && !c.accepted ? 'Suggested because ' + c.reason[0].toLowerCase() + c.reason.slice(1) : c.reason)) : ''}${c.preview && c.preview.length ? `<br><span class="cg-hint">e.g. ${c.preview.map(esc).join(' · ')}</span>` : ''}</td></tr>`; }).join('') : '';
         const ignored = hs.filter(h => !usedCols.has(h));
         return `<fieldset class="cg-sheet"><legend>${esc(sp.sheet)}</legend><p class="cg-hint">${esc(sp.what || '')}</p>
           <label>Which of your sheets? <select data-s="${i}" aria-label="${esc(sp.sheet)}: your sheet"><option value="">Choose…</option>${skippable ? `<option value="${L.SKIP}"${ps.src === L.SKIP ? ' selected' : ''}>I don't have this</option>` : ''}${wb.SheetNames.map(n => `<option${n === ps.src ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
           ${on && ps.srcConf ? `<p>${badge(ps.srcConf)} <span class="cg-hint">${esc(ps.srcReason || '')}</span>${ps.srcAccepted === false ? ` <button type="button" class="cg-btn cg-small" data-acc-sheet="${i}">Accept</button>` : ''}</p>` : ''}
-          ${rows ? `<table class="cg-map"><thead><tr><th>SCIE uses</th><th>Your column</th><th>Match</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
-          ${on && ignored.length ? `<p class="cg-hint">Not used: ${ignored.slice(0, 12).map(esc).join(', ')}${ignored.length > 12 ? ` and ${ignored.length - 12} more` : ''}.</p>` : ''}</fieldset>`; }).join('') +
-      (unused.length ? `<fieldset class="cg-sheet"><legend>Sheets not used</legend><ul>${unused.map(s => `<li><strong>${esc(s.name)}</strong> (${s.rows} rows)${s.guess && s.guess.type ? `: probably ${esc(s.guess.type.toLowerCase())}. ${esc(s.guess.type === 'Purchase Orders' && o.productOnly ? 'SCIE reads purchase orders for materials only; for products bought for resale they are kept for the consultant, and ordering advice comes from stock, sales, lead times and safety stock.' : s.guess.note || '')}` : ''}</li>`).join('')}</ul><p class="cg-hint">These are ignored. To use one, choose it above.</p></fieldset>` : '');
+          ${on ? `<p class="cg-summary">${nAuto ? `<strong>${nAuto}</strong> of your headings recognised automatically` : 'No headings recognised automatically'}${nAuto ? ` <button type="button" class="cg-link" data-expand="${i}">${showAll ? 'Hide them' : 'Show them'}</button>` : ''}</p>` : ''}
+          ${rows.trim() ? `<table class="cg-map"><thead><tr><th>SCIE field (what SCIE needs)</th><th>Your heading (from your file)</th><th>Status</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table>` : on ? '<p class="cg-ok">Nothing on this sheet needs your attention.</p>' : ''}
+          ${on && ignored.length ? unmatched(i, ps, sp, ignored) : ''}</fieldset>`; }).join('') +
+      (unused.length ? `<fieldset class="cg-sheet"><legend>Sheets not used</legend><ul>${unused.map(s => `<li><strong>${esc(s.name)}</strong> (${s.rows} rows)${s.guess && s.guess.type ? `: probably ${esc(s.guess.type.toLowerCase())}. ${esc(s.guess.type === 'Purchase Orders' && o.productOnly ? 'SCIE reads purchase orders for materials only; for products bought for resale they are kept for the consultant, and ordering advice comes from stock, sales, lead times and safety stock.' : s.guess.note || '')}` : ''}</li>`).join('')}</ul><p class="cg-hint">Kept with your upload, not analysed. To use one, choose it above as the sheet for what it holds.</p></fieldset>` : '');
+    }
+    // What this assessment still needs (19 Dec 2026): SCIE fields no heading supplies, and sheets not chosen yet
+    function outstanding() {
+      const miss = [], sheets = []; let have = 0, total = 0;
+      p.forEach(ps => { const sp = M.SPEC.find(s => s.sheet === ps.sheet), skippable = sp.skippable || (o.productOnly && /^(Materials|BOM)$/.test(sp.sheet));
+        if (ps.src === L.SKIP) return; if (!ps.src) { sheets.push(`${sp.sheet}${skippable ? ' (or "I don\'t have this")' : ''}`); return; }
+        ps.cols.forEach((c, j) => { const sc = sp.cols[j]; if (sc.need === 'optional') return; total++; if ((c.src && c.accepted) || c.unavailable) have++; else if (!c.src) miss.push({ sp, sc }); }); });
+      if (!miss.length && !sheets.length) return `<section class="cg-card cg-outstanding"><h3>What SCIE needs</h3><p class="cg-ok">Everything SCIE needs has a heading or an answer (${have} of ${total} fields).</p></section>`;
+      return `<section class="cg-card cg-outstanding"><h3>What SCIE still needs</h3><p class="cg-hint"><strong>Your heading</strong> is a column in your spreadsheet. <strong>SCIE field</strong> is something SCIE needs. A heading SCIE doesn't recognise is not a problem by itself: it stays in your file. A SCIE field that nothing supplies is what affects the assessment.</p>
+        ${sheets.length ? `<p><strong>Sheets not chosen yet:</strong> ${sheets.map(esc).join(', ')}.</p>` : ''}
+        ${miss.length ? `<ul>${miss.map(m => `<li><strong>${esc(m.sp.sheet)}: ${esc(m.sc.label)}</strong> <span class="cg-tag">${NEED[m.sc.need]}</span> ${esc(EFFECT[m.sc.need])}</li>`).join('')}</ul>` : ''}
+        <p class="cg-hint">${have} of ${total} needed and recommended fields supplied so far.</p></section>`;
+    }
+    // The customer's own headings that no SCIE field uses: why, where they could go, and a way to ask for help
+    function unmatched(i, ps, sp, ignored) {
+      const open = ps.cols.map((c, j) => ({ c, sc: sp.cols[j], j })).filter(x => !x.c.src && !x.c.unavailable), id = `dest-${i}`;
+      const opt = x => `${x.sc.label} (${fmtOf(x.sc)})${x.sc.need !== 'optional' ? ' · still needed' : ''}`;
+      return `<div class="cg-unmatched"><p><strong>Your headings not used</strong> <span class="cg-hint">(kept in your file; nothing is deleted)</span></p>
+        <datalist id="${id}">${open.map(x => `<option value="${esc(opt(x))}">`).join('')}</datalist><ul>${ignored.map(h => { const why = L.whyNotNeeded ? L.whyNotNeeded(h) : null;
+          return `<li><span class="cg-dest">Your heading</span> <strong>${esc(h)}</strong>: ${why ? `<span class="cg-hint">Not needed by SCIE. ${esc(why)}</span>` : '<span class="cg-hint">Not recognised.</span>'}
+            ${open.length ? `<label class="cg-inline">Use it as <input list="${id}" data-dest="${i}" data-h="${esc(h)}" placeholder="search SCIE fields…" aria-label="${esc('Use ' + h + ' as')}"></label>` : ''}
+            ${extra && extra.help ? `<button type="button" class="cg-link" data-help="${i}" data-h="${esc(h)}">Ask for help with this heading</button>` : ''}</li>`; }).join('')}</ul></div>`;
     }
     const changed = () => { draw(); onChange && onChange(); };
+    // "Use it as": a customer heading given a SCIE field from the search list (only a whole option counts, never partial typing)
+    function useAs(t) { const ps = p[+t.dataset.dest], sp = M.SPEC.find(s => s.sheet === ps.sheet), v = t.value;
+      const j = sp.cols.findIndex((sc, k) => !ps.cols[k].src && v.startsWith(sc.label + ' ('));
+      if (j < 0) return; Object.assign(ps.cols[j], { src: t.dataset.h, unavailable: false, how: 'chosen', accepted: true, manual: true }); changed(); }
+    el.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.dest !== undefined) useAs(e.target); });
     el.addEventListener('change', e => { const t = e.target;
       if (t.dataset.o) { o[t.dataset.o] = t.type === 'checkbox' ? t.checked : t.value; changed(); return; }
+      if (t.dataset.dest !== undefined) { useAs(t); return; }
       if (t.dataset.s === undefined) return; const ps = p[+t.dataset.s];
       if (t.dataset.c === undefined) { ps.src = t.value || null; ps.srcHow = 'chosen'; ps.srcAccepted = true; ps.srcConf = ps.src && ps.src !== L.SKIP ? 'Certain' : null; ps.srcReason = ps.src && ps.src !== L.SKIP ? 'You chose this sheet.' : null; refill(wb, ps); }
-      else { const c = ps.cols[+t.dataset.c]; c.unavailable = t.value === NA; c.src = t.value && t.value !== NA ? t.value : null; c.how = 'chosen'; c.accepted = true; }
+      else { const c = ps.cols[+t.dataset.c]; c.unavailable = t.value === NA; c.src = t.value && t.value !== NA ? t.value : null; c.how = 'chosen'; c.accepted = true; c.manual = true; }
       changed(); });
     el.addEventListener('click', e => { const t = e.target;
+      if (t.dataset.expand !== undefined) { const k = +t.dataset.expand; expanded.has(k) ? expanded.delete(k) : expanded.add(k); draw(); return; }
+      if (t.dataset.help !== undefined && extra && extra.help) { const ps = p[+t.dataset.help]; extra.help({ sheet: ps.src, scie: ps.sheet, heading: t.dataset.h }); t.disabled = true; t.textContent = 'Help requested'; return; }
       if (t.dataset.acc) { const [i, j] = t.dataset.acc.split(':').map(Number); const c = p[i].cols[j]; c.accepted = true; c.how = 'chosen'; changed(); }
       if (t.dataset.accSheet) { p[+t.dataset.accSheet].srcAccepted = true; changed(); }
       if (t.dataset.ledger) { const m = I.movementLedger(wb, t.dataset.ledger); if (m) { I.keepSales(wb, m); o.ledger = [...new Set([...(o.ledger || []), m.sheet])]; o.salesLines = true;
@@ -198,5 +239,8 @@
       if (inp && typeof inp.onchange === 'function' && w.document.readyState === 'complete') { const dt = new w.DataTransfer(); dt.items.add(new w.File([bytes], name)); inp.files = dt.files; inp.dispatchEvent(new w.Event('change')); return res(); } } catch (e) { /* loading */ }
       if (Date.now() - t0 > 20000) return rej(new Error('SCIE did not open in time.')); setTimeout(tick, 200); }; tick(); });
   }
-  G.CGIntake = { productSupplierLinks, applyWide, openInScie, combine, profile, plan, defaultOpts, matcher, check, showResult, forSave, build, buildDetailed, signatures: (wb, p) => I.signatures(wb, p), exact: L.exactMatch };
+  // Heading rules the owner set (admin › Headings): suggestions only, loaded before SCIE proposes matches for a new upload
+  let rulesAt = 0;
+  async function loadRules() { if (Date.now() - rulesAt < 60000 || !G.CG) return; try { const r = await G.CG.api('/api/heading-rules'); L.setRules(r.rules || []); rulesAt = Date.now(); } catch (e) { /* matching works without rules */ } }
+  G.CGIntake = { loadRules, productSupplierLinks, applyWide, openInScie, combine, profile, plan, defaultOpts, matcher, check, showResult, forSave, build, buildDetailed, signatures: (wb, p) => I.signatures(wb, p), exact: L.exactMatch };
 })(window);

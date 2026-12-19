@@ -261,4 +261,14 @@ r = await admin.put('/api/admin/prices/findings-review', { price: '', available:
 ok(!r.data.products.some(p => p.key === 'findings-review') && r.data.products.find(p => p.key === 'diagnostic-stock').price === 495, 'P4 a product the owner stops offering disappears from the portal; prices show there too');
 r = await admin.get('/api/admin/payments'); ok(r.status === 200 && Array.isArray(r.data.payments) && r.data.online === false, 'P5 the payments page lists every payment and says whether Stripe is connected');
 
+// --- heading intelligence and rules (19 Dec 2026)
+r = await G.post('/api/admin/heading-rules', { heading: 'Qty Free', sheet: 'Inventory', field: 'On_Hand_Qty' }); ok(r.status === 403 && (await G.get('/api/admin/headings')).status === 403, 'H1 customers cannot see heading intelligence or add rules');
+r = await admin.post('/api/admin/heading-rules', { heading: 'Zorbo Count', sheet: 'Inventory', field: 'On_Order_Qty' }); const hrid = r.data.id;
+ok(r.status === 200 && (await admin.post('/api/admin/heading-rules', { heading: 'zorbo_count', sheet: 'Inventory', field: 'On_Hand_Qty' })).status === 400, 'H2 the owner adds a heading rule; a second active rule for the same heading (read by meaning) is refused');
+ok((await admin.post('/api/admin/heading-rules', { heading: 'X', sheet: 'Nonsense', field: 'On_Hand_Qty' })).status === 400, 'H3 a rule must name a real SCIE sheet');
+r = await G.get('/api/heading-rules'); ok(r.status === 200 && r.data.rules.some(x => x.heading === 'Zorbo Count' && x.field === 'On_Order_Qty'), 'H4 the matching screen reads active rules (signed-in users)');
+await admin.post(`/api/admin/heading-rules/${hrid}/off`); r = await G.get('/api/heading-rules'); ok(!r.data.rules.some(x => x.heading === 'Zorbo Count'), 'H5 a rule switched off is no longer used');
+r = await admin.get('/api/admin/headings'); ok(r.status === 200 && Array.isArray(r.data.headings) && Array.isArray(r.data.waiting) && Array.isArray(r.data.helps) && r.data.rules.length === 1, 'H6 the Headings page lists unused headings, matchings waiting, help requests and rules', Object.keys(r.data));
+ok((await anon.get('/api/heading-rules')).status === 401, 'H7 heading rules are not public');
+
 console.log(`\nplatform-api: ${pass} passed, ${fail} failed`); if (fail) { console.log('Failures:\n - ' + failures.join('\n - ')); process.exit(1); }

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7 Upload matching: recognition and attention-first screen (19 Dec 2026; NOT a release, no tag)
+- Recognition: headings with the same words once unit and currency words are read alike are recognised ("Allocated_Units",
+  "Reorder_Point_Units", "Safety_Stock_Units", "Unit_Cost_GBP", "Payment_Terms_Days", "Warehouse_ID", "Active_Status"), from
+  the owner's own test upload of 17 Dec 2026 that could not be matched. Values are still checked before anything is accepted;
+  the "Available is not stock on hand" safeguard is kept. Headings SCIE does not need are explained, not flagged as problems.
+- Matching screen: "Your heading" and "SCIE field" labelled; matches recognised automatically hidden by default; "What SCIE
+  still needs" panel (fields nothing supplies and their effect); unused headings with a searchable "Use it as" list of open
+  SCIE fields (format and units shown); "Changed by you" / "Confirmed by you"; "Ask for help with this heading".
+- Owner: Headings page (unused headings across assessments, matchings waiting, help requests, heading rules). Rules only
+  suggest (never more than Likely), never change a saved matching. Calculations and ordering rules unchanged.
+
 ## v0.7 One commercial site on Workers Free (13 Dec 2026, owner's final build brief; NOT a release, no tag, not deployed)
 - One site: the company website at the root and the customer platform beside it (sign-in at /signin.html), under one strict
   security policy (the website's inline styles and script become files at build). The separate staging environment, its

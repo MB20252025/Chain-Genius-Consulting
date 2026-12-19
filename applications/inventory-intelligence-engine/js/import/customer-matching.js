@@ -28,7 +28,7 @@
       ['Unit_of_Measure', 'Unit of measure', 'optional', 'text', ['uom', 'unit', 'units', 'base unit of measure']],
       ['Standard_Cost_GBP', 'Standard cost (£ per unit)', 'recommended', 'number', ['cost', 'unit cost', 'standard cost', 'cost price', 'std cost', 'cost per item', 'purchases unit price', 'default purchase price', 'purchase price', 'purchase cost']],
       ['Selling_Price_GBP', 'Selling price (£ per unit)', 'recommended', 'number', ['price', 'selling price', 'sale price', 'list price', 'unit price', 'rrp', 'variant price', 'sales unit price', 'default sell price', 'sell price', 'retail price', 'trade price', 'sales price / rate', 'sales price/rate', 'sales price']],
-      ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status', 'is active']],
+      ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status', 'is active', 'active status', 'active flag']],
       ['Minimum_Order_Qty', 'Minimum order quantity', 'optional', 'number', ['moq', 'min order qty', 'minimum order', 'minimum order quantity']],
       ['Pack_Size', 'Pack size', 'optional', 'number', ['pack', 'pack qty', 'case size', 'pack quantity']],
       // Stage 3 (owner approval 12 Dec 2026): "Made" or "Bought" in; bought-in products need no bill of materials
@@ -41,7 +41,7 @@
       ['Default_Supplier_ID', 'Main supplier code', 'recommended', 'id', ['supplier', 'supplier id', 'supplier code', 'vendor', 'vendor id', 'main supplier']],
       ['Lead_Time_Days', 'Lead time (days)', 'recommended', 'number', ['lead time', 'leadtime', 'lt days', 'lead days']],
       ['Minimum_Order_Qty', 'Minimum order quantity', 'optional', 'number', ['moq', 'min order qty', 'minimum order', 'minimum order quantity']],
-      ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status', 'is active']]] },
+      ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status', 'is active', 'active status', 'active flag']]] },
     { sheet: 'BOM', what: 'Bill of materials: one row for each material used in each product.', alt: ['bill of materials', 'bom lines', 'recipes', 'structure', 'components used'], cols: [
       ['SKU', 'Product code', 'required', 'id', ['product code', 'product', 'parent', 'parent code', 'finished good', 'item code']],
       ['Material_ID', 'Material code', 'required', 'id', ['material code', 'material', 'component', 'component code', 'child', 'child code', 'component no']],
@@ -63,13 +63,13 @@
       ['Reorder_Point_Qty', 'Your reorder point', 'recommended', 'number', ['reorder point', 'rop', 'reorder level', 'min stock', 'minimum stock']],
       ['Safety_Stock_Qty', 'Your safety stock', 'recommended', 'number', ['safety stock', 'buffer', 'buffer stock', 'ss', 'safety stock quantity']],
       ['Unit_Cost_GBP', 'Unit cost (£)', 'recommended', 'number', ['cost', 'unit cost', 'cost price', 'value per unit', 'unit price', 'avg cost', 'average cost']],
-      ['Location', 'Location or warehouse', 'optional', 'text', ['warehouse', 'site', 'store', 'bin', 'location']]] },
+      ['Location', 'Location or warehouse', 'optional', 'text', ['warehouse', 'site', 'store', 'bin', 'location', 'warehouse id', 'warehouse code', 'location id', 'location code', 'site id', 'store id', 'branch']]] },
     { sheet: 'Suppliers', skippable: true, what: 'Your suppliers: one row per supplier.', alt: ['vendors', 'supplier list', 'vendor list'], cols: [
       ['Supplier_ID', 'Supplier code', 'recommended', 'id', ['supplier', 'supplier code', 'vendor', 'vendor id', 'vendor code', 'code']],
       ['Supplier_Name', 'Supplier name', 'recommended', 'text', ['name', 'vendor name', 'supplier']],
       ['Country', 'Country', 'optional', 'text', ['location', 'origin']],
       ['Standard_Lead_Time_Days', 'Standard lead time (days)', 'optional', 'number', ['lead time', 'leadtime', 'lead time days']],
-      ['Payment_Terms', 'Payment terms', 'optional', 'text', ['terms']],
+      ['Payment_Terms', 'Payment terms', 'optional', 'text', ['terms', 'payment terms days', 'terms days', 'credit terms']],
       ['Active_YN', 'Active (Y/N)', 'optional', 'yn', ['active', 'status']]] },
     { sheet: 'Purchase Orders', skippable: true, what: 'Purchase-order lines, open and received (gives real lead times and supplier reliability).', alt: ['pos', 'po lines', 'purchases', 'purchase order lines', 'orders', 'purchase lines', 'purchase order line'], cols: [
       ['PO_ID', 'Purchase order number', 'recommended', 'id', ['po', 'po number', 'order number', 'po no', 'order no', 'document no', 'purchase order']],
@@ -137,19 +137,51 @@
   /* common words in export sheet names (customer simulation, 11 Dec 2026); always a suggestion for the consultant to confirm */
   const WORDS = { Products: /product|item list|items|catalog|article|material master/, Materials: /raw material|component|ingredient/, BOM: /\bbom\b|bill of material|recipe/,
     'Demand History': /sales|demand|invoice|shipment|despatch|dispatch/, Inventory: /stock|inventory|on.?hand|valuation/, Suppliers: /supplier|vendor/, 'Purchase Orders': /purchase|\bpos?\b|goods.?in|receipt/, 'Production Orders': /production|works.?order|manufactur/ };
-  function suggestCol(col, headers) {
+  /* Same-meaning headings (19 Dec 2026, live uploads): "Allocated_Units", "Reorder_Point_Units" and "Unit_Cost_GBP" mean SCIE's
+     "Allocated_Qty", "Reorder_Point_Qty" and "Unit cost", but were not recognised. canon() reads a heading as words, treats
+     units/quantity/qty/pcs as the same word, and drops currency words (GBP) and punctuation. Two headings with the same words
+     in the same order mean the same thing. Still only a suggestion: SCIE checks the column's values before it is accepted. */
+  const QTY = new Set(['units', 'unit', 'qty', 'quantity', 'quantities', 'qnty', 'pcs', 'pieces']), CUR = new Set(['gbp', 'gbr', 'pounds', 'sterling']);
+  function canon(s) {
+    const ws = String(s == null ? '' : s).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/£/g, ' ').toLowerCase().split(/[^a-z0-9%]+/).filter(Boolean);
+    // "unit" is only a quantity word at the end ("Allocated Unit(s)"), never in "unit cost" or "unit of measure"
+    return ws.map((w, i) => (QTY.has(w) && (w !== 'unit' || i === ws.length - 1)) ? 'qty' : w === '%' || w === 'percent' || w === 'pct' ? 'pct' : w).filter(w => !CUR.has(w)).join(' ');
+  }
+  /* Reusable heading rules the owner adds in the admin area (19 Dec 2026): heading -> SCIE sheet and field. They only ever
+     SUGGEST (never more than Likely: the customer still accepts), and they never change a mapping already saved. */
+  let RULES = [];
+  function setRules(list) { RULES = (Array.isArray(list) ? list : []).filter(r => r && r.heading && r.sheet && r.field).map(r => ({ key: canon(r.heading), sheet: r.sheet, field: r.field })); }
+  const ruleFor = (sheet, field, h) => RULES.some(r => r.sheet === sheet && r.field === field && r.key === canon(h));
+  function suggestCol(col, headers, sheet) {
     const ex = headers.find(h => norm(h) === norm(col.name) || norm(h) === norm(col.label));
     if (ex) return { pick: ex, how: 'exact' };
     const alt = headers.find(h => col.alt.some(a => norm(a) === norm(h)));
-    return alt ? { pick: null, suggest: alt, how: 'suggested' } : { pick: null, how: 'none' };
+    if (alt) return { pick: null, suggest: alt, how: 'suggested' };
+    const keys = [col.name, col.label, ...col.alt].map(canon), eq = headers.find(h => canon(h) && keys.includes(canon(h)));
+    if (eq) return { pick: null, suggest: eq, how: 'suggested' };
+    const rl = sheet && headers.find(h => ruleFor(sheet, col.name, h));
+    return rl ? { pick: null, suggest: rl, how: 'suggested' } : { pick: null, how: 'none' };
   }
+  /* Headings SCIE does not need (19 Dec 2026): shown as "not needed, kept in your file" instead of as a problem. */
+  const NOT_NEEDED = [
+    [/available|free.?to.?use|free.?stock/i, 'SCIE works out available stock itself (on hand minus allocated).'],
+    [/value|revenue|turnover|amount|total|margin/i, 'SCIE works out values from quantities, costs and prices.'],
+    [/last.?(movement|moved|sold|sale|received|receipt|count|activity)|days.?since/i, 'SCIE works out movement from your sales history.'],
+    [/note|comment|remark|risk|memo|description of issue/i, 'Notes are kept with your file for the consultant, not analysed.'],
+    [/data.?source|source.?system|exported|extract|created.?by|modified|updated/i, 'A record of where the data came from: not analysed.'],
+    [/customer.?count|customers|no.? of customers/i, 'SCIE uses units sold, not customer counts.'],
+    [/preferred|rating|score|grade|abc|xyz|class(ification)?/i, 'SCIE makes its own priorities from your sales and stock.'],
+    [/barcode|ean|upc|gtin|image|url|weight|dimension|colour|color|size|vat|tax/i, 'Product details SCIE does not need for stock analysis.'],
+    [/supplier|vendor/i, 'On a product list this links each product to its supplier: tick "We buy and sell finished products only" and SCIE uses it for supplier lead times.'],
+    [/warehouse|site|branch|depot|store/i, 'SCIE analyses stock per item; a separate location is only used on the stock sheet.']];
+  function whyNotNeeded(h) { const m = NOT_NEEDED.find(([re]) => re.test(String(h))); return m ? m[1] : null; }
   function initialPlan(wb) {
     const names = wb.SheetNames.slice();
     return SPEC.map(s => {
       const sg = suggestSheet(s, names);
       const sheet = sg.pick;
       const hs = sheet ? headersOf(wb.Sheets[sheet]) : [];
-      return { sheet: s.sheet, src: sheet, srcHow: sg.how, srcSuggest: sg.suggest || null, cols: s.cols.map(c => { const g = suggestCol(c, hs); return { name: c.name, src: g.pick, how: g.how, suggest: g.suggest || null }; }) };
+      return { sheet: s.sheet, src: sheet, srcHow: sg.how, srcSuggest: sg.suggest || null, cols: s.cols.map(c => { const g = suggestCol(c, hs, s.sheet); return { name: c.name, src: g.pick, how: g.how, suggest: g.suggest || null }; }) };
     });
   }
   const isBlank = v => v == null || (typeof v === 'string' && v.trim() === '');
@@ -417,6 +449,6 @@
     wrapped.__scieMap = true;
     inp.onchange = wrapped;
   }
-  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ norm, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
+  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ norm, canon, setRules, ruleFor, whyNotNeeded, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', hook); else hook();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

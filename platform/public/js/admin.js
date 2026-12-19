@@ -10,7 +10,7 @@
   const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
   const enc = encodeURIComponent;
   function nav() {
-    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/payments|Payments', '#/prices|Prices', '#/system|System', '#/customers|Customers', '#/showcase|Showcase', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
+    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/payments|Payments', '#/prices|Prices', '#/system|System', '#/customers|Customers', '#/showcase|Showcase', '#/headings|Headings', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
@@ -149,7 +149,7 @@
     document.getElementById('st').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.notify = !!f.notify; try { await P('status', f); casePage(id); } catch (err) { msg(document.getElementById('st-msg'), err.message, 'err'); } };
     document.getElementById('review').onclick = async ev => { busy(ev.target, true); const res = document.getElementById('ares');
       try { const files = d.files.filter(f => f.kind === 'data' && !f.deletedAt && f.checkStatus !== 'unreadable'), loaded = await fetchFiles(c, files), { wb } = CGIntake.combine(loaded);
-        const rem = d.mapping ? null : (await api(`/api/cases/${enc(c.id)}/remembered`)).remembered, st = CGIntake.plan(wb, d.mapping, rem, c.package);
+        await CGIntake.loadRules(); const rem = d.mapping ? null : (await api(`/api/cases/${enc(c.id)}/remembered`)).remembered, st = CGIntake.plan(wb, d.mapping, rem, c.package);
         const m = CGIntake.matcher(document.getElementById('amatch'), wb, st.plan, (d.mapping && d.mapping.result && d.mapping.result.opts) || (rem && rem.opts) || CGIntake.defaultOpts(c.package), { changes: st.changes });
         res.innerHTML = '<button type="button" class="cg-btn" id="asave">Check and save for the customer</button><div id="avres"></div>';
         document.getElementById('asave').onclick = async () => { const r = m.result(); CGIntake.showResult(document.getElementById('avres'), r);
@@ -260,12 +260,34 @@
     const pb = document.getElementById('sc-pw'); if (pb) pb.onclick = async () => { if (!confirm('Give the showcase account a new initial password? It will be signed out everywhere.')) return; show(await api('/api/admin/showcase/password', { method: 'POST' })); };
   }
 
+  // ---- heading intelligence (19 Dec 2026): unused customer headings, matchings waiting, help requests, heading rules ----------
+  async function headings() {
+    const d = await api('/api/admin/headings'), M = window.CGMap, L = M && M.logic;
+    await CGIntake.loadRules();
+    const now = (h, sheet) => { const sp = M.SPEC.find(x => x.sheet === sheet); if (!sp) return null; const c = sp.cols.find(col => { const g = L.suggestCol(col, [h], sheet); return g.pick || g.suggest; }); return c ? c.label : null; };
+    const fieldOpts = sheet => (M.SPEC.find(x => x.sheet === sheet) || { cols: [] }).cols.map(c => `<option value="${esc(c.name)}">${esc(c.label)}</option>`).join('');
+    view.innerHTML = `<h1>Headings</h1><p class="cg-hint">Customer headings SCIE did not use, across every assessment's saved matching (fictional examples left out). Use this to spot headings SCIE should learn. A rule only ever <strong>suggests</strong> a match (the customer still accepts it) and never changes a matching already saved.</p>
+      <section class="cg-card"><h2>Matchings waiting for a person (${d.waiting.length})</h2>${d.waiting.length ? `<ul>${d.waiting.map(w => `<li><a href="#/case/${esc(w.caseId)}">${esc(w.title || w.caseId)}</a> · ${esc(w.org)} · ${esc(w.status)}${w.toConfirm ? ` · ${w.toConfirm} to confirm` : ''} · ${esc(w.day)}</li>`).join('')}</ul>` : '<p>None.</p>'}</section>
+      <section class="cg-card"><h2>Help requested by customers (${d.helps.length})</h2>${d.helps.length ? `<ul>${d.helps.map(q => `<li>${esc(q.message)} <span class="cg-hint">${esc(q.org)} · ${esc(q.day)} · ${esc(q.status)}</span> <a href="#/requests">Answer</a></li>`).join('')}</ul>` : '<p>None.</p>'}</section>
+      <section class="cg-card"><h2>Unused headings (${d.headings.length})</h2><div class="cg-scroll"><table class="cg-table"><thead><tr><th>Heading</th><th>SCIE sheet</th><th>Seen</th><th>SCIE today</th><th>Teach SCIE</th></tr></thead><tbody>
+        ${d.headings.map((h, k) => { const why = L.whyNotNeeded(h.heading), rec = now(h.heading, h.sheet);
+          return `<tr><td><strong>${esc(h.heading)}</strong>${h.showcaseOnly ? ' <span class="cg-tag">showcase only</span>' : ''}</td><td>${esc(h.sheet)}</td><td>${h.times}× · ${h.businesses} business${h.businesses === 1 ? '' : 'es'}<br><span class="cg-hint">last ${esc(h.last)}</span></td>
+            <td>${rec ? `SCIE now suggests <strong>${esc(rec)}</strong>` : why ? `Not needed: ${esc(why)}` : 'Not recognised'}</td>
+            <td>${rec ? '' : `<form class="cg-rule" data-k="${k}"><select name="field" aria-label="SCIE field">${fieldOpts(h.sheet)}</select> <button class="cg-btn cg-small">Add rule</button></form>`}</td></tr>`; }).join('') || '<tr><td colspan="5">None yet.</td></tr>'}</tbody></table></div></section>
+      <section class="cg-card"><h2>Heading rules (${d.rules.length})</h2>${d.rules.length ? `<ul>${d.rules.map(r => `<li>"${esc(r.heading)}" → ${esc(r.sheet)}: ${esc(r.field)} <span class="cg-hint">${r.active ? 'on' : 'off'} · ${dateTime(r.created_at)}</span> <button type="button" class="cg-btn cg-small cg-ghost" data-rule="${esc(r.id)}" data-act="${r.active ? 'off' : 'on'}">${r.active ? 'Switch off' : 'Switch on'}</button></li>`).join('')}</ul>` : '<p>No rules yet. SCIE already reads unit and currency words alike ("Allocated_Units" = allocated quantity); add a rule only for a heading it cannot work out.</p>'}
+        <p class="cg-msg" id="rule-msg"></p></section>`;
+    document.querySelectorAll('form.cg-rule').forEach(f => f.onsubmit = async e => { e.preventDefault(); const h = d.headings[+f.dataset.k];
+      if (!confirm(`Suggest "${h.heading}" as ${f.field.options[f.field.selectedIndex].text} on ${h.sheet} for future uploads? Customers still accept it; saved matchings are not changed.`)) return;
+      try { await api('/api/admin/heading-rules', { method: 'POST', body: { heading: h.heading, sheet: h.sheet, field: f.field.value } }); headings(); } catch (err) { msg(document.getElementById('rule-msg'), err.message, 'err'); } });
+    document.querySelectorAll('[data-rule]').forEach(b => b.onclick = async () => { await api(`/api/admin/heading-rules/${enc(b.dataset.rule)}/${b.dataset.act}`, { method: 'POST' }); headings(); });
+  }
+
   async function route() {
     if (!me.user.mfaEnabled) { document.getElementById('topnav').innerHTML = ''; return account(true); }
     const h = location.hash || '#/'; let m;
     try {
       if (h.startsWith('#/payments')) await payments(); else if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
-      else ({ '#/business': business, '#/payments': payments, '#/prices': prices, '#/showcase': showcase, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
+      else ({ '#/business': business, '#/payments': payments, '#/prices': prices, '#/showcase': showcase, '#/headings': headings, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; }
   }
   (async () => {
