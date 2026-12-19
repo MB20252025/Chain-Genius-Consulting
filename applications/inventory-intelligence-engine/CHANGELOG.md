@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7 Old orders: three answers; demand-measure study (20 Dec 2026; NOT a release, no tag)
+- customer-matching.js prepare(): still coming / not coming / unsure applied to the analysed copy (status marked; not coming as cancelled).
+- resale-ordering.js: lines confirmed still coming join RS-OVERDUE (chase); unsure lines are reported in RS-OVERDUE-OLD as to investigate.
+- demand-signals.js: cover at the recent rate shown for rising products classed as excess. Excess calculation unchanged after a
+  backtest showed responsive measures were less accurate (platform/docs/STUDY-2026-12-20-demand-measure.md).
+
 ## v0.7 Stock availability and old orders (19 Dec 2026; NOT a release, no tag)
 - js/resale/resale-ordering.js: gapProjection (stock-out within the lead time, open orders on expected dates, lost sales; recent rate
   when sales rise), RS-STOCKOUT-GAP and RS-CRITICAL-COVERED; salesShift warning in RS-REORDER-NOW; RS-OVERDUE-OLD states how many

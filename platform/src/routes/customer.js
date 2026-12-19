@@ -240,7 +240,7 @@ export function customerRoutes(r) {
        consultant, who is told exactly what. Nothing reaches the customer without the consultant's approval. */
     const m = await ctx.env.DB.prepare('SELECT status, result_json FROM mappings WHERE case_id=?').bind(c.id).first(), res = m && m.result_json ? JSON.parse(m.result_json) : null;
     const overall = res && res.readiness && res.readiness.overall, auto = m && m.status === 'complete' && ['ready', 'limited'].includes(overall);
-    const why = !m ? 'no column matching was saved' : m.status === 'needs-confirmation' ? 'some column matches wait for confirmation' : m.status !== 'complete' ? 'the column matching is not complete' : !auto ? 'SCIE says more information is needed for the main analyses' : null;
+    const why = !m ? 'no column matching was saved' : m.status === 'needs-confirmation' ? 'some answers are still needed on the matching screen (column matches or old open orders)' : m.status !== 'complete' ? 'the column matching is not complete' : !auto ? 'SCIE says more information is needed for the main analyses' : null;
     // the data cannot support the main analyses, and the customer can fix that: tell them exactly what to add (no consultant needed)
     const lacking = m && m.status === 'complete' && overall === 'more-info' ? (res.readiness.items || []).filter(i => i.status === 'more-info') : [];
     const st = auto ? 'analysing' : lacking.length ? 'more-data' : 'checking';

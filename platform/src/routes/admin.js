@@ -33,7 +33,7 @@ async function workQueue(env) {
   const cases = (await D.prepare("SELECT c.*, o.name org_name, m.status mstatus, m.result_json FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND c.status IN ('submitted','checking','analysing')").all()).results;
   for (const c of cases) {
     const rd = c.result_json ? (JSON.parse(c.result_json).readiness || {}) : {};
-    if (c.mstatus === 'needs-confirmation') add('matching', c, 'Column matches wait for confirmation.', 'Review the matching');
+    if (c.mstatus === 'needs-confirmation') add('matching', c, 'The matching waits for the customer (column matches or old open orders).', 'Review the matching');
     else if (c.mstatus !== 'complete') add('matching', c, 'The column matching is not complete.', 'Review the matching');
     else if (rd.overall === 'more-info') add('data', c, 'SCIE says more information is needed for the main analyses.', 'Ask for more data, or analyse with what is there');
   }

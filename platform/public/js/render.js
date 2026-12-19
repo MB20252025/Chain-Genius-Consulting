@@ -16,7 +16,7 @@
     I.applyWide(wb, opts); let bytes, cost = { filled: 0 };
     if (m && m.status === 'complete' && m.plan && m.plan.length) { const d = I.buildDetailed(wb, m.plan, opts); bytes = new Uint8Array(d.bytes); cost = d.cost; }
     else if (files.length === 1 && I.exact(wb)) bytes = new Uint8Array(files[0].buf);
-    else throw new Error(m && m.status === 'needs-confirmation' ? 'Some matches still wait for confirmation.' : 'The matching is not complete.');
+    else throw new Error(m && m.status === 'needs-confirmation' ? 'Some matches or answers still wait for confirmation.' : 'The matching is not complete.');
     return { b64: b64(bytes), cost, name: `${job.case.title} - ${job.case.id}.xlsx`.replace(/[\\/:*?"<>|]/g, ' '), job };
   }
   G.CGRender = { prepare };

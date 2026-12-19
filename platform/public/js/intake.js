@@ -276,7 +276,7 @@
     const { wb } = combine(files); applyWide(wb, mapping && mapping.result && mapping.result.opts); let bytes;
     if (files.length === 1 && L.exactMatch(wb)) bytes = new Uint8Array(files[0].buf);
     else if (mapping && mapping.plan && mapping.plan.length && mapping.status === 'complete') bytes = build(wb, mapping.plan, (mapping.result && mapping.result.opts) || {});
-    else if (mapping && mapping.status === 'needs-confirmation') throw new Error('Some matches still wait for confirmation. Review the matching first: unconfirmed matches are never analysed.');
+    else if (mapping && mapping.status === 'needs-confirmation') throw new Error('Some column matches or answers on old open orders still wait for confirmation. Review the matching first: unconfirmed matches are never analysed.');
     else bytes = X.write(wb, { type: 'array', bookType: 'xlsx' }); // no matching saved: SCIE's own matching screen opens
     const name = `${title} - ${caseId}.xlsx`.replace(/[\\/:*?"<>|]/g, ' '), w = window.open(`scie/?case=${encodeURIComponent(caseId)}`, '_blank');
     if (!w) throw new Error('Allow pop-ups for this site to open SCIE.');

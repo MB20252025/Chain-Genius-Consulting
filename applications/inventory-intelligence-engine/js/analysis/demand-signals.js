@@ -41,7 +41,8 @@
       if (s.ratio >= 1.3 && s.r3 - x.m >= 2 && s.last3.every(v => v > x.m) && !seasonal(true) && x.sev !== 3) {
         const daysAtRecent = av != null && rate > 0 ? Math.max(0, (av + ooOf(x) - ss) / rate) : null;
         rising.push({ id: x.id, name: x.name || '', planned: r1(x.m), recent: r1(s.r3), up: s.ratio - 1, daysToSafety: daysAtRecent == null ? null : Math.round(daysAtRecent), lt,
-          short: daysAtRecent != null && lt != null && daysAtRecent <= lt + 7, conf: x.conf || null, seasonChecked: s.season != null });
+          short: daysAtRecent != null && lt != null && daysAtRecent <= lt + 7, conf: x.conf || null, seasonChecked: s.season != null,
+          excessAt12m: /excess/i.test(String(x.cls || '')), coverRecent: av != null && rate > 0 ? Math.round(av / rate) : null });
       }
       // falling: 40% or more below plan, each of the last 3 months below plan, not already an engine excess/obsolete class
       if (s.ratio <= 0.6 && x.m - s.r3 >= 2 && s.last3.every(v => v < x.m) && !seasonal(false) && !DONE_CLS.test(String(x.cls || ''))) {
@@ -63,8 +64,8 @@
         affected: list(rising, r => `${r.id} ${r.name}`.trim()),
         why: 'SCIE plans on the average of the last 12 months. These products sold at least 30% more in each of the last 3 months, so plans based on the average understate current demand.' + (rising.some(r => r.seasonChecked) ? ' Where 2 years of sales are available, the same months last year did not rise in the same way, so this is not just the season.' : ''),
         action: now.length ? 'Check stock and open orders for the products at risk now and order earlier if the higher sales are expected to continue. Review the others before their next order.' : 'Before the next order, decide whether the higher sales will continue, and if so order more than the plan suggests.',
-        evidence: list(rising, r => `${r.id}: ${r.recent} a month over the last 3 months against ${r.planned} planned (+${pct(r.up)})${r.daysToSafety != null ? `, about ${r.daysToSafety} days to safety stock at that rate (lead time ${r.lt} days)` : ''}`, 6),
-        limits: 'Three months can be a temporary rise; confirm with sales before ordering much more.' + (rising.some(r => !r.seasonChecked) ? ' Some products have less than 2 years of sales, so the season could not be checked.' : ''), items: rising }); }
+        evidence: list(rising, r => `${r.id}: ${r.recent} a month over the last 3 months against ${r.planned} planned (+${pct(r.up)})${r.daysToSafety != null ? `, about ${r.daysToSafety} days to safety stock at that rate (lead time ${r.lt} days)` : ''}${r.excessAt12m && r.coverRecent != null ? `; classed as excess on the 12-month average, it holds about ${r.coverRecent} days at the recent rate` : ''}`, 6),
+        limits: 'Three months can be a temporary rise; confirm with sales before ordering much more. SCIE keeps judging excess stock on the 12-month average: tested against later sales, reacting to 3-month rises was less accurate (most faded or were seasonal).' + (rising.some(r => !r.seasonChecked) ? ' Some products have less than 2 years of sales, so the season could not be checked.' : ''), items: rising }); }
     if (falling.length) { const withOrders = falling.filter(r => r.onOrder > 0);
       F.push({ id: 'DM-FALLING', tier: withOrders.length ? 'Act this week' : 'Monitor', confidence: conf(falling),
         title: `Sales have fallen well below plan for ${falling.length} product${falling.length > 1 ? 's' : ''}${withOrders.length ? `, ${withOrders.length} with stock still on order` : ''}`,

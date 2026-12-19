@@ -82,7 +82,7 @@ export function ownerRoutes(r) {
     requireAdmin(ctx); if (!ctx.env.STRIPE_SECRET_KEY) throw bad('Add your Stripe secret key first (GitHub secret STRIPE_SECRET_KEY, then deploy again).');
     const site = await siteUrl(ctx.env); if (!/^https:\/\//.test(site)) throw bad('Open the admin area from the live https address first.');
     if (await ctx.env.DB.prepare("SELECT 1 FROM settings WHERE name='stripe_webhook_secret'").first() || ctx.env.STRIPE_WEBHOOK_SECRET) return json({ ok: true, already: true });
-    const events = ['checkout.session.completed', 'checkout.session.expired', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'charge.succeeded', 'charge.refunded', 'invoice.paid', 'customer.subscription.updated', 'customer.subscription.deleted'];
+    const events = ['checkout.session.completed', 'checkout.session.expired', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'charge.succeeded', 'charge.refunded', 'invoice.paid', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.payment_failed', 'invoice.upcoming'];
     const we = await stripe(ctx.env, 'POST', '/v1/webhook_endpoints', { url: site + '/api/payments/webhook', enabled_events: Object.fromEntries(events.map((e, i) => [i, e])), description: 'Chain Genius platform' }, 'webhook-' + site);
     await ctx.env.DB.prepare("INSERT INTO settings (name,value,updated_at) VALUES ('stripe_webhook_secret',?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(we.secret, now()).run();
     forgetSettings(); await audit(ctx.env, ctx, 'payments.connected', { detail: we.id + (/^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY) ? ' LIVE' : ' test mode') });

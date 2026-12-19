@@ -4,7 +4,7 @@ The owner's twelve items, in his order. Kept intact; only the status changes as 
 Statuses distinguish: **Built** (code written), **Tested** (automated tests pass locally and in CI), **Deployed** (on the live
 site), **Verified live** (checked on the live site itself). Local tests passing never counts as complete.
 
-Last updated 19 Dec 2026 (night). Live version ca1d9a53 = commit 8eb359f (+ deploy request, 9c5c97d), deployed 19 Dec 19:19; commit confirmed from the live version, pages and corrected analysis verified read-only. Later commits are built and tested, NOT deployed.
+Last updated 20 Dec 2026. Live version d3668dec = commit 4ee4605 (+ deploy request, 99ba31a), deployed 19 Dec 23:20; commit confirmed from the live version; stock-out, old-orders and connected analysis verified on the live code against the owner's workbook (read-only). Later commits are built and tested, NOT deployed.
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
@@ -57,7 +57,7 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
 - Plain text dates written 2025-11-01 are read without asking (they can only mean one thing); timestamps still ask.
 - Figures checked against an independent recount from the raw sheets: lead-time medians agree within a day.
 
-## SCIE changes in demand (built and tested, NOT deployed)
+## SCIE changes in demand (deployed 19 Dec 23:20)
 
 - New module js/analysis/demand-signals.js, read from the engine's results (no calculation changed), and a report section "Changes in
   demand" only when there is something to act on: sales rising well above the 12-month plan (Act this week if stock would reach
@@ -69,7 +69,7 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   excess or obsolete, seasonal, or a single high month). The owner's data: sales read correctly (one row per product and month);
   260 of 300 products genuinely in excess (median cover 348 days), already reported by the engine.
 
-## Stock availability, old orders and connected analysis (built and tested, NOT deployed)
+## Stock availability, old orders and connected analysis (deployed 19 Dec 23:20; verified read-only)
 
 - Stock-out before replenishment (RS-STOCKOUT-GAP, Act now): day by day over the lead time, with open orders on their expected
   dates (due date plus the supplier's usual lateness), products that run out before any new order could arrive; days without stock,
@@ -86,6 +86,31 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   fictional): growth, decline, a seasonal pattern, a one-off month, over-forecasts, a late supplier, receipts in their own sheet,
   old and recent overdue orders. tests/representative.test.mjs checks that each finding names exactly the intended products and that
   steady and seasonal products are not reported.
+
+## Old orders: three answers, required before sending (built and tested, NOT deployed)
+
+- Each open order line over 60 days past due needs an answer before the assessment can be sent: still coming, not coming, or unsure.
+  One tap answers them all; line by line is available; a one-tap answer fills only the unanswered lines. Unanswered lines show as
+  one item in "To confirm", so the existing rule (a matching waiting for confirmation cannot be sent) applies.
+- Still coming: stays on order and joins the lines to chase for a delivery date. Not coming: treated as cancelled. Unsure: stays on
+  order (as the owner asked) and the report lists it under "you are unsure about these: confirm whether they are still coming", with
+  what is at stake. Answers saved before this change (not coming / all still coming) still count.
+- Owner: the case page shows the customer's answers, with unsure ones highlighted as a point to offer help (built; not checked on
+  screen by a test).
+
+## Excess stock and a more responsive demand measure (study complete; approved calculation kept)
+
+- Backtested on the owner's workbook and three example businesses: reacting to 3-month rises predicted next-quarter sales worse in
+  every case (owner's data: 54% error against 19% for the 12-month average). The approved calculation is kept; the "Sales are rising"
+  finding now shows the cover at the recent rate for rising products classed as excess. Full note:
+  platform/docs/STUDY-2026-12-20-demand-measure.md. Revisit with 3+ years of sales.
+
+## Quarterly Review renewals (built and tested in Stripe test mode, NOT deployed; live payments still off)
+
+- A reminder email before each renewal is charged (date, amount, how to stop it); a failed renewal payment emails the customer
+  (how to fix or cancel), shows on their Billing page, and is listed for the owner under payment problems; retries do not repeat
+  the email or the record. The billing button now reads "Manage subscription, cards and invoices". Two more webhook events
+  (invoice.payment_failed, invoice.upcoming) are registered when the payment set-up is run.
 
 ## Notifications
 

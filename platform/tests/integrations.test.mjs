@@ -121,4 +121,14 @@ ok(bill.subscriptions.find(s => s.id === 'sub_1').status === 'cancelled' && ob.s
 sys = (await admin.get('/api/admin/system')).data; ok(sys.integrations.payments.lastWebhook, 'P14 the System page shows when the last payment notification arrived');
 
 resend.close(); stripe.close();
+// Quarterly renewal (20 Dec 2026): a reminder before it is charged, and a failed renewal payment visible to customer and owner
+{ const subId = (await admin.get('/api/admin/payments')).data.subscriptions?.[0]?.id || 'sub_test_renewal';
+  const meta = { subscription_details: { metadata: { org: (await cust.get('/api/auth/me')).data.orgs[0].id, product: 'quarterly-stock' } } };
+  let h = await hook('invoice.upcoming', Object.assign({ id: 'in_upcoming_1', subscription: subId, amount_due: 39900, currency: 'gbp', next_payment_attempt: 1798761600 }, meta));
+  let ob2 = await outbox(); ok(h.data.handled === 'renewal reminder sent' && ob2.some(m => m.to_email === 'pat@paws.test' && /Renewal reminder/.test(m.subject) && /renews on 2027-01-01 for £399\.00/.test(m.body) && /before that date/.test(m.body)), 'P20 a reminder is emailed before a renewal is charged, with the date, the amount and how to stop it', h.data);
+  h = await hook('invoice.payment_failed', Object.assign({ id: 'in_failed_1', subscription: subId, amount_due: 39900, currency: 'gbp', attempt_count: 1 }, meta));
+  ob2 = await outbox(); const bz2 = (await admin.get('/api/admin/business')).data;
+  ok(h.data.handled === 'renewal payment failed' && ob2.some(m => m.to_email === 'pat@paws.test' && /Payment not taken/.test(m.subject) && /Manage subscription, cards and invoices/.test(m.body)) && bz2.payIssues.some(o => o.status === 'failed' && o.product === 'quarterly-stock'), 'P21 a failed renewal payment is told to the customer (how to fix or cancel) and listed for the owner under payment problems', [h.data, bz2.payIssues.map(o => o.status + ' ' + o.product)]);
+  h = await hook('invoice.payment_failed', Object.assign({ id: 'in_failed_1', subscription: subId, amount_due: 39900, currency: 'gbp', attempt_count: 2 }, meta), 'evt_retry_2');
+  ok((await outbox()).filter(m => /Payment not taken/.test(m.subject)).length === 1 && (await admin.get('/api/admin/business')).data.payIssues.filter(o => o.status === 'failed' && o.product === 'quarterly-stock').length === 1, 'P22 a retry that fails again adds no second email and no second record'); }
 console.log(`integrations: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -66,7 +66,7 @@ export async function runJob(env, jid, { launch } = {}) {
   const notReady = buildReady(env); if (notReady && !launch) throw await fail(notReady, 'permanent');
   if (!c || c.data_deleted_at) throw await fail('The data for this assessment has been deleted.', 'permanent');
   const m = await env.DB.prepare('SELECT status, result_json FROM mappings WHERE case_id=?').bind(c.id).first();
-  if (m && m.status === 'needs-confirmation') throw await fail('Some matches still wait for confirmation. Review the matching first: unconfirmed matches are never analysed.', 'permanent');
+  if (m && m.status === 'needs-confirmation') throw await fail('Some column matches or answers on old open orders still wait for confirmation. Review the matching first: unconfirmed matches are never analysed.', 'permanent');
   const token = randomToken(32);
   await env.DB.prepare('UPDATE render_jobs SET token_hash=?, error=NULL WHERE id=?').bind(await sha256Hex(token), jid).run();
   const prev = await draftOf(env, c.id), org = await env.DB.prepare('SELECT name FROM orgs WHERE id=?').bind(c.org_id).first();
