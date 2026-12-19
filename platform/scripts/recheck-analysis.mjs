@@ -74,3 +74,12 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
   console.log('DEMAND_SPREAD', JSON.stringify({ assessed: sh.length, of: (e.result.fg || []).length, histMonths: Math.max(0, ...(e.result.fg || []).map(x => (x.h || []).length)), seasonCheckable: sh.filter(z => z.s.season != null).length,
     ratio: { under06: band(0, 0.6), '0.6-0.8': band(0.6, 0.8), '0.8-1.2': band(0.8, 1.2), '1.2-1.3': band(1.2, 1.3), over13: band(1.3, 99) }, classes: (e.result.fg || []).reduce((m, x) => (m[x.cls] = (m[x.cls] || 0) + 1, m), {}), withForecast: (e.result.fg || []).filter(x => typeof x.bias === 'number').length }));
   for (const f of d.findings) console.log('DEMAND_FINDING', JSON.stringify({ id: f.id, tier: f.tier, confidence: f.confidence, title: anon(f.title), impact: anon(f.impact), evidence: anon(f.evidence), limits: f.limits })); }
+{ const DM = ctx.CGDemand, fg = e.result.fg || [];
+  console.log('WARNINGS', JSON.stringify((chk.warnings || []).map(w => anon(String(w)).replace(/\d{3,}/g, '#').slice(0, 260))));
+  for (const x of fg) { const s = DM.shift(x); if (!s || (s.ratio >= 0.6 && s.ratio < 1.3)) continue;
+    console.log('CANDIDATE', anon(x.id), JSON.stringify({ ratio: Math.round(s.ratio * 100) / 100, plan: Math.round(x.m * 10) / 10, last3: s.last3, season: s.season == null ? null : Math.round(s.season * 100) / 100, sev: x.sev, cls: x.cls, oo: x.oo, av: x.av, coverDays: x.cover == null ? null : Math.round(x.cover) })); }
+  const cv = fg.map(x => x.cover).filter(v => typeof v === 'number' && isFinite(v)).sort((p, q) => p - q), q = k => cv[Math.floor(k * (cv.length - 1))];
+  console.log('COVER_DAYS', JSON.stringify({ n: cv.length, p10: Math.round(q(0.1)), median: Math.round(q(0.5)), p90: Math.round(q(0.9)) }));
+  const dh = X.utils.sheet_to_json(book.Sheets['Demand History'], { defval: null }), key = r => r.Item_ID + '|' + (r.Month_Start instanceof Date ? r.Month_Start.toISOString().slice(0, 7) : r.Month_Start), seen = new Map(); dh.forEach(r => seen.set(key(r), (seen.get(key(r)) || 0) + 1));
+  const raw = X.utils.sheet_to_json(wb.Sheets['Sales History'] || {}, { defval: null });
+  console.log('SALES_ROWS', JSON.stringify({ builtRows: dh.length, distinctItemMonths: seen.size, rowsPerItemMonthMax: Math.max(...seen.values()), rawRows: raw.length, rawColumns: raw[0] ? Object.keys(raw[0]) : [], salesLinesOption: !!o.salesLines })); }
