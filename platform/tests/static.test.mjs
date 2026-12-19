@@ -16,4 +16,8 @@ const adm = read('src/routes/admin.js'), ab = adm.split(/\n  r\.on\(/).slice(1);
 ok(ab.length >= 20 && ab.every(b => /requireAdmin\(ctx\)/.test(b)), 'G7 every admin route requires the consultant with two-step sign-in');
 ok(!/\.prepare\(`[^`]*\$\{(?!orgs\.map|ph|kinds)/.test(cust + adm + read('src/lib/retention.js')), 'G8 SQL built only with bound parameters (placeholders only in templates)');
 ok(!/console\.log\(/.test(read('src/worker.js') + cust + adm), 'G9 no request data logged');
+{ const { compareHtml, START, END } = await import('../scripts/site-compare.mjs'), pk = fs.readFileSync(new URL('../../packages.html', import.meta.url), 'utf8');
+  ok(pk.includes(START + '\n' + compareHtml() + '\n' + END), 'W1 the website comparison matches what each service includes (run scripts/site-compare.mjs after changing it)');
+  const site = fs.readdirSync(new URL('../../', import.meta.url)).filter(f => f.endsWith('.html')).map(f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('');
+  ok(!/stored[^.<]{0,40}in the (EU|European Union)/i.test(site), 'W2 the website does not claim EU storage (the database has a Western Europe location hint, not an EU jurisdiction)'); }
 console.log(`\nplatform-static: ${pass} passed, ${fail} failed`); if (fail) process.exit(1);
