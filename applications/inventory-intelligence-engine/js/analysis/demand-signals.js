@@ -28,28 +28,31 @@
     return { r3, ratio, season, last3 };
   }
 
-  function analyse(res) {
-    const fg = (res && res.fg || []).filter(x => !x.disc), F = [], rising = [], falling = [], spikes = [];
+  /* ctx.onOrder (optional): open purchase-order quantity per product from the reseller analysis. For a business that buys in,
+     the engine's own "on order" comes from the stock list only, so without this, stock on order would be missed. */
+  function analyse(res, ctx) {
+    const fg = (res && res.fg || []).filter(x => !x.disc), F = [], rising = [], falling = [], spikes = [], ON = ctx && ctx.onOrder || null;
+    const ooOf = x => { const a = ON && fin(ON[x.id]) ? ON[x.id] : 0, b = fin(x.oo) ? x.oo : 0; return Math.max(a, b); };
     for (const x of fg) {
       const s = shift(x); if (!s) continue;
       const seasonal = up => s.season != null && (up ? s.season >= s.ratio * 0.8 && s.season >= 1.2 : s.season <= s.ratio * 1.25 && s.season <= 0.8);
       const rate = s.r3 / DPM, av = fin(x.av) ? x.av : null, ss = fin(x.ssU) ? x.ssU : 0, lt = fin(x.lt) ? x.lt : null;
       // rising: 30% and at least 2 units a month above plan, every one of the last 3 months above plan, not last year's season too
       if (s.ratio >= 1.3 && s.r3 - x.m >= 2 && s.last3.every(v => v > x.m) && !seasonal(true) && x.sev !== 3) {
-        const daysAtRecent = av != null && rate > 0 ? Math.max(0, (av + (fin(x.oo) ? x.oo : 0) - ss) / rate) : null;
+        const daysAtRecent = av != null && rate > 0 ? Math.max(0, (av + ooOf(x) - ss) / rate) : null;
         rising.push({ id: x.id, name: x.name || '', planned: r1(x.m), recent: r1(s.r3), up: s.ratio - 1, daysToSafety: daysAtRecent == null ? null : Math.round(daysAtRecent), lt,
           short: daysAtRecent != null && lt != null && daysAtRecent <= lt + 7, conf: x.conf || null, seasonChecked: s.season != null });
       }
       // falling: 40% or more below plan, each of the last 3 months below plan, not already an engine excess/obsolete class
       if (s.ratio <= 0.6 && x.m - s.r3 >= 2 && s.last3.every(v => v < x.m) && !seasonal(false) && !DONE_CLS.test(String(x.cls || ''))) {
-        const coverRecent = av != null ? (rate > 0 ? Math.round(av / rate) : Infinity) : null, oo = fin(x.oo) ? x.oo : 0;
+        const coverRecent = av != null ? (rate > 0 ? Math.round(av / rate) : Infinity) : null, oo = ooOf(x);
         if (oo > 0 || (coverRecent != null && coverRecent > 120)) falling.push({ id: x.id, name: x.name || '', planned: r1(x.m), recent: r1(s.r3), down: 1 - s.ratio, onOrder: oo,
           coverPlanned: av != null ? Math.round(av / (x.m / DPM)) : null, coverRecent: coverRecent === Infinity ? null : coverRecent, noSales: s.r3 === 0, value: fin(x.cost) && av != null ? Math.round(av * x.cost) : null, conf: x.conf || null, seasonChecked: s.season != null });
       }
       // a one-off month: the largest of the 12 is 3 times the median of the others and lifts the planning rate by 25% or more
       const w = (x.h || []).slice(-12).filter(fin);
       if (w.length >= 9) { const mx = Math.max(...w), i = w.indexOf(mx), rest = w.filter((_, k) => k !== i), md = median(rest), without = mean(rest);
-        if (md > 0 && mx >= 3 * md && mx - md >= 10 && without > 0 && mean(w) / without >= 1.25 && (fin(x.oo) && x.oo > 0 || x.sev >= 1))
+        if (md > 0 && mx >= 3 * md && mx - md >= 10 && without > 0 && mean(w) / without >= 1.25 && (ooOf(x) > 0 || x.sev >= 1))
           spikes.push({ id: x.id, name: x.name || '', peak: mx, typical: md, planned: r1(mean(w)), withoutPeak: r1(without), lift: mean(w) / without - 1 }); }
     }
     const conf = a => (a.some(r => r.conf === 'Low') ? 'Low' : a.every(r => r.seasonChecked && r.conf === 'High') ? 'High' : 'Medium');

@@ -54,7 +54,7 @@ export async function renderReport(browser, { base, token, customerName, comment
         const rows = wb.Sheets[RS.SHEET] ? XLSX.utils.sheet_to_json(wb.Sheets[RS.SHEET], { defval: null }) : [], link = {};
         if (RS.SUPPLIER_SHEET && wb.Sheets[RS.SUPPLIER_SHEET]) XLSX.utils.sheet_to_json(wb.Sheets[RS.SUPPLIER_SHEET], { defval: null }).forEach(r => { if (r.SKU != null) link[String(r.SKU).trim()] = r.Supplier; }); sup = wb.Sheets.Suppliers ? XLSX.utils.sheet_to_json(wb.Sheets.Suppliers, { defval: null }) : [];
         const lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
-        const a = RS.analyse(CGEngine.current().result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link });
+        const a = RS.analyse(CGEngine.current().result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link }); window.__cgResale = a; // its open orders feed the demand section below
         const secs = [...rep.querySelectorAll('.scie-report-sec')], scope = secs.find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || ''));
         const num = scope ? +((scope.querySelector('h2').textContent.match(/^(\d+)/) || [])[1]) : secs.length + 1;
         const holder = document.createElement('div'); holder.innerHTML = RS.reportHtml(a, num); const sec = holder.firstElementChild;
@@ -72,7 +72,7 @@ export async function renderReport(browser, { base, token, customerName, comment
     } catch (e) { out.notes.push('The reseller section could not be added: ' + String(e && e.message || e)); }
     // 1b. changes in demand (19 Dec 2026): a section only when a change affects what to order; placed before "Scope and method"
     try {
-      const DM = window.CGDemand, d = DM && DM.analyse(CGEngine.current().result);
+      const DM = window.CGDemand, oo = {}; ((window.__cgResale && window.__cgResale.rows) || []).forEach(r => { if (r.onOrder != null) oo[r.id] = r.onOrder; }); const d = DM && DM.analyse(CGEngine.current().result, { onOrder: oo });
       if (d && d.findings.length) {
         const secs = [...rep.querySelectorAll('.scie-report-sec')], scope = secs.find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || ''));
         const num = scope ? +((scope.querySelector('h2').textContent.match(/^(\d+)/) || [])[1]) : secs.length + 1;

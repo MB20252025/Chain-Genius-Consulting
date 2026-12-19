@@ -32,6 +32,29 @@
   const num = v => (v == null || v === '' ? null : fin(+v) ? +v : null);
   const DONE = /^(received|closed|complete|completed|fully received|delivered|invoiced)$/i, VOID = /^(cancel.*|rejected|void|deleted)$/i;
   const daysToSS = (av, d, thr, rec) => { let stock = av, t = 0; for (const r of rec) { const tout = t + (stock - thr) / d; if (tout < r.t) return Math.max(t, tout); stock -= d * (r.t - t); t = r.t; stock += r.q; } return Math.max(t, t + (stock - thr) / d); };
+  /* Stock-out before replenishment (19 Dec 2026). Day by day over the lead time (the earliest a NEW order could arrive), stock
+     falls by the daily sales rate and rises when an open order arrives on its expected date (due date plus the supplier's usual
+     lateness, as above). Days with no stock in that window cannot be fixed by ordering now: only by bringing an open order
+     forward or finding stock elsewhere. Lost sales are counted, not back-ordered. When each of the last 3 months sold 30% or
+     more above the plan, the recent rate is used, because the plan would understate the risk. Changes no status or quantity. */
+  /* Sales in each of the last 3 months 40% or more below the 12-month plan (19 Dec 2026): the suggested quantity is still worked
+     out from the plan, as approved, but the finding warns before buying for demand that has gone. */
+  function salesShift(x) { const h = (x.h || []).filter(v => typeof v === 'number' && isFinite(v)), l3 = h.slice(-3);
+    if (l3.length < 3 || !(x.m > 0)) return {}; const a = (l3[0] + l3[1] + l3[2]) / 3;
+    return a <= 0.6 * x.m && l3.every(v => v < x.m) ? { salesFallen: true, recentMonthly: Math.round(a * 10) / 10 } : {}; }
+  function gapProjection(x, rec, lt) {
+    const h = (x.h || []).filter(v => typeof v === 'number' && isFinite(v)), last3 = h.slice(-3), plan = x.d, avg3 = last3.length === 3 ? (last3[0] + last3[1] + last3[2]) / 3 : null;
+    const recent = avg3 != null && x.m > 0 && last3.every(v => v > x.m) && avg3 >= 1.3 * x.m ? avg3 / 30.4 : null;
+    const useRecent = recent != null && recent > plan, d = useRecent ? recent : plan, H = Math.ceil(lt);
+    if (!(d > 0) || !(H > 0) || !(typeof x.av === 'number' && isFinite(x.av))) return {};
+    let st = x.av, out = 0, first = null, short = 0; const arr = rec.slice().sort((a, b) => a.t - b.t);
+    for (let t = 0; t < H; t++) { for (const r of arr) if (r.t >= t && r.t < t + 1 && r.q != null) st += r.q;
+      if (st >= d) { st -= d; continue; } out++; short += d - Math.max(st, 0); if (first == null) first = t; st = 0; }
+    if (!out) return { gapDays: 0, rateBasis: useRecent ? 'recent' : 'plan' };
+    const next = arr.find(r => r.t >= first);
+    return { gapDays: out, gapFirstDay: first, gapUnits: Math.round(short), gapNextArrivalDay: next ? Math.round(next.t) : null, rateBasis: useRecent ? 'recent' : 'plan', gapRate: Math.round(d * 30.4 * 10) / 10,
+      gapSalesGBP: typeof x.price === 'number' && x.price > 0 ? Math.round(short * x.price) : null };
+  }
   /* Supplier links from the product list (owner approval 13 Dec 2026): a shop with no purchase orders still has supplier lead
      times in its supplier list, but nothing links a product to its supplier. A clearly named supplier column in the product
      list ("Supplier", "Supplier code", "Vendor"...) provides that link. It goes to its own sheet, read only by this module (the
@@ -116,7 +139,8 @@
       return Object.assign(base, { status, tier: urgent ? status : null, actByDays: Math.round(ob * 10) / 10, actByDate: new Date(t0 + Math.max(0, ob) * DAY).toISOString().slice(0, 10), onOrder, qty,
         valueGBP: qty > 0 ? (costOf(x).v != null ? Math.round(qty * costOf(x).v * 100) / 100 : null) : 0, costFrom: qty > 0 ? costOf(x).from : null, lt: Math.round(lt * 10) / 10, ltSource, ltAssumed: assumed, action,
         conf: assumed ? ({ High: 'Medium' }[x.conf] || x.conf || null) : (x.conf || null), reviewMonths: REV,
-        wording: urgent ? (fin(x.sev) && x.sev >= 2 ? 'At risk: order now' : 'Reorder now to stay above safety stock') : null });
+        wording: urgent ? (fin(x.sev) && x.sev >= 2 ? 'At risk: order now' : 'Reorder now to stay above safety stock') : null },
+        gapProjection(x, rec, lt), salesShift(x));
     });
     /* on-order in the stock list against outstanding open orders */
     const recon = fg.filter(x => fin(x.ooI)).map(x => { const po = (openBy[x.id] || []).reduce((q, l) => q + (l.out || 0), 0); return { id: x.id, name: x.name, stockList: x.ooI, openOrders: po, diff: x.ooI - po }; })
@@ -125,7 +149,8 @@
       .map(l => { const x = byId.get(l.sku); return { po: l.po, id: l.sku, name: x.name, cls: x.cls, qty: l.out, valueGBP: l.out != null && fin(l.cost != null ? l.cost : x.cost) ? Math.round(l.out * (l.cost != null ? l.cost : x.cost) * 100) / 100 : null }; });
     const overdue = open.filter(l => l.overdue).map(l => ({ po: l.po, supplier: l.sup, supplierName: names[l.sup] || null, id: l.sku, name: (byId.get(l.sku) || {}).name || '', due: new Date(l.due).toISOString().slice(0, 10), daysOverdue: l.daysOverdue, qty: l.out,
       valueGBP: l.out != null && fin(l.cost != null ? l.cost : (byId.get(l.sku) || {}).cost) ? Math.round(l.out * (l.cost != null ? l.cost : byId.get(l.sku).cost) * 100) / 100 : null })).sort((a, b) => b.daysOverdue - a.daysOverdue);
-    const out = { links, sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
+    const confirmedNotComing = L.filter(l => /customer confirmed not coming/i.test(l.status)).length; // the customer's answer on the matching screen
+    const out = { confirmedNotComing, links, sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
     out.findings = findings(out);
     return out;
   }
@@ -140,8 +165,8 @@
       impact: `Suggested orders ${money(sum(urgent.filter(r => r.qty > 0), 'valueGBP'))}`, affected: list(urgent, r => `${r.id} ${r.name}`),
       why: 'Stock, counting open orders on their expected dates, reaches the safety level before a new order placed today could arrive.',
       action: 'Check each product and place or bring forward orders. The quantities are suggestions (one month of sales, plus safety stock, less stock and open orders); you decide what to order.',
-      evidence: list(urgent, r => `${r.id}: act by ${r.actByDate}, lead time ${r.lt} days (${r.ltSource}), ${r.qty > 0 ? 'suggested ' + r.qty : r.action.toLowerCase()}`, 6),
-      limits: (assumedN ? `${assumedN} products use an assumed lead time; their dates are less certain.` : 'Lead times come from your own orders or your suppliers\' stated lead times.') + (urgent.some(r => !(r.qty > 0)) ? ` ${urgent.filter(r => !(r.qty > 0)).length} of these need no new quantity: their open orders cover them only if they arrive in time.` : ''), items: urgent });
+      evidence: list(urgent, r => `${r.id}: act by ${r.actByDate}, lead time ${r.lt} days (${r.ltSource}), ${r.qty > 0 ? 'suggested ' + r.qty : r.action.toLowerCase()}${r.salesFallen ? ` (check first: sales have fallen to ${r.recentMonthly} a month)` : ''}`, 6),
+      limits: (assumedN ? `${assumedN} products use an assumed lead time; their dates are less certain.` : 'Lead times come from your own orders or your suppliers\' stated lead times.') + (urgent.some(r => !(r.qty > 0)) ? ` ${urgent.filter(r => !(r.qty > 0)).length} of these need no new quantity: their open orders cover them only if they arrive in time.` : '') + (urgent.some(r => r.salesFallen) ? ` Check ${urgent.filter(r => r.salesFallen).length === 1 ? 'one product' : urgent.filter(r => r.salesFallen).length + ' products'} before ordering: sales in each of the last 3 months were 40% or more below the 12-month average the suggested quantity is based on.` : ''), items: urgent });
     if (week.length) F.push({ id: 'RS-REORDER-WEEK', tier: 'Act this week', confidence: conf(week), title: `Reorder this week: ${week.length} product${week.length > 1 ? 's' : ''}`,
       impact: `Suggested orders ${money(sum(week.filter(r => r.qty > 0), 'valueGBP'))}`, affected: list(week, r => `${r.id} ${r.name}`), why: 'The latest date to order without falling below safety stock is within 7 days.',
       action: 'Plan these orders this week.', evidence: list(week, r => `${r.id}: act by ${r.actByDate}`, 6), limits: '', items: week });
@@ -159,7 +184,7 @@
         why: `Orders this late (up to ${oldest} days) are usually not coming, or were received or cancelled without the order being closed. SCIE counts every open line as arriving now, so if these are not coming, the reorder dates for these products are later than they should be, and some products shown as covered are not.`,
         action: 'Confirm each line with the supplier or your records: close or cancel the ones that are not coming, then run the analysis again for reliable reorder dates.',
         evidence: list(stale, x => `${x.po}: due ${x.due}, ${x.daysOverdue} days past due, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}`, 6),
-        limits: `The value outstanding on these lines (${money(sum(stale, 'valueGBP'))}) is what your system records, not money at risk.`, items: stale }); }
+        limits: `The value outstanding on these lines (${money(sum(stale, 'valueGBP'))}) is what your system records, not money at risk.` + (o.confirmedNotComing ? ` You confirmed ${o.confirmedNotComing} other old line${o.confirmedNotComing === 1 ? '' : 's'} as not coming; ${o.confirmedNotComing === 1 ? 'it is' : 'they are'} left out.` : ' You can confirm which are still coming on the matching screen, and SCIE will recalculate.'), items: stale }); }
     // lines more than 60 days past due are reported once, under "check whether they are still coming", not again here
     const oldKey = new Set(o.overdue.filter(x => x.daysOverdue > 60).map(x => x.po + '\u0000' + x.id)), ix = o.intoExcess.filter(x => !oldKey.has(x.po + '\u0000' + x.id)), ixOld = o.intoExcess.length - ix.length;
     if (ix.length) F.push({ id: 'RS-ORDER-INTO-EXCESS', tier: 'Act this week', confidence: 'Medium', title: (n => `Open orders for ${n} product${n > 1 ? 's' : ''} already holding excess stock`)(new Set(ix.map(x => x.id)).size),
@@ -170,6 +195,24 @@
     if (poor.length) F.push({ id: 'RS-SUPPLIER-LATE', tier: 'Monitor', confidence: poor.every(s => s.orders >= 10) ? 'High' : 'Medium', title: poor.length > 1 && poor.length === o.suppliers.filter(s => s.orders >= 5).length ? `All ${poor.length} suppliers with enough orders to judge deliver more than 3 days late on at least 1 order in 5` : `${poor.length} supplier${poor.length > 1 ? 's deliver' : ' delivers'} more than 3 days late on at least 1 order in 5`,
       impact: list(poor, s => `${s.name || s.id}: ${s.late3Pct}% of orders over 3 days late`), affected: list(poor, s => s.name || s.id), why: 'Late deliveries make stock run short between orders. SCIE already allows for each supplier\'s typical delay in the dates above.',
       action: 'Raise delivery performance with these suppliers, or hold more safety stock for their products.', evidence: list(poor, s => `${s.name || s.id}: ${s.orders} orders, median ${s.medianDaysLate} days late, lead time typically ${s.medianLeadDays} days${s.p90LeadDays != null ? ' (slowest 1 in 10: ' + s.p90LeadDays + ' or more)' : ''}`), limits: 'Orders received in the last 12 months.', items: poor });
+    // stock-out before replenishment: not repeated for products the engine already reports as critical (FG-CRITICAL), which are
+    // summarised instead, with how many an open order rescues inside the lead time (the engine's critical rule ignores open orders)
+    const gaps = o.rows.filter(r => r.gapDays > 0 && r.sev !== 3 && r.status !== 'Not assessed'), crit = o.rows.filter(r => r.sev === 3 && r.status !== 'Not assessed');
+    const rescued = crit.filter(r => r.gapDays === 0 && r.openOrders > 0);
+    if (gaps.length) { const units = gaps.reduce((q, r) => q + r.gapUnits, 0), val = gaps.every(r => r.gapSalesGBP != null) ? gaps.reduce((q, r) => q + r.gapSalesGBP, 0) : null, withOpen = gaps.filter(r => r.gapNextArrivalDay != null);
+      F.push({ id: 'RS-STOCKOUT-GAP', tier: 'Act now', confidence: gaps.some(r => r.conf === 'Low' || r.ltAssumed) ? 'Low' : gaps.every(r => r.conf === 'High') ? 'High' : 'Medium',
+        title: `${gaps.length} product${gaps.length > 1 ? 's' : ''} will run out before any new order could arrive`,
+        impact: `About ${units.toLocaleString('en-GB')} units of sales at risk${val != null ? ` (about ${money(val)} at selling price)` : ''}, over ${gaps.reduce((q, r) => q + r.gapDays, 0)} product-days without stock`,
+        affected: list(gaps.slice().sort((a, b) => a.gapFirstDay - b.gapFirstDay), r => `${r.id} ${r.name || ''}`.trim()),
+        why: 'At the current sales rate, stock reaches zero within the lead time, before an order placed today could be delivered.' + (withOpen.length ? ` For ${withOpen.length} of them an open order is due, but after the stock runs out.` : '') + (gaps.some(r => r.rateBasis === 'recent') ? ' Some are projected at their recent, higher sales rate.' : ''),
+        action: withOpen.length ? 'Ask the supplier to bring the open orders forward or deliver part early, move stock from elsewhere, or buy locally to cover the gap. Order the rest now as well (see Reorder now).' : 'Find stock to cover the gap (another supplier, a local purchase or another site) and order now (see Reorder now).',
+        evidence: list(gaps.slice().sort((a, b) => a.gapFirstDay - b.gapFirstDay), r => `${r.id}: runs out in about ${r.gapFirstDay} day${r.gapFirstDay === 1 ? '' : 's'}, ${r.gapDays} day${r.gapDays === 1 ? '' : 's'} without stock${r.gapNextArrivalDay != null ? `, next delivery expected in ${r.gapNextArrivalDay} days` : ', nothing on order'}, about ${r.gapUnits} units at ${r.gapRate} a month${r.rateBasis === 'recent' ? ' (recent rate)' : ''}`, 6),
+        limits: 'Expected deliveries include each supplier\'s usual lateness. Unmet demand is counted as lost, not delayed.' + (rescued.length ? ` Separately, ${rescued.length} of the ${crit.length} products SCIE's stock-health section reports as critical have an open order arriving before they run out.` : ''),
+        items: gaps.map(r => ({ id: r.id, firstDay: r.gapFirstDay, days: r.gapDays, units: r.gapUnits, salesGBP: r.gapSalesGBP, nextArrivalDay: r.gapNextArrivalDay, rate: r.rateBasis })) }); }
+    else if (rescued.length) F.push({ id: 'RS-CRITICAL-COVERED', tier: 'Monitor', confidence: 'Medium', title: `${rescued.length} of the ${crit.length} products reported as critical have an open order arriving before they run out`,
+      impact: 'These need the open order to arrive on time rather than a new order', affected: list(rescued, r => `${r.id} ${r.name || ''}`.trim()),
+      why: 'The stock-health section judges critical stock without open orders. Counting the orders and their expected dates, these products do not run out within the lead time.',
+      action: 'Confirm these deliveries with the supplier instead of placing duplicate orders.', evidence: list(rescued, r => `${r.id}: ${r.openOrders} open order${r.openOrders > 1 ? 's' : ''}`, 6), limits: 'Expected dates include the supplier\'s usual lateness.', items: rescued.map(r => r.id) });
     /* Supplier performance from purchase orders and goods received (19 Dec 2026). Each finding appears only when it changes what
        the business should do; none changes the reorder calculation above, which stays as approved. */
     const assessed = o.rows.filter(r => r.actByDays != null), nm = s => s.name || s.id;
@@ -233,7 +276,7 @@
     const na = o.rows.filter(r => r.status === 'Not assessed');
     return `<section class="scie-report-sec scie-resale"><h2 class="scie-report-h">${esc(n)}. Reordering products you buy in</h2>
       <p>This section uses ${o.lines ? 'your purchase orders' : 'your sales, stock and supplier lead times'} for products you buy and resell. For each product it works out the latest date to order so that stock, counting your open orders on their expected delivery dates, stays above safety stock. SCIE suggests; you decide. It places no orders.</p>
-      <p class="scie-note">${o.lines ? `${o.products} products assessed from ${o.lines} purchase-order lines (${o.openLines} still open).` : `${o.products} products assessed. No purchase orders were supplied, so lead times are not measured and supplier reliability cannot be shown.`}${o.links && o.links.fromProductList ? ` For ${o.links.fromProductList} products the lead time is the supplier's stated lead time from your supplier list, linked by the supplier named in your product list.` : ''}${o.links && o.links.unknown.length ? ` ${o.links.unknown.length} products name a supplier your supplier list does not have (${esc(list(o.links.unknown.map(id => ({ id })), r => r.id, 5))}): their lead time is assumed.` : ''}${o.links && o.links.noLeadTime.length ? ` ${o.links.noLeadTime.length} products' supplier has no stated lead time: their lead time is assumed.` : ''} Suggested quantities cover ${o.reviewMonths === 1 ? 'one month' : o.reviewMonths + ' months'} of sales plus safety stock, less stock and open orders. Expected delivery dates add each supplier's typical delay over the last six months.${o.linesUnmatched ? ` ${o.linesUnmatched} lines name products not in your product list and are left out.` : ''}${na.length ? ` ${na.length} products could not be assessed: ${esc(list(na, r => `${r.id} (${r.why})`, 5))}.` : ''}</p>
+      <p class="scie-note">${o.lines ? `${o.products} products assessed from ${o.lines} purchase-order lines (${o.openLines} still open${o.confirmedNotComing ? `; ${o.confirmedNotComing} old line${o.confirmedNotComing === 1 ? '' : 's'} you confirmed as not coming ${o.confirmedNotComing === 1 ? 'is' : 'are'} treated as cancelled` : ''}).` : `${o.products} products assessed. No purchase orders were supplied, so lead times are not measured and supplier reliability cannot be shown.`}${o.links && o.links.fromProductList ? ` For ${o.links.fromProductList} products the lead time is the supplier's stated lead time from your supplier list, linked by the supplier named in your product list.` : ''}${o.links && o.links.unknown.length ? ` ${o.links.unknown.length} products name a supplier your supplier list does not have (${esc(list(o.links.unknown.map(id => ({ id })), r => r.id, 5))}): their lead time is assumed.` : ''}${o.links && o.links.noLeadTime.length ? ` ${o.links.noLeadTime.length} products' supplier has no stated lead time: their lead time is assumed.` : ''} Suggested quantities cover ${o.reviewMonths === 1 ? 'one month' : o.reviewMonths + ' months'} of sales plus safety stock, less stock and open orders. Expected delivery dates add each supplier's typical delay over the last six months.${o.linesUnmatched ? ` ${o.linesUnmatched} lines name products not in your product list and are left out.` : ''}${na.length ? ` ${na.length} products could not be assessed: ${esc(list(na, r => `${r.id} (${r.why})`, 5))}.` : ''}</p>
       ${fl}${act.length ? `<h3 class="scie-subhead">Products to reorder</h3>${tbl}` : ''}${sup}</section>`;
   }
 

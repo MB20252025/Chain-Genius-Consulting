@@ -69,7 +69,7 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
   const actNow = a.rows.filter(r => r.status === 'Act now'); console.log('ACT_NOW', JSON.stringify({ n: actNow.length, qtyZero: actNow.filter(r => !(r.qty > 0)).length, actions: actNow.reduce((m, r) => (m[r.action] = (m[r.action] || 0) + 1, m), {}) })); }
 
 // changes in demand (19 Dec 2026): the findings, and how products are spread across the measures, to judge the thresholds
-{ const DM = ctx.CGDemand, d = DM.analyse(e.result), sh = (e.result.fg || []).map(x => ({ x, s: DM.shift(x) })).filter(z => z.s);
+{ const DM = ctx.CGDemand, oo = {}; a.rows.forEach(r => { if (r.onOrder != null) oo[r.id] = r.onOrder; }); const d = DM.analyse(e.result, { onOrder: oo }), sh = (e.result.fg || []).map(x => ({ x, s: DM.shift(x) })).filter(z => z.s);
   const band = (lo, hi) => sh.filter(z => z.s.ratio >= lo && z.s.ratio < hi).length;
   console.log('DEMAND_SPREAD', JSON.stringify({ assessed: sh.length, of: (e.result.fg || []).length, histMonths: Math.max(0, ...(e.result.fg || []).map(x => (x.h || []).length)), seasonCheckable: sh.filter(z => z.s.season != null).length,
     ratio: { under06: band(0, 0.6), '0.6-0.8': band(0.6, 0.8), '0.8-1.2': band(0.8, 1.2), '1.2-1.3': band(1.2, 1.3), over13: band(1.3, 99) }, classes: (e.result.fg || []).reduce((m, x) => (m[x.cls] = (m[x.cls] || 0) + 1, m), {}), withForecast: (e.result.fg || []).filter(x => typeof x.bias === 'number').length }));
@@ -87,3 +87,6 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
   const tot = raw.reduce((t, r) => t + (+r.Units_Sold || 0), 0), totBuilt = dh.reduce((t, r) => t + (+r.Demand_Qty || +r.Qty || +r.Units || 0), 0);
   console.log('SALES_CHECK', JSON.stringify({ builtColumns: dhKey, rawSkuMonths: rk.size, rawRowsPerSkuMonthMax: Math.max(...rk.values()), warehousesPerSkuMax: Math.max(...[...whPerSku.values()].map(x => x.size)), unitsRaw: tot, unitsBuilt: totBuilt }));
   console.log('SALES_ROWS', JSON.stringify({ builtRows: dh.length, distinctItemMonths: seen.size, rowsPerItemMonthMax: Math.max(...seen.values()), rawRows: raw.length, rawColumns: raw[0] ? Object.keys(raw[0]) : [], salesLinesOption: !!o.salesLines })); }
+
+{ const old = L.oldOpenLines(wb, plan, o); console.log('OLD_LINES_QUESTION', JSON.stringify(old ? { n: old.lines.length, asOf: old.asOf, from: old.asOfFrom, canRecord: old.canRecord, oldestDays: old.lines[0] && old.lines[0].daysOverdue } : null));
+  const g = a.rows.filter(r => r.gapDays > 0); console.log('GAPS', JSON.stringify({ products: g.length, critical: a.rows.filter(r => r.sev === 3).length, withOpenOrder: g.filter(r => r.gapNextArrivalDay != null).length, rateRecent: g.filter(r => r.rateBasis === 'recent').length, units: g.reduce((q, r) => q + r.gapUnits, 0) })); }

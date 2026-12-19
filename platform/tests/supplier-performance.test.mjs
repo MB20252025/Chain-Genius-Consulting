@@ -73,6 +73,29 @@ const ids = r => r.findings.map(f => f.id), f = (r, id) => r.findings.find(x => 
   ok(ex && ex.items.length === 1 && ex.items[0].po === 'NEW-X' && /1 more line for products in excess is more than 60 days past due/.test(ex.limits) && f(r, 'RS-OVERDUE-OLD'), 'SP17 an old overdue line is reported once (to check), not again as an order into excess', ex);
   ok(rn && /^Reorder now: 1 product/.test(rn.title), 'SP18 a product that needs a new order is "Reorder now"', rn && rn.title); }
 
+// 7. stock-out before replenishment. Supplier S6 always on time, lead time 20 days measured on 3 deliveries of G.
+// G: 20 available, 2 a day (60.8 a month), an open order of 100 due in 15 days. Day by day: stock lasts 10 days (days 0-9),
+// days 10-14 without stock (5 days, 10 units lost, £50 at £5 selling price), the order arrives on day 15.
+{ const hist = [0, 1, 2].map(i => recv('G' + i, 'S6', 'G', -200 + i * 40, 20, { Promised_Date: at(-200 + i * 40 + 20) }));
+  const open = { PO_ID: 'G-OPEN', Supplier_ID: 'S6', SKU: 'G', Order_Date: at(-5), Promised_Date: at(15), Received_Date: null, Ordered_Qty: 100, Received_Qty: 0, Unit_Cost_GBP: 2, PO_Status: 'Open' };
+  const r = RS.analyse({ snap: new Date(T0), fg: [prod('G', { av: 20, price: 5, ssU: 0 })] }, [...hist, open], {}), x = f(r, 'RS-STOCKOUT-GAP'), it = x && x.items[0];
+  ok(x && x.tier === 'Act now' && it.firstDay === 10 && it.days === 5 && it.units === 10 && it.salesGBP === 50 && it.nextArrivalDay === 15, 'SP19 by hand: runs out on day 10, 5 days without stock before the order due on day 15, 10 units (£50) of sales lost', it);
+  ok(/open order is due, but after the stock runs out/.test(x.why) && /bring the open orders forward/.test(x.action), 'SP20 the action is to bring the open order forward (a new order cannot arrive in time)', x && x.action);
+  const early = Object.assign({}, open, { Promised_Date: at(8) }), r2 = RS.analyse({ snap: new Date(T0), fg: [prod('G', { av: 20, price: 5, ssU: 0 })] }, [...hist, early], {});
+  ok(!f(r2, 'RS-STOCKOUT-GAP'), 'SP21 silent when the open order arrives before the stock runs out (due day 8, stock lasts to day 10)');
+  const r3 = RS.analyse({ snap: new Date(T0), fg: [prod('G', { av: 20, price: 5, ssU: 0 })] }, hist, {}), it3 = f(r3, 'RS-STOCKOUT-GAP').items[0];
+  ok(it3.days === 10 && it3.units === 20 && it3.nextArrivalDay == null, 'SP22 nothing on order: 10 days without stock within the 20-day lead time (days 10-19), 20 units', it3);
+  const r4 = RS.analyse({ snap: new Date(T0), fg: [prod('G', { av: 20, price: 5, ssU: 0, sev: 3 })] }, [...hist, early], {}), c4 = f(r4, 'RS-CRITICAL-COVERED');
+  ok(!f(r4, 'RS-STOCKOUT-GAP') && c4 && /1 of the 1 products reported as critical have an open order arriving before they run out/.test(c4.title), 'SP23 a product the stock-health section calls critical is not repeated; when an open order rescues it, that is said instead', c4 && c4.title);
+  const r5 = RS.analyse({ snap: new Date(T0), fg: [prod('G', { av: 20, price: 5, ssU: 0, sev: 3 })] }, hist, {});
+  ok(!f(r5, 'RS-STOCKOUT-GAP') && !f(r5, 'RS-CRITICAL-COVERED'), 'SP24 a critical product with no rescue is left to the stock-health section (no duplicate)'); }
+// 7b. rising demand projects the gap at the recent rate: plan 60.8 a month on paper, recent months 100+
+{ const hist = [0, 1, 2].map(i => recv('G' + i, 'S6', 'G', -200 + i * 40, 20, { Promised_Date: at(-200 + i * 40 + 20) }));
+  const h = [...Array(9).fill(50), 100, 110, 120], m = h.reduce((a, b) => a + b, 0) / 12;
+  const x = f(RS.analyse({ snap: new Date(T0), fg: [prod('G', { av: 60, price: 5, ssU: 0, h, m, d: m / 30.4 })] }, hist, {}), 'RS-STOCKOUT-GAP');
+  ok(x && x.items[0].rate === 'recent' && /recent rate/.test(x.evidence) && x.items[0].firstDay === 16, 'SP25 sustained rising sales: projected at the recent 110 a month (3.6 a day): 60 units last 16 days, not 29 at the plan', x && x.items);
+}
+
 // 6. stock at several locations is recognised (one row per product and location), real duplicates are not
 { const c = vm.createContext({ console, Date, TextDecoder, Uint8Array, ArrayBuffer }); c.globalThis = c; c.window = c; c.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
   for (const g of ['assets/xlsx.mini.min.js', 'js/import/customer-matching.js', 'js/import/data-intel.js']) vm.runInContext(read(g), c, { filename: g });

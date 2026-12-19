@@ -235,6 +235,26 @@
   }
   // spreadsheet dates can arrive a fraction of a second before midnight (31 Oct 23:59:59.999 for 1 Nov): round to the minute first
   const monthKey = d0 => { const d = new Date(Math.round(d0.getTime() / 6e4) * 6e4); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  /* Old open purchase orders (19 Dec 2026). An open line far past its due date is usually an order that will not come, or one
+     received or cancelled without being closed. SCIE counts open lines as stock arriving now, so the customer is asked, line by
+     line or all at once, whether they are still coming. Nothing changes until they answer; their answer is saved with the matching
+     (opts.oldLines: which lines, when) and applied in prepare() above to the analysed copy only. */
+  const OLD_DAYS = 60, NOT_COMING = 'Cancelled (customer confirmed not coming)', DONE_ST = /^(received|closed|complete|completed|fully received|delivered|invoiced)$/i, VOID_ST = /^(cancel.*|rejected|void|deleted)$/i;
+  const isoOf = v => v instanceof Date && !isNaN(v) ? new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate())).toISOString().slice(0, 10) : (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : null);
+  const lineKey = r => [r.PO_ID, r.Material_ID, isoOf(r.Promised_Date)].map(v => v == null ? '' : String(v).trim()).join('|');
+  function oldOpenLines(wb, plan, opts) {
+    const o = Object.assign({}, opts || {}, { oldLines: null }), po = (plan || []).find(q => q.sheet === 'Purchase Orders'); if (!po || !po.src || po.src === SKIP) return null;
+    const has = n => po.cols.some(c => c.name === n && c.src && c.src !== ZERO); if (!has('PO_ID') || !has('Promised_Date')) return null;
+    const P = prepare(wb, plan, o).sheets, rows = (P['Purchase Orders'] || {}).rows || [], inv = (P.Inventory || {}).rows || [];
+    const t = v => { const k = isoOf(v); return k ? Date.parse(k) : null; };
+    const snaps = inv.map(r => t(r.Snapshot_Date)).filter(x => x != null), dates = rows.flatMap(r => [t(r.Order_Date), t(r.Received_Date)]).filter(x => x != null);
+    const asOf = snaps.length ? Math.max(...snaps) : dates.length ? Math.max(...dates) : null; if (asOf == null) return null;
+    const lines = rows.filter(r => { const st = isBlank(r.PO_Status) ? '' : String(r.PO_Status).trim(); if (DONE_ST.test(st) || VOID_ST.test(st)) return false;
+        if (!isBlank(r.Received_Date) && (isBlank(r.Ordered_Qty) || (+r.Received_Qty || 0) >= +r.Ordered_Qty)) return false; const d = t(r.Promised_Date); return d != null && (asOf - d) / 864e5 > OLD_DAYS; })
+      .map(r => { const q = isBlank(r.Ordered_Qty) ? null : Math.max(0, +r.Ordered_Qty - (+r.Received_Qty || 0)); return { key: lineKey(r), po: r.PO_ID, item: r.Material_ID == null ? null : r.Material_ID, due: isoOf(r.Promised_Date), daysOverdue: Math.round((asOf - t(r.Promised_Date)) / 864e5), outstanding: q, status: r.PO_Status == null ? null : String(r.PO_Status) }; })
+      .sort((a, b) => b.daysOverdue - a.daysOverdue);
+    return { asOf: new Date(asOf).toISOString().slice(0, 10), asOfFrom: snaps.length ? 'stock date' : 'latest order or receipt date', days: OLD_DAYS, lines, canRecord: has('PO_Status') };
+  }
   function prepare(wb, plan, opts) { // SCIE-named rows per sheet, after the customer's chosen preparation; notes say what was done
     const o = opts || {}, out = {}, notes = [];
     for (const p of plan) {
@@ -248,6 +268,10 @@
       /* code columns: spaces trimmed; capitals ignored if the consultant ticks it (customer simulation, 11 Dec 2026) */
       const codes = mapped.filter(c => /(^SKU$|_ID$)/.test(c.name)).map(c => c.name);
       if (codes.length) data.forEach(r => { for (const k of codes) if (typeof r[k] === 'string') { r[k] = r[k].trim(); if (o.caseFold) r[k] = r[k].toUpperCase(); } });
+      /* old open orders the customer confirmed are not coming (19 Dec 2026): treated as cancelled in the copy SCIE analyses only */
+      if (s.sheet === 'Purchase Orders' && o.oldLines && Array.isArray(o.oldLines.notComing) && o.oldLines.notComing.length && header.includes('PO_Status')) {
+        const no = new Set(o.oldLines.notComing); let n = 0; data.forEach(r => { if (no.has(lineKey(r))) { r.PO_Status = NOT_COMING; n++; } });
+        if (n) notes.push(`Purchase Orders: ${n} old open order line${n === 1 ? '' : 's'} you confirmed ${n === 1 ? 'is' : 'are'} not coming ${n === 1 ? 'is' : 'are'} treated as cancelled. Your file is not changed.`); }
       if (s.sheet === 'Demand History' && o.salesLines && data.length) {
         const g = new Map(), skus = new Set(), months = new Set(); let used = 0;
         for (const r of data) { const dt = r.Month_Start instanceof Date && !isNaN(r.Month_Start) ? r.Month_Start : null, q = typeof r.Units_Sold === 'number' ? r.Units_Sold : NaN;
@@ -467,6 +491,6 @@
     wrapped.__scieMap = true;
     inp.onchange = wrapped;
   }
-  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ multiLocation, norm, canon, setRules, ruleFor, whyNotNeeded, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
+  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ oldOpenLines, NOT_COMING, multiLocation, norm, canon, setRules, ruleFor, whyNotNeeded, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', hook); else hook();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

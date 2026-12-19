@@ -48,4 +48,23 @@ await p.evaluate(() => document.querySelector('#m [data-receipts]').click()); t 
 const lk = await p.evaluate(() => { const po = window.__rp.find(q => q.sheet === 'Purchase Orders'); return ['Received_Qty', 'Received_Date'].map(n => { const c = po.cols.find(x => x.name === n); return [c.src, c.conf, c.accepted]; }); });
 ok(lk.every(([src, conf, acc]) => / \(from PO Receipts\)$/.test(src) && conf === 'Likely' && acc === false) && /Receipts from "PO Receipts" are linked/.test(t) && /6 order lines received/.test(t) && !/Goods received are in a separate sheet/.test(t), 'MS10 one tap links the receipts; received quantity and date then wait for the person to confirm', [lk, t.slice(0, 500)]);
 ok(!errors.length, 'MS11 no script errors after linking', errors);
+// old open purchase orders (19 Dec 2026): asked on the screen, answered once, recorded, changeable
+await p.evaluate(() => { const X = window.XLSX, wb = X.utils.book_new(), D = s => new Date(s + 'T00:00:00');
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet([{ SKU: 'A', Stock_On_Hand_Units: 50, Snapshot_Date: D('2026-11-30') }], { cellDates: true }), 'Inventory');
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet([
+    { Purchase_Order_ID: 'PO-1', SKU: 'A', Supplier_ID: 'S1', Order_Date: D('2025-01-02'), Promised_Delivery_Date: D('2025-01-20'), Ordered_Units: 100, PO_Status: 'Open' },
+    { Purchase_Order_ID: 'PO-2', SKU: 'A', Supplier_ID: 'S1', Order_Date: D('2026-08-01'), Promised_Delivery_Date: D('2026-09-01'), Ordered_Units: 60, PO_Status: 'Open' },
+    { Purchase_Order_ID: 'PO-3', SKU: 'A', Supplier_ID: 'S1', Order_Date: D('2026-10-20'), Promised_Delivery_Date: D('2026-11-10'), Ordered_Units: 30, PO_Status: 'Open' }], { cellDates: true }), 'Purchase Orders');
+  const plan = window.CGMap.logic.initialPlan(wb); window.CGIntel.propose(wb, plan); plan.forEach(q => q.cols.forEach(c => { if (c.src) c.accepted = true; })); const el = document.getElementById('m'); el.innerHTML = '';
+  window.__r = window.CGIntake.matcher(el, wb, plan, { productOnly: true }, {}); });
+t = await txt();
+ok(/2 open order lines are more than 60 days past due/.test(t) && /up to 679 days/.test(t) && /Are they still coming\?/.test(t) && !/PO-3/.test(t), 'MS12 old open orders are explained and the customer is asked (the 20-day-late line is not included)', t.slice(0, 700));
+await p.evaluate(() => [...document.querySelectorAll('#m [data-old]')].find(b => b.dataset.old === 'review').click());
+await p.evaluate(() => { document.querySelector('#m [data-oldline]').checked = true; [...document.querySelectorAll('#m [data-old]')].find(b => b.dataset.old === 'save').click(); });
+t = await txt(); let oo = await p.evaluate(() => window.__r.opts.oldLines);
+ok(oo && oo.decided && oo.notComing.length === 1 && /^PO-1\|A\|2025-01-20$/.test(oo.notComing[0]) && /you confirmed 1 of 2 lines as not coming/.test(t), 'MS13 one by one: the ticked line is recorded (order, product, due date) and summarised on screen', [oo, t.slice(0, 400)]);
+await p.evaluate(() => [...document.querySelectorAll('#m [data-old]')].find(b => b.dataset.old === 'review').click());
+await p.evaluate(() => [...document.querySelectorAll('#m [data-old]')].find(b => b.dataset.old === 'none').click());
+oo = await p.evaluate(() => window.__r.opts.oldLines); t = await txt();
+ok(oo.notComing.length === 0 && /keeps them all as stock on the way/.test(t) && !errors.length, 'MS14 the answer can be changed: "all still coming" keeps every line open', [oo, errors]);
 await br.close(); console.log(`mapping-screen: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
