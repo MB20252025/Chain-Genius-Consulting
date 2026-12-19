@@ -21,7 +21,8 @@ if (po) [['Received_Qty', / \(from .*\)$/], ['Received_Date', / \(from .*\)$/]].
 I.assess(wb, plan); plan.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
 console.log('MATCHING', JSON.stringify(plan.map(p => [p.sheet, p.src === L.SKIP ? '-' : p.src, p.cols.filter(c => c.src && c.src !== L.SKIP).length + '/' + p.cols.length])));
 console.log('PO_FIELDS', JSON.stringify(po ? po.cols.filter(c => c.src).map(c => [c.name, c.src, c.conf]) : null));
-const chk = IN.check(wb, plan, o); console.log('CHECK', JSON.stringify({ toConfirm: chk.toConfirm, errors: (chk.errors || []).length, readiness: chk.readiness && chk.readiness.level }));
+let chk = IN.check(wb, plan, o); console.log('CHECK', JSON.stringify({ toConfirm: chk.toConfirm, errors: (chk.errors || []).map(e => String(e).replace(/\d{2,}/g, '#').slice(0, 300)), opts: { dates: o.dates || '(auto)' } }));
+if ((chk.errors || []).some(e => /date/i.test(String(e))) && !o.dates) { o.dates = 'dmy'; chk = IN.check(wb, plan, o); console.log('CHECK_WITH_UK_DATES', JSON.stringify({ toConfirm: chk.toConfirm, errors: (chk.errors || []).map(e => String(e).replace(/\d{2,}/g, '#').slice(0, 300)) })); }
 const book = X.read(IN.build(wb, plan, o), { type: 'array', cellDates: true }); console.log('BUILT_SHEETS', JSON.stringify(book.SheetNames));
 const e = E.runEngine({ workbook: book }); if (!e || !e.result) { console.log('ENGINE_FAILED', JSON.stringify(e && e.errors)); process.exit(0); }
 const rows = book.Sheets[RS.SHEET] ? X.utils.sheet_to_json(book.Sheets[RS.SHEET], { defval: null }) : [], link = {};
