@@ -42,4 +42,6 @@ ok(!f(DM.analyse({ fg: [P('C', [...flat(9), 20, 22, 24], { sev: 3 })] }), 'DM-RI
   ok(!f(DM.analyse({ fg: fg.map((p, i) => Object.assign({}, p, i % 2 ? { bias: -0.3, fcu: -30 } : {})) }), 'DM-FORECAST'), 'DM13 silent when over- and under-forecasts cancel out'); }
 // 8. nothing to say: no section
 { const r = DM.analyse({ fg: [P('Z', flat(12))] }); ok(!r.findings.length && DM.reportHtml(r, 5) === '', 'DM14 steady demand: no findings and no report section'); }
+{ const r = DM.analyse({ fg: [P('A', [...flat(9), 20, 22, 24], { av: 20 })] }), h = DM.reportHtml(r, 7);
+  ok(/^<section class="scie-report-sec scie-demand"><h2 class="scie-report-h">7\. Changes in demand<\/h2>/.test(h) && /data-tier="orange"/.test(h) && /D1/.test(h) && /Act this week/.test(h), 'DM15 the report section is numbered, uses SCIE\'s report markup and shows the tier'); }
 console.log(`\ndemand-signals: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

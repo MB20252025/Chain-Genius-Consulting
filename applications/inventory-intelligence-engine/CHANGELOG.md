@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7 Changes in demand (19 Dec 2026; NOT a release, no tag)
+- New js/analysis/demand-signals.js (CGDemand): DM-RISING, DM-FALLING, DM-SPIKE, DM-FORECAST from the engine's results; no engine
+  calculation, class, reorder date or quantity changed. Season check against the same months a year earlier where 24 months exist.
+  Report section "Changes in demand" added by the platform's report renderer only when there are findings.
+
 ## v0.7 Accuracy from the owner's 17 Dec data (19 Dec 2026; NOT a release, no tag)
 - Matching: multiLocation() recognises a stock list with one row per product and location; plain YYYY-MM-DD text dates are read in
   any date setting (timestamps still need the person's choice).

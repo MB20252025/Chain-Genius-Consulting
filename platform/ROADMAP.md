@@ -4,7 +4,7 @@ The owner's twelve items, in his order. Kept intact; only the status changes as 
 Statuses distinguish: **Built** (code written), **Tested** (automated tests pass locally and in CI), **Deployed** (on the live
 site), **Verified live** (checked on the live site itself). Local tests passing never counts as complete.
 
-Last updated 19 Dec 2026 (evening). Live version 2916bbe4 = commit 87df028, deployed 19 Dec 17:55 and verified in the served code (read-only check). Later commits are built and tested, NOT deployed.
+Last updated 19 Dec 2026 (night). Live version ca1d9a53 = commit 8eb359f (+ deploy request, 9c5c97d), deployed 19 Dec 19:19; commit confirmed from the live version, pages and corrected analysis verified read-only. Later commits are built and tested, NOT deployed.
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
@@ -31,19 +31,19 @@ Last updated 19 Dec 2026 (evening). Live version 2916bbe4 = commit 87df028, depl
   are not linked (no guessing). The linked fields are always "Likely" and wait for the person. Existing matches unchanged.
 - Not yet: items missing from the data entirely (Item_Type, On_Order_Qty in the 17 Dec file) can only come from the customer.
 
-## Website (built and tested, NOT deployed)
+## Website (deployed 19 Dec 19:19; pages verified live)
 
 - New Get started page: the real journey from account to upgrade. Packages page: Free Health Check vs Diagnostic comparison generated from the same service definition as the portal (a test keeps them identical).
 - Storage wording corrected everywhere: Cloudflare's Western Europe region (the database has a location hint, not an EU jurisdiction guarantee). "Stored in the EU" is no longer claimed.
 
-## SCIE analysis (built and tested, NOT deployed)
+## SCIE analysis (supplier performance: deployed 19 Dec 19:19)
 
 - Supplier performance from purchase orders and goods received, in the reseller section, without changing the reorder calculation:
   products planned on a stated lead time the supplier's deliveries do not meet; suppliers taking longer recently; short deliveries;
   widely varying lead times on products already close to reordering. Each appears only when it changes what to do.
 - Supplier table adds the slowest 1 in 10 lead time and the last 90 days. Findings are listed Act now, Act this week, Monitor.
 
-## SCIE accuracy fixes from the owner's own 17 Dec data (built and tested, NOT deployed)
+## SCIE accuracy fixes from the owner's own 17 Dec data (deployed 19 Dec 19:19; verified on the live code against the owner's workbook, read-only)
 
 Read-only run of the full analysis on the owner's workbook (anonymised log) found, and these commits fix:
 - Stock held at 3 warehouses was analysed as 900 separate products (each with the product's full sales). When the stock list shows
@@ -56,6 +56,18 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   orders into excess; widely varying lead times need 12 deliveries and are not repeated for suppliers already reported as late.
 - Plain text dates written 2025-11-01 are read without asking (they can only mean one thing); timestamps still ask.
 - Figures checked against an independent recount from the raw sheets: lead-time medians agree within a day.
+
+## SCIE changes in demand (built and tested, NOT deployed)
+
+- New module js/analysis/demand-signals.js, read from the engine's results (no calculation changed), and a report section "Changes in
+  demand" only when there is something to act on: sales rising well above the 12-month plan (Act this week if stock would reach
+  safety stock within lead time + 7 days at the recent rate), sales falling well below plan with stock on order or long cover, one
+  unusually large month lifting the plan, and the business's own forecasts consistently above or below actual sales.
+- Not repeated: products the engine already reports as critical, excess, potentially obsolete or without demand; rises or falls that
+  happened in the same months last year (season).
+- Challenged on the owner's 17 Dec workbook and six example businesses: no findings, and each candidate's exclusion checked (already
+  excess or obsolete, seasonal, or a single high month). The owner's data: sales read correctly (one row per product and month);
+  260 of 300 products genuinely in excess (median cover 348 days), already reported by the engine.
 
 ## Notifications
 
