@@ -9,7 +9,10 @@
   let CAT = { payments: 'agreed in writing', products: [] }; // what can be bought (api/catalog); prices are shown by the payment provider
   const PKG = () => Object.fromEntries(CAT.products.filter(p => p.kind === 'assessment').map(p => [p.key, p.name]));
   // buying: the provider's hosted checkout (card details never reach this portal)
-  async function buy(product, caseId, el) { try { const r = await api('/api/billing/checkout', { method: 'POST', body: { product, caseId } }); location.href = r.url; }
+  async function buy(product, caseId, el) { const p = (CAT.products || []).find(x => x.key === product);
+    // a renewing service is never bought by a single tap: the customer reads and agrees to the renewal first
+    if (p && p.subscription && !window.confirm(`${p.name} renews every quarter and is charged each quarter until you cancel. You can cancel at any time under Billing: it then stops at the end of the quarter already paid for. The individual services can still be bought one at a time instead.\n\nDo you agree to the quarterly renewal?`)) return;
+    try { const r = await api('/api/billing/checkout', { method: 'POST', body: { product, caseId, agreeRenewal: !!(p && p.subscription) } }); location.href = r.url; }
     catch (e) { if (e.code === 'not_online' || e.code === 'payments_off') { await api('/api/requests', { method: 'POST', body: { type: 'follow-up', caseId, message: `I would like to buy: ${(CAT.products.find(p => p.key === product) || {}).name || product}.` } }); msg(el, 'Thank you: we have your request and will reply with the price and next steps.', 'ok'); } else msg(el, e.message, 'err'); } }
 
   // after a report: what a customer usually does next (no unsolicited emails: offered here, where they read their report)

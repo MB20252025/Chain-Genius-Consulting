@@ -56,6 +56,8 @@ export function billingRoutes(r) {
     const pr = await ctx.env.DB.prepare('SELECT available FROM prices WHERE product=?').bind(key).first(); if (pr && !pr.available) throw bad(`${p.name} is not offered at the moment.`, 'unavailable');
     let caseId = null; if (b.caseId) { const c = await caseFor(ctx.env, u, String(b.caseId)); caseId = c.id; }
     if (p.kind === 'addon' && !caseId) throw bad('Choose the assessment this is for.');
+    // Quarterly Reviews renew (owner brief 19 Dec 2026): optional, and only with the customer's explicit agreement to the renewal terms
+    if (p.mode === 'subscription' && b.agreeRenewal !== true) throw bad(`${p.name} renews each quarter until you cancel. Please confirm you agree to the renewal before continuing.`, 'renewal_agreement_required');
     // a second click, or a second tab, within 30 minutes returns the same payment page: never two payments for one purchase
     const open = await ctx.env.DB.prepare("SELECT id, checkout_url FROM orders WHERE org_id=? AND product=? AND status='pending' AND checkout_url IS NOT NULL AND created_at>? AND COALESCE(case_id,'')=? ORDER BY created_at DESC LIMIT 1")
       .bind(orgId, key, new Date(Date.now() - 30 * 60000).toISOString(), caseId || '').first();

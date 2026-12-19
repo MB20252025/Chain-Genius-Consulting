@@ -101,7 +101,8 @@ h = await hook('charge.refunded', { payment_intent: 'pi_one', amount: 12345, amo
 bill = (await cust.get('/api/billing')).data; ord = bill.orders.find(o => o.id === oid);
 ok(h.data.handled === 'refunded' && ord.status === 'refunded' && !bill.entitlements.some(e => e.product === 'diagnostic-stock' && e.status === 'active'), 'P8 refunded in full: the order is refunded and the unused purchase cancelled', { h: h.data, ord });
 
-co = (await cust.post('/api/billing/checkout', { product: 'quarterly-stock' })).data; const qid = co.order, meta = { org, product: 'quarterly-stock', order: qid };
+{ const no = await cust.post('/api/billing/checkout', { product: 'quarterly-stock' }); ok(no.status === 400 && no.data.code === 'renewal_agreement_required', 'the Quarterly Review is never bought without agreeing to the renewal', no.data); }
+co = (await cust.post('/api/billing/checkout', { product: 'quarterly-stock', agreeRenewal: true })).data; const qid = co.order, meta = { org, product: 'quarterly-stock', order: qid };
 await hook('checkout.session.completed', { id: 'cs_i' + co.url.split('/').pop(), client_reference_id: qid, payment_status: 'paid', amount_total: 11111, currency: 'gbp', customer: 'cus_1', subscription: 'sub_1', invoice: 'in_s1', metadata: meta });
 await hook('invoice.paid', { id: 'in_s1', subscription: 'sub_1', billing_reason: 'subscription_create', amount_paid: 11111, currency: 'gbp', customer: 'cus_1', hosted_invoice_url: 'https://invoice.stripe.test/in_s1', subscription_details: { metadata: meta }, lines: { data: [{ period: { end: Math.floor(Date.now() / 1000) + 90 * 86400 } }] } });
 bill = (await cust.get('/api/billing')).data;
