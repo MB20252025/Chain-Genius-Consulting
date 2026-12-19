@@ -205,9 +205,11 @@
     const out = new Date(y, m - 1, dd);
     return out.getFullYear() === y && out.getMonth() === m - 1 && out.getDate() === dd ? out : null; // rejects 31/02 and month 13
   }
-  // A text date with a 4-digit year first (2025-11-01) can be read only one way, so it is read whatever the date setting
-  // (19 Dec 2026: the owner's own upload stopped on "Sales_Month" written so). Day-first or month-first text still needs the choice.
-  const anyDate = (v, mode) => textDate(v, mode) || textDate(v, 'ymd');
+  // A plain text date written 2025-11-01 (4-digit year first, no time) can be read only one way, so it is read whatever the date
+  // setting (19 Dec 2026: the owner's own upload stopped on "Sales_Month" written so). Day-first or month-first text, and any date
+  // with a time or time zone (Shopify: "2026-03-14 10:02:11 +0000", where the zone can move the day), still need the person's choice.
+  const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/, isoDay = v => typeof v === 'string' && ISO_DAY.test(v.trim()) ? textDate(v, 'ymd') : null;
+  const anyDate = (v, mode) => textDate(v, mode) || isoDay(v);
   /* Stock held at several locations (19 Dec 2026). Read with "one row per product", a warehouse-by-warehouse stock list makes each
      location a separate product with the full sales of that product, so demand is counted once per location. When the stock list
      itself shows it is held at several locations (a matched location column, products at 2 or more locations, and never two rows
@@ -315,7 +317,7 @@
         /* 11 Dec 2026 fix: only real Excel dates are accepted, as the analysis itself requires. Text such as "01/11/2025" used to pass
            this check (read month-first by the browser) and was then rejected by the analysis, leaving demand empty. */
         if (col.type === 'date' && o.dates) { const bad = vals.filter(v => !isBlank(v) && !anyDate(v, o.dates)); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" could not be read as ${o.dates === 'dmy' ? 'day-first dates (31/12/2026)' : 'year-first dates (2026-12-31)'} or Excel dates (for example "${esc(String(bad[0]).slice(0, 30))}").${col.need === 'required' ? ' Correct these and load the file again.' : ' They will be treated as missing.'}`); }
-        else if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !(v instanceof Date && !isNaN(v)) && !textDate(v, 'ymd')); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} text, not an Excel date (for example "${esc(String(bad[0]).slice(0, 30))}"). Text dates cannot be read safely (01/11/2025 could be 1 November or 11 January). Choose how text dates are written under "About your data" above, or convert the column to dates in Excel (Data > Text to Columns > Date: DMY).${col.need === 'required' ? '' : ' Until then these dates are treated as missing.'}`); }
+        else if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !(v instanceof Date && !isNaN(v)) && !isoDay(v)); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} text, not an Excel date (for example "${esc(String(bad[0]).slice(0, 30))}"). Text dates cannot be read safely (01/11/2025 could be 1 November or 11 January). Choose how text dates are written under "About your data" above, or convert the column to dates in Excel (Data > Text to Columns > Date: DMY).${col.need === 'required' ? '' : ' Until then these dates are treated as missing.'}`); }
       }
     }
     // options that work on the whole sheet

@@ -136,7 +136,7 @@
   function findings(o) {
     const F = [], urgent = o.rows.filter(r => r.status === 'Act now'), week = o.rows.filter(r => r.status === 'Act this week');
     const assumedN = o.rows.filter(r => r.ltAssumed).length, conf = a => (a.some(r => r.conf === 'Low') ? 'Low' : a.some(r => r.conf === 'Medium' || r.ltAssumed) ? 'Medium' : 'High');
-    if (urgent.length) F.push({ id: 'RS-REORDER-NOW', tier: 'Act now', confidence: conf(urgent), title: `Reorder now: ${urgent.length} product${urgent.length > 1 ? 's' : ''} will reach safety stock within the lead time`,
+    if (urgent.length) F.push({ id: 'RS-REORDER-NOW', tier: 'Act now', confidence: conf(urgent), title: (() => { const nw = urgent.filter(r => r.qty > 0).length, rest = urgent.length - nw; return rest ? `${urgent.length} product${urgent.length > 1 ? 's' : ''} will reach safety stock within the lead time: ${nw} need${nw === 1 ? 's' : ''} a new order, ${rest} depend${rest === 1 ? 's' : ''} on open orders arriving in time` : `Reorder now: ${urgent.length} product${urgent.length > 1 ? 's' : ''} will reach safety stock within the lead time`; })(),
       impact: `Suggested orders ${money(sum(urgent.filter(r => r.qty > 0), 'valueGBP'))}`, affected: list(urgent, r => `${r.id} ${r.name}`),
       why: 'Stock, counting open orders on their expected dates, reaches the safety level before a new order placed today could arrive.',
       action: 'Check each product and place or bring forward orders. The quantities are suggestions (one month of sales, plus safety stock, less stock and open orders); you decide what to order.',
@@ -160,10 +160,12 @@
         action: 'Confirm each line with the supplier or your records: close or cancel the ones that are not coming, then run the analysis again for reliable reorder dates.',
         evidence: list(stale, x => `${x.po}: due ${x.due}, ${x.daysOverdue} days past due, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}`, 6),
         limits: `The value outstanding on these lines (${money(sum(stale, 'valueGBP'))}) is what your system records, not money at risk.`, items: stale }); }
-    if (o.intoExcess.length) F.push({ id: 'RS-ORDER-INTO-EXCESS', tier: 'Act this week', confidence: 'Medium', title: `Open orders for ${new Set(o.intoExcess.map(x => x.id)).size} product${o.intoExcess.length > 1 ? 's' : ''} already holding excess stock`,
-      impact: `On order ${money(sum(o.intoExcess, 'valueGBP'))} (an upper bound, not a loss)`, affected: list(o.intoExcess, x => `${x.id} ${x.name} (${x.po})`),
+    // lines more than 60 days past due are reported once, under "check whether they are still coming", not again here
+    const oldKey = new Set(o.overdue.filter(x => x.daysOverdue > 60).map(x => x.po + '\u0000' + x.id)), ix = o.intoExcess.filter(x => !oldKey.has(x.po + '\u0000' + x.id)), ixOld = o.intoExcess.length - ix.length;
+    if (ix.length) F.push({ id: 'RS-ORDER-INTO-EXCESS', tier: 'Act this week', confidence: 'Medium', title: (n => `Open orders for ${n} product${n > 1 ? 's' : ''} already holding excess stock`)(new Set(ix.map(x => x.id)).size),
+      impact: `On order ${money(sum(ix, 'valueGBP'))} (an upper bound, not a loss)`, affected: list(ix, x => `${x.id} ${x.name} (${x.po})`),
       why: 'These products already hold more stock than their sales need; the open orders add to it.', action: 'Ask whether the orders can be reduced, delayed or cancelled.',
-      evidence: list(o.intoExcess, x => `${x.po}: ${x.qty} of ${x.id} (${x.cls})`, 6), limits: 'Excess is SCIE\'s finished-product classification; check for planned promotions or seasonal stock.', items: o.intoExcess });
+      evidence: list(ix, x => `${x.po}: ${x.qty} of ${x.id} (${x.cls})`, 6), limits: 'Excess is SCIE\'s finished-product classification; check for planned promotions or seasonal stock.' + (ixOld ? ` ${ixOld} more line${ixOld > 1 ? 's' : ''} for products in excess ${ixOld > 1 ? 'are' : 'is'} more than 60 days past due and listed under the lines to check.` : ''), items: ix });
     const poor = o.suppliers.filter(s => s.orders >= 5 && s.late3Pct != null && s.late3Pct >= 20);
     if (poor.length) F.push({ id: 'RS-SUPPLIER-LATE', tier: 'Monitor', confidence: poor.every(s => s.orders >= 10) ? 'High' : 'Medium', title: poor.length > 1 && poor.length === o.suppliers.filter(s => s.orders >= 5).length ? `All ${poor.length} suppliers with enough orders to judge deliver more than 3 days late on at least 1 order in 5` : `${poor.length} supplier${poor.length > 1 ? 's deliver' : ' delivers'} more than 3 days late on at least 1 order in 5`,
       impact: list(poor, s => `${s.name || s.id}: ${s.late3Pct}% of orders over 3 days late`), affected: list(poor, s => s.name || s.id), why: 'Late deliveries make stock run short between orders. SCIE already allows for each supplier\'s typical delay in the dates above.',

@@ -65,6 +65,14 @@ const ids = r => r.findings.map(f => f.id), f = (r, id) => r.findings.find(x => 
     ...[0, 1, 2, 3, 4, 5].map(i => recv('S' + i, 'S3', 'Z', -300 + i * 40, 10, i < 3 ? { Received_Qty: 40 } : {}))];
   const r = RS.analyse({ snap: new Date(T0), fg: [prod('R', { av: 60 }), prod('Z', { av: 15 })] }, po, {}), tiers = r.findings.map(x => x.tier), rank = { 'Act now': 0, 'Act this week': 1, Monitor: 2 };
   ok(tiers.length >= 3 && tiers.every((t, i) => !i || rank[tiers[i - 1]] <= rank[t]), 'SP12 findings are listed Act now, then Act this week, then Monitor', ids(r).map((id, i) => id + ':' + tiers[i])); }
+// 4c. "reorder now" says how many need a new order and how many depend on open orders; old overdue lines are not repeated as excess
+{ const po = [recv('A1', 'S5', 'A', -100, 10), recv('A2', 'S5', 'A', -90, 10), recv('A3', 'S5', 'A', -80, 10),
+    { PO_ID: 'OLD-X', Supplier_ID: 'S5', SKU: 'X', Order_Date: at(-400), Promised_Date: at(-380), Received_Date: null, Ordered_Qty: 60, Received_Qty: 0, Unit_Cost_GBP: 5, PO_Status: 'Open' },
+    { PO_ID: 'NEW-X', Supplier_ID: 'S5', SKU: 'X', Order_Date: at(-5), Promised_Date: at(20), Received_Date: null, Ordered_Qty: 60, Received_Qty: 0, Unit_Cost_GBP: 5, PO_Status: 'Open' }];
+  const r = RS.analyse({ snap: new Date(T0), fg: [prod('A', { av: 12 }), prod('X', { cls: 'Excess stock', av: 900 })] }, po, {}), ex = f(r, 'RS-ORDER-INTO-EXCESS'), rn = f(r, 'RS-REORDER-NOW');
+  ok(ex && ex.items.length === 1 && ex.items[0].po === 'NEW-X' && /1 more line for products in excess is more than 60 days past due/.test(ex.limits) && f(r, 'RS-OVERDUE-OLD'), 'SP17 an old overdue line is reported once (to check), not again as an order into excess', ex);
+  ok(rn && /^Reorder now: 1 product/.test(rn.title), 'SP18 a product that needs a new order is "Reorder now"', rn && rn.title); }
+
 // 6. stock at several locations is recognised (one row per product and location), real duplicates are not
 { const c = vm.createContext({ console, Date, TextDecoder, Uint8Array, ArrayBuffer }); c.globalThis = c; c.window = c; c.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
   for (const g of ['assets/xlsx.mini.min.js', 'js/import/customer-matching.js', 'js/import/data-intel.js']) vm.runInContext(read(g), c, { filename: g });
