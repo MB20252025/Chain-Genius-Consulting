@@ -18,6 +18,7 @@ const o = Object.assign({ gbp: true, productOnly: true }, (saved && saved.result
 IN.applyWide(wb, o);
 const plan = IN.plan(wb, null, null, pkg || 'diagnostic-stock').plan, po = plan.find(p => p.sheet === 'Purchase Orders');
 if (po) [['Received_Qty', / \(from .*\)$/], ['Received_Date', / \(from .*\)$/]].forEach(([f]) => { const c = po.cols.find(x => x.name === f), h = L.headersOf(wb.Sheets[po.src] || {}).find(x => x.startsWith(f === 'Received_Qty' ? 'Received_Units' : 'Receipt_Date') || (/ \(from /.test(x) && (f === 'Received_Qty' ? /unit|qty|quant/i : /date/i).test(x))); if (c && !c.src && h) Object.assign(c, { src: h, how: 'linked' }); });
+const ml = L.multiLocation(wb, plan); if (ml && ml.pure && o.sumLocations === undefined) { o.sumLocations = true; } console.log('MULTI_LOCATION', JSON.stringify(ml), 'sumLocations', !!o.sumLocations);
 I.assess(wb, plan); plan.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
 console.log('MATCHING', JSON.stringify(plan.map(p => [p.sheet, p.src === L.SKIP ? '-' : p.src, p.cols.filter(c => c.src && c.src !== L.SKIP).length + '/' + p.cols.length])));
 console.log('PO_FIELDS', JSON.stringify(po ? po.cols.filter(c => c.src).map(c => [c.name, c.src, c.conf]) : null));

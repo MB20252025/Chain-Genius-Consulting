@@ -41,16 +41,36 @@ const ids = r => r.findings.map(f => f.id), f = (r, id) => r.findings.find(x => 
   const po2 = po.map((l, i) => i === 1 ? Object.assign({}, l, { Received_Qty: 50 }) : l);
   ok(!f(RS.analyse({ snap: new Date(T0), fg: [prod('A')] }, po2, {}), 'RS-SUPPLIER-SHORT'), 'SP9 silent at 1 in 6 (below 1 in 5)'); }
 
-// 4. widely varying lead times, only where a product of that supplier already needs watching
-{ const leads = [10, 10, 11, 10, 12, 10, 11, 10, 30, 32];
-  const po = leads.map((l, i) => recv('V' + i, 'S4', 'W', -340 + i * 25, l));
+// 4. widely varying lead times, only where a product of that supplier already needs watching, with enough deliveries to judge
+// (12 or more), and not repeated for a supplier the late-delivery finding already reports
+{ const leads = [10, 10, 11, 10, 12, 10, 11, 10, 10, 11, 30, 32], ontime = { Promised_Date: null };
+  const po = leads.map((l, i) => recv('V' + i, 'S4', 'W', -340 + i * 25, l, { Promised_Date: at(-340 + i * 25 + 40) }));
   const near = RS.analyse({ snap: new Date(T0), fg: [prod('W', { av: 45 })] }, po, {}), x = f(near, 'RS-LEADTIME-VARIABLE');
-  ok(x && x.tier === 'Monitor' && /typically 10\.5 days, 1 delivery in 10 takes 30 or more/.test(x.impact), 'SP10 a supplier with a long tail of slow deliveries is reported for a product already close to reordering', x && x.impact);
-  ok(!f(RS.analyse({ snap: new Date(T0), fg: [prod('W', { av: 400 })] }, po, {}), 'RS-LEADTIME-VARIABLE'), 'SP11 silent when none of its products needs watching (nothing to act on)'); }
+  ok(x && x.tier === 'Monitor' && /typically 10\.5 days, 1 delivery in 10 takes 30 or more/.test(x.impact) && !f(near, 'RS-SUPPLIER-LATE'), 'SP10 a supplier with a long tail of slow deliveries is reported for a product already close to reordering', x && x.impact);
+  ok(!f(RS.analyse({ snap: new Date(T0), fg: [prod('W', { av: 400 })] }, po, {}), 'RS-LEADTIME-VARIABLE'), 'SP11 silent when none of its products needs watching (nothing to act on)');
+  ok(!f(RS.analyse({ snap: new Date(T0), fg: [prod('W', { av: 45 })] }, po.slice(4), {}), 'RS-LEADTIME-VARIABLE'), 'SP11b silent with fewer than 12 deliveries: the slowest 1 in 10 would be a single delivery');
+  const late = leads.map((l, i) => recv('V' + i, 'S4', 'W', -340 + i * 25, l, { Promised_Date: at(-340 + i * 25 + 8) })), rl = RS.analyse({ snap: new Date(T0), fg: [prod('W', { av: 45 })] }, late, {});
+  ok(f(rl, 'RS-SUPPLIER-LATE') && !f(rl, 'RS-LEADTIME-VARIABLE') && /slowest 1 in 10: 30 or more/.test(f(rl, 'RS-SUPPLIER-LATE').evidence), 'SP11c a supplier already reported as late is not repeated: its spread is shown in the late finding', f(rl, 'RS-SUPPLIER-LATE') && f(rl, 'RS-SUPPLIER-LATE').evidence); }
+
+// 4b. overdue lines: a few weeks late are chased (Act now); months late are checked first (they are counted as arriving now)
+{ const po = [recv('A1', 'S5', 'A', -100, 10), recv('A2', 'S5', 'A', -90, 10), recv('A3', 'S5', 'A', -80, 10),
+    { PO_ID: 'OPEN-RECENT', Supplier_ID: 'S5', SKU: 'A', Order_Date: at(-30), Promised_Date: at(-10), Received_Date: null, Ordered_Qty: 40, Received_Qty: 0, Unit_Cost_GBP: 5, PO_Status: 'Open' },
+    { PO_ID: 'OPEN-OLD', Supplier_ID: 'S5', SKU: 'B', Order_Date: at(-400), Promised_Date: at(-380), Received_Date: null, Ordered_Qty: 60, Received_Qty: 0, Unit_Cost_GBP: 5, PO_Status: 'Open' }];
+  const r = RS.analyse({ snap: new Date(T0), fg: [prod('A'), prod('B')] }, po, {}), ov = f(r, 'RS-OVERDUE'), old = f(r, 'RS-OVERDUE-OLD');
+  ok(ov && ov.tier === 'Act now' && ov.items.length === 1 && ov.items[0].po === 'OPEN-RECENT', 'SP13 a line 10 days late is chased now', ov && ov.items);
+  ok(old && old.tier === 'Act this week' && old.status === 'Verify first' && old.items[0].po === 'OPEN-OLD' && /380 days past due/.test(old.evidence) && /not money at risk/.test(old.limits), 'SP14 a line 380 days late is not "chase the supplier": it is checked first, because the reorder dates count it as arriving', old); }
 
 // 5. order: Act now, then Act this week, then Monitor
 { const po = [...[-330, -290, -250, -210].map((d, i) => recv('Q' + i, 'S2', 'R', d, 12)), ...[-80, -60, -45, -30].map((d, i) => recv('Q' + (i + 4), 'S2', 'R', d, 25)),
     ...[0, 1, 2, 3, 4, 5].map(i => recv('S' + i, 'S3', 'Z', -300 + i * 40, 10, i < 3 ? { Received_Qty: 40 } : {}))];
   const r = RS.analyse({ snap: new Date(T0), fg: [prod('R', { av: 60 }), prod('Z', { av: 15 })] }, po, {}), tiers = r.findings.map(x => x.tier), rank = { 'Act now': 0, 'Act this week': 1, Monitor: 2 };
   ok(tiers.length >= 3 && tiers.every((t, i) => !i || rank[tiers[i - 1]] <= rank[t]), 'SP12 findings are listed Act now, then Act this week, then Monitor', ids(r).map((id, i) => id + ':' + tiers[i])); }
+// 6. stock at several locations is recognised (one row per product and location), real duplicates are not
+{ const c = vm.createContext({ console, Date, TextDecoder, Uint8Array, ArrayBuffer }); c.globalThis = c; c.window = c; c.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
+  for (const g of ['assets/xlsx.mini.min.js', 'js/import/customer-matching.js', 'js/import/data-intel.js']) vm.runInContext(read(g), c, { filename: g });
+  const X = c.XLSX, L = c.CGMap.logic, mk = rows => { const w = X.utils.book_new(); X.utils.book_append_sheet(w, X.utils.json_to_sheet([{ SKU: 'A', Product_Description: 'x' }, { SKU: 'B', Product_Description: 'y' }]), 'Products'); X.utils.book_append_sheet(w, X.utils.json_to_sheet(rows), 'Inventory'); const pl = L.initialPlan(w); c.CGIntel.propose(w, pl); return L.multiLocation(w, pl); };
+  const m = mk([{ SKU: 'A', Warehouse_ID: 'W1', Stock_On_Hand_Units: 5 }, { SKU: 'A', Warehouse_ID: 'W2', Stock_On_Hand_Units: 3 }, { SKU: 'B', Warehouse_ID: 'W1', Stock_On_Hand_Units: 2 }]);
+  ok(m && m.pure && m.items === 2 && m.multi === 1 && m.locations === 2, 'SP15 a stock list with one row per product and warehouse is recognised as stock at several locations', m);
+  const d = mk([{ SKU: 'A', Warehouse_ID: 'W1', Stock_On_Hand_Units: 5 }, { SKU: 'A', Warehouse_ID: 'W1', Stock_On_Hand_Units: 3 }, { SKU: 'A', Warehouse_ID: 'W2', Stock_On_Hand_Units: 3 }]);
+  ok(d && !d.pure, 'SP16 two rows for the same product at the same warehouse are not treated as locations (left to the duplicates warning)', d); }
 console.log(`\nsupplier-performance: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

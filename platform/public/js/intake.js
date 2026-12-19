@@ -93,6 +93,8 @@
     const expanded = new Set(); // sheets whose automatically recognised matches are shown (hidden by default)
     const o = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [], variants: [], codes: [], ledger: [], related: [], invoices: [], receipts: [] }, opts || {});
     applyWide(wb, o);
+    // stock at several locations: ticked for the customer when the stock list proves it, never when it was decided before (19 Dec 2026)
+    if (!opts || opts.sumLocations === undefined) { const ml = L.multiLocation && L.multiLocation(wb, p); if (ml && ml.pure) { o.sumLocations = true; o.sumAuto = { items: ml.items, locations: ml.locations }; } }
     const sheetProfiles = (extra && extra.profiles) || I.profile(wb).sheets, changes = (extra && extra.changes) || [], onChange = extra && extra.onChange;
     const assigned = () => new Set([...p.map(q => [q.src, ...(q.extra || [])]).flat(), ...(o.receipts || [])].filter(x => x && x !== L.SKIP));
     function draw() {
@@ -109,7 +111,7 @@
       <div class="cg-opts">
         <label><input type="checkbox" data-o="productOnly"${o.productOnly ? ' checked' : ''}> We buy and sell finished products only (no materials or bill of materials)</label>
         <label><input type="checkbox" data-o="salesLines"${o.salesLines ? ' checked' : ''}> Our sales sheet has one row per sale or order line (add them up by month)</label>
-        <label><input type="checkbox" data-o="sumLocations"${o.sumLocations ? ' checked' : ''}> Stock for the same item is listed at several locations (add them up)</label>
+        <label><input type="checkbox" data-o="sumLocations"${o.sumLocations ? ' checked' : ''}> Stock for the same item is listed at several locations (add them up)</label>${o.sumAuto && o.sumLocations ? `<p class="cg-hint cg-sumauto">Ticked for you: your stock list holds ${o.sumAuto.items} products across ${o.sumAuto.locations} locations, one row per product and location, so SCIE adds each product's stock together. Without this, each location would be analysed as a separate product with all of that product's sales.</p>` : ''}
         <label><input type="checkbox" data-o="caseFold"${o.caseFold ? ' checked' : ''}> Treat codes that differ only in capitals as the same</label>
         <label><input type="checkbox" data-o="gbp"${o.gbp ? ' checked' : ''}> Money values are in pounds sterling (£)</label>
         <label>Dates written as text <select data-o="dates"><option value="">We use Excel dates</option><option value="dmy"${o.dates === 'dmy' ? ' selected' : ''}>Day first (31/12/2026)</option><option value="ymd"${o.dates === 'ymd' ? ' selected' : ''}>Year first (2026-12-31)</option></select></label></div>

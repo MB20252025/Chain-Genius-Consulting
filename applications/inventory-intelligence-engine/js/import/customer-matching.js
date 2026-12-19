@@ -208,6 +208,19 @@
   // A text date with a 4-digit year first (2025-11-01) can be read only one way, so it is read whatever the date setting
   // (19 Dec 2026: the owner's own upload stopped on "Sales_Month" written so). Day-first or month-first text still needs the choice.
   const anyDate = (v, mode) => textDate(v, mode) || textDate(v, 'ymd');
+  /* Stock held at several locations (19 Dec 2026). Read with "one row per product", a warehouse-by-warehouse stock list makes each
+     location a separate product with the full sales of that product, so demand is counted once per location. When the stock list
+     itself shows it is held at several locations (a matched location column, products at 2 or more locations, and never two rows
+     for the same product at the same location), adding up is the only sensible reading: the caller ticks the option and says so. */
+  function multiLocation(wb, plan) {
+    const inv = (plan || []).find(q => q.sheet === 'Inventory'); if (!inv || !inv.src || inv.src === SKIP) return null;
+    const idc = inv.cols.find(c => c.name === 'Item_ID'), lc = inv.cols.find(c => c.name === 'Location'); if (!idc || !idc.src || !lc || !lc.src || lc.src === ZERO) return null;
+    const rows = gather(wb, inv).rows, at = new Map(); let pairs = 0, repeat = 0;
+    for (const r of rows) { const i = r[idc.src], l = r[lc.src]; if (isBlank(i) || isBlank(l)) continue; const k = String(i).trim().toUpperCase(), set = at.get(k) || new Set(), lk = String(l).trim().toUpperCase();
+      if (set.has(lk)) repeat++; else { set.add(lk); pairs++; } at.set(k, set); }
+    const multi = [...at.values()].filter(x => x.size > 1).length, locs = new Set([...at.values()].flatMap(x => [...x])).size;
+    return multi ? { sheet: inv.src, items: at.size, multi, locations: locs, rows: pairs + repeat, pure: repeat === 0 } : null;
+  }
   const sheetsOf = p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP);
   function gather(wb, p) { // rows of the chosen sheet and any extra sheets, and the matched headings an extra sheet lacks
     const need = p.cols.filter(c => c.src && c.src !== ZERO).map(c => c.src), rows = [], lacking = [];
@@ -452,6 +465,6 @@
     wrapped.__scieMap = true;
     inp.onchange = wrapped;
   }
-  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ norm, canon, setRules, ruleFor, whyNotNeeded, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
+  G.CGMap = Object.freeze({ SPEC, logic: Object.freeze({ multiLocation, norm, canon, setRules, ruleFor, whyNotNeeded, headersOf, exactMatch, isExcel, textDate, prepare, suggestSheet, suggestCol, initialPlan, validate, build, ZERO, SKIP }), open, hook });
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', hook); else hook();
 })(typeof globalThis !== 'undefined' ? globalThis : this);
