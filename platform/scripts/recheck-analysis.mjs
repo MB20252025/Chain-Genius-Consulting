@@ -1,0 +1,52 @@
+// Read-only (19 Dec 2026): runs the owner's own upload through the same path as a report (matching with every suggestion
+// accepted in memory, the goods-received link applied, build, SCIE engine, reseller analysis) and prints the supplier figures and
+// findings. Supplier and product codes are replaced by "Supplier 1", "P1"... because the log is public. Also recomputes each
+// supplier's lead times and short deliveries directly from the raw sheets, independently of SCIE, so the figures can be checked.
+// Nothing is written anywhere: the file and the saved matching are only read.
+import fs from 'node:fs'; import vm from 'node:vm';
+const [file, savedPath, pkg] = process.argv.slice(2), APP = '../applications/inventory-intelligence-engine/', read = f => fs.readFileSync(f, 'utf8');
+const ctx = vm.createContext({ TextDecoder, Uint8Array, ArrayBuffer, Buffer, console, Date }); ctx.globalThis = ctx;
+vm.runInContext(read(APP + 'assets/xlsx.mini.min.js'), ctx);
+vm.runInContext(['calculations', 'forecasting', 'app', 'excel-import', 'engine/engine-api'].map(n => read(APP + 'js/' + n + '.js')).join('\n') + ';globalThis.__E=CGEngine;', ctx, { filename: 'engine' });
+ctx.window = ctx; ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} }; ctx.CG = { esc: s => String(s), api: async () => ({ rules: [] }) };
+for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js']) vm.runInContext(read(APP + f), ctx, { filename: f });
+vm.runInContext(read('public/js/intake.js'), ctx, { filename: 'intake.js' });
+const X = ctx.XLSX, IN = ctx.CGIntake, I = ctx.CGIntel, L = ctx.CGMap.logic, RS = ctx.CGResale, E = ctx.__E;
+const b = fs.readFileSync(file), { wb } = IN.combine([{ name: process.env.FILE_NAME || 'upload.xlsx', buf: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }]);
+const saved = savedPath && fs.existsSync(savedPath) ? JSON.parse(read(savedPath)) : null;
+const o = Object.assign({ gbp: true, productOnly: true }, (saved && saved.result && saved.result.opts) || {}); o.receipts = [...new Set([...(o.receipts || []), ...wb.SheetNames.filter(n => I.receiptLinks(wb, n))])];
+IN.applyWide(wb, o);
+const plan = IN.plan(wb, null, null, pkg || 'diagnostic-stock').plan, po = plan.find(p => p.sheet === 'Purchase Orders');
+if (po) [['Received_Qty', / \(from .*\)$/], ['Received_Date', / \(from .*\)$/]].forEach(([f]) => { const c = po.cols.find(x => x.name === f), h = L.headersOf(wb.Sheets[po.src] || {}).find(x => x.startsWith(f === 'Received_Qty' ? 'Received_Units' : 'Receipt_Date') || (/ \(from /.test(x) && (f === 'Received_Qty' ? /unit|qty|quant/i : /date/i).test(x))); if (c && !c.src && h) Object.assign(c, { src: h, how: 'linked' }); });
+I.assess(wb, plan); plan.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
+console.log('MATCHING', JSON.stringify(plan.map(p => [p.sheet, p.src === L.SKIP ? '-' : p.src, p.cols.filter(c => c.src && c.src !== L.SKIP).length + '/' + p.cols.length])));
+console.log('PO_FIELDS', JSON.stringify(po ? po.cols.filter(c => c.src).map(c => [c.name, c.src, c.conf]) : null));
+const chk = IN.check(wb, plan, o); console.log('CHECK', JSON.stringify({ toConfirm: chk.toConfirm, errors: (chk.errors || []).length, readiness: chk.readiness && chk.readiness.level }));
+const book = X.read(IN.build(wb, plan, o), { type: 'array', cellDates: true }); console.log('BUILT_SHEETS', JSON.stringify(book.SheetNames));
+const e = E.runEngine({ workbook: book }); if (!e || !e.result) { console.log('ENGINE_FAILED', JSON.stringify(e && e.errors)); process.exit(0); }
+const rows = book.Sheets[RS.SHEET] ? X.utils.sheet_to_json(book.Sheets[RS.SHEET], { defval: null }) : [], link = {};
+if (book.Sheets[RS.SUPPLIER_SHEET]) X.utils.sheet_to_json(book.Sheets[RS.SUPPLIER_SHEET], { defval: null }).forEach(r => { if (r.SKU != null) link[String(r.SKU).trim()] = r.Supplier; });
+const sup = book.Sheets.Suppliers ? X.utils.sheet_to_json(book.Sheets.Suppliers, { defval: null }) : [], lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
+const a = RS.analyse(e.result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link });
+// anonymise every code and name that can appear in text
+const sa = new Map(), pa = new Map(); a.suppliers.forEach((s, i) => sa.set(String(s.id), 'Supplier ' + (i + 1)));
+Object.keys(lead).forEach(k => { if (!sa.has(String(k))) sa.set(String(k), 'Supplier ' + (sa.size + 1)); });
+(e.result.fg || []).forEach((x, i) => pa.set(String(x.id), 'P' + (i + 1)));
+const swaps = [...[...sa].flatMap(([k, v]) => [[k, v], [names[k], v]]), ...[...pa].flatMap(([k, v]) => [[k, v], [(e.result.fg.find(x => String(x.id) === k) || {}).name, v + '-name']])].filter(([k]) => k != null && String(k).length > 1).sort((x, y) => String(y[0]).length - String(x[0]).length);
+const anon = t => { let s = String(t == null ? '' : t); for (const [k, v] of swaps) s = s.split(String(k)).join(v); return s.replace(/PO-?\d+/g, 'PO-#'); };
+console.log('SNAPSHOT', a.snapshot, a.snapshotFrom || '', 'PRODUCTS', a.products, 'LINES', a.lines, 'OPEN', a.openLines, 'UNMATCHED', a.linesUnmatched);
+console.log('ROW_STATUS', JSON.stringify(a.rows.reduce((m, r) => (m[r.status] = (m[r.status] || 0) + 1, m), {})));
+console.log('LT_SOURCES', JSON.stringify(a.rows.reduce((m, r) => { const k = String(r.ltSource || '-').replace(/\d+/g, 'n').replace(/measured from n orders from .*/, 'measured from n orders from <supplier>').replace(/^.*'s stated lead time \(supplier list\).*/, "<supplier>'s stated lead time via product list"); m[k] = (m[k] || 0) + 1; return m; }, {})));
+for (const s of a.suppliers) console.log('SUPPLIER', anon(s.id), JSON.stringify({ orders: s.orders, onTimePct: s.onTimePct, late3Pct: s.late3Pct, medianDaysLate: s.medianDaysLate, short: s.shortLines + '/' + s.qtyLines, leadN: s.leadN, median: s.medianLeadDays, stated: s.statedLeadDays, p90: s.p90LeadDays, recent: s.recentMedianLeadDays, recentN: s.recentN, prior: s.priorMedianLeadDays, priorN: s.priorN }));
+for (const f of a.findings) console.log('FINDING', JSON.stringify({ id: f.id, tier: f.tier, confidence: f.confidence, status: f.status || null, title: anon(f.title), impact: anon(f.impact), affectedCount: Array.isArray(f.items) ? f.items.length : null, why: f.why, action: f.action, evidence: anon(f.evidence), limits: f.limits }));
+// independent recomputation from the raw sheets: lead time = latest receipt date - order date, per PO line; short = received < ordered
+const raw = n => wb.Sheets[n] ? X.utils.sheet_to_json(wb.Sheets[n], { defval: null }) : [];
+const pos = raw('Purchase Orders'), rec = raw('PO Receipts'), T = v => v instanceof Date ? +v : typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) ? Date.parse(v.slice(0, 10)) : typeof v === 'number' ? Math.round((v - 25569) * 864e5) : null;
+if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys(rec[0]), pick = (hs, re) => hs.find(h => re.test(h));
+  const P = { id: pick(hp, /purchase_order_id|^po_?id/i), sup: pick(hp, /supplier/i), od: pick(hp, /order_date/i), due: pick(hp, /promised/i), q: pick(hp, /ordered/i) }, R = { id: pick(hr, /purchase_order_id|^po_?id/i), d: pick(hr, /receipt_date|received_date/i), q: pick(hr, /received_units|received_qty/i) };
+  console.log('RAW_COLUMNS', JSON.stringify({ P, R }));
+  const t0 = Date.parse(a.snapshot), got = new Map(); rec.forEach(r => { const k = String(r[R.id]).trim().toUpperCase(), g = got.get(k) || { d: null, q: 0 }; const d = T(r[R.d]); if (d != null && (g.d == null || d > g.d)) g.d = d; g.q += +r[R.q] || 0; got.set(k, g); });
+  const by = {}; pos.forEach(p => { const g = got.get(String(p[P.id]).trim().toUpperCase()), od = T(p[P.od]); if (!g || g.d == null || od == null) return; const age = (t0 - g.d) / 864e5; if (age < 0 || age > 365) return;
+    const s = by[p[P.sup]] || (by[p[P.sup]] = { lt: [], late: 0, n: 0, short: 0, qn: 0 }); s.lt.push(Math.round((g.d - od) / 864e5)); const due = T(p[P.due]); if (due != null) { s.n++; if (g.d > due) s.late++; } if (p[P.q] != null) { s.qn++; if (g.q < +p[P.q]) s.short++; } });
+  const med = v => { const s = v.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+  for (const [k, s] of Object.entries(by)) console.log('INDEPENDENT', anon(k), JSON.stringify({ deliveries: s.lt.length, medianLead: med(s.lt), onTimePct: s.n ? Math.round(100 * (s.n - s.late) / s.n) : null, short: s.short + '/' + s.qn })); }
