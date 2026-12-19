@@ -11,6 +11,7 @@ cpSync(join(app, 'assets', 'xlsx.mini.min.js'), join(dist, 'vendor', 'xlsx.mini.
 cpSync(join(app, 'js', 'import', 'customer-matching.js'), join(dist, 'vendor', 'customer-matching.js'));
 cpSync(join(app, 'js', 'import', 'data-intel.js'), join(dist, 'vendor', 'data-intel.js'));
 cpSync(join(app, 'js', 'resale', 'resale-ordering.js'), join(dist, 'vendor', 'resale-ordering.js'));
+cpSync(join(app, 'js', 'analysis', 'demand-signals.js'), join(dist, 'vendor', 'demand-signals.js'));
 // the customer data guide and blank template from the website, so the portal's own help links work; links to website pages
 // are pointed at the portal's equivalents (terms and data handling, How it works)
 mkdirSync(join(dist, 'resources'), { recursive: true });

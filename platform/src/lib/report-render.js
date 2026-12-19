@@ -4,6 +4,7 @@
 // SCIE's: nothing is recalculated here. The portal adds, in SCIE's own report markup and styles:
 //   - the consultant's commentary, as its own page after the cover;
 //   - for a business that buys products for resale, the separate reseller reordering section (vendor/resale-ordering.js);
+//   - changes in demand, when they affect what to order (vendor/demand-signals.js);
 //   - a scope line that is true for the hosted service (the files were uploaded to the portal, not kept on one device);
 // It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
@@ -41,6 +42,7 @@ export async function renderReport(browser, { base, token, customerName, comment
   if (!has) throw new Error('SCIE did not open its Diagnostic report.');
   if (customerName) await page.evaluate(n => { const el = document.querySelector('input[data-report-for]'); if (el) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); } }, String(customerName).slice(0, 120));
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
+  await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -68,6 +70,18 @@ export async function renderReport(browser, { base, token, customerName, comment
           ltAssumedShare: a.rows.filter(r => r.lt != null).length ? a.rows.filter(r => r.lt != null && r.ltAssumed).length / a.rows.filter(r => r.lt != null).length : 0 };
       }
     } catch (e) { out.notes.push('The reseller section could not be added: ' + String(e && e.message || e)); }
+    // 1b. changes in demand (19 Dec 2026): a section only when a change affects what to order; placed before "Scope and method"
+    try {
+      const DM = window.CGDemand, d = DM && DM.analyse(CGEngine.current().result);
+      if (d && d.findings.length) {
+        const secs = [...rep.querySelectorAll('.scie-report-sec')], scope = secs.find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || ''));
+        const num = scope ? +((scope.querySelector('h2').textContent.match(/^(\d+)/) || [])[1]) : secs.length + 1;
+        const holder = document.createElement('div'); holder.innerHTML = DM.reportHtml(d, num); const sec = holder.firstElementChild;
+        if (scope) { scope.before(sec); secs.slice(secs.indexOf(scope)).forEach(s => { const h = s.querySelector('h2'); h.textContent = h.textContent.replace(/^(\d+)/, x => String(+x + 1)); }); } else rep.appendChild(sec);
+        const toc = rep.querySelector('.scie-report-toc'); if (toc) { const li = document.createElement('li'); li.textContent = 'Changes in demand'; const at = [...toc.children].find(x => /Scope and method/.test(x.textContent)); at ? at.before(li) : toc.appendChild(li); }
+      }
+      out.demand = d ? { products: d.products, findings: d.findings.map(f => ({ id: f.id, tier: f.tier, title: f.title, confidence: f.confidence, count: f.items.length })) } : null;
+    } catch (e) { out.notes.push('The demand section could not be added: ' + String(e && e.message || e)); }
     // 2. a scope line that is true for the hosted service
     [...rep.querySelectorAll('li')].forEach(li => { if (/the file did not leave the device/.test(li.textContent)) li.textContent = 'Calculated by SCIE from the files uploaded to the Chain Genius customer portal and read in a secure browser session. No data was sent to any AI service.'; });
     // 2b. stock costs taken from the product or material list, said where the report lists what SCIE knows and in the scope

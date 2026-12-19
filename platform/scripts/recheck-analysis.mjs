@@ -9,7 +9,7 @@ const ctx = vm.createContext({ TextDecoder, Uint8Array, ArrayBuffer, Buffer, con
 vm.runInContext(read(APP + 'assets/xlsx.mini.min.js'), ctx);
 vm.runInContext(['calculations', 'forecasting', 'app', 'excel-import', 'engine/engine-api'].map(n => read(APP + 'js/' + n + '.js')).join('\n') + ';globalThis.__E=CGEngine;', ctx, { filename: 'engine' });
 ctx.window = ctx; ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} }; ctx.CG = { esc: s => String(s), api: async () => ({ rules: [] }) };
-for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js']) vm.runInContext(read(APP + f), ctx, { filename: f });
+for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js', 'js/analysis/demand-signals.js']) vm.runInContext(read(APP + f), ctx, { filename: f });
 vm.runInContext(read('public/js/intake.js'), ctx, { filename: 'intake.js' });
 const X = ctx.XLSX, IN = ctx.CGIntake, I = ctx.CGIntel, L = ctx.CGMap.logic, RS = ctx.CGResale, E = ctx.__E;
 const b = fs.readFileSync(file), { wb } = IN.combine([{ name: process.env.FILE_NAME || 'upload.xlsx', buf: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }]);
@@ -67,3 +67,10 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
   const t0 = Date.parse(a.snapshot), age = a.overdue.map(x => x.daysOverdue), band = (lo, hi) => age.filter(d => d > lo && d <= hi).length;
   console.log('OVERDUE_AGE', JSON.stringify({ upTo30: band(0, 30), d31to60: band(30, 60), d61to180: band(60, 180), over180: band(180, 1e9) }));
   const actNow = a.rows.filter(r => r.status === 'Act now'); console.log('ACT_NOW', JSON.stringify({ n: actNow.length, qtyZero: actNow.filter(r => !(r.qty > 0)).length, actions: actNow.reduce((m, r) => (m[r.action] = (m[r.action] || 0) + 1, m), {}) })); }
+
+// changes in demand (19 Dec 2026): the findings, and how products are spread across the measures, to judge the thresholds
+{ const DM = ctx.CGDemand, d = DM.analyse(e.result), sh = (e.result.fg || []).map(x => ({ x, s: DM.shift(x) })).filter(z => z.s);
+  const band = (lo, hi) => sh.filter(z => z.s.ratio >= lo && z.s.ratio < hi).length;
+  console.log('DEMAND_SPREAD', JSON.stringify({ assessed: sh.length, of: (e.result.fg || []).length, histMonths: Math.max(0, ...(e.result.fg || []).map(x => (x.h || []).length)), seasonCheckable: sh.filter(z => z.s.season != null).length,
+    ratio: { under06: band(0, 0.6), '0.6-0.8': band(0.6, 0.8), '0.8-1.2': band(0.8, 1.2), '1.2-1.3': band(1.2, 1.3), over13: band(1.3, 99) }, classes: (e.result.fg || []).reduce((m, x) => (m[x.cls] = (m[x.cls] || 0) + 1, m), {}), withForecast: (e.result.fg || []).filter(x => typeof x.bias === 'number').length }));
+  for (const f of d.findings) console.log('DEMAND_FINDING', JSON.stringify({ id: f.id, tier: f.tier, confidence: f.confidence, title: anon(f.title), impact: anon(f.impact), evidence: anon(f.evidence), limits: f.limits })); }
