@@ -140,7 +140,9 @@
         valueGBP: qty > 0 ? (costOf(x).v != null ? Math.round(qty * costOf(x).v * 100) / 100 : null) : 0, costFrom: qty > 0 ? costOf(x).from : null, lt: Math.round(lt * 10) / 10, ltSource, ltAssumed: assumed, action,
         conf: assumed ? ({ High: 'Medium' }[x.conf] || x.conf || null) : (x.conf || null), reviewMonths: REV,
         wording: urgent ? (fin(x.sev) && x.sev >= 2 ? 'At risk: order now' : 'Reorder now to stay above safety stock') : null },
-        gapProjection(x, rec, lt), salesShift(x));
+        gapProjection(x, rec, lt), salesShift(x),
+        // what is at stake in the old-orders question: does the product run out within the lead time if its lines over 60 days late are not coming?
+        mine.some(l => l.daysOverdue > 60) ? { runsOutIfOldNotComing: (gapProjection(x, mine.filter(l => l.daysOverdue <= 60).map(l => ({ t: Math.max(0, (l.expected - t0) / DAY), q: l.out })), lt).gapDays || 0) > 0 } : {});
     });
     /* on-order in the stock list against outstanding open orders */
     const recon = fg.filter(x => fin(x.ooI)).map(x => { const po = (openBy[x.id] || []).reduce((q, l) => q + (l.out || 0), 0); return { id: x.id, name: x.name, stockList: x.ooI, openOrders: po, diff: x.ooI - po }; })
@@ -180,7 +182,7 @@
       action: 'Chase the supplier for a delivery date, or cancel and reorder elsewhere.', evidence: list(recentOver, x => `${x.po}: due ${x.due}, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}`, 6), limits: 'Based on the status and dates in your purchase-order export.', items: recentOver }); }
     if (stale.length) { const prods = new Set(stale.map(x => x.id)), oldest = Math.max(...stale.map(x => x.daysOverdue));
       F.push({ id: 'RS-OVERDUE-OLD', tier: 'Act this week', status: 'Verify first', confidence: 'High', title: `${stale.length} purchase order line${stale.length > 1 ? 's are' : ' is'} more than ${STALE} days past due: check whether ${stale.length > 1 ? 'they are' : 'it is'} still coming`,
-        impact: `${prods.size} product${prods.size > 1 ? 's count' : ' counts'} ${stale.length > 1 ? 'these lines' : 'this line'} as stock on the way`, affected: list([...prods], id => id),
+        impact: `${prods.size} product${prods.size > 1 ? 's count' : ' counts'} ${stale.length > 1 ? 'these lines' : 'this line'} as stock on the way` + ((k => k ? `; if they are not coming, ${k} of them would run out within the lead time` : '')(o.rows.filter(r => r.runsOutIfOldNotComing && !(r.gapDays > 0)).length)), affected: list([...prods], id => id),
         why: `Orders this late (up to ${oldest} days) are usually not coming, or were received or cancelled without the order being closed. SCIE counts every open line as arriving now, so if these are not coming, the reorder dates for these products are later than they should be, and some products shown as covered are not.`,
         action: 'Confirm each line with the supplier or your records: close or cancel the ones that are not coming, then run the analysis again for reliable reorder dates.',
         evidence: list(stale, x => `${x.po}: due ${x.due}, ${x.daysOverdue} days past due, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}`, 6),
