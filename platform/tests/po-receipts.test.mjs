@@ -57,4 +57,14 @@ ok(L.headersOf(wb3.Sheets['Purchase Orders']).filter(h => / \(from /.test(h)).le
 { const c2 = fresh(), X = c2.XLSX, w = X.utils.book_new(); X.utils.book_append_sheet(w, X.utils.json_to_sheet(orders, { cellDates: true }), 'Purchase Orders');
   X.utils.book_append_sheet(w, X.utils.json_to_sheet(receipts.map(({ SKU, ...x }) => x), { cellDates: true }), 'PO Receipts');
   ok(!c2.CGIntel.receiptLinks(w, 'PO Receipts'), 'R15 receipts without a product, for orders with several lines, are not linked (no guessing)'); }
+// text dates written year-first (2025-11-01) are read in any date setting; day-first or month-first text still needs the choice
+{ const c3 = fresh(), X = c3.XLSX, L3 = c3.CGMap.logic, w = X.utils.book_new();
+  X.utils.book_append_sheet(w, X.utils.json_to_sheet([{ SKU: 'A', Product_Description: 'Fictional', Unit_Cost_GBP: 2 }]), 'Products');
+  X.utils.book_append_sheet(w, X.utils.json_to_sheet([{ SKU: 'A', Sales_Month: '2025-11-01', Units_Sold: 5 }, { SKU: 'A', Sales_Month: '2025-12-01', Units_Sold: 7 }]), 'Sales History');
+  const pl = c3.CGIntake.plan(w, null, null, 'diagnostic-stock').plan; pl.forEach(p => { if (!p.src) p.src = L3.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; }); });
+  const r1 = c3.CGIntake.check(w, pl, { gbp: true, productOnly: true }), dh = L3.prepare(w, pl, { gbp: true }).sheets['Demand History'];
+  ok(!r1.errors.some(e => /Sales_Month/.test(e)) && dh && dh.rows[0].Month_Start instanceof c3.Date, 'R16 year-first text dates (2025-11-01) are read without asking, because they can only mean one thing', [r1.errors, dh && dh.rows[0]]);
+  const w2 = X.utils.book_new(); X.utils.book_append_sheet(w2, w.Sheets.Products, 'Products'); X.utils.book_append_sheet(w2, X.utils.json_to_sheet([{ SKU: 'A', Sales_Month: '01/11/2025', Units_Sold: 5 }]), 'Sales History');
+  const pl2 = c3.CGIntake.plan(w2, null, null, 'diagnostic-stock').plan; pl2.forEach(p => { if (!p.src) p.src = L3.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; }); });
+  ok(c3.CGIntake.check(w2, pl2, { gbp: true, productOnly: true }).errors.some(e => /Sales_Month/.test(e) && /cannot be read safely/.test(e)), 'R17 day-first or month-first text (01/11/2025) still asks how dates are written'); }
 console.log(`\npo-receipts: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

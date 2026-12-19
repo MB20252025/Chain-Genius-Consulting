@@ -205,6 +205,9 @@
     const out = new Date(y, m - 1, dd);
     return out.getFullYear() === y && out.getMonth() === m - 1 && out.getDate() === dd ? out : null; // rejects 31/02 and month 13
   }
+  // A text date with a 4-digit year first (2025-11-01) can be read only one way, so it is read whatever the date setting
+  // (19 Dec 2026: the owner's own upload stopped on "Sales_Month" written so). Day-first or month-first text still needs the choice.
+  const anyDate = (v, mode) => textDate(v, mode) || textDate(v, 'ymd');
   const sheetsOf = p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP);
   function gather(wb, p) { // rows of the chosen sheet and any extra sheets, and the matched headings an extra sheet lacks
     const need = p.cols.filter(c => c.src && c.src !== ZERO).map(c => c.src), rows = [], lacking = [];
@@ -225,7 +228,7 @@
       const { rows, dropped: left } = gather(wb, p);
       if (left) notes.push(`${s.sheet}: ${left} row${left === 1 ? '' : 's'} without a code or labelled Total left out.`);
       let data = rows.map(r => { const x = {}; for (const c of mapped) { const col = s.cols.find(q => q.name === c.name), v = r[c.src];
-        x[c.name] = c.src === ZERO ? 0 : v === undefined ? null : (col.type === 'number' || col.type === 'fraction') && typeof v === 'string' && !isNaN(asNum(v)) ? asNum(v) : col.type === 'date' && o.dates && typeof v === 'string' && textDate(v, o.dates) ? textDate(v, o.dates) : v; } return x; });
+        x[c.name] = c.src === ZERO ? 0 : v === undefined ? null : (col.type === 'number' || col.type === 'fraction') && typeof v === 'string' && !isNaN(asNum(v)) ? asNum(v) : col.type === 'date' && typeof v === 'string' && anyDate(v, o.dates) ? anyDate(v, o.dates) : v; } return x; });
       let header = mapped.map(c => c.name);
       /* code columns: spaces trimmed; capitals ignored if the consultant ticks it (customer simulation, 11 Dec 2026) */
       const codes = mapped.filter(c => /(^SKU$|_ID$)/.test(c.name)).map(c => c.name);
@@ -298,8 +301,8 @@
         }
         /* 11 Dec 2026 fix: only real Excel dates are accepted, as the analysis itself requires. Text such as "01/11/2025" used to pass
            this check (read month-first by the browser) and was then rejected by the analysis, leaving demand empty. */
-        if (col.type === 'date' && o.dates) { const bad = vals.filter(v => !isBlank(v) && !textDate(v, o.dates)); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" could not be read as ${o.dates === 'dmy' ? 'day-first dates (31/12/2026)' : 'year-first dates (2026-12-31)'} or Excel dates (for example "${esc(String(bad[0]).slice(0, 30))}").${col.need === 'required' ? ' Correct these and load the file again.' : ' They will be treated as missing.'}`); }
-        else if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !(v instanceof Date && !isNaN(v))); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} text, not an Excel date (for example "${esc(String(bad[0]).slice(0, 30))}"). Text dates cannot be read safely (01/11/2025 could be 1 November or 11 January). Choose how text dates are written under "About your data" above, or convert the column to dates in Excel (Data > Text to Columns > Date: DMY).${col.need === 'required' ? '' : ' Until then these dates are treated as missing.'}`); }
+        if (col.type === 'date' && o.dates) { const bad = vals.filter(v => !isBlank(v) && !anyDate(v, o.dates)); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" could not be read as ${o.dates === 'dmy' ? 'day-first dates (31/12/2026)' : 'year-first dates (2026-12-31)'} or Excel dates (for example "${esc(String(bad[0]).slice(0, 30))}").${col.need === 'required' ? ' Correct these and load the file again.' : ' They will be treated as missing.'}`); }
+        else if (col.type === 'date') { const bad = vals.filter(v => !isBlank(v) && !(v instanceof Date && !isNaN(v)) && !textDate(v, 'ymd')); if (bad.length) (col.need === 'required' ? errors : warnings).push(`${s.sheet}: ${bad.length} value${bad.length > 1 ? 's' : ''} in "${c.src}" ${bad.length > 1 ? 'are' : 'is'} text, not an Excel date (for example "${esc(String(bad[0]).slice(0, 30))}"). Text dates cannot be read safely (01/11/2025 could be 1 November or 11 January). Choose how text dates are written under "About your data" above, or convert the column to dates in Excel (Data > Text to Columns > Date: DMY).${col.need === 'required' ? '' : ' Until then these dates are treated as missing.'}`); }
       }
     }
     // options that work on the whole sheet
