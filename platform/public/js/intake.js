@@ -48,7 +48,16 @@
   function plan(wb, saved, remembered, pkg) {
     const fresh = L.initialPlan(wb);
     if (saved && Array.isArray(saved.plan) && saved.plan.length && saved.plan.every(p => !p.src || p.src === L.SKIP || wb.Sheets[p.src])) {
-      const p = JSON.parse(JSON.stringify(saved.plan)); I.assess(wb, p); return { plan: p, changes: [], from: 'saved' };
+      const p = JSON.parse(JSON.stringify(saved.plan)), changes = [];
+      /* A matching saved before it was finished (19 Dec 2026): fields still empty that nobody touched get SCIE's current
+         suggestions, so recognition improvements reach assessments already started. Anything the person chose, accepted or
+         marked "not in my data" is kept exactly; a completed matching is never changed. */
+      if (saved.status && saved.status !== 'complete') { I.propose(wb, fresh);
+        p.forEach(ps => { const f = fresh.find(q => q.sheet === ps.sheet); if (!f || !ps.src || ps.src === L.SKIP || f.src !== ps.src) return;
+          const used = new Set(ps.cols.map(c => c.src).filter(Boolean));
+          ps.cols.forEach((c, j) => { const n = f.cols[j]; if (c.src || c.unavailable || c.how === 'chosen' || !n || !n.src || used.has(n.src)) return;
+            Object.assign(c, { src: n.src, how: n.how || 'suggested', accepted: false }); used.add(n.src); changes.push(`${ps.sheet}: SCIE now suggests "${n.src}" for ${c.name.replace(/_/g, ' ').toLowerCase()}.`); }); }); }
+      I.assess(wb, p); return { plan: p, changes, from: 'saved' };
     }
     if (remembered && remembered.plan && remembered.plan.length) {
       const r = I.reuse(wb, remembered, fresh); I.propose(wb, r.plan);
