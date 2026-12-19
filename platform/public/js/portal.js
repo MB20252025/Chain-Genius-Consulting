@@ -99,6 +99,24 @@
     const cid = (location.hash.match(/^#\/case\/([^/?]+)/) || [])[1]; if (!cid) return; busy(b, true);
     try { const r = await api(`/api/cases/${cid}/upgrade`, { method: 'POST', body: { package: b.dataset.upgrade } }); location.hash = '#/case/' + encodeURIComponent(r.id); }
     catch (err) { busy(b, false); msg(document.getElementById('upg-msg'), err.message, 'err'); } });
+  /* What each service includes (19 Dec 2026): one definition from the server (lib/catalog.js FEATURES / INCLUDES), shown as a
+     comparison wherever a customer chooses between services */
+  const cell = v => v === true ? '<span aria-label="Included">✓</span>' : v === 'addon' ? '<span class="cg-hint">Extra</span>' : !v ? '<span aria-label="Not included">–</span>' : esc(v);
+  function compareTable(keys, labels) {
+    const ps = keys.map(k => CAT.products.find(p => p.key === k)).filter(p => p && p.includes); if (ps.length < 2 || !CAT.features) return '';
+    const rows = CAT.features.filter(([f]) => ps.some(p => p.includes[f]));
+    return `<div class="cg-scroll"><table class="cg-table cg-compare"><thead><tr><th></th>${ps.map((p, i) => `<th scope="col">${esc((labels && labels[i]) || p.name)}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map(([f, label]) => `<tr><th scope="row">${esc(label)}</th>${ps.map(p => `<td>${cell(p.includes[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  const priceText = p => p.free ? '<strong>Free</strong>' : p.price != null ? `<strong>${money(Math.round(p.price * 100), 'gbp')}</strong>${p.priceNote ? ' <span class="cg-hint">' + esc(p.priceNote) + '</span>' : ''}` : p.quote ? '<span class="cg-hint">Quoted for each job</span>' : '<span class="cg-hint">Price on request</span>';
+  // A paid assessment with its report: what it included (unlocked) and what can still be added (available at extra cost)
+  function includedPanel(c) {
+    const pr = CAT.products.find(p => p.key === c.package); if (c.example || c.package === 'health-check' || c.status !== 'report-ready' || !pr || !pr.includes || !CAT.features) return '';
+    const inc = CAT.features.filter(([f]) => pr.includes[f] && pr.includes[f] !== 'addon'), call = CAT.products.find(p => p.key === 'findings-review');
+    const reviewed = c.reviewMode === 'consultant';
+    return `<section class="cg-card cg-included"><h2>What this assessment includes</h2><ul class="cg-ticks">${inc.map(([f, l]) => `<li>✓ ${esc(l)}${typeof pr.includes[f] === 'string' ? ': ' + esc(pr.includes[f]) : ''}</li>`).join('')}${reviewed ? '<li>✓ Consultant review and written commentary</li>' : ''}</ul>
+      ${call ? `<h3>Available to add</h3><p><strong>${esc(call.name)}</strong>: ${priceText(call)}<br><span class="cg-hint">${esc(call.what || '')}</span><br><a class="cg-btn cg-small" href="#/billing">See how to book it</a></p>` : ''}</section>`;
+  }
   let PRICES = null;
   function upgradePanel(d) {
     const u = d.upgrade; if (!u) return '';
@@ -109,9 +127,7 @@
       price = p => pr(p.key).price != null ? `<strong>${money(Math.round(pr(p.key).price * 100), 'gbp')}</strong>${pr(p.key).note ? ' ' + esc(pr(p.key).note) : ''}` : 'Price on request';
     return `<section class="cg-card cg-upsell"><h2>Upgrade to the full SCIE Diagnostic</h2>
       <p>Your Health Check is a short overview. The Diagnostic analyses the same data in full:</p>
-      <table class="cg-table cg-compare"><thead><tr><th></th><th>Health Check</th><th>Diagnostic</th></tr></thead><tbody>
-        ${[['Headline figures and stock health', '✓', '✓'], ['Priority findings', 'Top 5', 'All, with evidence'], ['Highest-risk products', '✓', '✓'], ['Forecasts and when to reorder', '–', '✓'], ['Excess and slow-moving stock with value', '–', '✓'], ['Supplier lead times and reliability', '–', '✓'], ['Data-quality review and action plan', 'Confidence only', '✓'], ['Written report', 'Summary', 'Full report']]
-          .map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
+      ${compareTable(['health-check', 'diagnostic-stock'], ['Health Check', 'Diagnostic'])}
       <p class="cg-hint">No uploading or matching again: your files and matching are copied. ${u.keepUntil ? `Available until ${date(u.keepUntil)}, when this Health Check's data is deleted.` : ''} You pay when you send the Diagnostic${CAT.payments === 'online' ? '' : ' (payment is agreed with us before work starts)'}.</p>
       <div class="cg-list">${offers.map(p => `<div class="cg-item"><strong>${esc(p.name)}</strong><br><span class="cg-hint">${esc(p.what || '')}</span><br>${price(p)}<br><button type="button" class="cg-btn" data-upgrade="${esc(p.key)}">Upgrade to ${esc(p.name.replace('SCIE Diagnostic: ', ''))} Diagnostic</button></div>`).join('') || '<p>The Diagnostic is not offered at the moment. <a href="#/messages">Ask us</a>.</p>'}</div>
       <p class="cg-msg" id="upg-msg"></p></section>`;
@@ -133,6 +149,7 @@
       ${!c.example && ['submitted', 'checking', 'analysing'].includes(c.status) ? nextSteps(c) : ''}
       ${!c.example && c.reviewMode !== 'consultant' && !['report-ready', 'closed', 'not-proceeding'].includes(c.status) && CAT.products.some(p => p.key === 'consultant-review') ? `<section class="cg-card"><h2>Want a consultant to look at it?</h2><p>Your report is prepared and checked automatically. Add <strong>consultant review and commentary</strong> and your consultant checks the findings and writes commentary for you before it is released.</p><p><button type="button" class="cg-btn cg-ghost" id="addreview">Add consultant review</button> <span class="cg-msg" id="addreview-msg"></span></p></section>` : ''}
       ${c.reviewMode === 'consultant' && !c.example ? '<p class="cg-hint">Consultant review is included: your consultant checks the findings and adds commentary before your report is released.</p>' : ''}
+      ${includedPanel(c)}
       ${reports.length ? `<section class="cg-card"><h2>Your report</h2>${(() => { const rs = reports.slice().sort((a, b) => (b.version || 0) - (a.version || 0)), cur = rs.find(f => f.reportStatus !== 'superseded') || rs[0], old = rs.filter(f => f !== cur);
           return `<p><a class="cg-btn" href="/api/cases/${esc(c.id)}/files/${esc(cur.id)}/download">Download ${esc(cur.name)}</a> <span class="cg-hint">${cur.version > 1 ? 'version ' + cur.version + ', ' : ''}released ${date(cur.releasedAt)}</span></p>
           ${cur.quality ? `<div class="cg-qc cg-qc-${esc(cur.quality.level)}"><strong>Quality check: ${esc(cur.quality.level.toUpperCase())}</strong> ${cur.quality.level === 'green' ? 'Every automatic quality rule passed: for a real business this report is released automatically (except its first report, which the consultant always checks).' : 'For a real business this report would be held for a consultant to check first, because:'}${cur.quality.reasons.length ? `<ul>${cur.quality.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}<span class="cg-hint">Example report: fictional data, delivered so you can see the result.</span></div>` : ''}
@@ -307,6 +324,11 @@
       <section class="cg-card"><h2>Ready to use</h2>${b.entitlements.filter(e => e.status === 'active').length ? `<ul>${b.entitlements.filter(e => e.status === 'active').map(e => `<li><strong>${esc(e.name)}</strong>: ${e.uses_left} of ${e.uses_total} left${e.valid_until ? ' · until ' + date(e.valid_until) : ''}</li>`).join('')}</ul>` : '<p class="cg-hint">Nothing bought and unused.</p>'}
         ${b.subscriptions.length ? `<h3>Subscriptions</h3><ul>${b.subscriptions.map(s => `<li>${esc(s.name)}: ${esc(s.status)}${s.current_period_end ? ' · current period to ' + date(s.current_period_end) : ''}${s.cancel_at_period_end ? ' · ends then' : ''}</li>`).join('')}</ul>` : ''}
         ${b.manage ? '<p><button type="button" class="cg-btn cg-ghost cg-small" id="manage">Cards, invoices and receipts</button> <span class="cg-hint">Opens our payment provider\'s secure pages.</span></p>' : ''}</section>
+      <section class="cg-card" id="compare"><h2>Compare services</h2><p class="cg-hint">What each automated service gives you. You buy a service when you need it; ${CAT.products.some(p => p.subscription) ? `only ${CAT.products.filter(p => p.subscription).map(p => esc(p.name)).join(' and ')} ${CAT.products.filter(p => p.subscription).length > 1 ? 'renew' : 'renews'} each quarter, until you stop ${CAT.products.filter(p => p.subscription).length > 1 ? 'them' : 'it'}.` : 'nothing renews automatically.'}</p>
+        ${compareTable(['health-check', 'diagnostic-stock', CAT.products.some(p => p.key === 'quarterly-stock') ? 'quarterly-stock' : null].filter(Boolean), ['Free Health Check', 'Diagnostic', 'Quarterly Review'])}
+        <p class="cg-hint">Manufacturers choose the Manufacturing version, which adds materials, bills of materials and production.</p>
+        <h3>Extra support from your consultant</h3><p class="cg-hint">Optional. Added to any service when you want a person involved.</p>
+        <ul class="cg-costs">${CAT.products.filter(p => p.offer === 'premium').map(p => `<li><strong>${esc(p.name)}</strong>: ${priceText(p)}<br><span class="cg-hint">${esc(p.what || '')}</span></li>`).join('') || '<li>Ask us.</li>'}</ul></section>
       <section class="cg-card"><h2>Standard: automated SCIE service</h2><p class="cg-hint">Your data is analysed and your report prepared automatically, checked against quality rules before release.</p><div class="cg-list">${CAT.products.filter(p => p.offer === 'standard').map(card).join('')}</div></section>
       <section class="cg-card"><h2>Premium: consultant services</h2><p class="cg-hint">Your consultant's time: review and commentary, a findings call, investigations and bespoke work.</p><div class="cg-list">${CAT.products.filter(p => p.offer === 'premium').map(card).join('')}</div></section>
       ${!online ? '<p class="cg-hint">Online payment is not available yet: prices are confirmed in writing. Use "Ask us" and we reply with the price.</p>' : ''}

@@ -30,7 +30,7 @@ const fileOut = f => ({ id: f.id, kind: f.kind, name: f.name, size: f.size, sour
   version: f.version || null, reportStatus: f.report_status || null, commentaryStale: commentaryStale(f), commentary: f.commentary || null, approvedAt: f.approved_at || null, sha256: f.kind === 'report' ? f.sha256 : undefined, builtAt: f.built_at || null, commentaryAt: f.commentary_at || null });
 export const caseOut = c => ({ id: c.id, orgId: c.org_id, title: c.title, package: c.package, packageName: (CATALOG[c.package] || {}).name || c.package, reviewMode: c.review_mode || (CATALOG[c.package] || {}).review || null,
   status: c.status, statusNote: c.status_note, createdAt: c.created_at, updatedAt: c.updated_at, submittedAt: c.submitted_at,
-  releasedAt: c.released_at, closedAt: c.closed_at, deleteDataBy: c.delete_data_by, dataDeletedAt: c.data_deleted_at, example: c.example || null });
+  releasedAt: c.released_at, closedAt: c.closed_at, deleteDataBy: c.delete_data_by, dataDeletedAt: c.data_deleted_at, example: c.example || null, upgradedFrom: c.upgraded_from || null });
 
 async function touch(env, c) { await env.DB.prepare('UPDATE cases SET updated_at=? WHERE id=?').bind(now(), c.id).run(); }
 const TYPES_TEXT = { support: 'support request', 'follow-up': 'request for follow-up work', deletion: 'request to delete your data', question: 'question' };

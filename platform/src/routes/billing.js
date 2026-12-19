@@ -5,7 +5,7 @@ import { requireCustomer, requireAdmin } from '../lib/auth.js';
 import { orgIdsOf, caseFor } from '../lib/access.js';
 import { audit } from '../lib/audit.js';
 import { sendMail } from '../lib/mail.js';
-import { CATALOG, catalogFor, priceId, paymentsOn } from '../lib/catalog.js';
+import { CATALOG, catalogFor, priceId, paymentsOn, FEATURES } from '../lib/catalog.js';
 import { stripe, verifyWebhook } from '../lib/stripe.js';
 import { grant } from '../lib/entitlements.js';
 import { TERMS_VERSION } from './auth.js';
@@ -34,7 +34,7 @@ async function paidOrder(env, o, extra) { // an order is paid: what it buys beco
 export function billingRoutes(r) {
   r.on('GET', '/api/catalog', async ctx => { // with the owner's prices (admin › Prices); products the owner has stopped offering are left out
     const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT product, amount_pence, available, note FROM prices').all()).results.map(x => [x.product, x]));
-    return json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', products: catalogFor(ctx.env).filter(p => !set[p.key] || set[p.key].available)
+    return json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', features: FEATURES, products: catalogFor(ctx.env).filter(p => !set[p.key] || set[p.key].available)
       .map(p => ({ ...p, price: p.free ? 0 : set[p.key] && set[p.key].amount_pence != null ? set[p.key].amount_pence / 100 : null, priceNote: (set[p.key] || {}).note || '' })) }); });
   r.on('GET', '/api/billing', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ orders: [], entitlements: [], subscriptions: [] });

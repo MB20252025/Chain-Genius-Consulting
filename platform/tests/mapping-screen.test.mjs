@@ -35,4 +35,17 @@ ok(help.length === 1 && help[0].heading === 'ABC_Reference' && help[0].scie === 
 if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT, fullPage: true });
 const wide = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 ok(wide && !errors.length, 'MS8 fits a phone screen; no script errors', errors);
+// goods received in a separate sheet (19 Dec 2026): offered, linked with one tap, the two fields then wait for the person
+await p.evaluate(() => { const X = window.XLSX, wb = X.utils.book_new(), D = d => new Date(Date.UTC(2026, 9, d)), o = [], r = [];
+  for (let i = 1; i <= 8; i++) { o.push({ Purchase_Order_ID: 'PO-' + i, Supplier_ID: 'S1', SKU: 'FP' + i, Order_Date: D(i), Promised_Delivery_Date: D(i + 10), Ordered_Units: 50, PO_Status: 'Closed' });
+    if (i <= 6) r.push({ Purchase_Order_ID: 'PO-' + i, SKU: 'FP' + i, Received_Date: D(i + 12), Received_Units: 50 }); }
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(o, { cellDates: true }), 'Purchase Orders'); X.utils.book_append_sheet(wb, X.utils.json_to_sheet(r, { cellDates: true }), 'PO Receipts');
+  const plan = window.CGMap.logic.initialPlan(wb); window.CGIntel.propose(wb, plan); const el = document.getElementById('m'); el.innerHTML = '';
+  window.__r = window.CGIntake.matcher(el, wb, plan, { productOnly: true }, {}); window.__rp = plan; });
+t = await txt();
+ok(/Goods received are in a separate sheet/.test(t) && /"PO Receipts" has 6 receipts/.test(t), 'MS9 a separate goods-received sheet is found and explained', t.slice(0, 600));
+await p.evaluate(() => document.querySelector('#m [data-receipts]').click()); t = await txt();
+const lk = await p.evaluate(() => { const po = window.__rp.find(q => q.sheet === 'Purchase Orders'); return ['Received_Qty', 'Received_Date'].map(n => { const c = po.cols.find(x => x.name === n); return [c.src, c.conf, c.accepted]; }); });
+ok(lk.every(([src, conf, acc]) => / \(from PO Receipts\)$/.test(src) && conf === 'Likely' && acc === false) && /Receipts from "PO Receipts" are linked/.test(t) && /6 order lines received/.test(t) && !/Goods received are in a separate sheet/.test(t), 'MS10 one tap links the receipts; received quantity and date then wait for the person to confirm', [lk, t.slice(0, 500)]);
+ok(!errors.length, 'MS11 no script errors after linking', errors);
 await br.close(); console.log(`mapping-screen: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

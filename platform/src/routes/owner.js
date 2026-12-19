@@ -7,7 +7,7 @@ import { requireAdmin } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
 import { hit } from '../lib/rate.js';
 import { newPasswordHash, passwordProblem } from '../lib/crypto.js';
-import { CATALOG, paymentsOn } from '../lib/catalog.js';
+import { CATALOG, paymentsOn, FEATURES, INCLUDES } from '../lib/catalog.js';
 import { stripe } from '../lib/stripe.js';
 import { siteUrl } from '../lib/site.js';
 import { forgetSettings } from '../lib/settings.js';
@@ -92,7 +92,7 @@ export function ownerRoutes(r) {
   // ---- prices and availability (what the website and portal show) ---------------------------------------------------
   r.on('GET', '/api/admin/prices', async ctx => {
     requireAdmin(ctx); const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT * FROM prices').all()).results.map(x => [x.product, x]));
-    return json({ products: Object.entries(CATALOG).map(([key, c]) => { const s = set[key] || {}; return { key, name: c.name, offer: c.offer, free: !!c.free, quote: !!c.quote, subscription: c.mode === 'subscription',
+    return json({ features: FEATURES, products: Object.entries(CATALOG).map(([key, c]) => { const s = set[key] || {}; return { key, name: c.name, offer: c.offer, free: !!c.free, quote: !!c.quote, subscription: c.mode === 'subscription', includes: INCLUDES[key] || null,
       pence: s.amount_pence ?? null, available: s.available == null ? 1 : s.available, note: s.note || '', updatedAt: s.updated_at || null, checkout: !!ctx.env['STRIPE_PRICE_' + key.toUpperCase().replace(/-/g, '_')] }; }) });
   });
   r.on('PUT', '/api/admin/prices/:key', async (ctx, p) => {

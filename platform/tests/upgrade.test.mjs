@@ -97,10 +97,30 @@ let same = nf.length === of.length; for (const f of nf) { const g = of.find(x =>
   const b = g && (await cust.get(`/api/cases/${hc}/files/${g.id}/download`)).data, src = files.find(x => x.name === f.name);
   same = same && g && f.id !== g.id && a.length > 0 && Buffer.compare(a, b) === 0 && src && Buffer.compare(a, Buffer.from(src.buf)) === 0; }
 ok(same, 'U20 every copied file downloads byte for byte the same as the original, under its own record');
+r = await admin.get(`/api/admin/cases/${dg}`); ok(r.data.case.upgradedFrom === hc, 'U20b the owner\'s case record says it was upgraded from the Health Check', r.data.case);
+r = await admin.get('/api/admin/cases'); ok(r.data.cases.find(c => c.id === dg).upgradedFrom === hc && !r.data.cases.find(c => c.id === hc).upgradedFrom, 'U20c the owner\'s case list marks only the upgraded assessment');
+{ const br2 = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox', '--user-data-dir=' + fs.mkdtempSync('/tmp/cgp-')], headless: 'shell' });
+  try { const pg = await br2.newPage(); await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); const u = new URL(BASE);
+    await pg.setCookie({ name: admin.cookie.split('=')[0], value: admin.cookie.slice(admin.cookie.indexOf('=') + 1), domain: u.hostname, path: '/' });
+    await pg.goto(`${BASE}/admin.html#/case/${dg}`, { waitUntil: 'networkidle0' });
+    const a1 = await pg.waitForFunction(() => /Upgraded from Free Health Check/.test(document.body.innerText), { timeout: 15000 }).then(() => true).catch(() => false);
+    await pg.goto(`${BASE}/admin.html#/case/${hc}`, { waitUntil: 'networkidle0' });
+    const a2 = await pg.waitForFunction(h => new RegExp('upgraded this Health Check to ' + h).test(document.body.innerText), { timeout: 15000 }, dg).then(() => true).catch(() => false);
+    ok(a1 && a2, 'U20d the owner sees the "Upgraded from Free Health Check" label on the Diagnostic, and the link back on the Health Check', [a1, a2]);
+  } finally { await br2.close(); } }
 // --- 3. the Diagnostic: sent, built as the full report
 r = await cust.post(`/api/cases/${dg}/submit`, {}); ok(r.status === 200 && r.data.status === 'analysing', 'U21 the Diagnostic is sent with no re-upload and no re-matching', r.data);
 await admin.post('/api/test/queue'); ok(await waitReport(dg), 'U22 the Diagnostic report is built');
 const drep = (await admin.get(`/api/admin/cases/${dg}`)).data.files.find(f => f.kind === 'report'), dText = pdfText((await admin.get(`/api/cases/${dg}/files/${drep.id}/download`)).data);
 ok(/Supply Chain Diagnostic/.test(dText) && !/What the full SCIE Diagnostic adds/.test(dText) && dText.length > hcText.length * 1.5, 'U23 the paid assessment prints the full Diagnostic, longer than the Health Check', [dText.length, hcText.length]);
+
+await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/approve`, { confirm: true }); r = await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/release`); ok(r.status === 200, 'U24 the Diagnostic is released');
+{ const br3 = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox', '--user-data-dir=' + fs.mkdtempSync('/tmp/cgp-')], headless: 'shell' });
+  try { const pg = await br3.newPage(); await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); const u = new URL(BASE);
+    await pg.setCookie({ name: cust.cookie.split('=')[0], value: cust.cookie.slice(cust.cookie.indexOf('=') + 1), domain: u.hostname, path: '/' });
+    await pg.goto(`${BASE}/dashboard.html#/case/${dg}`, { waitUntil: 'networkidle0' });
+    const s1 = await pg.waitForFunction(() => /What this assessment includes/.test(document.body.innerText), { timeout: 15000 }).then(() => true).catch(() => false), t = await pg.evaluate(() => document.body.innerText);
+    ok(s1 && /Forecasts and when to reorder/.test(t) && /Available to add/.test(t) && /Findings Review/.test(t) && !/Upgrade to the full SCIE Diagnostic/.test(t), 'U25 the finished Diagnostic says what it included and what can still be added', t.match(/What this assessment includes[\s\S]{0,600}/));
+  } finally { await br3.close(); } }
 
 console.log(`\nupgrade: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

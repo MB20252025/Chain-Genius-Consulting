@@ -45,4 +45,4 @@ jobs:
           curl -s "$PORTAL_URL/js/portal.js" | grep -c "Upgrade to the full SCIE Diagnostic" | sed 's/^/UPGRADE_PANEL_IN_SERVED_PORTAL /'
           curl -s "$PORTAL_URL/js/portal.js" | grep -c "/api/prices" | sed 's/^/PANEL_READS_PRICES /'
           curl -s "$PORTAL_URL/api/prices" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{for(const p of JSON.parse(d).prices.filter(p=>/^(health-check|diagnostic-)/.test(p.key)))console.log('PRICE',p.key,'available='+p.available,'price='+(p.price==null?'not set':p.price),p.note||'')})"
-          curl -s "$PORTAL_URL/faq.html" | grep -c "upgrade it to an SCIE Diagnostic" | sed 's/^/FAQ_UPGRADE_SENTENCE /'
+          curl -sL "$PORTAL_URL/faq.html" | grep -c "upgrade it to an SCIE Diagnostic" | sed 's/^/FAQ_UPGRADE_SENTENCE /'

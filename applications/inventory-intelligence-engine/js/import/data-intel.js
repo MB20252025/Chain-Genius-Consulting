@@ -192,6 +192,7 @@
           c.conf = null; c.preview = []; c.reason = null; c.candidate = cand; if (col.need === 'required') sum.missingRequired++; return; }
         const vals = rows.map(r => r[c.src]), j2 = judge(s, col, c.src, vals);
         c.conf = j2.conf; c.reason = j2.reason; c.preview = vals.filter(v => !isBlank(v)).slice(0, 3).map(short); c.candidate = null;
+        if (c.how === 'linked' && c.conf === 'Certain') { c.conf = 'Likely'; c.reason = `Taken from another sheet by order number: ${j2.reason} Please confirm.`; } // a link is never accepted without the person
         if (p.sheet === 'Demand History' && c.name === 'Units_Sold' && c.how !== 'chosen') { const ml = movementLedger(wb, p.src); // purchases and adjustments must not become sales
           if (ml) { c.conf = 'Unsure'; c.reason = `This sheet lists every stock movement (${ml.otherTypes.join(', ')} as well as sales). Choose "Use the sales rows only" first.`; if (c.accepted === true && c.how !== 'chosen') c.accepted = false; } }
         if (c.how === 'chosen') c.accepted = true; else if (c.accepted !== true) c.accepted = c.conf === 'Certain';
@@ -523,6 +524,56 @@
       m.parents.forEach(h => { o[h] = cont && last ? last[h] : r[h]; }); Object.entries(ren).forEach(([a, b]) => { o[b] = r[a]; }); return o; });
     wb.Sheets[m.sheet] = G.XLSX.utils.json_to_sheet(rows, { header: [...m.parents, ...Object.values(ren)], cellDates: true }); return rows.length;
   }
+  /* Goods received in a separate sheet (19 Dec 2026, the owner's 17 Dec upload: "PO Receipts" beside "Purchase Orders").
+     SCIE reads one sheet per area, so received dates and quantities kept elsewhere were lost. Offered, never automatic: link the
+     receipts to their purchase-order lines by order number (and product, where both sheets have it), and add two columns to the
+     in-memory copy of the purchase-order sheet. Several receipts for one line (part deliveries): quantities are added up and the
+     latest date is used, the date the line was complete. Lines with no receipt stay blank (still open). The stored file and every
+     column already matched are unchanged; the new columns are only suggested, for the person to confirm. */
+  const FROM = n => ` (from ${n})`, keyOf = v => isBlank(v) ? null : String(v).trim().toUpperCase();
+  const specCol = (sheet, name) => (SPEC.find(q => q.sheet === sheet) || { cols: [] }).cols.find(c => c.name === name);
+  const colFor = (sheet, name, hs) => { const g = L.suggestCol(specCol(sheet, name), hs, sheet) || {}; return g.pick || g.suggest || null; };
+  const ymd = v => v instanceof Date && !isNaN(v) ? v.toISOString().slice(0, 10) : typeof v === 'string' && YMD.test(v.trim()) ? v.trim().slice(0, 10).replace(/[/.]/g, '-') : null;
+  function receiptLinks(wb, sheet) {
+    const wt = wb.Sheets[sheet]; if (!wt) return null; const ht = L.headersOf(wt).map(String);
+    if (ht.some(h => h.endsWith(')') && h.includes(' (from '))) return null;
+    const poT = colFor('Purchase Orders', 'PO_ID', ht), qtyT = colFor('Purchase Orders', 'Received_Qty', ht), dateT = colFor('Purchase Orders', 'Received_Date', ht);
+    if (!poT || (!qtyT && !dateT)) return null;
+    const rowsT = rowsOf(wt).filter(r => keyOf(r[poT]) !== null); if (!rowsT.length) return null;
+    const keysT = new Set(rowsT.map(r => keyOf(r[poT])));
+    let best = null;
+    for (const n of wb.SheetNames) { if (n === sheet) continue; const hs = L.headersOf(wb.Sheets[n]).map(String);
+      if (hs.some(h => h.includes(FROM(sheet)))) continue; // already linked
+      const poS = colFor('Purchase Orders', 'PO_ID', hs); if (!poS || colFor('Purchase Orders', 'Received_Qty', hs) || colFor('Purchase Orders', 'Received_Date', hs)) continue;
+      const rowsS = rowsOf(wb.Sheets[n]), keysS = new Set(rowsS.map(r => keyOf(r[poS])).filter(Boolean)); if (!keysS.size) continue;
+      const hit = [...keysT].filter(k => keysS.has(k)).length; if (hit < Math.min(3, keysT.size) || hit / keysT.size < 0.8) continue;
+      const skuS = colFor('Purchase Orders', 'Material_ID', hs), skuT = colFor('Purchase Orders', 'Material_ID', ht);
+      const perPO = {}; rowsS.forEach(r => { const k = keyOf(r[poS]); if (k) perPO[k] = (perPO[k] || 0) + 1; }); const multi = Object.values(perPO).some(x => x > 1);
+      let on = [[poS, poT]];
+      if (skuS && skuT) { const pairS = new Set(rowsS.map(r => keyOf(r[poS]) + '\u0000' + keyOf(r[skuS]))), pm = rowsT.filter(r => pairS.has(keyOf(r[poT]) + '\u0000' + keyOf(r[skuT]))).length;
+        if (pm / rowsT.length >= 0.8) on = [[poS, poT], [skuS, skuT]]; else if (multi) continue; }
+      else if (multi) continue; // receipts by order only, but orders with several lines: which line was received cannot be told
+      if (!best || hit > best.matched) best = { sheet, target: n, on, qty: qtyT, date: dateT, matched: hit, receipts: rowsT.length, orders: keysT.size };
+    }
+    return best;
+  }
+  function addReceipts(wb, m) {
+    const key = r => m.on.map(([s]) => keyOf(r[s])).join('\u0000'), keyT = r => m.on.map(([, t]) => keyOf(r[t])).join('\u0000');
+    const got = new Map(); let unmatched = 0, dateUnclear = 0;
+    rowsOf(wb.Sheets[m.sheet]).forEach(r => { if (keyOf(r[m.on[0][1]]) === null) return; const k = keyT(r), e = got.get(k) || { q: 0, qOk: true, dates: [], n: 0 }; e.n++;
+      if (m.qty) { const v = r[m.qty]; if (isBlank(v)) {} else if (numLike(v)) e.q += asNum(v); else e.qOk = false; }
+      if (m.date && !isBlank(r[m.date])) e.dates.push(r[m.date]); got.set(k, e); });
+    const rowsS = rowsOf(wb.Sheets[m.target]), hs = L.headersOf(wb.Sheets[m.target]).map(String), seen = new Set(); let lines = 0, parts = 0;
+    const qn = m.qty ? m.qty + FROM(m.sheet) : null, dn = m.date ? m.date + FROM(m.sheet) : null;
+    const out = rowsS.map(r => { const o = Object.assign({}, r), e = got.get(key(r)); if (qn) o[qn] = null; if (dn) o[dn] = null;
+      if (e && !seen.has(key(r))) { seen.add(key(r)); lines++; if (e.n > 1) parts++;
+        if (qn) o[qn] = e.qOk ? e.q : null;
+        if (dn) { if (e.dates.length === 1) o[dn] = e.dates[0]; else { const ks = e.dates.map(ymd); if (ks.every(Boolean)) o[dn] = e.dates[ks.indexOf(ks.slice().sort().pop())]; else dateUnclear++; } } }
+      return o; });
+    got.forEach((e, k) => { if (!rowsS.some(r => key(r) === k)) unmatched += e.n; });
+    wb.Sheets[m.target] = G.XLSX.utils.json_to_sheet(out, { header: [...hs, ...(qn ? [qn] : []), ...(dn ? [dn] : [])], cellDates: true });
+    return { lines, parts, unmatched, dateUnclear, qty: qn, date: dn };
+  }
   /* Invoice exports used as sales history (13 Dec 2026, a genuine Xero sales-invoice export): drafts, invoices awaiting
      approval, voided and deleted invoices are not sales, and credit notes are returns. Offered: keep issued invoices only and
      count credit-note quantities as negative (Xero exports them as positive). */
@@ -586,5 +637,5 @@
   }
   function signatures(wb, plan) { const o = {}; plan.forEach(p => [p.src, ...(p.extra || [])].filter(n => n && n !== SKIP && wb.Sheets[n]).forEach(n => { o[n] = signature(wb, n); })); return o; }
 
-  G.CGIntel = Object.freeze({ wideLocations, meltLocations, displayCodes, addDisplayCodes, movementLedger, keepSales, dateOrder, relatedLines, fillRelated, invoiceLines, keepIssued, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, fillStockCost, _: { profileColumn, classify, judge, keyNorm, facts } });
+  G.CGIntel = Object.freeze({ receiptLinks, addReceipts, wideLocations, meltLocations, displayCodes, addDisplayCodes, movementLedger, keepSales, dateOrder, relatedLines, fillRelated, invoiceLines, keepIssued, readCsv, profile, propose, assess, confirmations, relationships, checks, readiness, signature, signatures, reuse, ANALYSES, STATUS_LABEL, variantKeys, addVariantKeys, fillStockCost, _: { profileColumn, classify, judge, keyNorm, facts } });
 })(typeof window !== 'undefined' ? window : globalThis);

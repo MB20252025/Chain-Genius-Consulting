@@ -14,7 +14,7 @@
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
-  const caseRow = c => `<tr><td><a href="#/case/${esc(c.id)}">${esc(c.id)}</a></td><td>${esc(c.orgName || '')}</td><td>${esc(c.title)}</td><td>${badge(c.status)}</td><td>${date(c.updatedAt)}</td></tr>`;
+  const caseRow = c => `<tr><td><a href="#/case/${esc(c.id)}">${esc(c.id)}</a></td><td>${esc(c.orgName || '')}</td><td>${esc(c.title)}${c.upgradedFrom ? ' <span class="cg-tag">Upgraded from Health Check</span>' : ''}</td><td>${badge(c.status)}</td><td>${date(c.updatedAt)}</td></tr>`;
   const caseTable = cs => cs.length ? `<table class="cg-table"><thead><tr><th>Case</th><th>Customer</th><th>Assessment</th><th>Status</th><th>Updated</th></tr></thead><tbody>${cs.map(caseRow).join('')}</tbody></table>` : '<p class="cg-hint">None.</p>';
 
   async function work() {
@@ -114,7 +114,7 @@
   async function casePage(id) {
     const d = await api('/api/admin/cases/' + enc(id)), c = d.case, data = d.files.filter(f => f.kind !== 'report'), reps = d.files.filter(f => f.kind === 'report');
     const mres = d.mapping && d.mapping.result;
-    view.innerHTML = `<p><a href="#/customer/${esc(c.orgId)}">‹ ${esc(d.org.name)}</a></p><h1>${esc(c.title)} ${badge(c.status)}</h1><p class="cg-hint">${esc(c.id)} · ${esc(c.packageName)} · started ${date(c.createdAt)}${c.submittedAt ? ' · sent ' + date(c.submittedAt) : ''}</p>
+    view.innerHTML = `<p><a href="#/customer/${esc(c.orgId)}">‹ ${esc(d.org.name)}</a></p><h1>${esc(c.title)} ${badge(c.status)}</h1><p class="cg-hint">${esc(c.id)} · ${esc(c.packageName)} · started ${date(c.createdAt)}${c.submittedAt ? ' · sent ' + date(c.submittedAt) : ''}</p>${c.upgradedFrom ? `<p><span class="cg-tag">Upgraded from Free Health Check</span> Started from <a href="#/case/${esc(c.upgradedFrom)}">${esc(c.upgradedFrom)}</a>: its files and matching were copied. This is a paid assessment.</p>` : ''}${d.upgrade && d.upgrade.state === 'upgraded' ? `<p><span class="cg-tag">Upgraded</span> The customer upgraded this Health Check to <a href="#/case/${esc(d.upgrade.caseId)}">${esc(d.upgrade.caseId)}</a>.</p>` : ''}
       <div class="cg-cols"><div>
       <section class="cg-card"><h2>Status</h2><form id="st"><select name="status" aria-label="Status">${['draft', 'submitted', 'checking', 'more-data', 'analysing', 'closed', 'not-proceeding'].map(s => `<option value="${s}"${s === c.status ? ' selected' : ''}>${esc(STATUS[s])}</option>`).join('')}</select>
         <label>Note to the customer (shown for "More information needed"; emailed) <textarea name="note" rows="2" maxlength="2000">${esc(c.statusNote || '')}</textarea></label><label><input type="checkbox" name="notify"> Email the customer about this change</label><button class="cg-btn cg-small">Update</button><p class="cg-msg" id="st-msg"></p></form>
@@ -231,8 +231,12 @@
       try { const r = await api(`/api/admin/payments/${enc(b.dataset.refund)}/refund`, { method: 'POST', body: { amount, confirm: 'refund' } }); msg(document.getElementById('pay-msg'), r.note, 'ok'); } catch (err) { msg(document.getElementById('pay-msg'), err.message, 'err'); } });
   }
   async function prices() {
-    const d = await api('/api/admin/prices');
-    view.innerHTML = `<h1>Prices and availability</h1><p class="cg-hint">What the website and the portal show. Leave a price empty for "price on request". Online checkout charges the price set up in Stripe for that product, so keep the two the same. "Offered" off hides the product and stops new purchases.</p>
+    const d = await api('/api/admin/prices'), cat = d;
+    const ck = v => v === true ? '✓' : v === 'addon' ? 'Extra' : !v ? '–' : esc(v);
+    const table = cat && cat.features ? `<section class="cg-card"><h2>What each service includes</h2><p class="cg-hint">This is what customers see under Billing › Compare services, on the Health Check upgrade and on each finished assessment. It follows what SCIE actually produces for each service, so it changes with the software, not here. You control the price, whether a service is offered, and you can give a business a service without payment (Customers › the business › Grant). Services switched off are not shown to customers.</p>
+      <div class="cg-scroll"><table class="cg-table cg-compare"><thead><tr><th></th>${d.products.filter(p => p.offer === 'standard').map(p => `<th scope="col">${esc(p.name)}${p.available ? '' : '<br><span class="cg-tag">Off</span>'}</th>`).join('')}</tr></thead><tbody>
+      ${cat.features.map(([f, l]) => `<tr><th scope="row">${esc(l)}</th>${d.products.filter(p => p.offer === 'standard').map(p => `<td>${ck((p.includes || {})[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : '';
+    view.innerHTML = `<h1>Prices and availability</h1>${table}<p class="cg-hint">What the website and the portal show. Leave a price empty for "price on request". Online checkout charges the price set up in Stripe for that product, so keep the two the same. "Offered" off hides the product and stops new purchases.</p>
       ${d.products.map(p => `<form class="cg-card cg-price" data-key="${esc(p.key)}"><h2>${esc(p.name)} <span class="cg-tag">${p.offer === 'premium' ? 'Consultant' : 'Automated'}</span></h2>
         ${p.free ? '<p>Free (one per business).</p>' : `<label>Price in £ (VAT as you state in the note) <input name="price" inputmode="decimal" value="${p.pence == null ? '' : (p.pence / 100).toFixed(2)}" placeholder="price on request"></label>`}
         <label><input type="checkbox" name="available"${p.available ? ' checked' : ''}> Offered</label>${p.free ? '<input type="hidden" name="note" value="">' : `<label>Note shown with the price (optional) <input name="note" maxlength="200" value="${esc(p.note)}" placeholder="for example: excluding VAT"></label>`}

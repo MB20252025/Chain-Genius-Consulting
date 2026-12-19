@@ -23,3 +23,11 @@ const report = (label, st) => { const out = { label, from: st.from, changes: st.
   console.log('RESULT', JSON.stringify(out)); };
 report('as a fresh upload today', IN.plan(wb, null, null, pkg));
 if (savedPath && fs.existsSync(savedPath)) report('the assessment already saved on the live site', IN.plan(wb, JSON.parse(fs.readFileSync(savedPath, 'utf8')), null, pkg));
+// goods received in a separate sheet (19 Dec 2026): which sheet would be offered, how it links, and what linking would give.
+// Headings and counts only: no values are printed (the log is public).
+{ const W = ctx, I = W.CGIntel, found = wb.SheetNames.map(n => I.receiptLinks(wb, n)).filter(Boolean);
+  console.log('RECEIPTS_OFFERED', JSON.stringify(found.map(m => ({ sheet: m.sheet, target: m.target, on: m.on, qty: m.qty, date: m.date, receipts: m.receipts, orders: m.orders, matched: m.matched }))));
+  if (!found.length) wb.SheetNames.forEach(n => console.log('SHEET_HEADINGS', n, JSON.stringify(W.CGMap.logic.headersOf(wb.Sheets[n]))));
+  for (const m of found) { const r = I.addReceipts(wb, m); console.log('RECEIPTS_LINKED', JSON.stringify({ lines: r.lines, partDeliveries: r.parts, unmatchedReceipts: r.unmatched, datesUnclear: r.dateUnclear }));
+    const p = IN.plan(wb, null, null, pkg).plan.find(q => q.sheet === 'Purchase Orders'); if (p) { [['Received_Qty', r.qty], ['Received_Date', r.date]].forEach(([f, h]) => { const c = p.cols.find(x => x.name === f); if (h && c && !c.src) Object.assign(c, { src: h, how: 'linked', accepted: false }); });
+      I.assess(wb, [p]); console.log('RECEIPT_FIELDS', JSON.stringify(p.cols.filter(c => /^Received_/.test(c.name)).map(c => [c.name, c.src, c.conf]))); } } }
