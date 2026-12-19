@@ -67,13 +67,18 @@
     const recd = known.filter(l => l.st === 'received' && l.rec != null);
     /* supplier slip (182 days, as for materials) and delivery performance (365 days) */
     const sup = {};
-    for (const l of recd) { const s = sup[l.sup] || (sup[l.sup] = { id: l.sup, slip: [], late: 0, late3: 0, n: 0, short: 0, lt: [] }), age = (t0 - l.rec) / DAY;
+    for (const l of recd) { const s = sup[l.sup] || (sup[l.sup] = { id: l.sup, slip: [], late: 0, late3: 0, n: 0, short: 0, lt: [], ltR: [], ltP: [], qn: 0, sh: 0 }), age = (t0 - l.rec) / DAY;
       if (age < 0 || age > 365) continue;
       if (l.due != null) { const dl = Math.round((l.rec - l.due) / DAY); if (age <= 182) s.slip.push(dl); s.n++; if (dl > 0) s.late++; if (dl > 3) s.late3++; }
       if (l.q != null && l.rq != null && l.rq < l.q) s.short++;
-      if (l.od != null) s.lt.push(Math.round((l.rec - l.od) / DAY)); }
+      if (l.q != null && l.rq != null) { s.qn++; if (l.rq < l.q) s.sh++; } // every received line with both quantities (19 Dec 2026)
+      if (l.od != null) { const d = Math.round((l.rec - l.od) / DAY); s.lt.push(d); (age <= 90 ? s.ltR : s.ltP).push(d); } }
+    const p90 = a => { if (a.length < 8) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.ceil(0.9 * b.length) - 1]; };
     const suppliers = Object.values(sup).filter(s => s.n || s.lt.length).map(s => ({ id: s.id, name: names[s.id] || null, orders: s.n, onTimePct: s.n ? Math.round((s.n - s.late) / s.n * 100) : null, late3Pct: s.n ? Math.round(s.late3 / s.n * 100) : null,
-      medianDaysLate: median(s.slip), slipUsed: Math.max(0, median(s.slip) || 0), shortPct: s.n ? Math.round(s.short / s.n * 100) : null, medianLeadDays: median(s.lt), statedLeadDays: said(s.id) }))
+      medianDaysLate: median(s.slip), slipUsed: Math.max(0, median(s.slip) || 0), shortPct: s.n ? Math.round(s.short / s.n * 100) : null, medianLeadDays: median(s.lt), statedLeadDays: said(s.id),
+      // supplier performance from receipts (19 Dec 2026): how many lead times were measured, their spread, and the last 90 days against the 9 months before
+      leadN: s.lt.length, p90LeadDays: p90(s.lt), recentN: s.ltR.length, recentMedianLeadDays: s.ltR.length >= 4 ? median(s.ltR) : null, priorN: s.ltP.length, priorMedianLeadDays: s.ltP.length >= 4 ? median(s.ltP) : null,
+      qtyLines: s.qn, shortLines: s.sh }))
       .sort((a, b) => (a.late3Pct == null) - (b.late3Pct == null) || b.late3Pct - a.late3Pct);
     const supById = new Map(suppliers.map(s => [s.id, s]));
     /* the product's supplier: the one on its latest order */
@@ -152,10 +157,52 @@
     if (poor.length) F.push({ id: 'RS-SUPPLIER-LATE', tier: 'Monitor', confidence: poor.every(s => s.orders >= 10) ? 'High' : 'Medium', title: `${poor.length} supplier${poor.length > 1 ? 's deliver' : ' delivers'} more than 3 days late on at least 1 order in 5`,
       impact: list(poor, s => `${s.name || s.id}: ${s.late3Pct}% of orders over 3 days late`), affected: list(poor, s => s.name || s.id), why: 'Late deliveries make stock run short between orders. SCIE already allows for each supplier\'s typical delay in the dates above.',
       action: 'Raise delivery performance with these suppliers, or hold more safety stock for their products.', evidence: list(poor, s => `${s.name || s.id}: ${s.orders} orders, median ${s.medianDaysLate} days late, ${s.shortPct}% short`), limits: 'Orders received in the last 12 months.', items: poor });
+    /* Supplier performance from purchase orders and goods received (19 Dec 2026). Each finding appears only when it changes what
+       the business should do; none changes the reorder calculation above, which stays as approved. */
+    const assessed = o.rows.filter(r => r.actByDays != null), nm = s => s.name || s.id;
+    const byStated = s => assessed.filter(r => /stated lead time/.test(String(r.ltSource || '')) && (r.supplier === s.id || String(r.ltSource).startsWith(nm(s) + "'s")));
+    // 1. products planned on a stated lead time the supplier's own deliveries do not meet
+    const slow = o.suppliers.filter(s => s.statedLeadDays != null && s.leadN >= 5 && s.medianLeadDays >= s.statedLeadDays + 3 && s.medianLeadDays >= 1.25 * s.statedLeadDays)
+      .map(s => ({ s, rows: byStated(s).map(r => ({ r, gap: s.medianLeadDays - r.lt, by: r.actByDays - (s.medianLeadDays - r.lt) })).filter(x => x.gap > 0) })).filter(x => x.rows.length);
+    if (slow.length) { const all = slow.flatMap(x => x.rows), soon = all.filter(x => x.by <= 7);
+      F.push({ id: 'RS-LEADTIME-STATED', tier: soon.length ? 'Act this week' : 'Monitor', confidence: slow.every(x => x.s.leadN >= 10) ? 'High' : 'Medium',
+        title: `${all.length} product${all.length > 1 ? 's are' : ' is'} planned on a stated lead time that ${slow.length > 1 ? 'the suppliers\' own deliveries do' : nm(slow[0].s) + '\'s own deliveries do'} not meet`,
+        impact: soon.length ? `${soon.length} would need ordering within a week if the measured lead time holds` : 'Reorder dates are later than your delivery history supports',
+        affected: list(all, x => `${x.r.id} ${x.r.name}`), why: 'These products have not been ordered recently, so SCIE plans them on the supplier\'s stated lead time. Your goods received show that supplier takes longer.',
+        action: 'Plan these products on the measured lead time (update the supplier\'s lead time in your supplier list), and check the earliest ones now.',
+        evidence: list(slow, x => `${nm(x.s)}: stated ${x.s.statedLeadDays} days, measured median ${x.s.medianLeadDays} days over ${x.s.leadN} deliveries`, 6),
+        limits: 'Measured from orders received in the last 12 months. A product may come from a different route than the supplier\'s other products.', items: all.map(x => ({ id: x.r.id, supplier: x.r.supplier, statedDays: x.r.lt, measuredDays: x.r.lt + x.gap, actByIfMeasured: Math.round(x.by * 10) / 10 })) }); }
+    // 2. lead times getting longer: the last 90 days against the 9 months before
+    const rising = o.suppliers.filter(s => s.recentMedianLeadDays != null && s.priorMedianLeadDays != null && s.recentMedianLeadDays - s.priorMedianLeadDays >= 5 && s.recentMedianLeadDays >= 1.3 * s.priorMedianLeadDays)
+      .map(s => ({ s, rows: assessed.filter(r => r.supplier === s.id && r.lt < s.recentMedianLeadDays && r.actByDays - (s.recentMedianLeadDays - r.lt) <= 7) }));
+    if (rising.length) { const hit = rising.flatMap(x => x.rows);
+      F.push({ id: 'RS-LEADTIME-RISING', tier: hit.length ? 'Act this week' : 'Monitor', confidence: rising.every(x => x.s.recentN >= 8) ? 'High' : 'Medium',
+        title: `${rising.length > 1 ? rising.length + ' suppliers are' : nm(rising[0].s) + ' is'} taking longer to deliver than before`,
+        impact: hit.length ? `${hit.length} product${hit.length > 1 ? 's' : ''} would need ordering within a week if the recent lead time continues` : 'Reorder dates use the 12-month lead time and may become too late',
+        affected: hit.length ? list(hit, r => `${r.id} ${r.name}`) : list(rising, x => nm(x.s)), why: 'SCIE plans on the median lead time of the last 12 months. Recent deliveries have taken noticeably longer, so recent orders may arrive later than planned.',
+        action: hit.length ? 'Order these products earlier than the dates shown, and ask the supplier whether the delay will last.' : 'Ask the supplier whether the delay will last; if it does, order earlier.',
+        evidence: list(rising, x => `${nm(x.s)}: median ${x.s.recentMedianLeadDays} days in the last 90 days (${x.s.recentN} deliveries) against ${x.s.priorMedianLeadDays} days before (${x.s.priorN})`, 6),
+        limits: 'A short run of slow deliveries can be temporary; confidence is lower with fewer recent deliveries.', items: rising.map(x => ({ supplier: x.s.id, recent: x.s.recentMedianLeadDays, before: x.s.priorMedianLeadDays, products: x.rows.map(r => r.id) })) }); }
+    // 3. short deliveries
+    const short = o.suppliers.filter(s => s.qtyLines >= 5 && s.shortLines / s.qtyLines >= 0.2);
+    if (short.length) F.push({ id: 'RS-SUPPLIER-SHORT', tier: 'Monitor', confidence: short.every(s => s.qtyLines >= 10) ? 'High' : 'Medium',
+      title: `${short.length > 1 ? short.length + ' suppliers deliver' : nm(short[0]) + ' delivers'} less than ordered on at least 1 order in 5`,
+      impact: list(short, s => `${nm(s)}: ${Math.round(100 * s.shortLines / s.qtyLines)}% of deliveries short`), affected: list(short, nm),
+      why: 'A short delivery leaves less stock than planned until the balance arrives or is reordered.', action: 'Check whether the balance is still coming; raise short deliveries with the supplier.',
+      evidence: list(short, s => `${nm(s)}: ${s.shortLines} of ${s.qtyLines} received order lines short`, 6), limits: 'Orders received in the last 12 months with both quantities recorded.', items: short });
+    // 4. unpredictable lead times on products that already need watching
+    const varied = o.suppliers.filter(s => s.p90LeadDays != null && s.medianLeadDays != null && s.p90LeadDays - s.medianLeadDays >= Math.max(7, 0.5 * s.medianLeadDays))
+      .map(s => ({ s, rows: assessed.filter(r => r.supplier === s.id && r.tier) })).filter(x => x.rows.length);
+    if (varied.length) F.push({ id: 'RS-LEADTIME-VARIABLE', tier: 'Monitor', confidence: varied.every(x => x.s.leadN >= 15) ? 'High' : 'Medium',
+      title: `Delivery times vary widely for ${varied.length > 1 ? varied.length + ' suppliers' : nm(varied[0].s)}, on products already close to reordering`,
+      impact: list(varied, x => `${nm(x.s)}: typically ${x.s.medianLeadDays} days, 1 delivery in 10 takes ${x.s.p90LeadDays} or more`), affected: list(varied.flatMap(x => x.rows), r => `${r.id} ${r.name}`),
+      why: 'Reorder dates use the typical lead time. When a slow delivery comes, safety stock has to cover the difference.', action: 'Check that safety stock for these products covers the slower deliveries, or order them a little earlier.',
+      evidence: list(varied, x => `${nm(x.s)}: ${x.s.leadN} deliveries measured, median ${x.s.medianLeadDays} days, slowest 10% ${x.s.p90LeadDays} days or more`, 6), limits: 'Lead times measured from order date to goods received, last 12 months.', items: varied.map(x => x.s) });
     if (o.recon.length) F.push({ id: 'RS-ONORDER-RECON', tier: 'Monitor', status: 'Verify first', confidence: 'Medium', title: `Stock on order disagrees with your open purchase orders for ${o.recon.length} product${o.recon.length > 1 ? 's' : ''}`,
       impact: 'Check before relying on the reorder dates', affected: list(o.recon, r => `${r.id} ${r.name}`), why: 'Your stock list and your purchase orders give different quantities on order. The reorder dates use the purchase orders.',
       action: 'Check which figure is right and correct the other.', evidence: list(o.recon, r => `${r.id}: stock list ${r.stockList}, open orders ${r.openOrders}`, 6), limits: '', items: o.recon });
-    return F;
+    const RANK = { 'Act now': 0, 'Act this week': 1, Monitor: 2 }; // stable: findings of one tier keep their order
+    return F.map((f, i) => [f, i]).sort((a, b) => (RANK[a[0].tier] ?? 3) - (RANK[b[0].tier] ?? 3) || a[1] - b[1]).map(x => x[0]);
   }
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -168,7 +215,7 @@
       : '<p>No product needs reordering within its lead time, and no purchase order needs attention.</p>';
     const act = o.rows.filter(r => r.tier).sort((a, b) => a.actByDays - b.actByDays);
     const tbl = act.length ? `<div class="w"><table class="scie-table"><thead><tr><th>Product</th><th>Status</th><th>Act by</th><th>Available</th><th>On order</th><th>Lead time (days)</th><th>Suggested qty</th><th>Value</th></tr></thead><tbody>${act.map(r => `<tr><td>${esc(r.id)} ${esc(r.name)}</td><td>${esc(r.status)}</td><td>${esc(r.actByDate)}</td><td>${r.av == null ? '–' : esc(Math.round(r.av))}</td><td>${esc(r.onOrder)}</td><td>${esc(r.lt)}${r.ltAssumed ? ' (assumed)' : ''}</td><td>${esc(r.qty)}</td><td>${r.valueGBP == null ? 'unknown' : esc(money(r.valueGBP))}</td></tr>`).join('')}</tbody></table></div>` : '';
-    const sup = o.suppliers.length ? `<h3 class="scie-subhead">Supplier deliveries (last 12 months)</h3><div class="w"><table class="scie-table"><thead><tr><th>Supplier</th><th>Orders received</th><th>On or before due date</th><th>Over 3 days late</th><th>Median days late</th><th>Short deliveries</th><th>Lead time: measured / stated (days)</th></tr></thead><tbody>${o.suppliers.map(s => `<tr><td>${esc(s.name || s.id)}</td><td>${s.orders}</td><td>${s.onTimePct == null ? '–' : s.onTimePct + '%'}</td><td>${s.late3Pct == null ? '–' : s.late3Pct + '%'}</td><td>${s.medianDaysLate == null ? '–' : s.medianDaysLate}</td><td>${s.shortPct == null ? '–' : s.shortPct + '%'}</td><td>${s.medianLeadDays == null ? '–' : Math.round(s.medianLeadDays)} / ${s.statedLeadDays == null ? '–' : s.statedLeadDays}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const sup = o.suppliers.length ? `<h3 class="scie-subhead">Supplier deliveries (last 12 months)</h3><div class="w"><table class="scie-table"><thead><tr><th>Supplier</th><th>Orders received</th><th>On or before due date</th><th>Over 3 days late</th><th>Median days late</th><th>Short deliveries</th><th>Lead time: measured / stated (days)</th><th>Slowest 1 in 10 (days)</th><th>Last 90 days (days)</th></tr></thead><tbody>${o.suppliers.map(s => `<tr><td>${esc(s.name || s.id)}</td><td>${s.orders}</td><td>${s.onTimePct == null ? '–' : s.onTimePct + '%'}</td><td>${s.late3Pct == null ? '–' : s.late3Pct + '%'}</td><td>${s.medianDaysLate == null ? '–' : s.medianDaysLate}</td><td>${s.qtyLines ? Math.round(100 * s.shortLines / s.qtyLines) + '%' : s.shortPct == null ? '–' : s.shortPct + '%'}</td><td>${s.medianLeadDays == null ? '–' : Math.round(s.medianLeadDays)} / ${s.statedLeadDays == null ? '–' : s.statedLeadDays}</td><td>${s.p90LeadDays == null ? '–' : s.p90LeadDays}</td><td>${s.recentMedianLeadDays == null ? '–' : Math.round(s.recentMedianLeadDays) + ' (' + s.recentN + ')'}</td></tr>`).join('')}</tbody></table></div>` : '';
     const na = o.rows.filter(r => r.status === 'Not assessed');
     return `<section class="scie-report-sec scie-resale"><h2 class="scie-report-h">${esc(n)}. Reordering products you buy in</h2>
       <p>This section uses ${o.lines ? 'your purchase orders' : 'your sales, stock and supplier lead times'} for products you buy and resell. For each product it works out the latest date to order so that stock, counting your open orders on their expected delivery dates, stays above safety stock. SCIE suggests; you decide. It places no orders.</p>

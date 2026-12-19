@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7 Supplier performance from goods received (19 Dec 2026; NOT a release, no tag)
+- Reseller section (js/resale/resale-ordering.js): four findings from purchase orders and receipts: RS-LEADTIME-STATED (planned
+  on a stated lead time the supplier's own deliveries do not meet), RS-LEADTIME-RISING (last 90 days against the 9 months before),
+  RS-SUPPLIER-SHORT (1 delivery in 5 or more short), RS-LEADTIME-VARIABLE (slowest 1 in 10 far above typical, on products already
+  close to reordering). Each only when it changes what to do. The reorder calculation, lead-time choice and dates are unchanged
+  (test-resale-ordering 26/26, examples 53/53). Findings listed Act now, Act this week, Monitor (stable).
+- Supplier table: slowest 1 in 10 lead time, last-90-days median; short deliveries counted over lines with both quantities.
+
 ## v0.7 Free Health Check versus Diagnostic, and the upgrade (19 Dec 2026; NOT a release, no tag)
 - Recognition: four more alternative headings from the owner's 17 Dec upload: "Sales_Month" (Month_Start), "Stock_On_Hand_Units"
   (On_Hand_Qty), "Purchase_Order_ID" (PO_ID), "Promised_Delivery_Date" (Promised_Date). Values are still checked before acceptance.
