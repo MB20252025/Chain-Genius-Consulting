@@ -99,6 +99,7 @@ let same = nf.length === of.length; for (const f of nf) { const g = of.find(x =>
 ok(same, 'U20 every copied file downloads byte for byte the same as the original, under its own record');
 r = await admin.get(`/api/admin/cases/${dg}`); ok(r.data.case.upgradedFrom === hc, 'U20b the owner\'s case record says it was upgraded from the Health Check', r.data.case);
 r = await admin.get('/api/admin/cases'); ok(r.data.cases.find(c => c.id === dg).upgradedFrom === hc && !r.data.cases.find(c => c.id === hc).upgradedFrom, 'U20c the owner\'s case list marks only the upgraded assessment');
+r = await admin.get('/api/admin/business'); ok(r.data.funnel.healthChecksReleased === 1 && r.data.funnel.upgrades === 1 && r.data.funnel.upgradesSent === 0, 'U20e the owner\'s Business page counts the delivered Health Check and the upgrade', r.data.funnel);
 { const br2 = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox', '--user-data-dir=' + fs.mkdtempSync('/tmp/cgp-')], headless: 'shell' });
   try { const pg = await br2.newPage(); await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); const u = new URL(BASE);
     await pg.setCookie({ name: admin.cookie.split('=')[0], value: admin.cookie.slice(admin.cookie.indexOf('=') + 1), domain: u.hostname, path: '/' });

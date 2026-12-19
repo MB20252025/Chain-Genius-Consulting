@@ -1,4 +1,5 @@
 import { now, addDays, id, caseId as newCaseId, str, oneOf, bad, forbidden, notFound, HttpError, PACKAGES } from '../lib/util.js';
+import { siteUrl } from '../lib/site.js';
 import { upgradeState } from './upgrade.js';
 import { commentaryStale } from '../lib/commentary.js';
 import { json, readJson } from '../lib/http.js';
@@ -154,6 +155,9 @@ export function customerRoutes(r) {
     await ctx.env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at) VALUES (?,?,?,'data',?,?,?,?,?,'upload',?,?)")
       .bind(fid, c.id, c.org_id, name, buf.byteLength, sha, key, kind.contentType, u.id, now()).run();
     await touch(ctx.env, c); await audit(ctx.env, ctx, 'file.uploaded', { org: c.org_id, case: c.id, detail: { name, size: buf.byteLength } });
+    // the owner hears promptly that files arrived (brief 19 Dec 2026); a batch of files gives one email per assessment per 30 minutes
+    if (!c.example && ctx.env.ADMIN_EMAIL && !await ctx.env.DB.prepare('SELECT 1 FROM outbox WHERE to_email=? AND subject=? AND created_at>?').bind(ctx.env.ADMIN_EMAIL, `Files uploaded: ${c.id}`, new Date(Date.now() - 1800e3).toISOString()).first())
+      await notifyConsultant(ctx, `Files uploaded: ${c.id}`, `${u.name} (${u.email}) uploaded "${name}" (${Math.max(1, Math.round(buf.byteLength / 1024))} KB) to ${c.title} (${c.id}, ${c.packageName || c.package}).\n\nThe assessment is ${c.status === 'draft' ? 'not sent yet: the customer is still uploading or matching' : 'in progress'}. Further files in the next 30 minutes are not emailed separately; the case page lists them all.\n\n${await siteUrl(ctx.env)}/admin.html#/case/${c.id}`);
     if (old) { // the replaced file is deleted from storage at once; the record keeps its name and why it went
       if (old.r2_key) { await ctx.env.FILES.delete(old.r2_key); if (await ctx.env.FILES.head(old.r2_key)) throw new Error('delete failed'); }
       await ctx.env.DB.batch([ctx.env.DB.prepare('UPDATE files SET deleted_at=?, deleted_reason=?, profile_json=NULL, source_url=NULL WHERE id=?').bind(now(), `Replaced by ${name}`, old.id),

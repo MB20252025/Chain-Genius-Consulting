@@ -77,6 +77,7 @@ r = await SC.post('/api/cases', { package: 'diagnostic-stock', example: 'pet-sho
 r = await SC.get(`/api/cases/${ex}`); ok(r.data.case.example === 'pet-shop' && !r.data.upgrade, 'S22 examples are marked as demonstrations and never offer an upgrade', r.data.case);
 // --- 5. the owner's figures
 r = await admin.get('/api/admin/business'); ok(r.data.payingCustomers === 0 && !r.data.revenue.length, 'S23 the showcase is never a paying customer and adds no revenue', { p: r.data.payingCustomers, rev: r.data.revenue });
+ok(r.data.funnel && r.data.funnel.healthChecks === 0 && r.data.funnel.upgrades === 0 && r.data.funnel.paidAssessments === 0, 'S23b free-to-paid figures leave out the showcase (and an assessment still waiting for payment is not counted as sent)', r.data.funnel);
 r = await admin.get('/api/admin/customers'); ok(r.data.customers.some(u => u.email === 'showcase@chain.test' && u.showcase), 'S24 the customer list marks it as the showcase');
 r = await SC.post('/api/billing/checkout', { product: 'diagnostic-stock' }); ok(r.status === 400, 'S25 the showcase is never sent to payment');
 

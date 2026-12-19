@@ -97,6 +97,7 @@ h = await hook('charge.refunded', { payment_intent: 'pi_one', amount: 12345, amo
 bill = (await cust.get('/api/billing')).data; ord = bill.orders.find(o => o.id === oid);
 ok(h.data.handled === 'refunded in part' && ord.status === 'paid' && ord.refunded_pence === 2000 && bill.entitlements.some(e => e.product === 'diagnostic-stock' && e.status === 'active'), 'P6 a refund in part: still paid, £20.00 back recorded, the purchase still usable', { h: h.data, ord });
 ob = await outbox(); ok(ob.some(m => m.to_email === 'pat@paws.test' && /partial refund of £20\.00/.test(m.body)), 'P7 the customer is told about the partial refund');
+{ const bz = (await admin.get('/api/admin/business')).data; ok(bz.payIssues.some(o => o.id === oid && o.refunded_pence === 2000), 'P7b the owner sees the refund under payment problems', bz.payIssues); }
 h = await hook('charge.refunded', { payment_intent: 'pi_one', amount: 12345, amount_refunded: 12345, refunded: true, currency: 'gbp' });
 bill = (await cust.get('/api/billing')).data; ord = bill.orders.find(o => o.id === oid);
 ok(h.data.handled === 'refunded' && ord.status === 'refunded' && !bill.entitlements.some(e => e.product === 'diagnostic-stock' && e.status === 'active'), 'P8 refunded in full: the order is refunded and the unused purchase cancelled', { h: h.data, ord });

@@ -6,7 +6,7 @@ import { caseFor } from '../lib/access.js';
 import { audit } from '../lib/audit.js';
 import { cleanName, keyFor, store, maxBytes } from '../lib/files.js';
 import { hit } from '../lib/rate.js';
-import { sendMail } from '../lib/mail.js';
+import { sendMail, deliver, mailState, mailOn } from '../lib/mail.js';
 import { integrationStatus, checkIntegrations } from '../lib/integrations.js';
 import { setDataDeadline, deleteCaseFiles, dueList } from '../lib/retention.js';
 import { caseDetail, caseOut, saveMapping } from './customer.js';
@@ -55,9 +55,11 @@ export function adminRoutes(r) {
     const byStatus = (await D.prepare('SELECT status, count(*) n FROM cases GROUP BY status').all()).results;
     const openReq = (await D.prepare("SELECT count(*) n FROM requests WHERE status='open'").first()).n;
     const outbox = (await D.prepare('SELECT count(*) n FROM outbox WHERE sent_at IS NULL').first()).n;
+    const unsentRows = (await D.prepare('SELECT sent_at, error, attempts FROM outbox WHERE sent_at IS NULL AND error IS NOT NULL AND created_at>?').bind(new Date(Date.now() - 30 * 864e5).toISOString()).all()).results;
+    const emailFailed = unsentRows.filter(m => mailState(m, true) === 'failed').length, emailRetrying = unsentRows.filter(m => mailState(m, true) === 'retrying').length;
     const unverified = (await D.prepare("SELECT count(*) n FROM users WHERE role='customer' AND email_verified_at IS NULL AND disabled_at IS NULL").first()).n;
     const work = (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status IN ('submitted','checking','more-data','analysing') ORDER BY c.updated_at").all()).results;
-    return json({ byStatus, openRequests: openReq, outboxUnsent: outbox, unverified, work: work.map(c => ({ ...caseOut(c), orgName: c.org_name })), retention: await dueList(ctx.env),
+    return json({ byStatus, openRequests: openReq, outboxUnsent: outbox, emailFailed, emailRetrying, unverified, work: work.map(c => ({ ...caseOut(c), orgName: c.org_name })), retention: await dueList(ctx.env),
       email: (ctx.env.SMTP_USER && ctx.env.SMTP_PASS) || ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue: await workQueue(ctx.env) });
   });
 
@@ -86,7 +88,16 @@ export function adminRoutes(r) {
     const held = (await D.prepare("SELECT hold_rules FROM cases WHERE hold_rules IS NOT NULL AND status IN ('analysing','more-data')").all()).results.flatMap(r => String(r.hold_rules).split(',')).reduce((a, k) => (a[k] = (a[k] || 0) + 1, a), {});
     const turn = await one("SELECT avg(julianday(released_at)-julianday(submitted_at)) d, count(*) n FROM cases WHERE released_at>? AND submitted_at IS NOT NULL", since(90));
     const money = (await D.prepare("SELECT substr(o.paid_at,1,7) month, o.currency, sum(o.amount_pence) pence, count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND o.paid_at>? AND g.showcase=0 GROUP BY month, o.currency ORDER BY month DESC").bind(since(366)).all()).results;
-    return json({ customers: (await one('SELECT count(*) n FROM orgs WHERE showcase=0')).n, payingCustomers: (await one("SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND g.showcase=0")).n, users: (await one("SELECT count(*) n FROM users u WHERE u.role='customer' AND u.disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM memberships m JOIN orgs g ON g.id=m.org_id WHERE m.user_id=u.id AND g.showcase=1)")).n,
+    // free to paid (19 Dec 2026): Health Checks, paid assessments, upgrades, uploads and payment problems, real customers only
+    const real = "c.example IS NULL AND c.org_id NOT IN (SELECT id FROM orgs WHERE showcase=1)";
+    const funnel = { healthChecks: (await one(`SELECT count(*) n FROM cases c WHERE package='health-check' AND ${real}`)).n,
+      healthChecksReleased: (await one(`SELECT count(*) n FROM cases c WHERE package='health-check' AND released_at IS NOT NULL AND ${real}`)).n,
+      paidAssessments: (await one(`SELECT count(*) n FROM cases c WHERE package<>'health-check' AND status<>'draft' AND ${real}`)).n,
+      upgrades: (await one(`SELECT count(*) n FROM cases c WHERE upgraded_from IS NOT NULL AND ${real}`)).n,
+      upgradesSent: (await one(`SELECT count(*) n FROM cases c WHERE upgraded_from IS NOT NULL AND status<>'draft' AND ${real}`)).n,
+      uploads7: (await one("SELECT count(*) n FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='data' AND f.source='upload' AND f.uploaded_at>? AND " + real, since(7))).n };
+    const payIssues = (await D.prepare("SELECT o.id, o.org_id, g.name org_name, o.product, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at FROM orders o LEFT JOIN orgs g ON g.id=o.org_id WHERE (o.status IN ('failed','cancelled','refunded') OR o.refunded_pence>0) AND o.created_at>? ORDER BY o.created_at DESC LIMIT 20").bind(since(90)).all()).results;
+    return json({ funnel, payIssues, customers: (await one('SELECT count(*) n FROM orgs WHERE showcase=0')).n, payingCustomers: (await one("SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND g.showcase=0")).n, users: (await one("SELECT count(*) n FROM users u WHERE u.role='customer' AND u.disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM memberships m JOIN orgs g ON g.id=m.org_id WHERE m.user_id=u.id AND g.showcase=1)")).n,
       newCustomers30: (await one('SELECT count(*) n FROM orgs WHERE created_at>? AND showcase=0', since(30))).n, assessments30: (await one('SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at>? AND c.example IS NULL AND g.showcase=0', since(30))).n,
       releases30: rel, quality30: qc, heldNow: held, turnaroundDays90: turn.d == null ? null : Math.round(turn.d * 10) / 10, released90: turn.n,
       buildsFailed30: (await one("SELECT count(*) n FROM render_jobs WHERE status='failed' AND finished_at>?", since(30))).n, buildsWaiting: (await one("SELECT count(*) n FROM render_jobs WHERE status IN ('queued','running')")).n,
@@ -241,7 +252,13 @@ export function adminRoutes(r) {
     return json({ ok: true });
   });
 
-  r.on('GET', '/api/admin/outbox', async ctx => { requireAdmin(ctx); return json({ outbox: (await ctx.env.DB.prepare('SELECT * FROM outbox ORDER BY created_at DESC LIMIT 200').all()).results }); });
+  r.on('POST', '/api/admin/outbox/:id/retry', async (ctx, p) => { // the owner sends a failed email again (19 Dec 2026)
+    requireAdmin(ctx); if (!mailOn(ctx.env)) throw bad('No email provider is connected: open the email and send it from your own email instead.');
+    const m = await ctx.env.DB.prepare('SELECT * FROM outbox WHERE id=?').bind(p.id).first(); if (!m) throw notFound('Email not found.'); if (m.sent_at) return json({ sent: true, already: true });
+    const sent = await deliver(ctx.env, m); await audit(ctx.env, ctx, 'outbox.retry', { detail: { id: m.id, sent } });
+    const after = await ctx.env.DB.prepare('SELECT sent_at, error, attempts FROM outbox WHERE id=?').bind(m.id).first();
+    return json({ sent: !!sent, state: mailState(after, true), error: after.error || null }); });
+  r.on('GET', '/api/admin/outbox', async ctx => { requireAdmin(ctx); return json({ mailOn: mailOn(ctx.env), outbox: (await ctx.env.DB.prepare('SELECT * FROM outbox ORDER BY created_at DESC LIMIT 200').all()).results.map(m => ({ ...m, state: mailState(m, mailOn(ctx.env)) })) }); });
   r.on('POST', '/api/admin/outbox/:id/sent', async (ctx, p) => { requireAdmin(ctx); await ctx.env.DB.prepare("UPDATE outbox SET sent_at=COALESCE(sent_at,?), provider=COALESCE(provider,'by hand') WHERE id=?").bind(now(), p.id).run(); return json({ ok: true }); });
   r.on('GET', '/api/admin/retention', async ctx => { requireAdmin(ctx); return json(await dueList(ctx.env)); });
   r.on('GET', '/api/admin/deletions', async ctx => { requireAdmin(ctx); return json({ deletions: (await ctx.env.DB.prepare('SELECT d.*, o.name org_name FROM deletions d LEFT JOIN orgs o ON o.id=d.org_id ORDER BY d.at DESC LIMIT 300').all()).results }); });

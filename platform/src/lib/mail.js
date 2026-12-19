@@ -11,7 +11,7 @@ export const mailOn = env => smtpOn(env) || resendOn(env); // a mailbox (SMTP, f
 
 // .internal addresses (the showcase login) have no mailbox: keep the message in the outbox and never try to send it.
 export const noMailbox = to => /\.internal$/i.test(String(to || ''));
-async function deliver(env, m) {
+export async function deliver(env, m) {
   if (noMailbox(m.to_email)) return false;
   const t = now();
   if (!resendOn(env)) { // the mailbox route
@@ -50,6 +50,8 @@ export async function retryOutbox(env, { limit = 20, at = Date.now() } = {}) {
   return { retried: rows.length, sent };
 }
 
+// The status the owner sees for one email (19 Dec 2026): sent, retrying (automatic), failed (gave up), or waiting (no provider: by hand)
+export const mailState = (m, on) => m.sent_at ? 'sent' : !m.error ? (on ? 'sending' : 'waiting') : (m.attempts >= MAX_TRIES || /^HTTP 422|^PERMANENT/.test(m.error)) ? 'failed' : 'retrying';
 // For the admin System page: whether email is connected, and what is stuck.
 export async function mailStatus(env) {
   const q = sql => env.DB.prepare(sql).first();
