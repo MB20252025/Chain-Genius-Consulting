@@ -7,7 +7,7 @@
 #   OWNER_EMAIL                                   where held reports, failures and messages are sent
 #   (the one-time owner set-up code was removed on 14 Dec 2026: the owner account exists)
 #   GMAIL_ADDRESS, GMAIL_APP_PASSWORD             optional: emails sent automatically from that Gmail address
-#   STRIPE_SECRET_KEY                             optional: online payments (start with a sk_test_ key: test mode)
+#   STRIPE_SECRET_KEY                             not set for now: the live deploy refuses test keys (staging only) and live keys (owner approval)
 # Choices when run:
 #   "check account only"  reads the Cloudflare account and changes nothing (databases, storage, Workers, scheduled triggers)
 #   "deploy"              finds the database by name or creates it (D1, included in Workers Free; EU), checks the
@@ -66,7 +66,12 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Add the CLOUDFLARE_API_TOKEN secret first (GO-LIVE.md, step 2)."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Add the CLOUDFLARE_ACCOUNT_ID secret first (GO-LIVE.md, step 2)."; exit 1; }
           if [ "$MODE" = "deploy" ]; then test -n "$OWNER_EMAIL" || { echo "Add the OWNER_EMAIL secret first."; exit 1; }; fi
-          case "$STRIPE_SECRET_KEY" in sk_live_*) echo "STRIPE_SECRET_KEY is a LIVE key. Live payments need the owner's separate approval: use a sk_test_ key. Nothing was deployed."; exit 1;; esac
+          # 20 Dec 2026 (owner instruction): the live site takes NO Stripe test key (test mode runs on the separate staging Worker,
+          # deploy-staging.yml), and a live key only after the owner's separate approval (this line is then changed with it).
+          case "$STRIPE_SECRET_KEY" in
+            sk_live_*|rk_live_*) echo "STRIPE_SECRET_KEY is a LIVE key. Live payments need the owner's separate approval. Nothing was deployed."; exit 1;;
+            sk_test_*|rk_test_*) echo "STRIPE_SECRET_KEY is a TEST key: test keys belong to staging only (STRIPE_TEST_SECRET_KEY). Nothing was deployed."; exit 1;;
+          esac
       - run: npm ci
       - name: Account check (read-only)
         run: |

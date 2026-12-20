@@ -11,7 +11,7 @@ import { CATALOG, paymentsOn } from './catalog.js';
 
 export async function paymentHold(env, c) {
   const p = CATALOG[c.package] || {};
-  if (p.free || c.example || c.entitlement_id || paymentsOn(env) || p.kind !== 'assessment') return null;
+  if (p.free || c.example || c.entitlement_id || paymentsOn(env) || p.kind !== 'assessment' || c.package === 'monitor') return null; // Monitor: subscription only, never by invoice
   if (await env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(c.org_id).first()) return null;
   const pr = await env.DB.prepare('SELECT amount_pence FROM prices WHERE product=?').bind(c.package).first();
   return { product: c.package, name: p.name || c.package, pricePence: pr && pr.amount_pence != null ? pr.amount_pence : null, quote: !!p.quote };

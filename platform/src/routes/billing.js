@@ -5,7 +5,9 @@ import { requireCustomer, requireAdmin } from '../lib/auth.js';
 import { orgIdsOf, caseFor } from '../lib/access.js';
 import { audit } from '../lib/audit.js';
 import { sendMail } from '../lib/mail.js';
-import { CATALOG, catalogFor, priceId, paymentsOn, FEATURES } from '../lib/catalog.js';
+import { CATALOG, catalogFor, priceId, paymentsOn, FEATURES, isMonitorPlan, productForPrice, retired, monitorReady, MONITOR_PLANS } from '../lib/catalog.js';
+import { monitorOf, monitorState, reconcile, GRACE_DAYS, graceEnds } from '../lib/monitor.js';
+import { forgetSettings } from '../lib/settings.js';
 import { stripe, verifyWebhook } from '../lib/stripe.js';
 import { grant } from '../lib/entitlements.js';
 import { TERMS_VERSION } from './auth.js';
@@ -28,14 +30,38 @@ async function paidOrder(env, o, extra) { // an order is paid: what it buys beco
     if (user) await env.DB.prepare("INSERT INTO requests (id,org_id,case_id,user_id,type,message,created_at) VALUES (?,?,?,?,'follow-up',?,?)").bind(id('r_'), o.org_id, extra.caseId || null, user, `Purchased: ${p.name}. Please contact us to arrange it.`, t).run();
     if (env.ADMIN_EMAIL) await sendMail(env, env.ADMIN_EMAIL, `Purchased: ${p.name}`, `Order ${o.id} for business ${o.org_id} is paid. Arrange the ${p.name} with the customer.`); }
   await audit(env, null, 'order.paid', { org: o.org_id, case: extra.caseId || null, detail: `${o.product} (${o.id})` });
-  await membersEmail(env, o.org_id, `Payment received: ${p.name}`, `Thank you. Your payment for ${p.name} has been received. Your receipt and invoice come from our payment provider, Stripe, and are also under Billing in the portal.\n\n${p.kind === 'assessment' ? 'You can now upload your data and send the assessment.' : p.kind === 'addon' ? 'Your consultant will review your report and add commentary before it is released.' : 'We will contact you to arrange it.'}`);
+  await membersEmail(env, o.org_id, `Payment received: ${p.name}`, `Thank you. Your payment for ${p.name} has been received. Your receipt and invoice come from our payment provider, Stripe, and are also under Billing in the portal.\n\n${p.kind === 'assessment' ? 'You can now upload your data and send the assessment.' : p.kind === 'addon' ? 'Your consultant will review your report and add commentary before it is released.' : p.kind === 'plan' ? monitorWelcome(o.product) : 'We will contact you to arrange it.'}`);
+}
+
+// SCIE Monitor wording, used in every message about it (owner decisions 20 Dec 2026)
+const MONITOR_WHAT = 'one refreshed SCIE stock analysis per monthly entitlement period, from updated data you upload (stock only: manufacturing analysis is in the separate Manufacturing Diagnostic)';
+const renewWord = p => p === 'monitor-annual' ? 'each year' : p === 'monitor-monthly' ? 'each month' : 'each quarter';
+function monitorWelcome(plan) {
+  return plan === 'monitor-annual'
+    ? `Your SCIE Monitor subscription is active: ${MONITOR_WHAT}. Annual subscriptions provide 12 monthly refreshes over the subscription year. Each monthly refresh becomes available at the start of its monthly entitlement period, based on the subscription start date; they are not all available at once, and an unused refresh does not carry over. Your first refresh is available now: start a "SCIE Monitor refresh" from Your assessments. The subscription renews each year until you cancel; you can cancel or switch to monthly billing under Billing.`
+    : `Your SCIE Monitor subscription is active: ${MONITOR_WHAT}. Your refresh for this month is available now: start a "SCIE Monitor refresh" from Your assessments. An unused refresh does not carry over to the next month. The subscription renews each month until you cancel; you can cancel or switch to annual billing under Billing.`;
+}
+const longDate = iso => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' }) : 'the end of the period';
+// the Stripe pages where customers manage cards, invoices and cancelling: our own settings (cancelling at the END of the paid
+// period; plan changes are made in our portal, so they always take effect at renewal). Created once, kept in settings.
+export async function portalConfig(env) {
+  const have = await env.DB.prepare("SELECT value FROM settings WHERE name='stripe_portal_config'").first(); if (have) return have.value;
+  const c = await stripe(env, 'POST', '/v1/billing_portal/configurations', { business_profile: { headline: 'Chain Genius Consulting: cards, invoices and subscriptions' },
+    features: { invoice_history: { enabled: 'true' }, payment_method_update: { enabled: 'true' }, subscription_cancel: { enabled: 'true', mode: 'at_period_end', proration_behavior: 'none' }, subscription_update: { enabled: 'false' } } }, 'portal-config-v1');
+  await env.DB.prepare("INSERT INTO settings (name,value,updated_at) VALUES ('stripe_portal_config',?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(c.id, now()).run();
+  forgetSettings(); return c.id;
 }
 
 export function billingRoutes(r) {
   r.on('GET', '/api/catalog', async ctx => { // with the owner's prices (admin › Prices); products the owner has stopped offering are left out
     const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT product, amount_pence, available, note FROM prices').all()).results.map(x => [x.product, x]));
-    return json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', features: FEATURES, products: catalogFor(ctx.env).filter(p => !set[p.key] || set[p.key].available)
-      .map(p => ({ ...p, price: p.free ? 0 : set[p.key] && set[p.key].amount_pence != null ? set[p.key].amount_pence / 100 : null, priceNote: (set[p.key] || {}).note || '' })) }); });
+    // a signed-in SCIE Monitor subscriber also gets the Monitor refresh as something to start, and a short status for banners
+    let monitor = null, products = catalogFor(ctx.env).filter(p => !set[p.key] || set[p.key].available);
+    if (ctx.user && ctx.user.role === 'customer') { const orgs = await orgIdsOf(ctx.env, ctx.user), st = orgs[0] ? await monitorState(ctx.env, orgs[0]) : null;
+      if (st && st.active) { monitor = { plan: st.plan, name: st.name, pastDue: st.pastDue, refresh: st.refresh, nextRefreshAt: st.nextRefreshAt, endsAt: st.endsAt };
+        products = products.concat([{ key: 'monitor', name: CATALOG.monitor.name, offer: 'standard', kind: 'assessment', review: 'auto', what: CATALOG.monitor.what, free: false, subscription: true, quote: false, includes: null, buy: 'subscription' }]); } }
+    return json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', features: FEATURES, monitor, products: products
+      .map(p => ({ ...p, price: p.free || p.key === 'monitor' ? (p.free ? 0 : null) : set[p.key] && set[p.key].amount_pence != null ? set[p.key].amount_pence / 100 : null, priceNote: (set[p.key] || {}).note || '' })) }); });
   r.on('GET', '/api/billing', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ orders: [], entitlements: [], subscriptions: [] });
     const q = sql => ctx.env.DB.prepare(sql.replace('?ORGS', orgs.map(() => '?').join(','))).bind(...orgs).all();
@@ -43,12 +69,15 @@ export function billingRoutes(r) {
     const sc = await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgs[0]).first();
     return json({ payments: paymentsOn(ctx.env), showcase: !!sc, manage: !!(org && org.provider_customer && paymentsOn(ctx.env)),
       orders: (await q('SELECT id,product,mode,status,amount_pence,refunded_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
-      entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
-      subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })) });
+      entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_from,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
+      subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })),
+      monitor: await monitorState(ctx.env, orgs[0]), monitorPlans: monitorReady(ctx.env) ? MONITOR_PLANS : [] });
   });
   r.on('POST', '/api/billing/checkout', async ctx => {
     const u = requireCustomer(ctx), b = await readJson(ctx.req), key = oneOf(b.product, Object.keys(CATALOG), 'Product'), p = CATALOG[key];
+    if (key === 'monitor') throw bad('A SCIE Monitor refresh comes with a SCIE Monitor subscription: choose monthly or annual billing under Billing.', 'subscription_only');
     if (!paymentsOn(ctx.env)) throw bad('Online payment is not available yet. Prices are confirmed in writing: send us a message.', 'payments_off');
+    if (retired(ctx.env, key)) throw bad(`${p.name} has been replaced by SCIE Monitor: choose SCIE Monitor under Billing.`, 'replaced');
     if (!priceId(ctx.env, key) || p.free || p.quote) throw bad(`${p.name} is arranged with us directly: send a message and we will reply.`, 'not_online');
     if (!u.email_verified_at || u.terms_version !== TERMS_VERSION) throw forbidden('Confirm your email address and accept the engagement terms before buying.');
     const orgs = await orgIdsOf(ctx.env, u), orgId = orgs[0]; if (!orgId) throw notFound('Business not found.');
@@ -57,7 +86,10 @@ export function billingRoutes(r) {
     let caseId = null; if (b.caseId) { const c = await caseFor(ctx.env, u, String(b.caseId)); caseId = c.id; }
     if (p.kind === 'addon' && !caseId) throw bad('Choose the assessment this is for.');
     // Quarterly Reviews renew (owner brief 19 Dec 2026): optional, and only with the customer's explicit agreement to the renewal terms
-    if (p.mode === 'subscription' && b.agreeRenewal !== true) throw bad(`${p.name} renews each quarter until you cancel. Please confirm you agree to the renewal before continuing.`, 'renewal_agreement_required');
+    if (p.mode === 'subscription' && b.agreeRenewal !== true) throw bad(`${p.name} renews ${renewWord(key)} until you cancel. Please confirm you agree to the renewal before continuing.`, 'renewal_agreement_required');
+    // one SCIE Monitor per business: a second one would charge twice for the same refreshes
+    if (isMonitorPlan(key)) { const m = await monitorOf(ctx.env, orgId); if (m && ['active', 'past_due', 'trialing', 'incomplete'].includes(m.status))
+      throw bad('Your business already has SCIE Monitor. To change between monthly and annual billing, use "Switch" under Billing: it takes effect at your next renewal.', 'already_subscribed'); }
     // a second click, or a second tab, within 30 minutes returns the same payment page: never two payments for one purchase
     const open = await ctx.env.DB.prepare("SELECT id, checkout_url FROM orders WHERE org_id=? AND product=? AND status='pending' AND checkout_url IS NOT NULL AND created_at>? AND COALESCE(case_id,'')=? ORDER BY created_at DESC LIMIT 1")
       .bind(orgId, key, new Date(Date.now() - 30 * 60000).toISOString(), caseId || '').first();
@@ -91,9 +123,72 @@ export function billingRoutes(r) {
   r.on('POST', '/api/billing/portal', async ctx => { // cards, invoices, receipts and cancellations, in Stripe's own pages
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), org = orgs[0] && await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgs[0]).first();
     if (!paymentsOn(ctx.env) || !org || !org.provider_customer) throw bad('There is nothing to manage yet.');
-    const s = await stripe(ctx.env, 'POST', '/v1/billing_portal/sessions', { customer: org.provider_customer, return_url: appUrl(ctx) + '/dashboard.html#/billing' });
+    let cfg = null; try { cfg = await portalConfig(ctx.env); } catch (e) { cfg = null; } // our settings: cancelling at the end of the paid period
+    const s = await stripe(ctx.env, 'POST', '/v1/billing_portal/sessions', { customer: org.provider_customer, return_url: appUrl(ctx) + '/dashboard.html#/billing', configuration: cfg || undefined });
     return json({ url: s.url });
   });
+  // ---- SCIE Monitor: switching plan (at the next renewal), cancelling (at the end of the paid period), keeping it -----------
+  // A switch is a Stripe subscription schedule: the current plan runs to the end of the paid period, the new plan starts at
+  // that renewal, nothing is charged or refunded in between (no proration), and no refresh is added or removed: refreshes
+  // follow paid periods only (lib/monitor.js). Cancelling a scheduled switch releases the schedule: nothing else changes.
+  const amountOf = async (env, key) => { const r = await env.DB.prepare('SELECT amount_pence FROM prices WHERE product=?').bind(key).first(); return r && r.amount_pence != null ? money(r.amount_pence, 'gbp') : 'the price shown under Billing'; };
+  const priceOf = x => typeof x === 'string' ? x : x && x.id;
+  async function myMonitor(ctx) {
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), orgId = orgs[0];
+    if (!paymentsOn(ctx.env)) throw bad('Online payments are not available.', 'payments_off');
+    const sub = orgId && await monitorOf(ctx.env, orgId);
+    if (!sub || !['active', 'past_due', 'trialing'].includes(sub.status)) throw notFound('Your business does not have an active SCIE Monitor subscription.');
+    return { u, orgId, sub };
+  }
+  r.on('POST', '/api/billing/monitor/switch', async ctx => {
+    const { orgId, sub } = await myMonitor(ctx), b = await readJson(ctx.req), to = oneOf(b.to, MONITOR_PLANS, 'Plan'), E = ctx.env;
+    if (sub.product === to) throw bad(`You are already on ${CATALOG[to].name}.`);
+    if (sub.status !== 'active') throw bad('You can switch once your subscription payments are up to date.');
+    if (sub.cancel_at_period_end) throw bad(`Your subscription is set to end on ${longDate(sub.paid_until)}. Choose "Keep my subscription" first, then switch.`);
+    if (sub.pending_plan) throw bad(`A switch to ${(CATALOG[sub.pending_plan] || {}).name} is already scheduled for ${longDate(sub.pending_from)}.`);
+    const np = priceId(E, to); if (!np) throw bad(`${CATALOG[to].name} cannot be chosen at the moment.`);
+    let sch = sub.schedule_id ? await stripe(E, 'GET', '/v1/subscription_schedules/' + encodeURIComponent(sub.schedule_id)) : await stripe(E, 'POST', '/v1/subscription_schedules', { from_subscription: sub.id }, `schedule-${sub.id}-${to}-${Math.floor(Date.now() / 60000)}`);
+    const ph = (sch.phases || [])[0]; if (!ph || !ph.end_date) throw new HttpError(502, 'The payment provider did not return the current billing period. Nothing was changed.', 'payment_provider');
+    sch = await stripe(E, 'POST', '/v1/subscription_schedules/' + encodeURIComponent(sch.id), { end_behavior: 'release', proration_behavior: 'none',
+      phases: { 0: { items: { 0: { price: priceOf((ph.items || [])[0] && ph.items[0].price), quantity: 1 } }, start_date: ph.start_date, end_date: ph.end_date, proration_behavior: 'none' },
+                1: { items: { 0: { price: np, quantity: 1 } }, iterations: 1, proration_behavior: 'none' } } });
+    const from = iso(ph.end_date), t = now();
+    await E.DB.prepare('UPDATE subscriptions SET pending_plan=?, pending_from=?, schedule_id=?, updated_at=? WHERE id=?').bind(to, from, sch.id, t, sub.id).run();
+    await audit(E, ctx, 'subscription.switch_scheduled', { org: orgId, detail: `${sub.product} -> ${to} from ${from}` });
+    await membersEmail(E, orgId, `Switch scheduled: ${CATALOG[to].name}`, `Your switch from ${CATALOG[sub.product].name} to ${CATALOG[to].name} is scheduled for ${longDate(from)}, your next renewal. Until then your current plan continues unchanged, and nothing is charged or refunded now.\n\nOn ${longDate(from)} you will be charged ${await amountOf(E, to)} for ${CATALOG[to].name}, which then renews ${renewWord(to)} until you cancel. ${to === 'monitor-annual' ? 'Annual subscriptions provide 12 monthly refreshes over the subscription year; each becomes available at the start of its monthly entitlement period.' : 'You then receive one refresh per monthly period.'}\n\nYou can cancel this switch under Billing at any time before ${longDate(from)}.`);
+    return json({ ok: true, pending: { plan: to, name: CATALOG[to].name, from } });
+  });
+  r.on('POST', '/api/billing/monitor/switch/cancel', async ctx => {
+    const { orgId, sub } = await myMonitor(ctx), E = ctx.env;
+    if (!sub.pending_plan || !sub.schedule_id) throw bad('There is no scheduled switch to cancel.');
+    await stripe(E, 'POST', `/v1/subscription_schedules/${encodeURIComponent(sub.schedule_id)}/release`, {}, `release-${sub.schedule_id}`);
+    await E.DB.prepare('UPDATE subscriptions SET pending_plan=NULL, pending_from=NULL, schedule_id=NULL, updated_at=? WHERE id=?').bind(now(), sub.id).run();
+    await audit(E, ctx, 'subscription.switch_cancelled', { org: orgId, detail: `${sub.product} (was switching to ${sub.pending_plan})` });
+    await membersEmail(E, orgId, 'Switch cancelled: SCIE Monitor', `Your scheduled switch to ${(CATALOG[sub.pending_plan] || {}).name} has been cancelled. Your ${CATALOG[sub.product].name} subscription continues unchanged, and your refreshes are not affected.`);
+    return json({ ok: true });
+  });
+  r.on('POST', '/api/billing/monitor/cancel', async ctx => {
+    const { orgId, sub } = await myMonitor(ctx), E = ctx.env;
+    if (sub.cancel_at_period_end) throw bad(`Your subscription already ends on ${longDate(sub.paid_until)}.`);
+    if (sub.schedule_id) { await stripe(E, 'POST', `/v1/subscription_schedules/${encodeURIComponent(sub.schedule_id)}/release`, {}, `release-${sub.schedule_id}`);
+      await E.DB.prepare('UPDATE subscriptions SET pending_plan=NULL, pending_from=NULL, schedule_id=NULL WHERE id=?').bind(sub.id).run(); }
+    await stripe(E, 'POST', '/v1/subscriptions/' + encodeURIComponent(sub.id), { cancel_at_period_end: 'true' });
+    const ends = sub.paid_until || iso(null);
+    await E.DB.prepare('UPDATE subscriptions SET cancel_at_period_end=1, updated_at=? WHERE id=?').bind(now(), sub.id).run();
+    await audit(E, ctx, 'subscription.cancel_requested', { org: orgId, detail: `${sub.product}: ends ${ends}${sub.pending_plan ? '; scheduled switch cancelled' : ''}` });
+    await membersEmail(E, orgId, 'Cancellation confirmed: SCIE Monitor', `Your SCIE Monitor subscription will end on ${longDate(ends)}, at the end of the period you have already paid for. Until then it continues as now${sub.product === 'monitor-annual' ? ', including the remaining monthly refreshes of your paid year as each period starts' : ''}. No further payments will be taken and no refreshes are issued after it ends. No refund is given for the unused part of a paid period, except where the law requires one.${sub.pending_plan ? '\n\nYour scheduled switch has also been cancelled.' : ''}\n\nChanged your mind? Choose "Keep my subscription" under Billing before ${longDate(ends)}.`);
+    return json({ ok: true, endsAt: ends });
+  });
+  r.on('POST', '/api/billing/monitor/resume', async ctx => {
+    const { orgId, sub } = await myMonitor(ctx), E = ctx.env;
+    if (!sub.cancel_at_period_end) throw bad('Your subscription is not set to end.');
+    await stripe(E, 'POST', '/v1/subscriptions/' + encodeURIComponent(sub.id), { cancel_at_period_end: 'false' });
+    await E.DB.prepare('UPDATE subscriptions SET cancel_at_period_end=0, updated_at=? WHERE id=?').bind(now(), sub.id).run();
+    await audit(E, ctx, 'subscription.cancel_withdrawn', { org: orgId, detail: sub.product });
+    await membersEmail(E, orgId, 'Subscription continuing: SCIE Monitor', `Your SCIE Monitor subscription will continue: it renews ${renewWord(sub.product)} as before, on ${longDate(sub.paid_until)} next.`);
+    return json({ ok: true });
+  });
+
   // Stripe webhooks: signed; each event handled once; the only way an order becomes paid
   r.on('POST', '/api/payments/webhook', async ctx => {
     if (!paymentsOn(ctx.env)) throw new HttpError(404, 'Not found.', 'not_found');
@@ -115,9 +210,19 @@ export function billingRoutes(r) {
       await D.prepare('UPDATE orders SET invoice_url=COALESCE(?,invoice_url), updated_at=? WHERE provider_invoice=?').bind(o.hosted_invoice_url || null, now(), o.id).run(); handled = 'invoice recorded';
     } else if (ev.type === 'invoice.paid' && o.subscription) { // each paid period of a subscription adds one use, and is a payment record
       const sub = await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.subscription).first(), sm = (o.subscription_details && o.subscription_details.metadata) || (o.parent && o.parent.subscription_details && o.parent.subscription_details.metadata) || {};
-      const org = sm.org || (sub && sub.org_id), product = sm.product || (sub && sub.product), line = ((o.lines && o.lines.data) || [])[0] || {}, end = line.period && line.period.end;
-      if (org && product) { await grant(ctx.env, { org, product, uses: (CATALOG[product] || {}).uses || 1, until: iso(end) });
-        await D.prepare("INSERT INTO subscriptions (id,org_id,product,status,current_period_end,provider_customer,updated_at) VALUES (?,?,?,'active',?,?,?) ON CONFLICT(id) DO UPDATE SET status='active', current_period_end=excluded.current_period_end, updated_at=excluded.updated_at").bind(o.subscription, org, product, iso(end), o.customer || null, now()).run();
+      const line = ((o.lines && o.lines.data) || [])[0] || {}, end = line.period && line.period.end, start = line.period && line.period.start;
+      // SCIE Monitor: the plan is the one this invoice actually charged (after a switch, the subscription's own metadata still
+      // names the plan it was bought as)
+      const linePrice = (line.price && line.price.id) || (line.pricing && line.pricing.price_details && line.pricing.price_details.price) || null, byPrice = productForPrice(ctx.env, linePrice);
+      const org = sm.org || (sub && sub.org_id), product = isMonitorPlan(byPrice) ? byPrice : sm.product || (sub && sub.product);
+      if (org && product && isMonitorPlan(product)) {
+        await D.prepare("INSERT INTO subscriptions (id,org_id,product,status,current_period_end,provider_customer,updated_at) VALUES (?,?,?,'active',?,?,?) ON CONFLICT(id) DO UPDATE SET status='active', product=excluded.product, current_period_end=excluded.current_period_end, updated_at=excluded.updated_at").bind(o.subscription, org, product, iso(end), o.customer || null, now()).run();
+        await D.prepare("UPDATE subscriptions SET paid_from=?, paid_until=?, anchor=COALESCE(anchor,?), past_due_since=NULL, price_id=COALESCE(?,price_id), pending_plan=CASE WHEN pending_plan=? THEN NULL ELSE pending_plan END, pending_from=CASE WHEN pending_plan=? THEN NULL ELSE pending_from END, schedule_id=CASE WHEN pending_plan=? THEN NULL ELSE schedule_id END WHERE id=?")
+          .bind(iso(start), iso(end), iso(start), linePrice, product, product, product, o.subscription).run();
+        await reconcile(ctx.env, await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.subscription).first());
+      } else if (org && product) { await grant(ctx.env, { org, product, uses: (CATALOG[product] || {}).uses || 1, until: iso(end) });
+        await D.prepare("INSERT INTO subscriptions (id,org_id,product,status,current_period_end,provider_customer,updated_at) VALUES (?,?,?,'active',?,?,?) ON CONFLICT(id) DO UPDATE SET status='active', current_period_end=excluded.current_period_end, updated_at=excluded.updated_at").bind(o.subscription, org, product, iso(end), o.customer || null, now()).run(); }
+      if (org && product) {
         await audit(ctx.env, null, 'subscription.period_paid', { org, detail: `${product} until ${iso(end)}` }); handled = 'period granted';
         // the payment record: the first period's order (from checkout) gets its invoice; each renewal is a new paid order
         const known = await D.prepare('SELECT id FROM orders WHERE provider_invoice=? OR (provider_subscription=? AND provider_invoice IS NULL) ORDER BY created_at LIMIT 1').bind(o.id, o.subscription).first();
@@ -125,7 +230,9 @@ export function billingRoutes(r) {
         else if (o.billing_reason === 'subscription_cycle' && !await D.prepare('SELECT 1 FROM orders WHERE provider_invoice=?').bind(o.id).first()) { const t = now();
           await D.prepare("INSERT INTO orders (id,org_id,product,mode,status,provider,amount_pence,currency,provider_customer,provider_subscription,provider_invoice,provider_payment,invoice_url,created_at,paid_at,updated_at) VALUES (?,?,?,'subscription','paid','stripe',?,?,?,?,?,?,?,?,?,?)")
             .bind(id('ord_'), org, product, o.amount_paid ?? null, o.currency || null, o.customer || null, o.subscription, o.id, o.payment_intent || null, o.hosted_invoice_url || null, t, t, t).run();
-          await membersEmail(ctx.env, org, `Payment received: ${(CATALOG[product] || {}).name || product}`, `Thank you. Your subscription payment of ${money(o.amount_paid, o.currency)} for ${(CATALOG[product] || {}).name || product} has been received, and your next review is available. Start it from Your assessments when you are ready. The invoice is under Billing in the portal.`); } }
+          await membersEmail(ctx.env, org, `Payment received: ${(CATALOG[product] || {}).name || product}`, isMonitorPlan(product)
+            ? `Thank you. Your renewal payment of ${money(o.amount_paid, o.currency)} for ${(CATALOG[product] || {}).name} has been received. ${product === 'monitor-annual' ? `Your new subscription year runs to ${longDate(iso(end))}: 12 monthly refreshes, each available at the start of its monthly entitlement period. The first is available now.` : `Your refresh for this month is available now, until ${longDate(iso(end))}.`} Start a "SCIE Monitor refresh" from Your assessments when you have updated data. The invoice is under Billing in the portal.`
+            : `Thank you. Your subscription payment of ${money(o.amount_paid, o.currency)} for ${(CATALOG[product] || {}).name || product} has been received, and your next review is available. Start it from Your assessments when you are ready. The invoice is under Billing in the portal.`); } }
     } else if (ev.type === 'invoice.payment_failed' && o.subscription) { // a Quarterly Review renewal that could not be charged (20 Dec 2026)
       const sub = await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.subscription).first(), sm = (o.subscription_details && o.subscription_details.metadata) || (o.parent && o.parent.subscription_details && o.parent.subscription_details.metadata) || {};
       const org = sm.org || (sub && sub.org_id), product = sm.product || (sub && sub.product), name = (CATALOG[product] || {}).name || product;
@@ -134,18 +241,31 @@ export function billingRoutes(r) {
           .bind(id('ord_'), org, product, o.amount_due ?? null, o.currency || null, o.customer || null, o.subscription, o.id, o.hosted_invoice_url || null, t, t).run();
         else if (had.status !== 'paid') await D.prepare("UPDATE orders SET status='failed', updated_at=? WHERE id=?").bind(t, had.id).run();
         await audit(ctx.env, null, 'subscription.payment_failed', { org, detail: `${product}: attempt ${o.attempt_count || 1}` });
-        if ((o.attempt_count || 1) === 1) await membersEmail(ctx.env, org, `Payment not taken: ${name}`, `We could not take the payment of ${money(o.amount_due, o.currency)} for your ${name} renewal. Your payment provider will try again over the next few days. To avoid your next review being delayed, please check your payment details: open Billing in your account and choose "Manage subscription, cards and invoices".\n\nIf you would rather stop the renewal, you can cancel it there as well.`);
+        if (isMonitorPlan(product)) { // SCIE Monitor: the 14-day grace period starts at the first failure (lib/monitor.js)
+          await D.prepare("UPDATE subscriptions SET status='past_due', past_due_since=COALESCE(past_due_since,?), updated_at=? WHERE id=?").bind(t, t, o.subscription).run();
+          if ((o.attempt_count || 1) === 1) await membersEmail(ctx.env, org, `Payment not taken: ${name}`, `We could not take the payment of ${money(o.amount_due, o.currency)} for your ${name} renewal. Our payment provider will try again over the next ${GRACE_DAYS} days.\n\nDuring those ${GRACE_DAYS} days you can still use any SCIE Monitor refresh already issued, but no new refresh is issued until the payment succeeds. If the payment has not succeeded by ${longDate(new Date(Date.parse(t) + GRACE_DAYS * 864e5).toISOString())}, your subscription ends.\n\nTo update your card, open Billing in your account and choose "Manage subscription, cards and invoices". If you would rather stop, you can cancel there.`);
+          handled = 'renewal payment failed (grace period)'; }
+        else if ((o.attempt_count || 1) === 1) await membersEmail(ctx.env, org, `Payment not taken: ${name}`, `We could not take the payment of ${money(o.amount_due, o.currency)} for your ${name} renewal. Your payment provider will try again over the next few days. To avoid your next review being delayed, please check your payment details: open Billing in your account and choose "Manage subscription, cards and invoices".\n\nIf you would rather stop the renewal, you can cancel it there as well.`);
         handled = 'renewal payment failed'; }
     } else if (ev.type === 'invoice.upcoming' && o.subscription) { // a reminder before each renewal is charged: optional renewals, clearly agreed (20 Dec 2026)
       const sub = await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.subscription).first(), sm = (o.subscription_details && o.subscription_details.metadata) || (o.parent && o.parent.subscription_details && o.parent.subscription_details.metadata) || {};
       const org = sm.org || (sub && sub.org_id), product = sm.product || (sub && sub.product), name = (CATALOG[product] || {}).name || product, when = iso(o.next_payment_attempt || o.period_end);
-      if (org && product && !(sub && sub.cancel_at_period_end)) { await membersEmail(ctx.env, org, `Renewal reminder: ${name}`, `Your ${name} renews${when ? ' on ' + when.slice(0, 10) : ' soon'} for ${money(o.amount_due, o.currency)}. Nothing is needed if you want to continue: your next review will be ready to start.\n\nTo stop the renewal, open Billing in your account and choose "Manage subscription, cards and invoices" before that date. The review you have already paid for stays available.`);
+      if (org && product && !(sub && sub.cancel_at_period_end) && isMonitorPlan(product)) { const nx = sub && sub.pending_plan ? (CATALOG[sub.pending_plan] || {}).name : null;
+        await membersEmail(ctx.env, org, `Renewal reminder: ${nx || name}`, `Your SCIE Monitor subscription renews${when ? ' on ' + longDate(when) : ' soon'} for ${money(o.amount_due, o.currency)}${nx ? `, when your switch to ${nx} takes effect` : ''}. Nothing is needed if you want to continue.\n\nTo stop it, cancel under Billing in your account before that date: your subscription then ends at the end of the period you have already paid for, and refreshes already issued stay usable until their monthly period ends. No refund is given for the unused part of a paid period, except where the law requires one.`);
+        await audit(ctx.env, null, 'subscription.renewal_reminder', { org, detail: `${product} ${when || ''}` }); handled = 'renewal reminder sent'; }
+      else if (org && product && !(sub && sub.cancel_at_period_end)) { await membersEmail(ctx.env, org, `Renewal reminder: ${name}`, `Your ${name} renews${when ? ' on ' + when.slice(0, 10) : ' soon'} for ${money(o.amount_due, o.currency)}. Nothing is needed if you want to continue: your next review will be ready to start.\n\nTo stop the renewal, open Billing in your account and choose "Manage subscription, cards and invoices" before that date. The review you have already paid for stays available.`);
         await audit(ctx.env, null, 'subscription.renewal_reminder', { org, detail: `${product} ${when || ''}` }); handled = 'renewal reminder sent'; }
       else handled = 'no reminder (cancelling or unknown)';
     } else if (ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
       if (ev.type.endsWith('deleted')) { const sub = await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.id).first();
-        if (sub && sub.status !== 'cancelled') await membersEmail(ctx.env, sub.org_id, `Subscription ended: ${(CATALOG[sub.product] || {}).name || sub.product}`, `Your subscription to ${(CATALOG[sub.product] || {}).name || sub.product} has ended. Reviews you have already paid for stay available until they are used or expire, and your reports stay in the portal for the period set out in the terms. You can subscribe again at any time under Billing.`); }
-      await D.prepare('UPDATE subscriptions SET status=?, current_period_end=COALESCE(?,current_period_end), cancel_at_period_end=?, updated_at=? WHERE id=?').bind(ev.type.endsWith('deleted') ? 'cancelled' : o.status, iso(o.current_period_end), o.cancel_at_period_end ? 1 : 0, now(), o.id).run(); handled = 'subscription ' + (ev.type.endsWith('deleted') ? 'cancelled' : o.status);
+        if (sub && sub.status !== 'cancelled' && isMonitorPlan(sub.product)) await membersEmail(ctx.env, sub.org_id, 'Subscription ended: SCIE Monitor', 'Your SCIE Monitor subscription has ended, and no further refreshes will be issued. Any refresh already issued stays usable until the end of its monthly period. Your reports stay in the portal for the period set out in the terms. You can subscribe again at any time under Billing.');
+        else if (sub && sub.status !== 'cancelled') await membersEmail(ctx.env, sub.org_id, `Subscription ended: ${(CATALOG[sub.product] || {}).name || sub.product}`, `Your subscription to ${(CATALOG[sub.product] || {}).name || sub.product} has ended. Reviews you have already paid for stay available until they are used or expire, and your reports stay in the portal for the period set out in the terms. You can subscribe again at any time under Billing.`); }
+      // Stripe's own period moves on even when a renewal fails; refreshes follow paid_from/paid_until instead (lib/monitor.js).
+      // The plan changes when the first invoice on the new price is PAID, never here.
+      const cpe = o.current_period_end || (o.items && o.items.data && o.items.data[0] && o.items.data[0].current_period_end), pi = o.items && o.items.data && o.items.data[0] && o.items.data[0].price && o.items.data[0].price.id;
+      await D.prepare('UPDATE subscriptions SET status=?, current_period_end=COALESCE(?,current_period_end), cancel_at_period_end=?, schedule_id=CASE WHEN ? THEN schedule_id ELSE NULL END, updated_at=? WHERE id=?').bind(ev.type.endsWith('deleted') ? 'cancelled' : o.status, iso(cpe), o.cancel_at_period_end ? 1 : 0, o.schedule ? 1 : 0, now(), o.id).run();
+      if (!o.schedule && ev.type.endsWith('updated')) await D.prepare('UPDATE subscriptions SET pending_plan=NULL, pending_from=NULL WHERE id=? AND pending_plan IS NOT NULL AND (pending_from IS NULL OR pending_from>?)').bind(o.id, now()).run(); // a switch released before it took effect
+      if (pi) await D.prepare('UPDATE subscriptions SET price_id=? WHERE id=?').bind(pi, o.id).run(); handled = 'subscription ' + (ev.type.endsWith('deleted') ? 'cancelled' : o.status);
     } else if (ev.type === 'charge.refunded' && o.payment_intent) { // in full: the order is refunded and unused uses end; in part: recorded
       const ord = await D.prepare('SELECT * FROM orders WHERE provider_payment=?').bind(o.payment_intent).first();
       if (ord) { const full = o.refunded === true || (o.amount_refunded || 0) >= (o.amount || Infinity), p = CATALOG[ord.product] || {};

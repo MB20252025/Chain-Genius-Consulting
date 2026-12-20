@@ -7,7 +7,8 @@ import { requireAdmin } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
 import { hit } from '../lib/rate.js';
 import { newPasswordHash, passwordProblem } from '../lib/crypto.js';
-import { CATALOG, paymentsOn, FEATURES, INCLUDES } from '../lib/catalog.js';
+import { CATALOG, paymentsOn, FEATURES, INCLUDES, retired, monitorReady } from '../lib/catalog.js';
+import { portalConfig } from './billing.js';
 import { stripe } from '../lib/stripe.js';
 import { siteUrl } from '../lib/site.js';
 import { forgetSettings } from '../lib/settings.js';
@@ -64,6 +65,18 @@ export function ownerRoutes(r) {
     const totals = (await ctx.env.DB.prepare("SELECT o.status, o.currency, count(*) n, sum(o.amount_pence) pence, sum(COALESCE(o.refunded_pence,0)) refunded FROM orders o JOIN orgs g ON g.id=o.org_id WHERE g.showcase=0 GROUP BY o.status, o.currency").all()).results;
     return json({ payments: rows.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product, refundable: o.status === 'paid' && !!o.provider_payment && (o.refunded_pence || 0) < (o.amount_pence || 0) })), totals, live: paymentsOn(ctx.env) && /^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY || ''), online: paymentsOn(ctx.env), keySet: !!ctx.env.STRIPE_SECRET_KEY });
   });
+  // subscriptions at a glance (20 Dec 2026): plan, paid period, renewal or end, a scheduled switch, a failed payment and its
+  // grace period, and how many SCIE Monitor refreshes have been issued and used in the current paid period
+  r.on('GET', '/api/admin/subscriptions', async ctx => {
+    requireAdmin(ctx);
+    const rows = (await ctx.env.DB.prepare(`SELECT s.*, g.name org_name, g.showcase,
+      (SELECT count(*) FROM entitlements e WHERE e.org_id=s.org_id AND e.product='monitor' AND s.paid_from IS NOT NULL AND e.valid_from>=s.paid_from AND e.valid_from<s.paid_until) issued,
+      (SELECT count(*) FROM entitlements e WHERE e.org_id=s.org_id AND e.product='monitor' AND e.status='used' AND s.paid_from IS NOT NULL AND e.valid_from>=s.paid_from AND e.valid_from<s.paid_until) used
+      FROM subscriptions s JOIN orgs g ON g.id=s.org_id ORDER BY (s.status IN ('active','past_due','trialing')) DESC, s.updated_at DESC LIMIT 200`).all()).results;
+    return json({ subscriptions: rows.map(x => ({ id: x.id, orgId: x.org_id, orgName: x.org_name, showcase: !!x.showcase, product: x.product, name: (CATALOG[x.product] || {}).name || x.product, status: x.status,
+      paidFrom: x.paid_from, paidUntil: x.paid_until || x.current_period_end, cancelAtPeriodEnd: !!x.cancel_at_period_end, pending: x.pending_plan ? { plan: x.pending_plan, name: (CATALOG[x.pending_plan] || {}).name, from: x.pending_from } : null,
+      pastDueSince: x.past_due_since, graceEnds: x.past_due_since ? new Date(Date.parse(x.past_due_since) + 14 * 864e5).toISOString() : null, refreshesIssued: x.issued, refreshesUsed: x.used })) });
+  });
   r.on('POST', '/api/admin/payments/:id/refund', async (ctx, p) => { // asks Stripe to refund; the order changes when Stripe confirms (webhook)
     const a = requireAdmin(ctx), b = await readJson(ctx.req);
     if (!paymentsOn(ctx.env)) throw bad('Online payments are not connected.');
@@ -81,19 +94,24 @@ export function ownerRoutes(r) {
   r.on('POST', '/api/admin/payments/connect', async ctx => { // creates Stripe's payment-notification endpoint for this site
     requireAdmin(ctx); if (!ctx.env.STRIPE_SECRET_KEY) throw bad('Add your Stripe secret key first (GitHub secret STRIPE_SECRET_KEY, then deploy again).');
     const site = await siteUrl(ctx.env); if (!/^https:\/\//.test(site)) throw bad('Open the admin area from the live https address first.');
-    if (await ctx.env.DB.prepare("SELECT 1 FROM settings WHERE name='stripe_webhook_secret'").first() || ctx.env.STRIPE_WEBHOOK_SECRET) return json({ ok: true, already: true });
+    // the customers' Stripe pages: cancelling takes effect at the END of the paid period; plan changes only through our portal.
+    // Applied on every press (once stored, it is reused); if Stripe refuses, the first customer visit to those pages retries.
+    let portal = 'applied'; try { await portalConfig(ctx.env); } catch (e) { portal = 'not applied yet: ' + String(e.message || e).slice(0, 120); }
+    if (await ctx.env.DB.prepare("SELECT 1 FROM settings WHERE name='stripe_webhook_secret'").first() || ctx.env.STRIPE_WEBHOOK_SECRET) return json({ ok: true, already: true, portal });
     const events = ['checkout.session.completed', 'checkout.session.expired', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'charge.succeeded', 'charge.refunded', 'invoice.paid', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.payment_failed', 'invoice.upcoming'];
     const we = await stripe(ctx.env, 'POST', '/v1/webhook_endpoints', { url: site + '/api/payments/webhook', enabled_events: Object.fromEntries(events.map((e, i) => [i, e])), description: 'Chain Genius platform' }, 'webhook-' + site);
     await ctx.env.DB.prepare("INSERT INTO settings (name,value,updated_at) VALUES ('stripe_webhook_secret',?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(we.secret, now()).run();
     forgetSettings(); await audit(ctx.env, ctx, 'payments.connected', { detail: we.id + (/^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY) ? ' LIVE' : ' test mode') });
-    return json({ ok: true, mode: /^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY) ? 'live' : 'test' });
+    return json({ ok: true, mode: /^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY) ? 'live' : 'test', portal });
   });
 
   // ---- prices and availability (what the website and portal show) ---------------------------------------------------
   r.on('GET', '/api/admin/prices', async ctx => {
     requireAdmin(ctx); const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT * FROM prices').all()).results.map(x => [x.product, x]));
     return json({ features: FEATURES, products: Object.entries(CATALOG).map(([key, c]) => { const s = set[key] || {}; return { key, name: c.name, offer: c.offer, free: !!c.free, quote: !!c.quote, subscription: c.mode === 'subscription', includes: INCLUDES[key] || null,
-      pence: s.amount_pence ?? null, available: s.available == null ? 1 : s.available, note: s.note || '', updatedAt: s.updated_at || null, checkout: !!ctx.env['STRIPE_PRICE_' + key.toUpperCase().replace(/-/g, '_')] }; }) });
+      pence: s.amount_pence ?? null, available: s.available == null ? 1 : s.available, note: s.note || '', updatedAt: s.updated_at || null, checkout: !!ctx.env['STRIPE_PRICE_' + key.toUpperCase().replace(/-/g, '_')],
+      stripePrice: s.stripe_price || null, stripeProduct: s.stripe_product || null, linkable: !c.free && !c.quote && key !== 'monitor', interval: c.interval || (c.mode === 'subscription' ? 'quarter' : null),
+      replacedBy: c.replacedBy || null, retired: retired(ctx.env, key) }; }).filter(p => p.key !== 'monitor'), stripeKey: ctx.env.STRIPE_SECRET_KEY ? (/^(sk|rk)_live_/.test(ctx.env.STRIPE_SECRET_KEY) ? 'live' : 'test') : null });
   });
   r.on('PUT', '/api/admin/prices/:key', async (ctx, p) => {
     requireAdmin(ctx); const key = oneOf(p.key, Object.keys(CATALOG), 'Product'), b = await readJson(ctx.req);
@@ -103,19 +121,49 @@ export function ownerRoutes(r) {
     const note = b.note ? str(b.note, 'Note', { max: 200 }) : null, avail = b.available === false || b.available === 0 ? 0 : 1;
     await ctx.env.DB.prepare('INSERT INTO prices (product,amount_pence,currency,available,note,updated_at,updated_by) VALUES (?,?,?,?,?,?,?) ON CONFLICT(product) DO UPDATE SET amount_pence=excluded.amount_pence, available=excluded.available, note=excluded.note, updated_at=excluded.updated_at, updated_by=excluded.updated_by')
       .bind(key, CATALOG[key].free ? 0 : pence, 'gbp', avail, note, now(), ctx.user.id).run();
-    // with Stripe connected, the matching Stripe product and price are created here (never changed: a new price is a new one)
-    let checkout = null; const c = CATALOG[key];
-    if (ctx.env.STRIPE_SECRET_KEY && pence > 0 && !c.free && !c.quote) {
-      const row = await ctx.env.DB.prepare('SELECT * FROM prices WHERE product=?').bind(key).first();
-      if (row.stripe_price && row.stripe_amount === pence) checkout = 'unchanged';
-      else { let prod = row.stripe_product;
-        if (!prod) prod = (await stripe(ctx.env, 'POST', '/v1/products', { name: c.name, description: c.what, metadata: { product: key } }, `product-${key}`)).id;
-        const pr = await stripe(ctx.env, 'POST', '/v1/prices', { product: prod, currency: 'gbp', unit_amount: pence, ...(c.mode === 'subscription' ? { recurring: { interval: 'month', interval_count: 3 } } : {}), metadata: { product: key } }, `price-${key}-${pence}-${c.mode || 'payment'}`);
-        await ctx.env.DB.prepare('UPDATE prices SET stripe_product=?, stripe_price=?, stripe_amount=? WHERE product=?').bind(prod, pr.id, pence, key).run(); checkout = 'created'; }
-      forgetSettings();
-    }
+    // Stripe products and prices are NOT created here (owner decision 20 Dec 2026: no duplicates). The owner creates them in
+    // Stripe and links each price below (POST .../stripe), where it is checked. A changed amount unlinks a price that no longer
+    // matches, so checkout can never charge a different amount from the one shown.
+    let checkout = null; const row = await ctx.env.DB.prepare('SELECT stripe_price, stripe_amount FROM prices WHERE product=?').bind(key).first();
+    if (row && row.stripe_price) { if (row.stripe_amount === pence) checkout = 'linked'; else { await ctx.env.DB.prepare('UPDATE prices SET stripe_price=NULL, stripe_amount=NULL WHERE product=?').bind(key).run(); checkout = 'unlinked'; } forgetSettings(); }
+    else checkout = 'not linked';
     await audit(ctx.env, ctx, 'price.set', { detail: `${key}: ${pence == null ? 'on request' : pence} ${avail ? 'available' : 'not offered'}${checkout ? '; Stripe price ' + checkout : ''}` });
-    return json({ ok: true, checkout });
+    return json({ ok: true, checkout, note: checkout === 'unlinked' ? 'The linked Stripe price no longer matches this amount, so it was unlinked: create the new price in Stripe and link it here. Online checkout is off for this product until then.' : null });
+  });
+  // Link an existing Stripe price to a SCIE product (20 Dec 2026). Accepted only when it matches exactly: active; test mode
+  // (or live mode only with a live key); pounds; the amount set above; one-off for a Diagnostic or add-on, monthly for SCIE
+  // Monitor (monthly), yearly for SCIE Monitor (annual), every 3 months for a Quarterly Stock Review; no free trial; an active
+  // product that no other SCIE service uses (the two SCIE Monitor plans share one product: both of its prices).
+  r.on('POST', '/api/admin/prices/:key/stripe', async (ctx, p) => {
+    requireAdmin(ctx); const key = oneOf(p.key, Object.keys(CATALOG), 'Product'), c = CATALOG[key], b = await readJson(ctx.req), E = ctx.env;
+    if (b.priceId === null || b.unlink === true) { await E.DB.prepare('UPDATE prices SET stripe_price=NULL, stripe_amount=NULL, stripe_product=NULL WHERE product=?').bind(key).run(); forgetSettings();
+      await audit(E, ctx, 'price.unlinked', { detail: key }); return json({ ok: true, linked: false }); }
+    if (!E.STRIPE_SECRET_KEY) throw bad('Add the Stripe secret key first: linking checks the price with Stripe.');
+    if (c.free || c.quote || key === 'monitor') throw bad(`${c.name} is not bought online, so it has no Stripe price.`);
+    const pid = String(b.priceId || '').trim(); if (!/^price_[A-Za-z0-9_]{6,80}$/.test(pid)) throw bad('Paste the Stripe price ID: it starts with "price_" (Stripe › Product catalogue › the product › the price).');
+    const row = await E.DB.prepare('SELECT * FROM prices WHERE product=?').bind(key).first();
+    if (!row || row.amount_pence == null) throw bad(`Set the price of ${c.name} above first, then link the Stripe price that charges exactly that amount.`);
+    let pr; try { pr = await stripe(E, 'GET', '/v1/prices/' + encodeURIComponent(pid) + '?expand[]=product'); } catch (e) { throw bad(`Stripe could not find that price with the key in use (${/_live_/.test(E.STRIPE_SECRET_KEY) ? 'live' : 'test'} mode). Check the ID and that it was created in the same mode.`); }
+    const liveKey = /^(sk|rk)_live_/.test(E.STRIPE_SECRET_KEY), prod = pr.product && typeof pr.product === 'object' ? pr.product : { id: pr.product, active: true }, money = x => '£' + (x / 100).toFixed(2), problems = [];
+    if (!pr.active) problems.push('the price is archived (not active)');
+    if (!!pr.livemode !== liveKey) problems.push(pr.livemode ? 'it is a LIVE price, but this platform uses a test key' : 'it is a test-mode price, but this platform uses a live key');
+    if (String(pr.currency).toLowerCase() !== 'gbp') problems.push(`its currency is ${String(pr.currency).toUpperCase()}, not GBP`);
+    if (pr.unit_amount !== row.amount_pence) problems.push(`it charges ${pr.unit_amount == null ? 'a variable amount' : money(pr.unit_amount)}, but the price set here is ${money(row.amount_pence)}`);
+    const rec = pr.recurring || null, want = c.mode === 'subscription' ? (c.interval === 'year' ? ['year', 1] : c.interval === 'month' ? ['month', 1] : ['month', 3]) : null;
+    if (!want && (pr.type !== 'one_time' || rec)) problems.push('it is a recurring price, but this is a one-off purchase');
+    if (want && (!rec || rec.interval !== want[0] || (rec.interval_count || 1) !== want[1])) problems.push(`it ${rec ? `renews every ${rec.interval_count > 1 ? rec.interval_count + ' ' : ''}${rec.interval}${rec.interval_count > 1 ? 's' : ''}` : 'is one-off'}, but this must renew ${want[1] === 3 ? 'every 3 months' : 'every ' + want[0]}`);
+    if (rec && rec.usage_type && rec.usage_type !== 'licensed') problems.push('it is a usage-based (metered) price');
+    if (rec && rec.trial_period_days) problems.push('it includes a free trial, which SCIE does not offer');
+    if (prod.active === false) problems.push('its Stripe product is archived');
+    const others = (await E.DB.prepare('SELECT product, stripe_product FROM prices WHERE stripe_product=? AND product<>?').bind(prod.id, key).all()).results;
+    const family = k => (CATALOG[k] || {}).grants || k, clash = others.find(o => family(o.product) !== family(key));
+    if (clash) problems.push(`its Stripe product is already linked to ${(CATALOG[clash.product] || {}).name || clash.product}`);
+    if (c.grants === 'monitor') { const sib = (await E.DB.prepare("SELECT stripe_product FROM prices WHERE product IN ('monitor-monthly','monitor-annual') AND product<>? AND stripe_product IS NOT NULL").bind(key).first());
+      if (sib && sib.stripe_product !== prod.id) problems.push('the monthly and annual SCIE Monitor prices must belong to the same Stripe product'); }
+    if (problems.length) throw bad(`Not linked: ${problems.join('; ')}.`, 'price_mismatch');
+    await E.DB.prepare('UPDATE prices SET stripe_price=?, stripe_product=?, stripe_amount=? WHERE product=?').bind(pr.id, prod.id, pr.unit_amount, key).run(); forgetSettings();
+    await audit(E, ctx, 'price.linked', { detail: `${key}: ${pr.id} (${money(pr.unit_amount)}${rec ? ' per ' + rec.interval : ''}; ${pr.livemode ? 'live' : 'test'} mode; product ${prod.name || prod.id})` });
+    return json({ ok: true, linked: true, price: pr.id, product: prod.name || prod.id, amount: pr.unit_amount, interval: rec ? rec.interval : null, mode: pr.livemode ? 'live' : 'test' });
   });
 
   // ---- customers: activity at a glance --------------------------------------------------------------------------------
@@ -133,8 +181,9 @@ export function ownerRoutes(r) {
 export function publicPriceRoutes(r) {
   r.on('GET', '/api/prices', async ctx => {
     const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT product, amount_pence, available, note FROM prices').all()).results.map(x => [x.product, x]));
-    return json({ prices: Object.entries(CATALOG).map(([key, c]) => { const s = set[key] || {}; return { key, name: c.name, offer: c.offer, what: c.what, free: !!c.free, subscription: c.mode === 'subscription',
-      available: s.available == null ? true : !!s.available, price: c.free ? 0 : s.amount_pence == null ? null : s.amount_pence / 100, note: s.note || '', currency: 'GBP' }; }) },
+    // SCIE Monitor is shown only once it can be bought online; a retired service is not offered to new customers
+    return json({ prices: Object.entries(CATALOG).filter(([key]) => key !== 'monitor').map(([key, c]) => { const s = set[key] || {}; return { key, name: c.name, offer: c.offer, what: c.what, free: !!c.free, subscription: c.mode === 'subscription', interval: c.interval || (c.mode === 'subscription' ? 'quarter' : null),
+      available: (s.available == null ? true : !!s.available) && !retired(ctx.env, key) && !(c.kind === 'plan' && !monitorReady(ctx.env)), price: c.free ? 0 : s.amount_pence == null ? null : s.amount_pence / 100, note: s.note || '', currency: 'GBP' }; }) },
       200, { 'Cache-Control': 'public, max-age=60' });
   });
 }

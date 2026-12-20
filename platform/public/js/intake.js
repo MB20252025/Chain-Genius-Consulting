@@ -41,7 +41,7 @@
     const problems = p.sheets.flatMap(s => s.issues.map(x => `${s.name}: ${x}`).concat(s.cols.filter(c => c.issues.length).map(c => `${s.name}, "${c.name}": ${c.issues[0]}`)));
     return { profile: p, status: problems.length ? 'problem' : 'checked', note: problems.slice(0, 6).join('; ') || null };
   }
-  const STOCK = /^(diagnostic-stock|quarterly-stock|health-check)$/;
+  const STOCK = /^(diagnostic-stock|quarterly-stock|health-check|monitor)$/; // SCIE Monitor is stock only
   const defaultOpts = pkg => STOCK.test(pkg || '') ? { productOnly: true } : {};
   /* Starting point: this assessment's saved matching; else the customer's remembered matching (re-checked against the new
      headings); else a fresh proposal from the files. Returns { plan, changes, from }. */

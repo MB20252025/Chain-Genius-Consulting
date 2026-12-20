@@ -1,0 +1,4 @@
+Staging deployment request (deploy-staging.yml). The last line decides:
+  "Request: deploy staging" deploys the separate STAGING Worker and database (never live).
+  anything else does nothing.
+Request: none

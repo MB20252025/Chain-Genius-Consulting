@@ -88,7 +88,7 @@ export async function runJob(env, jid, { launch } = {}) {
     ltAssumedShare: out.summary.resale ? out.summary.resale.ltAssumedShare : f.ltAssumedShare }, // a business that buys in: the lead times its reordering advice uses (measured from its orders)
     { review: c.review_mode || p.review || 'consultant', firstReport: first, reviewFirstReports: env.REVIEW_FIRST_REPORTS === 'on', example: !!c.example, today: env.TEST_MODE === '1' && env.QC_TODAY ? env.QC_TODAY : undefined });
   out.summary.qc = qc;
-  const name = `${c.title} - ${c.package === 'health-check' ? 'SCIE Health Check' : 'SCIE Diagnostic'}.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = JSON.stringify(out.summary).slice(0, 60000);
+  const name = `${c.title} - ${c.package === 'health-check' ? 'SCIE Health Check' : c.package === 'monitor' ? 'SCIE Monitor' : 'SCIE Diagnostic'}.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = JSON.stringify(out.summary).slice(0, 60000);
   let fid;
   if (prev) { // a draft built earlier is rebuilt in place: drafts are not frozen; approval is what freezes a version
     const sha = await store(env, prev.r2_key, out.pdf, 'application/pdf');

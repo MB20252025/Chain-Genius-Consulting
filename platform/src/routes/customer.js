@@ -13,7 +13,9 @@ import { sendMail } from '../lib/mail.js';
 import { TERMS_VERSION, createInvite } from './auth.js';
 import { queueBuild, buildReady, runQueue } from '../lib/render-jobs.js';
 import { canSend } from '../lib/entitlements.js';
-import { CATALOG, paymentsOn } from '../lib/catalog.js';
+import { CATALOG, paymentsOn, retired } from '../lib/catalog.js';
+import { monitorOf, reconcileOrg } from '../lib/monitor.js';
+import { available } from '../lib/entitlements.js';
 import { paymentHold, priceText } from '../lib/payment-gate.js';
 
 const OPEN_FOR_FILES = ['draft', 'submitted', 'checking', 'more-data'];
@@ -101,6 +103,7 @@ export function customerRoutes(r) {
   r.on('GET', '/api/cases', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ cases: [] });
     const rows = (await ctx.env.DB.prepare(`SELECT * FROM cases WHERE org_id IN (${orgs.map(() => '?').join(',')}) ORDER BY created_at DESC`).bind(...orgs).all()).results;
+    try { await reconcileOrg(ctx.env, orgs[0]); } catch (e) { /* the daily job and sending reconcile too */ }
     return json({ cases: rows.map(caseOut) });
   });
   r.on('POST', '/api/cases', async ctx => {
@@ -109,6 +112,10 @@ export function customerRoutes(r) {
     const pkg = oneOf(b.package, Object.keys(PACKAGES), 'Package'), ex = b.example ? oneOf(b.example, Object.keys(EXAMPLES), 'Example') : null;
     const title = ex ? `Example: ${EXAMPLES[ex]}` : str(b.title || PACKAGES[pkg], 'Title', { max: 120 });
     const sc = await ctx.env.DB.prepare('SELECT showcase FROM orgs WHERE id=?').bind(orgId).first(); // demonstrations start more
+    // a SCIE Monitor refresh needs an active subscription; a retired service is not started anew unless already paid for
+    if (pkg === 'monitor' && !ex && !(sc && sc.showcase)) { const m = await monitorOf(ctx.env, orgId);
+      if (!m || !['active', 'past_due', 'trialing'].includes(m.status)) throw Object.assign(new HttpError(402, 'A SCIE Monitor refresh comes with a SCIE Monitor subscription. Choose monthly or annual billing under Billing.', 'payment_required'), { buy: null }); }
+    if (!ex && !(sc && sc.showcase) && retired(ctx.env, pkg) && !(await available(ctx.env, orgId, pkg)).length) throw bad(`${CATALOG[pkg].name} has been replaced by SCIE Monitor. Choose SCIE Monitor under Billing.`, 'replaced');
     if (!await hit(ctx.env, 'case:' + orgId, sc && sc.showcase ? 50 : 10, 86400)) throw new HttpError(429, 'Too many new assessments today. Please contact us.', 'rate');
     const cid = newCaseId(), t = now();
     // an example's files are deleted 30 days after it is started, like any data
@@ -235,7 +242,7 @@ export function customerRoutes(r) {
     // a paid assessment while online payments are off (20 Dec 2026): the customer confirms the price and paying by invoice; the
     // report is released once the owner records the payment (lib/payment-gate.js)
     const hold = await paymentHold(ctx.env, c);
-    if (hold && body.agreeInvoice !== true) throw Object.assign(new HttpError(402, `Please confirm that you agree to pay ${priceText(hold)} for ${hold.name} by invoice. Your report is released once payment is received.`, 'invoice_agreement_needed'), { price: hold.pricePence });
+    if (hold && body.agreeInvoice !== true) throw Object.assign(new HttpError(402, `Please confirm that you agree to pay ${priceText(hold)} for ${hold.name} by invoice. Payment is due within 14 days of the invoice; your report is released once payment is recorded and any review it needs is complete.`, 'invoice_agreement_needed'), { price: hold.pricePence });
     // packages and payments (13 Dec 2026): a paid package needs a purchase when online payments are on; the Free Health Check
     // is one per business. One use is taken when the assessment is sent (atomically).
     const ent = await canSend(ctx.env, c, paymentsOn(ctx.env)); if (!ent.ok) throw Object.assign(new HttpError(402, ent.reason, 'payment_required'), { buy: ent.buy });
@@ -256,7 +263,7 @@ export function customerRoutes(r) {
     await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: msg || null });
     if (hold) await audit(ctx.env, ctx, 'payment.invoice_agreed', { org: c.org_id, case: c.id, detail: `${hold.name}: ${priceText(hold)}, by invoice` });
     if (!lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
-      for (const x of ms) await sendMail(ctx.env, x.email, `Data received: ${c.title}`, `Hello ${x.name},\n\nThank you: we have received your data for "${c.title}" (${c.id}).\n\n${hold ? `As agreed, we will send you an invoice for ${priceText(hold)}. Your report is released as soon as it is paid.\n\n` : ''}${auto ? 'SCIE is analysing it now. Every report is checked against quality rules before it is released; we will email you when it is ready, usually the same day.' : 'Your consultant is checking it and will be in touch if anything needs your attention.'}\n\nYou can follow progress in the portal: ${(ctx.env.APP_URL || '').replace(/\/$/, '')}/\n\nChain Genius Consulting`); }
+      for (const x of ms) await sendMail(ctx.env, x.email, `Data received: ${c.title}`, `Hello ${x.name},\n\nThank you: we have received your data for "${c.title}" (${c.id}).\n\n${hold ? `As agreed, we will send you an invoice for ${priceText(hold)}. Payment is due within 14 days of the invoice date. Your report is released once payment is recorded and any review it needs is complete.\n\n` : ''}${auto ? 'SCIE is analysing it now. Every report is checked against quality rules before it is released; we will email you when it is ready, usually the same day.' : 'Your consultant is checking it and will be in touch if anything needs your attention.'}\n\nYou can follow progress in the portal: ${(ctx.env.APP_URL || '').replace(/\/$/, '')}/\n\nChain Genius Consulting`); }
     if (lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
       for (const x of ms) await sendMail(ctx.env, x.email, `More information needed: ${c.title}`, `Hello ${x.name},\n\nSCIE checked your data for "${c.title}" and needs a little more before it can prepare your report:\n\n${lacking.map(i => `- ${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join('\n')}\n\nUpload the extra files to the same assessment, check the matching and send it again. Nothing has been charged twice: sending again uses the same purchase.\n\nChain Genius Consulting`);
       await ctx.env.DB.prepare('UPDATE cases SET hold_rules=? WHERE id=?').bind('R-READINESS', c.id).run(); }

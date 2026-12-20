@@ -18,6 +18,9 @@ import { counted, record, report as queryReport } from './lib/measure.js';
 import { retryOutbox } from './lib/mail.js';
 import { remind } from './lib/reminders.js';
 import { sweep } from './lib/retention.js';
+import { monitorDaily } from './lib/monitor.js';
+import { stripe } from './lib/stripe.js';
+import { paymentsOn } from './lib/catalog.js';
 import { HttpError } from './lib/util.js';
 
 const router = new Router();
@@ -32,6 +35,7 @@ testRouter.on('GET', '/api/test/query-counts', async () => json(queryReport()));
 testRouter.on('POST', '/api/test/queue', async ctx => json(await runQueue(ctx.env)));
 testRouter.on('POST', '/api/test/mail-retry', async ctx => { const b = await ctx.req.json().catch(() => ({})); return json(await retryOutbox(ctx.env, { at: b.at ? Date.parse(b.at) : Date.now() })); });
 testRouter.on('POST', '/api/test/error', async () => { throw new Error('test failure'); });
+testRouter.on('POST', '/api/test/monitor-daily', async ctx => { const at = new URL(ctx.req.url).searchParams.get('at'); return json(await monitorDaily(ctx.env, { at: at || undefined, cancelAtStripe: paymentsOn(ctx.env) ? sid => stripe(ctx.env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })); });
 testRouter.on('POST', '/api/test/remind', async ctx => json(await remind(ctx.env, new URL(ctx.req.url).searchParams.get('at'))));
 
 async function api(req, env, exec) {
@@ -80,7 +84,7 @@ async function handle(req, env, exec) {
 // 03:17 daily: retention sweep and customer reminders. Every 5 minutes: queued report builds and retries (lib/render-jobs.js).
 async function scheduled(event, env, ctx) {
     const beat = (name, detail) => env.DB.prepare('INSERT INTO heartbeats (name,at,detail) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, detail=excluded.detail').bind(name, new Date().toISOString(), String(detail).slice(0, 500)).run();
-    const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env)]).then(([s, r]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}`))
+    const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env), monitorDaily(env, { cancelAtStripe: paymentsOn(env) ? sid => stripe(env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })]).then(([s, r, m]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}; monitor: ${m.issued} issued, ${m.ended} ended`))
       : Promise.all([runQueue(env, { limit: Math.max(1, Math.min(5, +env.QUEUE_JOBS_PER_RUN || 5)) }).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`)),
           retryOutbox(env).then(r => r.retried ? beat('email', `retried ${r.retried}, sent ${r.sent}`) : null)]);
     ctx.waitUntil(work.catch(e => beat('error', String(e && e.message || e)).catch(() => null)));

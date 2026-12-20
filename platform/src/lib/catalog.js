@@ -11,7 +11,19 @@ export const CATALOG = {
                                what: 'Full automated analysis for shops, wholesalers and e-commerce: stock health, excess, forecasts, reordering, suppliers and the written report.' },
   'diagnostic-manufacturing':{ name: 'SCIE Diagnostic: Manufacturing', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'payment', uses: 1,
                                what: 'As the Stock Diagnostic, plus materials, bills of materials, production and material ordering.' },
-  'quarterly-stock':         { name: 'Quarterly Stock Review: Stock', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', uses: 1,
+  // SCIE Monitor (owner decisions 20 Dec 2026): a self-service subscription, monthly or annual, identical service either way: one
+  // refreshed STOCK analysis per monthly entitlement period, from updated data the customer uploads (lib/monitor.js). The two
+  // plans are what is bought; "monitor" is the assessment a refresh is sent as. Stock only: manufacturing analysis stays in the
+  // Manufacturing Diagnostic. No consultant time included (consultant services stay separate and optional).
+  'monitor-monthly':         { name: 'SCIE Monitor (monthly)', offer: 'standard', kind: 'plan', review: 'auto', mode: 'subscription', grants: 'monitor', interval: 'month', months: 1,
+                               what: 'One refreshed SCIE stock analysis each month, from updated data you upload. Renews monthly until you cancel.' },
+  'monitor-annual':          { name: 'SCIE Monitor (annual)', offer: 'standard', kind: 'plan', review: 'auto', mode: 'subscription', grants: 'monitor', interval: 'year', months: 12,
+                               what: 'The same service paid yearly: 12 monthly refreshes over the subscription year, each available at the start of its month. Renews yearly until you cancel.' },
+  'monitor':                 { name: 'SCIE Monitor refresh', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', plans: ['monitor-monthly', 'monitor-annual'], uses: 1, analysis: 'diagnostic-stock',
+                               what: 'A refreshed stock analysis from your updated data, included in your SCIE Monitor subscription.' },
+  // Quarterly Stock Review: Stock is retired once SCIE Monitor can be bought (owner decision 20 Dec 2026: never before its
+  // replacement is ready); the Manufacturing one stays until a Manufacturing Monitor exists. Existing subscribers keep theirs.
+  'quarterly-stock':         { name: 'Quarterly Stock Review: Stock', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', uses: 1, replacedBy: 'monitor',
                                what: 'A repeat analysis each quarter with your saved matching: what changed, and progress on agreed actions.' },
   'quarterly-manufacturing': { name: 'Quarterly Stock Review: Manufacturing', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', uses: 1,
                                what: 'The quarterly review for manufacturers.' },
@@ -45,11 +57,26 @@ export const INCLUDES = {
   'diagnostic-manufacturing': { ...DIAG, manufacturing: true },
   'quarterly-stock': { ...DIAG, repeat: true },
   'quarterly-manufacturing': { ...DIAG, manufacturing: true, repeat: true },
+  'monitor-monthly': { ...DIAG, repeat: 'Every month' }, 'monitor-annual': { ...DIAG, repeat: 'Every month' }, 'monitor': { ...DIAG, repeat: 'Every month' },
   'consultant-review': { consultant: true }, 'findings-review': { call: true } };
+export const MONITOR_PLANS = ['monitor-monthly', 'monitor-annual'];
+export const isMonitorPlan = k => MONITOR_PLANS.includes(k);
+// SCIE Monitor can be bought once online payments are on and both plans have a linked Stripe price
+export const monitorReady = env => paymentsOn(env) && MONITOR_PLANS.every(k => !!priceId(env, k));
+// a product that has been replaced and is no longer offered for NEW purchases (its replacement is ready)
+export const retired = (env, key) => (CATALOG[key] || {}).replacedBy === 'monitor' && monitorReady(env);
+// the plan a Stripe price belongs to (prices are linked by the owner, never assumed)
+export const productForPrice = (env, price) => price ? Object.keys(CATALOG).find(k => priceId(env, k) === price) || null : null;
+// the analysis a package runs: a Monitor refresh is analysed exactly as a Stock Diagnostic
+export const analysisOf = pkg => (CATALOG[pkg] || {}).analysis || pkg;
 export const PACKAGES = Object.fromEntries(Object.entries(CATALOG).filter(([, p]) => p.kind === 'assessment').map(([k, p]) => [k, p.name]));
 export const priceId = (env, key) => env['STRIPE_PRICE_' + key.toUpperCase().replace(/-/g, '_')] || null;
 export const paymentsOn = env => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 export function catalogFor(env) { // what the portal shows: no prices (the provider shows the price at checkout)
-  return Object.entries(CATALOG).map(([key, p]) => ({ key, name: p.name, offer: p.offer, kind: p.kind, review: p.review, what: p.what, free: !!p.free,
-    subscription: p.mode === 'subscription', quote: !!p.quote, includes: INCLUDES[key] || null, buy: p.free ? 'free' : paymentsOn(env) && priceId(env, key) ? 'online' : 'ask' }));
+  // SCIE Monitor exists only as an online subscription: hidden until it can be bought. A retired product is hidden from new
+  // customers. The Monitor refresh itself is not sold (it comes with the subscription).
+  return Object.entries(CATALOG).filter(([key, p]) => !(p.kind === 'plan' && !monitorReady(env)) && !retired(env, key) && key !== 'monitor')
+    .map(([key, p]) => ({ key, name: p.name, offer: p.offer, kind: p.kind, review: p.review, what: p.what, free: !!p.free,
+      subscription: p.mode === 'subscription', interval: p.interval || (p.mode === 'subscription' ? 'quarter' : null), quote: !!p.quote, includes: INCLUDES[key] || null,
+      buy: p.free ? 'free' : paymentsOn(env) && priceId(env, key) ? 'online' : 'ask' }));
 }

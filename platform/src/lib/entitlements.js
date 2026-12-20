@@ -4,6 +4,7 @@
 // the consultant can grant an entitlement by hand (an invoice paid offline).
 import { now, id } from './util.js';
 import { CATALOG } from './catalog.js';
+import { reconcileOrg, consumeMonitor } from './monitor.js';
 export async function grant(env, { org, order = null, product, uses, until = null }) {
   const eid = id('e_'), t = now();
   await env.DB.prepare("INSERT INTO entitlements (id,org_id,order_id,product,uses_total,uses_left,valid_from,valid_until,status,created_at) VALUES (?,?,?,?,?,?,?,?,'active',?)")
@@ -28,6 +29,10 @@ export async function canSend(env, c, paymentsOn) {
   if (await env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(c.org_id).first()) return { ok: true, showcase: true };
   if (p.free) { const used = await env.DB.prepare("SELECT count(*) n FROM cases WHERE org_id=? AND package=? AND submitted_at IS NOT NULL AND id<>?").bind(c.org_id, c.package, c.id).first();
     return used.n < (p.limit || 1) ? { ok: true } : { ok: false, reason: `The ${p.name} is one per business. Choose a full package for another assessment.` }; }
+  // a SCIE Monitor refresh needs the subscription's refresh for this monthly period, whether or not other payments are online
+  if (c.package === 'monitor') { if (c.entitlement_id) return { ok: true, entitlement: c.entitlement_id };
+    await reconcileOrg(env, c.org_id); const m = await consumeMonitor(env, c.org_id);
+    return m ? { ok: true, entitlement: m, consumed: true } : { ok: false, reason: 'There is no SCIE Monitor refresh available to use: this month\'s refresh has been used, or your subscription is not active. Your next refresh is shown under Billing.', buy: null }; }
   if (!paymentsOn || c.entitlement_id) return { ok: true, entitlement: c.entitlement_id || null };
   const e = await consume(env, c.org_id, c.package);
   return e ? { ok: true, entitlement: e, consumed: true } : { ok: false, reason: `Buy the ${p.name || c.package} before sending this assessment.`, buy: c.package };
