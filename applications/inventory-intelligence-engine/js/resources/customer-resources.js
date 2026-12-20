@@ -85,6 +85,14 @@
     return out;
   }
 
+  /* Optional extra columns (20 Dec 2026): not on the data sheets (they keep SCIE's exact headings), but recognised by name when a
+     customer adds them to their own product or supplier list. They inform the reseller analysis only; nothing else changes. */
+  const EXTRAS = [
+    { sheet: 'Products', column: 'Supplier', what: 'Your main supplier code for a product you buy in', how: 'The supplier code as in your supplier list' },
+    { sheet: 'Products', column: 'Alternative supplier', what: 'Other suppliers you can buy the product from (also "Secondary supplier" or "Supplier 2")', how: 'One or more supplier codes or names, separated by ; (semicolons)' },
+    { sheet: 'Suppliers', column: 'Approved', what: 'Whether the supplier is on your approved supplier list (also "Approval status")', how: 'Y or N. Leave blank if you do not keep an approved list' }];
+  const EXTRAS_NOTE = 'SCIE relies on an alternative supplier only if your supplier list marks it approved, or it has supplied that product before; otherwise it reports it as not confirmed. A supplier marked inactive or not approved is never relied on.';
+
   /* The customer template: Read me first, Examples, then one empty data sheet per area with SCIE's exact names, so a completed
      template goes straight into the analysis without the matching screen. Examples never sit on the data sheets. */
   function buildTemplate(X, SPEC) {
@@ -111,6 +119,11 @@
     A.push(['Sheet', 'Column heading', 'What it is', 'Needed?', 'How to write it']);
     SPEC.forEach(s => s.cols.forEach(c => A.push([s.sheet, c.name, c.label, NEED[c.need] || c.need, HOW[c.type] || ''])));
     A.push([]);
+    A.push(['Optional extra columns: add them at the end of the sheet if you have them']);
+    A.push(['Sheet', 'Column heading', 'What it is', 'Needed?', 'How to write it']);
+    EXTRAS.forEach(e => A.push([e.sheet, e.column, e.what, 'Optional', e.how]));
+    A.push([EXTRAS_NOTE]);
+    A.push([]);
     A.push(['What each analysis needs']);
     A.push(['Analysis', 'Minimum', 'Recommended', 'If it is missing']);
     const names = refs => refs.map(r => r.replace(':', ' › ')).join(', ');
@@ -127,6 +140,13 @@
     return wb;
   }
 
+  /* the guide's optional-columns table (every value escaped) */
+  function extrasHTML() {
+    const cell = t => '<td>' + esc(t) + '</td>';
+    return '<h3 class="scie-req-h">Optional extra columns</h3><div class="scie-req-tbl"><table><thead><tr><th scope="col">Sheet</th><th scope="col">Column</th><th scope="col">What it is</th><th scope="col">How to write it</th></tr></thead><tbody>'
+      + EXTRAS.map(e => '<tr>' + cell(e.sheet) + cell(e.column) + cell(e.what) + cell(e.how) + '</tr>').join('') + '</tbody></table></div>\n<p class="note">' + esc(EXTRAS_NOTE) + '</p>\n';
+  }
+
   /* The requirements guide as HTML (all text escaped). */
   function guideHTML(SPEC) {
     if (check(SPEC).length) return '';
@@ -137,8 +157,8 @@
     return `<p>The minimum for any analysis is a <b>stock list</b> and <b>sales history</b>. Everything else adds analyses. Missing information is reported, never guessed or filled with zero: SCIE runs what the data supports and says what it could not do.</p>
 <h3 class="scie-req-h">What each analysis needs</h3><div class="scie-reqs">${an}</div>
 <h3 class="scie-req-h">Sheets and columns</h3><div class="scie-req-tbl"><table><thead><tr><th scope="col">Sheet</th><th scope="col">Who needs it</th><th scope="col">One row per</th><th scope="col">Columns</th></tr></thead><tbody>${sh}</tbody></table></div>
-<p class="note">Your own sheet and column names are fine: SCIE shows a matching screen when they differ. Retailers and wholesalers do not need Materials, BOM or Production Orders.</p>`;
+` + extrasHTML() + `<p class="note">Your own sheet and column names are fine: SCIE shows a matching screen when they differ. Retailers and wholesalers do not need Materials, BOM or Production Orders.</p>`;
   }
 
-  G.CGResources = Object.freeze({ SHEETS, ANALYSES, check, buildTemplate, guideHTML });
+  G.CGResources = Object.freeze({ SHEETS, ANALYSES, EXTRAS, check, buildTemplate, guideHTML });
 })(typeof window !== 'undefined' ? window : globalThis);

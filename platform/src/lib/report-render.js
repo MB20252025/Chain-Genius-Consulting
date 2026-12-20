@@ -93,6 +93,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const X = window.CGExposure, dm = window.CGDemand, oo2 = {}; ((window.__cgResale && window.__cgResale.rows) || []).forEach(r => { if (r.onOrder != null) oo2[r.id] = r.onOrder; });
       const s = X && X.summarise({ engine: CGEngine.current().result, resale: window.__cgResale || null, demand: dm ? dm.analyse(CGEngine.current().result, { onOrder: oo2 }) : null });
       if (s && s.items.length) { const first = rep.querySelector('.scie-report-sec'), holder = document.createElement('div'); holder.innerHTML = X.reportHtml(s); first ? first.before(holder.firstElementChild) : rep.appendChild(holder.firstElementChild); }
+      window.__cgExposure = s || null; // the Free Health Check shows its short version
       out.exposure = s ? s.items.map(i => ({ key: i.key, tier: i.tier, value: i.value, basis: i.basis, products: i.products })) : null;
     } catch (e) { out.notes.push('The exposure summary could not be added: ' + String(e && e.message || e)); }
     // 2. a scope line that is true for the hosted service
@@ -143,14 +144,21 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       // as in the Diagnostic: where the reseller analysis uses the purchase orders, SCIE's "not supplied" line must not contradict it
       if (resaleUsed) [...document.querySelectorAll('#scie-view .scie-finding, #scie-view li, #scie-view dd, #scie-view p')].filter(el => /Purchase Orders?/.test(el.textContent) && /not supplied/i.test(el.textContent) && !el.querySelector('.scie-resale-ref'))
         .slice(0, 1).forEach(el => { const s = document.createElement('p'); s.className = 'scie-note scie-resale-ref'; s.textContent = 'For this business, the purchase orders for products bought in were supplied: the full Diagnostic analyses them (supplier delivery and overdue orders).'; el.appendChild(s); });
+      // the short exposure summary (20 Dec 2026): areas, priorities and product counts only, after the Health Check's opening page
+      if (window.CGExposure && window.CGExposure.freeHtml && window.__cgExposure && window.__cgExposure.items.length) {
+        const view = document.getElementById('scie-view') || document.body, h = document.createElement('div'); h.innerHTML = window.CGExposure.freeHtml(window.__cgExposure);
+        const anchor = [...view.querySelectorAll('h2, h3')].find(x => /What needs attention first/.test(x.textContent)), sec = anchor && (anchor.closest('section, .scie-panel') || anchor);
+        let top = sec; while (top && top.parentNode && top.parentNode !== view) top = top.parentNode; // full width: before the whole grid, not inside one of its columns
+        if (top && top.parentNode === view) view.insertBefore(h.firstElementChild, top); else view.appendChild(h.firstElementChild);
+      }
       const up = document.createElement('section'); up.className = 'scie-printonly scie-hc-upgrade';
       up.innerHTML = '<h2>What the full SCIE Diagnostic adds</h2><p>This Free Health Check is a short overview. The SCIE Diagnostic analyses the same data in full and gives you a written report with:</p><ul>'
-        + ['every finding, not only the top five, with the evidence behind each one', 'forecast demand for each product and when to reorder, using order-at-safety-stock', 'excess and slow-moving stock with its value', 'supplier lead times and reliability from your purchase orders', 'a data-quality review: what to fix and what it would change', 'a prioritised action plan']
+        + ['the value of each area of exposure, and the products and orders behind it', 'every finding, not only the top five, with the evidence behind each one', 'forecast demand for each product and when to reorder, using order-at-safety-stock', 'excess and slow-moving stock with its value', 'supplier lead times and reliability from your purchase orders', 'a data-quality review: what to fix and what it would change', 'a prioritised action plan']
           .map(t => '<li>' + t + '</li>').join('') + '</ul><p>Your files and matching are kept for ' + days + ' days after this report: you can upgrade in your customer portal without uploading again.</p>';
       (document.getElementById('scie-view') || document.body).appendChild(up);
       window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-overview');
     }, customerName ? String(customerName).slice(0, 120) : '', 30, !!summary.resale);
-    summary.reportKind = 'health-check';
+    summary.reportKind = 'health-check'; summary.hcExposure = await page.evaluate(() => { const t = document.querySelector('#scie-view .scie-hc-exposure'); return t ? { rows: t.querySelectorAll('tbody tr').length, text: t.innerText.slice(0, 3000) } : null; });
   } else await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are

@@ -29,4 +29,12 @@ const html = X.reportHtml(S); ok(/At a glance: where the business is exposed/.te
 // critical products already counted as stock-outs are not counted again
 { const s3 = X.summarise({ engine: { fg: [{ id: 'P', sev: 3, short: 50 }, { id: 'Q', sev: 3, short: 30 }] }, resale: { findings: [{ id: 'RS-STOCKOUT-GAP', items: [{ id: 'P', salesGBP: 100, units: 10, days: 3 }] }], rows: [], suppliers: [] }, demand: { findings: [] } });
   ok(s3.items.find(i => i.key === 'critical').products === 1 && s3.items.find(i => i.key === 'critical').value === 30, 'EX13 a critical product already in the stock-out item is not counted again under critical stock'); }
+// the Free Health Check's short version: areas, priority, products, what it could mean; no money, references, evidence or advice
+{ const s4 = X.summarise({ engine: { fg: [{ id: 'P', sev: 3, short: 50 }, { id: 'E', exVal: 900, cls: 'Excess' }] }, resale: { findings: [{ id: 'RS-STOCKOUT-GAP', items: [{ id: 'P', salesGBP: 1234, units: 10 }] }], rows: [], suppliers: [] }, demand: { findings: [{ id: 'DM-FORECAST', tier: 'Monitor', title: 'Forecasts were 23% above actual sales (£4,500)', impact: 'x', items: [{ id: 'E' }] }] } });
+  const h = X.freeHtml(s4), full = X.reportHtml(s4);
+  ok(/Where the business is exposed/.test(h) && (h.match(/<tr>/g) || []).length === s4.items.length + 1 && /What it could mean/.test(h), 'EX14 the short version has one row per area, with priority, products and what it could mean');
+  ok(!/£/.test(h) && /£1,234/.test(full) && !/\bR\d+\b/.test(h) && !/Estimate|Recorded/.test(h), 'EX15 the short version shows no amounts, references or basis (the full one does)');
+  ok(/Forecasts that differ from actual sales/.test(h) && !/23%|4,500/.test(h), 'EX16 a finding title holding figures is replaced by fixed wording');
+  ok(/lost sales/.test(h) && /cash and space tied up/.test(h) && !/Ask whether|order now|reduce/i.test(h), 'EX17 each area says what it could mean for the business, without recommendations');
+  ok(X.freeHtml(null) === '' && X.freeHtml({ items: [] }) === '', 'EX18 nothing found: no section'); }
 console.log(`\nexposure: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

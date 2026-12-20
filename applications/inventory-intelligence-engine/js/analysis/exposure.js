@@ -75,5 +75,30 @@
       ${s.items.map(it => `<tr><td>${esc(it.tier)}</td><td><strong>${esc(it.title)}</strong><br><span class="scie-note">${esc(it.detail || '')}</span></td><td>${it.value != null ? `${money(it.value)}<br><span class="scie-note">${esc(it.measure)}</span>` : '–'}</td><td>${esc(it.basis)}</td><td>${it.products}</td><td>${esc([...(it.refs || []), it.section].filter(Boolean).join(', ') || '–')}</td></tr>`).join('')}
       </tbody></table></div><p class="scie-note">A product can appear in more than one row, because each row measures something different (for example, stock held beyond 90 days, and an order still to arrive). No order line or amount is counted in two rows.</p>${rel.length ? `<p class="scie-note">How far to rely on these figures: ${esc(rel.join('; '))}.</p>` : ''}</section>`;
   }
-  G.CGExposure = Object.freeze({ summarise, reportHtml });
+  /* The Free Health Check's short version (20 Dec 2026): the same areas, priorities and product counts, with a plain sentence on
+     what each could mean for the business. Deliberately no amounts, evidence, finding references or recommendations: those are
+     what the paid Diagnostic adds. The titles are fixed wording, except the forecast row, whose finding title can hold figures. */
+  const MEANS = {
+    stockout: ['Stock running out before the next delivery', 'Customers may not be able to buy these products until stock arrives: lost sales and disappointed customers.'],
+    critical: ['Stock already critically low', 'Stock is at or below the level needed to cover the supplier\'s lead time, so a normal delay could leave shelves empty.'],
+    overdue: ['Supplier orders past their due date', 'Stock the business is counting on has not arrived, so plans and promises built on it may be wrong.'],
+    purchases: ['Purchases needed now or this week', 'These products need ordering soon to avoid running short.'],
+    'old-orders': ['Old open orders that may not be coming', 'Orders long past their due date may never arrive, so the stock position may look healthier than it is.'],
+    dependency: ['Sales depending on a single, often-late supplier', 'If that supplier is late again there is no recorded alternative, so these sales are exposed to its delays.'],
+    'orders-into-excess': ['Open orders for products already in excess', 'More stock is on its way for products that already have too much: cash and space tied up for longer.'],
+    falling: ['Stock and orders for products whose sales have fallen', 'Stock and orders are still set for earlier, higher sales, so stock may build up.'],
+    excess: ['Stock beyond 90 days of cover', 'More stock than about three months of sales: cash and space tied up, with a risk of products ageing.'],
+    forecast: ['Forecasts that differ from actual sales', 'Ordering based on these forecasts may buy too much or too little.']
+  };
+  function freeHtml(s) {
+    if (!s || !s.items.length) return '';
+    const rows = s.items.map(it => ({ tier: it.tier, products: it.products, m: MEANS[it.key] || [String(it.title || '').replace(/[£$€]\s?[\d,.]+[kKmM]?|\d[\d,.]*\s?%/g, '').trim(), ''] }));
+    const act = s.items.filter(i => i.tier === 'Act now').length;
+    return `<section class="scie-printonly scie-hc-exposure"><h2>Where the business is exposed</h2>
+      <p>SCIE found ${s.items.length} area${s.items.length === 1 ? '' : 's'} of exposure in your data${act ? `, ${act} needing action now` : ''}. Most urgent first:</p>
+      <div class="w"><table class="scie-table"><thead><tr><th>Priority</th><th>Area</th><th>Products</th><th>What it could mean</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(r.tier)}</td><td><strong>${esc(r.m[0])}</strong></td><td>${r.products}</td><td>${esc(r.m[1])}</td></tr>`).join('')}
+      </tbody></table></div><p class="scie-note">A product can appear in more than one area. The SCIE Diagnostic gives the value of each exposure (recorded, calculated or estimated), the products and orders behind it, and what to do about it.</p></section>`;
+  }
+  G.CGExposure = Object.freeze({ summarise, reportHtml, freeHtml });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -35,7 +35,7 @@ const S = out.summary, tmp = join(tmpdir(), 'cg-verify-' + process.pid + '.pdf')
 let text; try { text = execFileSync('pdftotext', [tmp, '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }); } finally { fs.rmSync(tmp, { force: true }); }
 const pages = text.split('\f'), flat = norm(text.replace(/Chain Genius Consulting · SCIE|Page \d+ of \d+|\f/g, ' ')); // page footers can fall inside a card split over two pages
 if (process.env.DEBUG_TEXT_FICTIONAL_ONLY) { fs.writeFileSync(process.env.DEBUG_TEXT_FICTIONAL_ONLY, text); fs.writeFileSync(process.env.DEBUG_TEXT_FICTIONAL_ONLY + '.pdf', out.pdf); } // local debugging with demonstration data only
-if (process.env.DEBUG_TEXT_FICTIONAL_ONLY) console.log('NOTES', JSON.stringify(S.notes)); console.log('PDF', JSON.stringify({ pages: pages.length - 1, sections: (S.sections || []).map(h => h.replace(/\d{3,}/g, '#')), pageErrors: (S.pageErrors || []).length, notes: (S.notes || []).length }));
+if (process.env.DEBUG_TEXT_FICTIONAL_ONLY) console.log('NOTES', JSON.stringify(S.notes), 'HC', JSON.stringify(S.hcExposure && S.hcExposure.rows)); console.log('PDF', JSON.stringify({ pages: pages.length - 1, sections: (S.sections || []).map(h => h.replace(/\d{3,}/g, '#')), pageErrors: (S.pageErrors || []).length, notes: (S.notes || []).length }));
 
 // 3. the summary in the PDF agrees with the analysis
 const E = res.exposure.items, P = S.exposure || [];

@@ -30,11 +30,14 @@ function sniffReport(buf, name) {
 /* The consultant's work queue (13 Dec 2026): only what needs a person, most urgent first. Routine steps (profiling, matching
    suggestions, checks, readiness, analysis, the draft PDF, notifications) run without the consultant. */
 async function helpList(env, caseId = null) { // [{ c, signals }] for open assessments (or one), read from the platform's own records
-  const D = env.DB, w = caseId ? ' AND c.id=?' : '', bind = caseId ? [caseId] : [];
-  const cases = (await D.prepare(`SELECT c.*, o.name org_name, m.status mstatus, m.result_json, m.updated_at mupdated FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND COALESCE(o.showcase,0)=0 AND c.status IN ('draft','submitted','checking','more-data','analysing')${w}`).bind(...bind).all()).results;
+  const D = env.DB, one = !!caseId, bind = one ? [caseId] : [];
+  const Q_CASES = "SELECT c.*, o.name org_name, m.status mstatus, m.result_json, m.updated_at mupdated FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND COALESCE(o.showcase,0)=0 AND c.status IN ('draft','submitted','checking','more-data','analysing')";
+  const Q_FILES = "SELECT f.case_id, count(*) n, max(f.uploaded_at) last FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='data' AND f.deleted_at IS NULL";
+  const Q_REQS = "SELECT r.* FROM requests r JOIN cases c ON c.id=r.case_id WHERE r.status='open'";
+  const cases = (await D.prepare(one ? Q_CASES + ' AND c.id=?' : Q_CASES).bind(...bind).all()).results;
   if (!cases.length) return [];
-  const files = new Map((await D.prepare(`SELECT f.case_id, count(*) n, max(f.uploaded_at) last FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='data' AND f.deleted_at IS NULL${w} GROUP BY f.case_id`).bind(...bind).all()).results.map(x => [x.case_id, x]));
-  const reqs = (await D.prepare(`SELECT r.* FROM requests r JOIN cases c ON c.id=r.case_id WHERE r.status='open'${w}`).bind(...bind).all()).results;
+  const files = new Map((await D.prepare(one ? Q_FILES + ' AND c.id=? GROUP BY f.case_id' : Q_FILES + ' GROUP BY f.case_id').bind(...bind).all()).results.map(x => [x.case_id, x]));
+  const reqs = (await D.prepare(one ? Q_REQS + ' AND c.id=?' : Q_REQS).bind(...bind).all()).results;
   return cases.map(c => { let result = null; try { result = c.result_json ? JSON.parse(c.result_json) : null; } catch (e) { result = null; }
     const f = files.get(c.id) || {};
     return { c, signals: helpSignals({ c, mstatus: c.mstatus, mupdated: c.mupdated, result, dataFiles: f.n || 0, lastUpload: f.last || null, requests: reqs.filter(r => r.case_id === c.id), now: env.HELP_NOW ? new Date(env.HELP_NOW).toISOString() : undefined }) }; }).filter(h => h.signals.length); // HELP_NOW: tests only
@@ -43,7 +46,8 @@ async function helpList(env, caseId = null) { // [{ c, signals }] for open asses
 async function workQueue(env) {
   const D = env.DB, q = [], add = (kind, c, text, action) => q.push({ kind, caseId: c.id, title: c.title, orgName: c.org_name, text, action, at: c.updated_at || c.at || null });
   // customers who may need help (20 Dec 2026), including assessments not sent yet; the showcase account is left out
-  for (const h of await helpList(env)) h.signals.forEach(g => add('help', h.c, g.text, g.action));
+  // one row per customer assessment, with each thing seen as a point (the screen check on 20 Dec showed one case repeated three times)
+  for (const h of await helpList(env)) { add('help', h.c, h.signals[0].text, h.signals[0].action); q[q.length - 1].points = h.signals.map(g => ({ code: g.code, text: g.text, action: g.action })); }
   const helped = new Set(q.filter(x => x.kind === 'help').map(x => x.caseId));
   const cases = (await D.prepare("SELECT c.*, o.name org_name, m.status mstatus, m.result_json FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND c.status IN ('submitted','checking','analysing')").all()).results;
   for (const c of cases) {

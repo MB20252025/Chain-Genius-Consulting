@@ -11,7 +11,7 @@ export function helpSignals({ c, mstatus, mupdated, result, dataFiles = 0, lastU
   if (!active) return out;
   // 1. the customer asked: an open support request or question about this assessment
   requests.filter(q => q.status === 'open' && ['support', 'question'].includes(q.type)).forEach(q => add('asked',
-    `The customer asked for help ${days(q.created_at, now) ? days(q.created_at, now) + ' day(s) ago' : 'today'}: "${String(q.message || '').replace(/\s+/g, ' ').slice(0, 120)}${String(q.message || '').length > 120 ? '…' : ''}"`, 'Answer the request'));
+    `The customer asked for help ${(d => d === 1 ? 'yesterday' : d ? d + ' days ago' : 'today')(days(q.created_at, now))}: "${String(q.message || '').replace(/\s+/g, ' ').slice(0, 120)}${String(q.message || '').length > 120 ? '…' : ''}"`, 'Answer the request'));
   // 2. old open orders: unsure answers, or no answers for a while
   const unsure = ol && Array.isArray(ol.unsure) ? ol.unsure.length : 0;
   if (unsure) add('old-unsure', `The customer is unsure whether ${plural(unsure, 'old open order line is', 'old open order lines are')} still coming. They are kept as on order, and the report asks the customer to check.`, 'Offer to go through them with the customer');

@@ -1,0 +1,45 @@
+# Platform tests in CI (20 Dec 2026). Until now the portal's own tests (platform/tests) ran only by hand. This runs all of them on
+# every push to development/v0.7, each against its own fresh local portal (wrangler dev, local database; no Cloudflare account,
+# no secrets, nothing deployed), then the platform test guard (tests/check-baseline.mjs). GitHub-hosted runners: free for a public
+# repository. Once the owner creates the tag named in accepted-results.json, the guard is taken from that tag, like SCIE's.
+name: Platform tests
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/**', 'applications/inventory-intelligence-engine/**', 'resources/**', '.github/workflows/platform-tests.yml']
+concurrency: { group: platform-tests, cancel-in-progress: true }
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults: { run: { working-directory: platform } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22.23.4' }
+      - name: Install (portal, and the pinned test packages outside the repository)
+        run: |
+          npm ci --no-audit --no-fund
+          mkdir -p "$RUNNER_TEMP/testdeps" && cp ../applications/inventory-intelligence-engine/tests/package.json ../applications/inventory-intelligence-engine/tests/package-lock.json "$RUNNER_TEMP/testdeps/"
+          (cd "$RUNNER_TEMP/testdeps" && npm ci --no-audit --no-fund)
+          echo "NODE_PATH=$RUNNER_TEMP/testdeps/node_modules" >> "$GITHUB_ENV"
+      - name: Build
+        run: node build.mjs
+      - name: All platform tests (Workers Free settings)
+        env: { EXTRA_PORTAL_VARS: 'FILES_IN_D1=1 PBKDF2_ITERATIONS=20000', RESULTS_OUT: '${{ runner.temp }}/results.json' }
+        run: node tests/run.mjs || true
+      - name: Guard (from the approved tag once it exists)
+        run: |
+          TAG=$(node -p "require('./tests/accepted-results.json').approvedTag")
+          if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+            git show "$TAG:platform/tests/check-baseline.mjs" > "$RUNNER_TEMP/approved-check-baseline.mjs" && cp "$RUNNER_TEMP/approved-check-baseline.mjs" tests/.approved-check-baseline.mjs
+            node tests/.approved-check-baseline.mjs "$RUNNER_TEMP/results.json"
+          else
+            node tests/check-baseline.mjs "$RUNNER_TEMP/results.json"
+          fi
+      - name: Results summary
+        if: always()
+        run: node -e "const r=require(process.env.RUNNER_TEMP+'/results.json');for(const[k,v]of Object.entries(r))console.log(k.padEnd(42),v.passed,'passed',v.failed,'failed')" || true

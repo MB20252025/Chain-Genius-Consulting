@@ -58,6 +58,9 @@ ok(rep.summary && rep.summary.reportKind === 'health-check' && rep.summary.qc &&
 ok(!/never leaves this device|calculated in your browser/i.test(hcText), 'U7b no laptop-app privacy lines in a portal report', hcText.match(/.{0,80}(never leaves|in your browser).{0,40}/i));
 ok(/purchase orders for products bought in were supplied/.test(hcText.replace(/\s+/g, ' ')), 'U8b the pet shop supplied purchase orders: the Health Check does not say they were missing without explaining', hcText.match(/.{0,120}not supplied.{0,200}/s));
 ok(!/\b0\.\d{4,}\b/.test(hcText), 'U10 no unformatted numbers in the Health Check');
+{ const hx = rep.summary.hcExposure, flat = hcText.replace(/\s+/g, ' '), sec = (flat.match(/Where the business is exposed(.*?)(What needs attention first|$)/) || [])[1] || '';
+  ok(hx && hx.rows > 0 && /Where the business is exposed/.test(flat) && /What it could mean/.test(flat), 'U10b the Health Check has the short exposure summary: areas, priorities, products and what each could mean', hx);
+  ok(sec && !/£/.test(sec) && !/\bR\d+\b|\bD\d+\b/.test(sec) && !/Basis|Recorded|Estimate/.test(sec.replace(/recorded, calculated or estimated/, '')) && /gives the value of each exposure/.test(sec), 'U10c the short summary gives no amounts, finding references or basis; it says the Diagnostic gives them', sec.slice(0, 500)); }
 fs.writeFileSync(join(tmpdir(), 'cg-hc-text.txt'), hcText);
 r = await admin.post(`/api/admin/cases/${hc}/reports/${rep.id}/approve`, { confirm: true }); r = await admin.post(`/api/admin/cases/${hc}/reports/${rep.id}/release`); ok(r.status === 200, 'U11 Health Check approved and released (first report checked by the owner)', r.data);
 const mail = (await admin.get('/api/admin/outbox')).data.outbox.find(m => m.to_email === 'pat@paws.test' && /Your report is ready/.test(m.subject));

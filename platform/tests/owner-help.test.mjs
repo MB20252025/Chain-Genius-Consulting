@@ -24,7 +24,7 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.l
   ok(codes(s8) === 'file-problems' && /12 rows have no product code/.test(s8[0].text), 'H8 problems the customer has to fix in the file');
   ok(codes(helpSignals({ c: c({ status: 'more-data', updated_at: '2027-01-12T09:00:00Z' }), now: NOW })) === 'stalled', 'H9 more data asked for 8 days ago: follow up');
   const s10 = helpSignals({ c: c({ status: 'analysing' }), requests: [{ status: 'open', type: 'question', message: 'Which export should I use from Sage?', created_at: '2027-01-18T09:00:00Z' }, { status: 'answered', type: 'question', message: 'x', created_at: NOW }], now: NOW });
-  ok(codes(s10) === 'asked' && /Sage/.test(s10[0].text) && /2 day/.test(s10[0].text), 'H10 an open question from the customer (answered ones are not repeated)', s10);
+  ok(codes(s10) === 'asked' && /Sage/.test(s10[0].text) && /2 days ago/.test(s10[0].text), 'H10 an open question from the customer (answered ones are not repeated)', s10);
   ok(codes(helpSignals({ c: c({ status: 'closed' }), dataFiles: 2, requests: [{ status: 'open', type: 'question', message: 'x' }], now: NOW })) === '', 'H11 closed assessments: nothing');
   ok(codes(helpSignals({ c: c({ example: 'pet-shop' }), dataFiles: 2, lastUpload: '2026-01-01T00:00:00Z', now: NOW })) === '', 'H12 the built-in examples: nothing'); }
 
@@ -54,8 +54,8 @@ let r = await cust.put(`/api/cases/${B}/mapping`, { plan: [], result: { ok: fals
 ok(r.status === 200 && r.data.status === 'needs-confirmation', 'P1 the customer saved a matching with 3 unsure and 4 unanswered old order lines', r.data);
 r = await cust.post('/api/requests', { caseId: C, type: 'question', message: 'Our system exports purchase orders in two files: which one do you need?' }); ok(r.status === 201 || r.status === 200, 'P2 the customer asked a question about one assessment', r.data);
 const ov = (await admin.get('/api/admin/overview')).data, help = ov.queue.filter(q => q.kind === 'help');
-ok(ov.helpCases === 3 && ov.queue[0].kind === 'help', 'P3 the work list counts 3 customers who may need help and lists them first', { helpCases: ov.helpCases, first: ov.queue[0] && ov.queue[0].kind });
-ok(help.some(q => q.caseId === A && /not been sent/.test(q.text)) && help.some(q => q.caseId === B && /unsure whether 3 old open order lines/.test(q.text)) && help.some(q => q.caseId === B && /4 old open order lines/.test(q.text)) && help.some(q => q.caseId === C && /two files/.test(q.text)),
+ok(ov.helpCases === 3 && help.length === 3 && ov.queue[0].kind === 'help', 'P3 the work list counts 3 customers who may need help and lists them first', { helpCases: ov.helpCases, first: ov.queue[0] && ov.queue[0].kind });
+ok(help.some(q => q.caseId === A && /not been sent/.test(q.text)) && help.some(q => q.caseId === B && /unsure whether 3 old open order lines/.test(q.text)) && help.some(q => q.caseId === B && (q.points || []).some(g => /4 old open order lines/.test(g.text))) && help.some(q => q.caseId === C && /two files/.test(q.text)),
   'P4 each says what was seen: files not sent; unsure old orders; unanswered old orders; the customer\'s question', help.map(q => [q.caseId === A ? 'A' : q.caseId === B ? 'B' : 'C', q.text.slice(0, 70)]));
 const cp = (await admin.get(`/api/admin/cases/${B}`)).data;
 ok(cp.help && cp.help.map(x => x.code).join() === 'old-unsure,old-waiting,stalled' && cp.mapping && cp.mapping.result && cp.mapping.result.opts.oldLines.unsure.length === 3, 'P5 the case page carries the same signals (unsure, unanswered, and not sent yet) beside the customer\'s old-order answers', cp.help);
