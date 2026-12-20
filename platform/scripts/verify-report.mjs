@@ -12,7 +12,7 @@
 import fs from 'node:fs'; import http from 'node:http'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os'; import { join, extname } from 'node:path';
 import { loadScie, analyseWorkbook } from './lib-analyse.mjs'; import { renderPrepared } from '../src/lib/report-render.js';
-const require = createRequire(import.meta.url), [file, pkg = 'diagnostic-stock'] = process.argv.slice(2), DIST = new URL('../dist/', import.meta.url).pathname;
+const require = createRequire(import.meta.url), [file, pkg = 'diagnostic-stock'] = process.argv.slice(2), DIST = process.env.SCIE_ROOT ? process.env.SCIE_ROOT.replace(/\/?$/, '/') + 'platform/dist/' : new URL('../dist/', import.meta.url).pathname;
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 400))); };
 const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
 
@@ -33,9 +33,9 @@ let out; try {
 } finally { await browser.close(); srv.close(); }
 const S = out.summary, tmp = join(tmpdir(), 'cg-verify-' + process.pid + '.pdf'); fs.writeFileSync(tmp, out.pdf);
 let text; try { text = execFileSync('pdftotext', [tmp, '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }); } finally { fs.rmSync(tmp, { force: true }); }
-const pages = text.split('\f'), flat = norm(text);
+const pages = text.split('\f'), flat = norm(text.replace(/Chain Genius Consulting · SCIE|Page \d+ of \d+|\f/g, ' ')); // page footers can fall inside a card split over two pages
 if (process.env.DEBUG_TEXT_FICTIONAL_ONLY) { fs.writeFileSync(process.env.DEBUG_TEXT_FICTIONAL_ONLY, text); fs.writeFileSync(process.env.DEBUG_TEXT_FICTIONAL_ONLY + '.pdf', out.pdf); } // local debugging with demonstration data only
-console.log('PDF', JSON.stringify({ pages: pages.length - 1, sections: (S.sections || []).map(h => h.replace(/\d{3,}/g, '#')), pageErrors: (S.pageErrors || []).length, notes: (S.notes || []).length }));
+if (process.env.DEBUG_TEXT_FICTIONAL_ONLY) console.log('NOTES', JSON.stringify(S.notes)); console.log('PDF', JSON.stringify({ pages: pages.length - 1, sections: (S.sections || []).map(h => h.replace(/\d{3,}/g, '#')), pageErrors: (S.pageErrors || []).length, notes: (S.notes || []).length }));
 
 // 3. the summary in the PDF agrees with the analysis
 const E = res.exposure.items, P = S.exposure || [];

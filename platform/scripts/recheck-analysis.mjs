@@ -29,7 +29,7 @@ const e = E.runEngine({ workbook: book }); if (!e || !e.result) { console.log('E
 const rows = book.Sheets[RS.SHEET] ? X.utils.sheet_to_json(book.Sheets[RS.SHEET], { defval: null }) : [], link = {};
 if (book.Sheets[RS.SUPPLIER_SHEET]) X.utils.sheet_to_json(book.Sheets[RS.SUPPLIER_SHEET], { defval: null }).forEach(r => { if (r.SKU != null) link[String(r.SKU).trim()] = r.Supplier; });
 const sup = book.Sheets.Suppliers ? X.utils.sheet_to_json(book.Sheets.Suppliers, { defval: null }) : [], lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
-const a = RS.analyse(e.result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link });
+const a = RS.analyse(e.result, rows, RS.optionsFromBook(book, X)); // the same reading as the report
 // anonymise every code and name that can appear in text
 const sa = new Map(), pa = new Map(); a.suppliers.forEach((s, i) => sa.set(String(s.id), 'Supplier ' + (i + 1)));
 Object.keys(lead).forEach(k => { if (!sa.has(String(k))) sa.set(String(k), 'Supplier ' + (sa.size + 1)); });

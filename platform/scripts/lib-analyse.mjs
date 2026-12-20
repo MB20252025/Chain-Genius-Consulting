@@ -3,7 +3,8 @@
 // customer's answer on old open orders if given, build, the SCIE engine, then the reseller and demand analyses.
 // Read-only: the workbook passed in is the in-memory copy; nothing is written anywhere.
 import fs from 'node:fs'; import vm from 'node:vm';
-const ROOT = new URL('../../', import.meta.url).pathname, APP = ROOT + 'applications/inventory-intelligence-engine/', read = f => fs.readFileSync(f, 'utf8');
+const ROOT = process.env.SCIE_ROOT || new URL('../../', import.meta.url).pathname, // SCIE_ROOT: check another build (e.g. the live commit)
+  APP = ROOT + 'applications/inventory-intelligence-engine/', read = f => fs.readFileSync(f, 'utf8');
 export function loadScie() {
   const ctx = vm.createContext({ TextDecoder, Uint8Array, ArrayBuffer, Buffer, console, Date }); ctx.globalThis = ctx;
   vm.runInContext(read(APP + 'assets/xlsx.mini.min.js'), ctx);
@@ -24,10 +25,8 @@ export function analyseWorkbook(ctx, wb, extra = {}) {
   const old = L.oldOpenLines(wb, plan, o); if (extra.oldLines === 'all' && old) o.oldLines = { decided: true, notComing: old.lines.map(l => l.key), total: old.lines.length, at: 'test' };
   const chk = IN.check(wb, plan, o), built = IN.build(wb, plan, o), book = X.read(built, { type: 'array', cellDates: true }), e = E.runEngine({ workbook: book });
   if (!e || !e.result) return { plan, chk, old, error: e && e.errors };
-  const rows = book.Sheets[RS.SHEET] ? X.utils.sheet_to_json(book.Sheets[RS.SHEET], { defval: null }) : [], link = {};
-  if (book.Sheets[RS.SUPPLIER_SHEET]) X.utils.sheet_to_json(book.Sheets[RS.SUPPLIER_SHEET], { defval: null }).forEach(r => { if (r.SKU != null) link[String(r.SKU).trim()] = r.Supplier; });
-  const sup = book.Sheets.Suppliers ? X.utils.sheet_to_json(book.Sheets.Suppliers, { defval: null }) : [], lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
-  const resale = RS.analyse(e.result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link }), onOrder = {}; (resale.rows || []).forEach(r => { if (r.onOrder != null) onOrder[r.id] = r.onOrder; });
+  const rows = book.Sheets[RS.SHEET] ? X.utils.sheet_to_json(book.Sheets[RS.SHEET], { defval: null }) : [];
+  const resale = RS.analyse(e.result, rows, RS.optionsFromBook ? RS.optionsFromBook(book, X) : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(book, X) /* the reading before 20 Dec 2026, for checks of older builds */), onOrder = {}; (resale.rows || []).forEach(r => { if (r.onOrder != null) onOrder[r.id] = r.onOrder; });
   const demand = DM.analyse(e.result, { onOrder });
   return { plan, chk, old, opts: o, built, engine: e.result, resale, demand, exposure: ctx.CGExposure.summarise({ engine: e.result, resale, demand }) };
 }

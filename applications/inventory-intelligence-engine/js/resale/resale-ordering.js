@@ -60,7 +60,7 @@
      list ("Supplier", "Supplier code", "Vendor"...) provides that link. It goes to its own sheet, read only by this module (the
      engine never reads it), and is used only when no purchase order measures the lead time. Every row says where its lead
      time came from; a supplier the supplier list does not know, or one without a stated lead time, is reported, never guessed. */
-  const SUPPLIER_SHEET = 'Resale Product Suppliers', SUPPLIER_COL = /^\s*(default |main |preferred |primary )?(supplier|vendor)( code| id| ref| reference| no\.?| number| name)?\s*$/i;
+  const APPROVAL_SHEET = 'Resale Supplier Approval', SUPPLIER_SHEET = 'Resale Product Suppliers', SUPPLIER_COL = /^\s*(default |main |preferred |primary )?(supplier|vendor)( code| id| ref| reference| no\.?| number| name)?\s*$/i;
   const SHEET = 'Resale Purchase Orders', HEADER = ['PO_ID', 'Supplier_ID', 'SKU', 'Order_Date', 'Promised_Date', 'Received_Date', 'Ordered_Qty', 'Received_Qty', 'Unit_Cost_GBP', 'PO_Status'];
 
   /* the purchase-order lines as SCIE names them (from the matching), for products; Material_ID holds the product code */
@@ -162,7 +162,32 @@
     suppliers.forEach(s => { s.spend12 = spend[s.id] != null ? Math.round(spend[s.id]) : null; s.spendShare = spendAll > 0 && spend[s.id] != null ? Math.round(1000 * spend[s.id] / spendAll) / 10 : null; });
     rows.forEach(r => { const x = byId.get(r.id) || {}, src = srcOf[r.id]; r.sources = src ? src.size : 0; r.onlySupplier = src && src.size === 1 ? [...src][0] : null;
       r.salesYearGBP = fin(x.m) && fin(x.price) && x.price > 0 ? Math.round(x.m * 12 * x.price) : null; });
-    const out = { confirmedNotComing, links, sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
+    /* Alternative suppliers (20 Dec 2026): a product's other suppliers, from the product list's alternative-supplier column(s) and
+       from suppliers that delivered it more than 12 months ago. An alternative is counted as APPROVED (usable) only when the supplier
+       list records it as approved, or it is listed as an alternative AND has supplied this product before; never when the supplier
+       list marks it inactive or not approved, when it is also often late, or when SCIE cannot find it. Anything else is UNCONFIRMED:
+       reported, never relied on. Nothing changes the reorder dates or quantities. */
+    const altIn = opts.productAlternatives || {}, appr = opts.supplierApproved || {}, act = opts.supplierActive || {}, perf = new Map(suppliers.map(s => [s.id, s])), everOf = {};
+    known.forEach(l => { if (l.sup) (everOf[l.sku] || (everOf[l.sku] = new Set())).add(l.sup); });
+    const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), knownSup = id => has(names, id) || has(stated, id) || perf.has(id) || has(appr, id) || has(act, id) || Object.values(everOf).some(st => st.has(id));
+    let altListed = 0;
+    rows.forEach(r => { const main = r.onlySupplier || resolve(linked[r.id]), cand = new Map(), raw = altIn[r.id] || [];
+      if (raw.length) altListed++;
+      raw.forEach(v => { const t = String(v).trim(); if (t) cand.set(resolve(t) || t, 'listed'); });
+      (everOf[r.id] || new Set()).forEach(k => { if (!(srcOf[r.id] && srcOf[r.id].has(k)) && !cand.has(k)) cand.set(k, 'history'); });
+      if (main) cand.delete(main); if (srcOf[r.id]) srcOf[r.id].forEach(k => { if (cand.get(k) === 'history') cand.delete(k); });
+      r.alternatives = [...cand].map(([id, from]) => { const sp = perf.get(id), used = !!(everOf[r.id] && everOf[r.id].has(id)); let status, reason;
+        if (!knownSup(id)) { status = 'not usable'; reason = 'not found in your supplier list or orders'; }
+        else if (act[id] === false) { status = 'not usable'; reason = 'marked inactive in your supplier list'; }
+        else if (appr[id] === false) { status = 'not usable'; reason = 'not approved in your supplier list'; }
+        else if (sp && sp.orders >= 5 && sp.late3Pct != null && sp.late3Pct >= 20) { status = 'not usable'; reason = `also often late (${sp.late3Pct}% of orders over 3 days late)`; }
+        else if (appr[id] === true) { status = 'approved'; reason = 'approved in your supplier list' + (used ? ', and has supplied this product before' : ''); }
+        else if (used && from === 'listed') { status = 'approved'; reason = 'listed as an alternative, and has supplied this product before'; }
+        else { status = 'unconfirmed'; reason = from === 'listed' ? 'listed as an alternative, but not recorded as approved and has not supplied this product in your orders' : 'supplied this product more than 12 months ago; not listed as an alternative or recorded as approved'; }
+        return { id, name: names[id] || null, from, status, reason }; });
+      r.altApproved = r.alternatives.filter(q => q.status === 'approved').length; });
+    const alternatives = { productsListed: altListed, withApproved: rows.filter(r => r.altApproved > 0).length, approvalRecorded: Object.keys(appr).length, activeRecorded: Object.keys(act).length };
+    const out = { alternatives, confirmedNotComing, links, sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
     out.findings = findings(out);
     return out;
   }
@@ -185,11 +210,14 @@
     /* Overdue lines (19 Dec 2026): a line a few weeks late is worth chasing; one months past its due date is more likely an order
        that will not come or was never closed in the system, and chasing it is the wrong advice. Both are counted by the reorder
        dates as arriving now (unchanged), so the old ones are reported as a check on those dates. */
-    const STALE = 60, recentOver = o.overdue.filter(x => x.daysOverdue <= STALE || x.answer === 'coming'), stale = o.overdue.filter(x => x.daysOverdue > STALE && x.answer !== 'coming'), unsure = stale.filter(x => x.answer === 'unsure');
+    const lk = x => x.po + '\u0000' + x.id, exKey = new Set(o.intoExcess.map(lk));
+    /* a past-due line for a product already in excess (20 Dec 2026) is reported once, under the open orders into excess, with the
+       advice to reduce or cancel it rather than chase it; its value is not counted twice */
+    const STALE = 60, overExcess = o.overdue.filter(x => (x.daysOverdue <= STALE || x.answer === 'coming') && exKey.has(lk(x))), recentOver = o.overdue.filter(x => (x.daysOverdue <= STALE || x.answer === 'coming') && !exKey.has(lk(x))), stale = o.overdue.filter(x => x.daysOverdue > STALE && x.answer !== 'coming'), unsure = stale.filter(x => x.answer === 'unsure');
     if (recentOver.length) { const v = sum(recentOver, 'valueGBP'); F.push({ id: 'RS-OVERDUE', tier: 'Act now', confidence: 'High', title: `${recentOver.length} purchase order line${recentOver.length > 1 ? 's are' : ' is'} past the due date`,
       impact: `Outstanding ${money(v)}`, affected: list(recentOver, x => `${x.po} (${x.id}, ${x.daysOverdue} days late)`),
       why: 'The reorder dates above assume these orders arrive now. If they do not, the products concerned may run short sooner.',
-      action: 'Chase the supplier for a delivery date, or cancel and reorder elsewhere.', evidence: list(recentOver, x => `${x.po}: due ${x.due}, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}${x.answer === 'coming' ? ` (${x.daysOverdue} days late; you confirmed it is still coming)` : ''}`, 6), limits: 'Based on the status and dates in your purchase-order export.', items: recentOver }); }
+      action: 'Chase the supplier for a delivery date, or cancel and reorder elsewhere.', evidence: list(recentOver, x => `${x.po}: due ${x.due}, ${x.qty == null ? 'quantity unknown' : x.qty + ' outstanding'}${x.answer === 'coming' ? ` (${x.daysOverdue} days late; you confirmed it is still coming)` : ''}`, 6), limits: (overExcess.length ? `${overExcess.length} more past-due line${overExcess.length > 1 ? 's are' : ' is'} for products already holding excess stock: listed under the open orders for those products, to reduce or cancel rather than chase. ` : '') + 'Based on the status and dates in your purchase-order export.', items: recentOver }); }
     if (stale.length) { const prods = new Set(stale.map(x => x.id)), oldest = Math.max(...stale.map(x => x.daysOverdue));
       F.push({ id: 'RS-OVERDUE-OLD', tier: 'Act this week', status: 'Verify first', confidence: 'High', title: unsure.length === stale.length ? `${stale.length} old purchase order line${stale.length > 1 ? 's' : ''} you are unsure about: confirm whether ${stale.length > 1 ? 'they are' : 'it is'} still coming` : `${stale.length} purchase order line${stale.length > 1 ? 's are' : ' is'} more than ${STALE} days past due: check whether ${stale.length > 1 ? 'they are' : 'it is'} still coming${unsure.length ? ` (${unsure.length} marked unsure)` : ''}`,
         impact: `${prods.size} product${prods.size > 1 ? 's count' : ' counts'} ${stale.length > 1 ? 'these lines' : 'this line'} as stock on the way` + ((k => k ? `; if they are not coming, ${k} of them would run out within the lead time` : '')(o.rows.filter(r => r.runsOutIfOldNotComing && !(r.gapDays > 0)).length)), affected: list([...prods], id => id),
@@ -201,25 +229,38 @@
     const oldKey = new Set(o.overdue.filter(x => x.daysOverdue > 60 && x.answer !== 'coming').map(x => x.po + '\u0000' + x.id)), ix = o.intoExcess.filter(x => !oldKey.has(x.po + '\u0000' + x.id)), ixOld = o.intoExcess.length - ix.length;
     if (ix.length) F.push({ id: 'RS-ORDER-INTO-EXCESS', tier: 'Act this week', confidence: 'Medium', title: (n => `Open orders for ${n} product${n > 1 ? 's' : ''} already holding excess stock`)(new Set(ix.map(x => x.id)).size),
       impact: `On order ${money(sum(ix, 'valueGBP'))} (an upper bound, not a loss)`, affected: list(ix, x => `${x.id} ${x.name} (${x.po})`),
-      why: 'These products already hold more stock than their sales need; the open orders add to it.', action: 'Ask whether the orders can be reduced, delayed or cancelled.',
-      evidence: list(ix, x => `${x.po}: ${x.qty} of ${x.id} (${x.cls})`, 6), limits: 'Excess is SCIE\'s finished-product classification; check for planned promotions or seasonal stock.' + (ixOld ? ` ${ixOld} more line${ixOld > 1 ? 's' : ''} for products in excess ${ixOld > 1 ? 'are' : 'is'} more than 60 days past due and listed under the lines to check.` : ''), items: ix });
+      why: 'These products already hold more stock than their sales need; the open orders add to it.', action: 'Ask whether the orders can be reduced, delayed or cancelled.' + (overExcess.length ? ' Lines already past due are the easiest to cancel: do not chase them.' : ''),
+      evidence: list(ix, x => `${x.po}: ${x.qty} of ${x.id} (${x.cls})${(d => d ? `, ${d.daysOverdue} days past due` : '')(o.overdue.find(q => lk(q) === lk(x)))}`, 6), limits: 'Excess is SCIE\'s finished-product classification; check for planned promotions or seasonal stock.' + (ixOld ? ` ${ixOld} more line${ixOld > 1 ? 's' : ''} for products in excess ${ixOld > 1 ? 'are' : 'is'} more than 60 days past due and listed under the lines to check.` : ''), items: ix });
     const poor = o.suppliers.filter(s => s.orders >= 5 && s.late3Pct != null && s.late3Pct >= 20);
     if (poor.length) F.push({ id: 'RS-SUPPLIER-LATE', tier: 'Monitor', confidence: poor.every(s => s.orders >= 10) ? 'High' : 'Medium', title: poor.length > 1 && poor.length === o.suppliers.filter(s => s.orders >= 5).length ? `All ${poor.length} suppliers with enough orders to judge deliver more than 3 days late on at least 1 order in 5` : `${poor.length} supplier${poor.length > 1 ? 's deliver' : ' delivers'} more than 3 days late on at least 1 order in 5`,
       impact: list(poor, s => `${s.name || s.id}: ${s.late3Pct}% of orders over 3 days late`), affected: list(poor, s => s.name || s.id), why: 'Late deliveries make stock run short between orders. SCIE already allows for each supplier\'s typical delay in the dates above.',
-      action: 'Raise delivery performance with these suppliers, or hold more safety stock for their products.', evidence: list(poor, s => `${s.name || s.id}: ${s.orders} orders, median ${s.medianDaysLate} days late, lead time typically ${s.medianLeadDays} days${s.p90LeadDays != null ? ' (slowest 1 in 10: ' + s.p90LeadDays + ' or more)' : ''}${(d => d.length ? `; the only source for ${d.length} product${d.length > 1 ? 's' : ''}${d.every(r => r.salesYearGBP != null) ? ` (${money(d.reduce((q, r) => q + r.salesYearGBP, 0))} a year of sales)` : ''}` : '')(o.rows.filter(r => r.onlySupplier === s.id))}${s.spendShare != null ? `, ${s.spendShare}% of purchase spend` : ''}`), limits: 'Orders received in the last 12 months.', items: poor });
+      action: 'Raise delivery performance with these suppliers, or hold more safety stock for their products.', evidence: list(poor, s => `${s.name || s.id}: ${s.orders} orders, median ${s.medianDaysLate} days late, lead time typically ${s.medianLeadDays} days${s.p90LeadDays != null ? ' (slowest 1 in 10: ' + s.p90LeadDays + ' or more)' : ''}${(d => d.length ? `; the only source for ${d.length} product${d.length > 1 ? 's' : ''}${d.every(r => r.salesYearGBP != null) ? ` (${money(d.reduce((q, r) => q + r.salesYearGBP, 0))} a year of sales)` : ''}${(k => k ? `, ${k} of them with an approved alternative` : '')(d.filter(r => r.altApproved > 0).length)}` : '')(o.rows.filter(r => r.onlySupplier === s.id))}${s.spendShare != null ? `, ${s.spendShare}% of purchase spend` : ''}`), limits: 'Orders received in the last 12 months.', items: poor });
     /* Supplier dependency (20 Dec 2026): products that need ordering now, bought from only one supplier in the last 12 months,
        where that supplier is often late and its slowest deliveries take much longer than its typical one. The reorder date already
        uses the typical lead time; the risk is the slow tail, with no other supplier to turn to. */
-    const lateSet = new Map(poor.map(s => [s.id, s])), dep = o.rows.filter(r => r.tier && r.tier !== 'Monitor' && r.onlySupplier && lateSet.has(r.onlySupplier)).map(r => { const s = lateSet.get(r.onlySupplier);
+    const lateSet = new Map(poor.map(s => [s.id, s])), dep0 = o.rows.filter(r => r.tier && r.tier !== 'Monitor' && r.onlySupplier && lateSet.has(r.onlySupplier)).map(r => { const s = lateSet.get(r.onlySupplier);
       return { r, s, extra: s.p90LeadDays != null && s.medianLeadDays != null ? Math.max(0, Math.round(s.p90LeadDays - s.medianLeadDays)) : null }; }).filter(x => x.extra == null || x.extra >= 3);
+    const dep = dep0.filter(x => !(x.r.altApproved > 0)), covered = dep0.filter(x => x.r.altApproved > 0), altTxt = r => (r.alternatives || []).length ? `; alternative${r.alternatives.length > 1 ? 's' : ''}: ${r.alternatives.map(q => `${q.name || q.id} (${q.status === 'unconfirmed' ? 'not confirmed as approved' : q.reason})`).join(', ')}` : '';
     if (dep.length) F.push({ id: 'RS-DEPENDENCY-RISK', tier: 'Act this week', confidence: dep.every(x => x.s.orders >= 10) ? 'High' : 'Medium',
       title: `${dep.length} product${dep.length > 1 ? 's' : ''} to order now ${dep.length > 1 ? 'depend' : 'depends'} on a single supplier that is often late`,
       impact: (v => v != null ? `${money(v)} a year of sales on these products` : 'No other supplier used in the last 12 months')(dep.every(x => x.r.salesYearGBP != null) ? dep.reduce((q, x) => q + x.r.salesYearGBP, 0) : null),
       affected: list(dep, x => `${x.r.id} ${x.r.name || ''}`.trim()),
       why: 'The order dates allow for each supplier\'s typical delay, but these suppliers\' slow deliveries take much longer, and these products have no other supplier in your orders of the last 12 months.',
-      action: 'When ordering these, allow the extra days shown or ask the supplier to confirm a delivery date; where possible, find a second supplier for them.',
-      evidence: list(dep, x => `${x.r.id}: only from ${x.s.name || x.s.id} (${x.s.late3Pct}% of orders over 3 days late)${x.extra != null ? `, allow about ${x.extra} more days for a slow delivery` : ''}`, 6),
-      limits: 'Based on the suppliers in your purchase orders; another supplier you use outside these orders would not be seen.', items: dep.map(x => ({ id: x.r.id, supplier: x.s.id, extraDays: x.extra, salesYearGBP: x.r.salesYearGBP })) });
+      action: 'When ordering these, allow the extra days shown or ask the supplier to confirm a delivery date; where possible, find a second supplier for them.' + (dep.some(x => x.r.alternatives.some(q => q.status === 'unconfirmed')) ? ' Where an alternative is shown but not confirmed, check it is approved and can supply before relying on it.' : ''),
+      evidence: list(dep, x => `${x.r.id}: only from ${x.s.name || x.s.id} (${x.s.late3Pct}% of orders over 3 days late)${x.extra != null ? `, allow about ${x.extra} more days for a slow delivery` : ''}${altTxt(x.r)}`, 6),
+      limits: 'Based on the suppliers in your purchase orders' + (o.alternatives && o.alternatives.productsListed ? ' and the alternative suppliers in your product list' : '') + '; another supplier you use outside these would not be seen.'
+        + (covered.length ? ` Not included: ${covered.length} product${covered.length > 1 ? 's' : ''} with an approved alternative supplier (${list(covered, x => `${x.r.id}: ${x.r.alternatives.filter(q => q.status === 'approved').map(q => q.name || q.id).join(', ')}`, 4)}).` : ''), items: dep.map(x => ({ id: x.r.id, supplier: x.s.id, extraDays: x.extra, salesYearGBP: x.r.salesYearGBP })) });
+    /* Listed alternatives that cannot be relied on (20 Dec 2026): a back-up supplier the business believes it has, but which its
+       own supplier list marks inactive or not approved, which is also often late, or which SCIE cannot find. Information only. */
+    const altBad = o.rows.map(r => ({ r, bad: (r.alternatives || []).filter(q => q.from === 'listed' && q.status === 'not usable') })).filter(x => x.bad.length);
+    if (altBad.length) F.push({ id: 'RS-ALT-CHECK', tier: 'Monitor', confidence: 'High',
+      title: `${altBad.length} product${altBad.length > 1 ? 's have' : ' has'} an alternative supplier listed that cannot be relied on`,
+      impact: (k => k ? `${k} of these ${k > 1 ? 'products have' : 'product has'} no other approved supplier` : 'Each also has another supplier')(altBad.filter(x => !(x.r.altApproved > 0)).length),
+      affected: list(altBad, x => `${x.r.id} ${x.r.name || ''}`.trim()),
+      why: 'Your product list names these as back-up suppliers, but your own data says they could not be used as they stand. A back-up that cannot supply gives no protection if the main supplier fails.',
+      action: 'Update the product list, or bring the supplier back into use (approval, activation or delivery performance) before relying on it.',
+      evidence: list(altBad, x => `${x.r.id}: ${x.bad.map(q => `${q.name || q.id} (${q.reason})`).join(', ')}`, 6),
+      limits: 'Uses the approval and active columns of your supplier list where present, and delivery performance over the last 12 months.', items: altBad.map(x => ({ id: x.r.id, alternatives: x.bad.map(q => ({ id: q.id, reason: q.reason })) })) });
     // stock-out before replenishment: not repeated for products the engine already reports as critical (FG-CRITICAL), which are
     // summarised instead, with how many an open order rescues inside the lead time (the engine's critical rule ignores open orders)
     const gaps = o.rows.filter(r => r.gapDays > 0 && r.sev !== 3 && r.status !== 'Not assessed'), crit = o.rows.filter(r => r.sev === 3 && r.status !== 'Not assessed');
@@ -311,11 +352,38 @@
     const po = prepared && prepared['Purchase Orders'];
     return po && po.rows && po.rows.length ? { header: HEADER, rows: po.rows.map(r => { const o = {}; HEADER.forEach(h => { o[h] = h === 'SKU' ? r.Material_ID : r[h]; }); return o; }) } : null;
   }
-  /* the product list's supplier column, if it has one clearly named so: { column, rows: [{ SKU, Supplier }] } */
+  /* the product list's supplier column, and its alternative-supplier columns (20 Dec 2026), if clearly named so:
+     { column, alternatives: [columns], rows: [{ SKU, Supplier, Alternatives }] }. Several alternatives in one cell are separated by
+     ; , or |. Nothing is asked of the customer: a list without these columns gives what it gave before. */
+  const ALT_COL = /^\s*(((alternative|alternate|alt\.?|secondary|second|backup|back-up|back up|other|additional|approved alternative|reserve)\s+(supplier|vendor)s?)|((supplier|vendor)\s*(2|3|4|5|two|three|b|c)))(\s*(code|id|ref|reference|no\.?|number|name)s?)?\s*$/i;
   function productSuppliers(rows, skuCol) {
-    const hs = rows && rows.length ? Object.keys(rows[0]) : [], col = hs.find(h => SUPPLIER_COL.test(h) && h !== skuCol); if (!col || !skuCol) return null;
-    const out = rows.filter(r => r[skuCol] != null && String(r[skuCol]).trim() !== '' && r[col] != null && String(r[col]).trim() !== '').map(r => ({ SKU: String(r[skuCol]).trim(), Supplier: String(r[col]).trim() }));
+    const hs = rows && rows.length ? Object.keys(rows[0]) : [], col = hs.find(h => SUPPLIER_COL.test(h) && h !== skuCol), alts = hs.filter(h => ALT_COL.test(h) && h !== skuCol && h !== col);
+    if ((!col && !alts.length) || !skuCol) return null;
+    const blank = v => v == null || String(v).trim() === '';
+    const out = rows.filter(r => !blank(r[skuCol])).map(r => { const o = { SKU: String(r[skuCol]).trim(), Supplier: col && !blank(r[col]) ? String(r[col]).trim() : '' };
+      if (alts.length) o.Alternatives = [...new Set(alts.flatMap(a => blank(r[a]) ? [] : String(r[a]).split(/[;,|]+/).map(t => t.trim()).filter(Boolean)))].filter(t => t !== o.Supplier).join('; ');
+      return o; }).filter(o => o.Supplier || o.Alternatives);
+    return out.length ? { column: col || null, alternatives: alts, rows: out } : null;
+  }
+  /* the supplier list's approval column, if it has one clearly named so (20 Dec 2026): { column, rows: [{ Supplier, Approved: 'Y'|'N' }] }.
+     Values not clearly yes or no are left out (unknown), never guessed. */
+  const APPROVED_COL = /^\s*(approved|approval|approval status|approved supplier|approved vendor|approved\s*\(?y\/n\)?|on approved (supplier |vendor )?list|asl|asl status|approved list)\s*$/i;
+  const YES = /^\s*(y|yes|true|1|approved|active|on list)\s*$/i, NO = /^\s*(n|no|false|0|not approved|unapproved|rejected|suspended|blocked|removed|on hold|off list)\s*$/i;
+  function supplierApprovals(rows, idCol) {
+    const hs = rows && rows.length ? Object.keys(rows[0]) : [], col = hs.find(h => APPROVED_COL.test(h) && h !== idCol); if (!col || !idCol) return null;
+    const out = rows.filter(r => r[idCol] != null && String(r[idCol]).trim() !== '' && r[col] != null && (YES.test(String(r[col])) || NO.test(String(r[col]))))
+      .map(r => ({ Supplier: String(r[idCol]).trim(), Approved: YES.test(String(r[col])) ? 'Y' : 'N' }));
     return out.length ? { column: col, rows: out } : null;
   }
-  G.CGResale = Object.freeze({ analyse, reportHtml, split, lines, productSuppliers, SHEET, HEADER, SUPPLIER_SHEET });
+  /* the options for analyse() from a prepared workbook (the report and the read-only checks use the same reading) */
+  function optionsFromBook(book, X) {
+    const js = n => (book.Sheets[n] ? X.utils.sheet_to_json(book.Sheets[n], { defval: null }) : []), o = { supplierLead: {}, supplierNames: {}, productSupplier: {}, productAlternatives: {}, supplierApproved: {}, supplierActive: {} };
+    js('Suppliers').forEach(r => { if (r.Supplier_ID == null) return; const id = String(r.Supplier_ID).trim(); o.supplierLead[id] = r.Standard_Lead_Time_Days; o.supplierNames[id] = r.Supplier_Name;
+      if (r.Active_YN != null && YES.test(String(r.Active_YN))) o.supplierActive[id] = true; else if (r.Active_YN != null && NO.test(String(r.Active_YN))) o.supplierActive[id] = false; });
+    js(SUPPLIER_SHEET).forEach(r => { if (r.SKU == null) return; const k = String(r.SKU).trim(); if (r.Supplier != null && String(r.Supplier).trim() !== '') o.productSupplier[k] = r.Supplier;
+      if (r.Alternatives != null && String(r.Alternatives).trim() !== '') o.productAlternatives[k] = String(r.Alternatives).split(/[;,|]+/).map(t => t.trim()).filter(Boolean); });
+    js(APPROVAL_SHEET).forEach(r => { if (r.Supplier != null) o.supplierApproved[String(r.Supplier).trim()] = String(r.Approved).trim().toUpperCase() === 'Y'; });
+    return o;
+  }
+  G.CGResale = Object.freeze({ analyse, reportHtml, split, lines, productSuppliers, supplierApprovals, optionsFromBook, SHEET, HEADER, SUPPLIER_SHEET, APPROVAL_SHEET });
 })(typeof window !== 'undefined' ? window : globalThis);
