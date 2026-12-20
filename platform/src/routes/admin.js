@@ -267,7 +267,7 @@ export function adminRoutes(r) {
   r.on('POST', '/api/admin/cases/:id/payment-received', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), hold = await paymentHold(ctx.env, c);
     if (!hold) throw bad('No payment is waiting for this assessment.');
-    const rec = await recordPayment(ctx.env, c);
+    const rec = await recordPayment(ctx.env, c, hold);
     await audit(ctx.env, ctx, 'payment.recorded', { org: c.org_id, case: c.id, detail: `${hold.name}: ${priceText(hold)} paid by invoice (order ${rec.order})` });
     const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE case_id=? AND kind='report' AND report_status='approved' AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(c.id).first();
     let released = false; if (f) { const cc = await ctx.env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(c.id).first(); await releaseReport(ctx.env, ctx, cc, f, { mode: 'consultant' }); released = true; }

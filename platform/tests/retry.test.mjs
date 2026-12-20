@@ -33,7 +33,7 @@ async function send(pkg, files, matching, title) { // upload, match as the porta
   const { wb } = IN.combine(files.map(f => ({ name: f.name, buf: f.buf.buffer.slice(f.buf.byteOffset, f.buf.byteOffset + f.buf.byteLength) }))), P = IN.plan(wb, null, null, pkg).plan;
   P.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
   const res = IN.check(wb, P, Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, matching));
-  await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: res, signatures: IN.signatures(wb, P) }); return { cid, res, submit: () => cust.post(`/api/cases/${cid}/submit`, {}) };
+  await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: res, signatures: IN.signatures(wb, P) }); return { cid, res, submit: () => cust.post(`/api/cases/${cid}/submit`, { agreeInvoice: true }) };
 }
 
 const shop = GEN.build().find(b => b.id === 'pet-shop'), files = GEN.toBuffers(X, shop);

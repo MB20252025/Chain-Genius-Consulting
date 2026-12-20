@@ -19,10 +19,10 @@ export async function paymentHold(env, c) {
 export const priceText = h => h.pricePence != null ? '£' + (h.pricePence / 100).toLocaleString('en-GB', { minimumFractionDigits: h.pricePence % 100 ? 2 : 0 }) : 'the price agreed with us';
 
 // The owner records the invoice as paid: a manual order and an entitlement used by this assessment.
-export async function recordPayment(env, c) {
-  const t = now(), oid = id('ord_'), eid = id('e_');
+export async function recordPayment(env, c, hold) {
+  const t = now(), oid = id('ord_'), eid = id('e_'), amt = hold && hold.pricePence != null ? hold.pricePence : null; // the agreed price, so the business figures include it
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO orders (id,org_id,product,mode,status,provider,created_at,paid_at,updated_at) VALUES (?,?,?,'manual','paid','manual',?,?,?)").bind(oid, c.org_id, c.package, t, t, t),
+    env.DB.prepare("INSERT INTO orders (id,org_id,product,mode,status,amount_pence,currency,provider,created_at,paid_at,updated_at) VALUES (?,?,?,'manual','paid',?,'gbp','manual',?,?,?)").bind(oid, c.org_id, c.package, amt, t, t, t),
     env.DB.prepare("INSERT INTO entitlements (id,org_id,order_id,product,uses_total,uses_left,valid_from,valid_until,status,created_at) VALUES (?,?,?,?,1,0,?,NULL,'used',?)").bind(eid, c.org_id, oid, c.package, t, t),
     env.DB.prepare('UPDATE cases SET entitlement_id=?, updated_at=? WHERE id=?').bind(eid, t, c.id)]);
   return { order: oid, entitlement: eid };
