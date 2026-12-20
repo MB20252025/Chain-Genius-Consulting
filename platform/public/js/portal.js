@@ -139,7 +139,7 @@
     return `<section class="cg-card cg-upsell"><h2>Upgrade to the full SCIE Diagnostic</h2>
       <p>Your Health Check is a short overview. The Diagnostic analyses the same data in full:</p>
       ${compareTable(['health-check', 'diagnostic-stock'], ['Health Check', 'Diagnostic'])}
-      <p class="cg-hint">No uploading or matching again: your files and matching are copied. ${u.keepUntil ? `Available until ${date(u.keepUntil)}, when this Health Check's data is deleted.` : ''} You pay when you send the Diagnostic${CAT.payments === 'online' ? '' : ' (payment is agreed with us before work starts)'}.</p>
+      <p class="cg-hint">No uploading or matching again: your files and matching are copied. ${u.keepUntil ? `Available until ${date(u.keepUntil)}, when this Health Check's data is deleted.` : ''} ${CAT.payments === 'online' ? 'You pay when you send the Diagnostic.' : 'When you send the Diagnostic you confirm the price and we invoice you; your report is released once the invoice is paid.'}</p>
       <div class="cg-list">${offers.map(p => `<div class="cg-item"><strong>${esc(p.name)}</strong><br><span class="cg-hint">${esc(p.what || '')}</span><br>${price(p)}<br><button type="button" class="cg-btn" data-upgrade="${esc(p.key)}">Upgrade to ${esc(p.name.replace('SCIE Diagnostic: ', ''))} Diagnostic</button></div>`).join('') || '<p>The Diagnostic is not offered at the moment. <a href="#/messages">Ask us</a>.</p>'}</div>
       <p class="cg-msg" id="upg-msg"></p></section>`;
   }

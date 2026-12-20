@@ -10,10 +10,10 @@
 import fs from 'node:fs'; import vm from 'node:vm'; import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine';
 const log = (...a) => console.log(...a), step = (k, v) => log(`STEP ${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
-const owner = String(process.env.OWNER_EMAIL || '').trim().toLowerCase(), m = owner.match(/^([^@+]+)(?:\+[^@]*)?@(gmail\.com|googlemail\.com)$/);
-if (!m) { step('stop', 'the owner email is not a Gmail address, so a "+" address cannot be used: the owner must name an inbox to use'); process.exit(0); }
-const EMAIL = `${m[1]}+cglivetest@${m[2]}`, PW = 'Cg-' + crypto.createHmac('sha256', process.env.SEED).update('cg-live-test-customer-v1').digest('base64url').slice(0, 22) + '-9a';
-const BUSINESS = 'Chain Genius Live Test (fictional)';
+// the inbox: LIVE_TEST_EMAIL (a GitHub secret the owner sets to an address they control) for the delivery checks; without it, an
+// ".internal" address, which the portal never sends to (no mailbox), so the journey runs with no email leaving the platform
+const EMAIL = String(process.env.LIVE_TEST_EMAIL || '').trim().toLowerCase() || 'cg-live-test@chain-genius.internal', PW = 'Cg-' + crypto.createHmac('sha256', process.env.SEED).update('cg-live-test-customer-v1').digest('base64url').slice(0, 22) + '-9a';
+const BUSINESS = 'Chain Genius Live Test (fictional)'; step('inbox', /\.internal$/.test(EMAIL) ? 'none: .internal address (emails are recorded in the outbox, never sent)' : 'the owner-controlled address from LIVE_TEST_EMAIL');
 const d1 = sql => { try { return JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'chain-genius', '--remote', '--json', '--command', sql], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[0].results; } catch (e) { return null; } };
 const esc = s => String(s).replace(/'/g, "''");
 class Client { constructor() { this.cookie = ''; }

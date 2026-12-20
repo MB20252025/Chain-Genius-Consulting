@@ -10,6 +10,6 @@
       if (!p.available && card) { card.hidden = true; return; }
       if (p.free) return;
       if (p.price != null) { el.textContent = ''; var s = document.createElement('strong'); s.textContent = fmt(p.price) + (p.subscription ? ' per quarter' : '');
-        el.appendChild(s); el.appendChild(document.createTextNode((p.note ? ' ' + p.note + '.' : '') + ' Fixed: shown again at checkout; nothing is charged until you confirm.')); } });
+        el.appendChild(s); el.appendChild(document.createTextNode((p.note ? ' ' + p.note + '.' : '') + ' Fixed: confirmed again when you send the assessment; nothing is charged until you confirm.')); } });
   }).catch(function () { /* the page's own wording stays */ });
 })();
