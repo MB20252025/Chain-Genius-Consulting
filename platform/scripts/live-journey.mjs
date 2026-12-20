@@ -79,14 +79,14 @@ step('account and billing', { account: (await cu.get('/api/auth/me')).status, bi
 step('emails to the test inbox', mail()); step('owner notifications since 11:30', ownerMail());
 
 // --- what the test customer sees, on a phone (small screenshots in the log)
-try { const pptr = require('puppeteer-core'), br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] }), u = new URL(BASE);
+let br; try { const pptr = require('puppeteer-core'); br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
   const pg = await br.newPage(); await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await pg.setCookie({ name: cu.cookie.split('=')[0], value: cu.cookie.slice(cu.cookie.indexOf('=') + 1), url: BASE + '/', secure: true, path: '/' }); // __Host- cookies take a url, never a domain
   const shot = async (name, hash) => { await pg.goto(`${BASE}/dashboard.html${hash}`, { waitUntil: 'networkidle0' }); await new Promise(s => setTimeout(s, 1200));
     const hgt = await pg.evaluate(() => document.documentElement.scrollHeight), jpg = await pg.screenshot({ type: 'jpeg', quality: 40, clip: { x: 0, y: 0, width: 390, height: Math.min(hgt, 5000), scale: 0.8 } });
     log(`IMG ${name} ${Buffer.from(jpg).toString('base64')}`); log(`SIDEWAYS ${name} ${await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth)}`); };
   await shot('live-dashboard', ''); await shot('live-hc', '#/case/' + encodeURIComponent(hc.id)); if (dg) await shot('live-dg', '#/case/' + encodeURIComponent(dg.id)); await shot('live-billing', '#/billing');
-  await br.close(); } catch (e) { step('screenshots', 'failed: ' + String(e.message).slice(0, 120)); }
+  } catch (e) { step('screenshots', 'failed: ' + String(e.message).slice(0, 120)); } finally { if (br) await br.close().catch(() => null); }
 
 // --- the records behind the owner's screens (read-only): the test business's orders, cases, audit trail, and this month's revenue
 const org = (d1(`SELECT o.id, o.showcase FROM orgs o WHERE o.name='${esc(BUSINESS)}'`) || [])[0];
@@ -100,4 +100,4 @@ if (org) { const oid = esc(org.id);
   step('records: alternative approvals (audit)', (d1(`SELECT action, detail, (user_id IS NOT NULL) byUser FROM audit WHERE org_id='${oid}' AND action LIKE 'alt.%' ORDER BY id`) || []).map(a => { let x = {}; try { x = JSON.parse(a.detail); } catch {} return { action: a.action, byUser: !!a.byUser, hasItem: !!(x.sku && x.supplier), reasonGiven: !!x.note, lateOverride: !!x.lateOverride }; }));
   step('records: revenue this month (as the owner overview counts it)', d1(`SELECT o.currency, sum(o.amount_pence) pence, count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND substr(o.paid_at,1,7)=substr(datetime('now'),1,7) AND g.showcase=0 GROUP BY o.currency`));
   step('records: of which the test business', d1(`SELECT sum(amount_pence) pence, count(*) n FROM orders WHERE org_id='${oid}' AND status='paid'`)); }
-step('done', 'run again after each owner action'); process.exit(0);
+step('done', 'run again after each owner action'); process.stdout.write('', () => process.exit(0)); // exit only once the log is written
