@@ -71,8 +71,14 @@ ok(() => { const r = without(w => empty(w, 'Demand History')); return /cannot be
 
 // R5
 ok(() => { const h = CR.guideHTML(SPEC); return CR.ANALYSES.every(a => h.includes(a.name.replace(/&/g, '&amp;').replace(/\(/g, '('))) && !/<script/i.test(h) && /never guessed or filled with zero/.test(h); }, 'R5: the guide lists every analysis and the no-guessing rule');
-ok(() => { const f = read('js/resources/customer-resources.js'), s = f.slice(f.indexOf('function guideHTML'), f.indexOf('G.CGResources =')); return /const esc = s =>/.test(f) && s.length > 200 && (s.match(/\$\{(?!esc\(|list\(|an\}|sh\}|s\.cols\.map|c\.need|a\.opt\.length \? `<dt>Optional<\/dt><dd>\$\{list)/g) || []).length === 0; }, 'R5: every value placed in the guide HTML goes through the escaping function');
-ok(() => { const s = read('js/ui/shell.js'), a = s.indexOf('loadMatching();'), b = s.indexOf('loadResources();'); return a > -1 && b > a && /js\/resources\/customer-resources\.js/.test(s); }, 'R5: the page loads the resources after the field list');
+// R5 behavioural since 20 Dec 2026 (were source-text checks): hostile text in the field list comes out of the guide escaped;
+// and the resources work whichever order the two scripts are loaded in, so the page's loading order cannot break them
+ok(() => { const bad = '<img src=x onerror="alert(1)"> & \'q\'', S2 = JSON.parse(JSON.stringify(SPEC)); const sh = Object.values(S2)[0], col = (sh.cols || sh.fields || sh.columns || [])[0];
+  Object.keys(col).filter(k => typeof col[k] === 'string' && k !== 'name').forEach(k => { col[k] = bad; }); if (sh.label != null) sh.label = bad; if (sh.desc != null) sh.desc = bad;
+  const h = CR.guideHTML(S2); return h.includes('&lt;img src=x onerror=&quot;alert(1)&quot;&gt;') && !/<img/i.test(h) && !/onerror="/.test(h); }, 'R5: hostile text in the field list is escaped in the guide (no tag or attribute gets through)');
+ok(() => { const c2 = vm.createContext({ TextDecoder, Uint8Array, Buffer, console }); c2.globalThis = c2; c2.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
+  vm.runInContext(read('assets/xlsx.mini.min.js'), c2); vm.runInContext(read('js/resources/customer-resources.js'), c2); vm.runInContext(read('js/import/customer-matching.js'), c2);
+  const h = c2.CGResources.guideHTML(c2.CGMap.SPEC), t = c2.CGResources.buildTemplate(c2.XLSX, c2.CGMap.SPEC); return h === CR.guideHTML(SPEC) && t.SheetNames.join() === CR.buildTemplate(X, SPEC).SheetNames.join(); }, 'R5: loaded before the field list, the resources still give the same guide and template (loading order cannot break them)');
 ok(() => { const h = read('index.html'); return /id="tplFull"/.test(h) && /id="tpl"/.test(h) && /id="scie-req"/.test(h); }, 'R5: the welcome screen has the new template button, keeps the headings-only template, and has the guide container');
 
 // R6

@@ -98,6 +98,15 @@ const listed = SH.excessModel().a, count = c => listed.filter(x => x.cls === c).
 ok(chart.labels.join('|') === 'Excess stock|Slow-moving|Obsolete|No demand|Not Assessed' && JSON.stringify(chart.series[0].data) === JSON.stringify(['Excess stock', 'Slow-moving', 'Potentially obsolete', 'No recorded demand', 'Not Assessed'].map(count)), 'stock-class chart: every bar counts its engine class (the Obsolete and No demand bars used to filter on names the engine never uses, so they always showed 0)');
 ok(count('No recorded demand') >= 1 && chart.series[0].data[3] === count('No recorded demand'), 'stock-class chart: the No demand bar is no longer stuck at 0 (' + count('No recorded demand') + ' items)');
 ok(() => { const row = table.rows.map(r => r.ref || r).find(r => r.id === A); return row && row.clsText === 'No demand in the last 12 months' && table.columns.some(c => c.field === 'clsText' && c.label === 'Class'); }, 'the Inventory area item table shows the new no-demand wording in its Class column');
-ok(/\['StockClass',x=>CGShared\.clsText\(x\)\]/.test(read('js/excel-import.js')) && /row\('Stock class', CGShared\.clsText\(x\)\)/.test(read('js/ui/shell.js')), 'the Excel export StockClass column and the item panel use the same wording helper (source check)');
+// behavioural since 20 Dec 2026 (was a source-text check): the Excel export is produced by SCIE's own export function (the
+// download is intercepted, nothing is written), and its StockClass column says what the customer reads on screen
+ok(() => { ctx.__setR(r4.R); ctx.__wbForExport = rt(nd); let got = null; const keep = ctx.XLSX.writeFile; ctx.XLSX.writeFile = w => { got = w; };
+  const el = () => ({ textContent: '', innerHTML: '', value: '', style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, appendChild() {}, addEventListener() {} });
+  const hadDoc = 'document' in ctx; if (!hadDoc) ctx.document = { querySelector: el, getElementById: el, createElement: el, querySelectorAll: () => [], body: el() }; // a stand-in page: the export only writes status text
+  try { vm.runInContext('WB = __wbForExport; exportWorkbook();', ctx); } finally { ctx.XLSX.writeFile = keep; if (!hadDoc) delete ctx.document; }
+  const sh = got && got.SheetNames.map(n => X.utils.sheet_to_json(got.Sheets[n], { defval: null })).find(r => r.length && 'StockClass' in r[0]);
+  const ra = sh && sh.find(r => r.Item === A), rb = sh && sh.find(r => r.Item === B);
+  return ra && rb && ra.StockClass === 'No demand in the last 12 months' && rb.StockClass === 'No demand recorded in the supplied period' && !sh.some(r => r.StockClass === 'No recorded demand'); },
+  'the Excel export, made by the export function, shows the customer wording in StockClass (never the internal class name)');
 
 console.log(`\napproved rules (12 Dec 2026): ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

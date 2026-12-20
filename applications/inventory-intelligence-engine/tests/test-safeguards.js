@@ -65,7 +65,16 @@ const excessFG = (B.e.result.fg.find(x => x.exVal > 0) || {}).id;
   ok(() => r.f('DATA-HISTORY').tier === 'Act this week' && atMost(r.f('EXCESS').confidence, 'Low') && /rough indications/.test(r.f('DATA-HISTORY').why), 'F11: 3 months of sales: an Act this week warning and demand-based confidence Low'); }
 { const r = V(w => { const fg = new Set(rows(w, 'Products').map(x => x.SKU)); ['Materials', 'BOM', 'Production Orders', 'Purchase Orders'].forEach(n => put(w, n, [], hds(w, n))); put(w, 'Inventory', rows(w, 'Inventory').filter(x => fg.has(x.Item_ID)), hds(w, 'Inventory')); });
   ok(() => r.G.bom.level === 'none' && !r.f('DATA-BOM') && !r.f('MAT-USAGE-NOT-RECORDED'), 'F12: a retailer (no materials) is unaffected by the bill-of-materials rule'); }
-ok(() => { const s = read('js/ui/screens.js'); return (s.match(/U\.kpi\(guardKpi\(S, (v|ovv)\('ov-excess'\)\)/g) || []).length === 2 && (s.match(/guardKpi\(S, (v|ovv)\('ov-order-now'\)\)/g) || []).length === 2 && (s.match(/guardNote\(S\)/g) || []).length === 2; }, 'F13: the Health Check and the Diagnostic report headline figures use the safeguarded values and show the note');
+// F13 (behavioural since 20 Dec 2026; was a source-text check): the Health Check overview and the Diagnostic report are drawn by
+// SCIE's own screen code; with no unit costs both show the safeguard note and give no excess value; with complete data, neither.
+['views/contract', 'views/areas', 'ui/format', 'ui/components', 'ui/screens'].forEach(n => vm.runInContext(read('js/' + n + '.js'), ctx, { filename: n + '.js' }));
+const screen = (key, filters) => { const S = ctx.CGVM.source(), [a, s] = key.split('/'), A = ctx.CGVM.primary(S).concat(ctx.CGVM.NAV.utility).find(x => x.id === a); return ctx.CGScreens.render({ S, area: A, sub: A.subs.find(x => x.id === s), filters: Object.assign({ records: [], actions: {} }, filters) }); };
+const tileText = h => { const m = h.match(/data-vm="ov-excess"[^>]*>([\s\S]*?)<\/button>/); return m ? m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') : ''; }; // the excess tile's own text
+ok(() => { V(w => { [['Products', 'Standard_Cost_GBP'], ['Materials', 'Standard_Cost_GBP'], ['Inventory', 'Unit_Cost_GBP'], ['Purchase Orders', 'Unit_Cost_GBP']].forEach(([n, c]) => drop(w, n, [c])); });
+  const ov = screen('overview/dashboard'), rep = screen('reports/report', { doc: 'diagnostic' }), full = (V(), [screen('overview/dashboard'), screen('reports/report', { doc: 'diagnostic' })]);
+  return [ov, rep].every(h => /scie-safeguard-note/.test(h) && /Read these figures with care/.test(h) && /Potential excess value/.test(tileText(h)) && !/£/.test(tileText(h)) && /unavailable/i.test(tileText(h)))
+    && full.every(h => !/scie-safeguard-note/.test(h) && /£\s?[\d,.]+/.test(tileText(h))); },
+  'F13: the Health Check and the Diagnostic report, drawn by the screen code: with no unit costs both show the safeguard note and no excess value; with complete data, no note and the £ value');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

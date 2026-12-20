@@ -590,15 +590,15 @@ file 6c97603ffbc75d9beb5490f57022e32beaf10a4aae135d0c0bbed56139a403da tests/test
 # Import checks from the public dataset library (12 Dec 2026; PENDING until the next baseline).
 file d2f348e060e9329348689092e0f8d8b164f14c1c91c7d5a2edc7f7ce82baf3eb tests/test-import-checks.js
 # Owner-approved rule changes (12 Dec 2026; PENDING until the next baseline).
-file 9d9e201d5e897c1988a50199d1988c4452c4f7598e48d6d009f6e8ed3f8aeb96 tests/test-approved-rules-20261212.js
+file 5cc64b46b2e5a1ac67100bac6175852c701a49752c6b9f77c690fb2cd5a374cb tests/test-approved-rules-20261212.js
 # Discontinued items in quarterly reviews and inactive materials (owner instruction 12 Dec 2026, second batch; PENDING until the next baseline).
 file 1133863ffb3eceb782a2f3941499f0833d848b022f49e2aac2fa6e279a68e707 tests/test-discontinued-reviews.js
 # Customer-safety review (12 Dec 2026, third batch; PENDING until the next baseline).
 file 4b4de3b9fb81b3a181e21a61a2ba038af8e2417cca9455baf3b2a9760153ef6d tests/test-customer-safety.js
 # Customer Resources Stage 1 (12 Dec 2026; PENDING until the next baseline).
-file 7d7a162b2497f68faff0f0b76b7be4888056b3e41bff78263a3ebbaca0880d87 tests/test-customer-resources.js
+file 831dc2faebdbb50e51ee58524db8c9e4d9d534b175f62a796f20a586bd525a0a tests/test-customer-resources.js
 # Financial safeguards (12 Dec 2026; PENDING until the next baseline).
-file 0fd051adcfbfeb1148236ebe38998d6b0fdd86d9c91e170cabb1498b2b398de7 tests/test-safeguards.js
+file 0e71e29e67b735f40ed13de7db39191421a2d7ed406841e303d7e7ccc60adb92 tests/test-safeguards.js
 # Stage 3 matching: made or bought in, export layouts (12 Dec 2026; PENDING until the next baseline).
 file 1926723547809e6363681b17a3d8b9afb67b466ba3daa33cc45eef19e4282093 tests/test-stage3-matching.js
 # Customer-file data intelligence (12 Dec 2026; PENDING until the next baseline).

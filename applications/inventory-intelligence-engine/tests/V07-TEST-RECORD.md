@@ -2125,3 +2125,23 @@ Switching (this commit): the three guard references (`.github/workflows/v07-test
 
 Local processing measurements (workerd, upper bounds): every request 1.6–10 ms; at most 28 database queries per request.
 Not measurable locally: report-build processing on Cloudflare (measured at the first staging build).
+
+
+## Behavioural checks in place of source-text checks; weekly full tier (20 Dec 2026, owner instruction; before Tag-14)
+
+The owner's baseline review (platform/docs/BASELINE-PENDING-2026-12-20.md, point 5) listed four checks that read source text
+instead of behaviour. On the owner's instruction they were replaced before Tag-14; counts are unchanged:
+- `test-approved-rules-20261212.js` (30): the Excel export is now produced by SCIE's own `exportWorkbook()` (the download is
+  intercepted; a stand-in page receives its status text), and its StockClass column must show the customer wording for both
+  no-demand cases and never the internal class name. The item panel's use of the same helper is no longer checked in the fast
+  tier: it needs the page (shell), which only the browser suites load.
+- `test-safeguards.js` F13 (13): the Health Check overview and the Diagnostic report are drawn by SCIE's screen code
+  (CGScreens.render); with no unit costs both show the safeguard note and an "unavailable" excess tile without £; with complete
+  data neither shows the note and the tile has the £ value.
+- `test-customer-resources.js` R5 (20), two checks: hostile text placed in the field list comes out of the guide escaped (no tag
+  or attribute gets through); and loaded before the field list, the resources give the same guide and template (loading order
+  cannot break them). A fifth check in the same group reads index.html for the welcome screen's buttons; it checks served markup,
+  not source logic, and is kept.
+- checksums.txt: the three files' new hashes (all three lines were still PENDING, so no approved line changed).
+- Weekly full tier: `.github/workflows/v07-full-weekly.yml` (guard first, then `run-all.sh --full`), started by a push changing
+  `tests/FULL-TIER-REQUEST.txt`, because GitHub runs scheduled triggers only from main, which stays unchanged.
