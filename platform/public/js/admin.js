@@ -14,8 +14,9 @@
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
   }
-  const caseRow = c => `<tr><td><a href="#/case/${esc(c.id)}">${esc(c.id)}</a></td><td>${esc(c.orgName || '')}</td><td>${esc(c.title)}${c.upgradedFrom ? ' <span class="cg-tag">Upgraded from Health Check</span>' : ''}</td><td>${badge(c.status)}</td><td>${date(c.updatedAt)}</td></tr>`;
-  const caseTable = cs => cs.length ? `<table class="cg-table"><thead><tr><th>Case</th><th>Customer</th><th>Assessment</th><th>Status</th><th>Updated</th></tr></thead><tbody>${cs.map(caseRow).join('')}</tbody></table>` : '<p class="cg-hint">None.</p>';
+  // labels on each cell so the table can stack into cards on a phone (20 Dec 2026: the screen check showed it cut off at 390px)
+  const caseRow = (c, help) => `<tr><td data-label="Case"><a href="#/case/${esc(c.id)}">${esc(c.id)}</a></td><td data-label="Customer">${esc(c.orgName || '')}</td><td data-label="Assessment">${esc(c.title)}${c.upgradedFrom ? ' <span class="cg-tag">Upgraded from Health Check</span>' : ''}${help && help.has(c.id) ? ' <span class="cg-tag cg-tag-help">May need help</span>' : ''}</td><td data-label="Status">${badge(c.status)}</td><td data-label="Updated">${date(c.updatedAt)}</td></tr>`;
+  const caseTable = (cs, help) => cs.length ? `<table class="cg-table cg-stack"><thead><tr><th>Case</th><th>Customer</th><th>Assessment</th><th>Status</th><th>Updated</th></tr></thead><tbody>${cs.map(c => caseRow(c, help)).join('')}</tbody></table>` : '<p class="cg-hint">None.</p>';
 
   async function work() {
     const o = await api('/api/admin/overview'), r = o.retention;
@@ -30,7 +31,7 @@
       <section class="cg-card"><h2>Retention</h2>${r.data.length ? `<p>Data deletions due within 7 days or held:</p><ul>${r.data.map(x => `<li><a href="#/case/${esc(x.id)}">${esc(x.id)}</a> ${esc(x.org)}: ${x.hold_reason ? 'held: ' + esc(x.hold_reason) : 'deleted automatically on ' + date(x.delete_data_by)}</li>`).join('')}</ul>` : '<p class="cg-hint">No data deletions due this week.</p>'}
         ${r.records.length ? `<p>Records past 12 months since last service: ${r.records.map(x => `<a href="#/customer/${esc(x.id)}">${esc(x.name)}</a>`).join(', ')}</p>` : ''}</section>
       <section class="cg-card"><h2>All assessments</h2><div id="all"></div></section>`;
-    const { cases } = await api('/api/admin/cases'); document.getElementById('all').innerHTML = caseTable(cases);
+    const { cases } = await api('/api/admin/cases'); document.getElementById('all').innerHTML = caseTable(cases, new Set((o.queue || []).filter(q => q.kind === 'help').map(q => q.caseId)));
   }
 
   async function customers() {

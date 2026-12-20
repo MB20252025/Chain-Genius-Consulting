@@ -75,3 +75,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .cg-upsell{border-left:4px solid var(--green,#2E6B4F)}.cg-compare td{text-align:center}.cg-compare th[scope=row]{font-weight:normal}
 /* What each service includes (19 Dec 2026) */
 .cg-ticks{list-style:none;padding-left:0}.cg-ticks li{margin:.2rem 0}.cg-costs li{margin:.5rem 0}.cg-compare th[scope=col]{font-size:.9em}
+
+/* 20 Dec 2026: case lists stack into labelled cards on a phone instead of being cut off */
+.cg-tag-help { background: #ffe2c4; color: #7a3300; }
+@media (max-width: 640px) {
+  .cg-table.cg-stack { display: table; } .cg-stack thead { display: none; } .cg-stack tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .cg-stack td { display: flex; gap: 10px; border: 0; padding: 2px 0; } .cg-stack td::before { content: attr(data-label); font-weight: 600; min-width: 6.5rem; color: var(--muted, #555); }
+}

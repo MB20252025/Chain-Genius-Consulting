@@ -4,7 +4,7 @@ The owner's twelve items, in his order. Kept intact; only the status changes as 
 Statuses distinguish: **Built** (code written), **Tested** (automated tests pass locally and in CI), **Deployed** (on the live
 site), **Verified live** (checked on the live site itself). Local tests passing never counts as complete.
 
-Last updated 20 Dec 2026. Live version 1cf20d98 = commit 91e1dd8 (+ deploy request, 9824a3d), deployed 20 Dec 00:25; commit confirmed from the live version; public files identical to that build; the owner's workbook checked on the live code (read-only). Later commits are built and tested, NOT deployed.
+Last updated 20 Dec 2026. Live version 3833d132 = commit 8a3a41a (+ deploy request, aba8911), deployed 20 Dec 04:30; commit confirmed from the live version; public files identical to that build; the owner's workbook checked on the live code (10 of 10). Later commits are built and tested, NOT deployed.
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
@@ -125,7 +125,7 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   with the extra days to allow. On the owner's workbook: 11 products, 6 to 9 extra days.
 - On the owner's workbook (read-only): 222 products single-sourced; every supplier often late; the largest takes 8.1% of spend.
 
-## Live check of the exposure summary (20 Dec, read-only) and the fix found
+## Live check of the exposure summary (20 Dec, read-only) and the fix (fix deployed 20 Dec 04:30; verified: 10 of 10 on the owner's workbook)
 
 - scripts/verify-report.mjs renders the Diagnostic PDF with the hosted service's own report code and checks: the summary in the
   PDF equals the analysis; it is on page 2; each reference (R1, D2 ...) shows the finding it names; products are counted once in
@@ -135,7 +135,7 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   past due on the owner's workbook falls from £333,820 (28 products) to £46,397 (4). With the fix: 10 of 10.
 - The summary says that a product can appear in more than one row (different measures), but no amount is counted twice.
 
-## Alternative suppliers (built and tested, NOT deployed)
+## Alternative suppliers (deployed 20 Dec 04:30; on the owner's workbook: no alternative columns yet; 60 earlier suppliers seen, all also often late, so none relied on)
 
 - Read from the customer's own files, with nothing to fill in: alternative-supplier columns in the product list ("Alternative
   supplier", "Secondary supplier", "Supplier 2" ...; several codes per cell), an approval column in the supplier list
@@ -147,15 +147,35 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   alternatives are named with "check it is approved"; a new Monitor finding flags listed back-ups that cannot be relied on.
   Reorder dates and quantities unchanged.
 
-## Owner dashboard: customers who may need help (built and tested, NOT deployed)
+## Owner dashboard: customers who may need help (deployed 20 Dec 04:30; screen-checked on a local portal: one row per customer, phone layout fixed after; later changes NOT deployed)
 
 - On the work list (first, with a count) and the case page: unsure or unanswered old orders, an export with many matches to
   confirm, problems in the files, files uploaded but not sent (3 days), more data not received (5 days), the customer's open
   questions. Never shown to the customer. Old-order answers were already on the case page.
 
+## Free Health Check: short exposure summary (built and tested, NOT deployed)
+
+- After the headline figures: the areas of exposure, their priority, how many products each affects, and one plain sentence on
+  what it could mean. No amounts, evidence, finding references or recommendations: the Diagnostic gives those (said on the
+  page, and added to "What the full SCIE Diagnostic adds"). Checked by eye on a rendered PDF.
+- Note for the owner: the Health Check's existing headline cards (from SCIE's Overview, approved earlier) do show money
+  (inventory value, potential excess value). Keep or remove is an owner decision.
+
+## Customer resources: optional extra columns (built, NOT deployed)
+
+- Template ("Read me first") and guide list three optional columns: Supplier and Alternative supplier on the product list,
+  Approved on the supplier list, with how SCIE uses them. The data sheets keep SCIE's exact headings. Regenerated from source
+  by platform/scripts/build-resources.mjs, so they cannot drift.
+
+## Platform tests in CI (built; guard PENDING owner approval)
+
+- Until 20 Dec the platform tests ran only by hand (earlier reports wrongly said CI). Now all 30 run on every push on free
+  GitHub runners, then a guard like SCIE's (accepted-results.json, tag platform-tests-approved-1). The first runs found 9 suites
+  that only worked on the development machine (fixed) and one stale expectation (payment events, fixed).
+
 ## Test baseline
 
-- Itemised explanation of the 22 pending items, grouped as guard infrastructure, established calculations, new functionality and shadow-mode calculations for the owner's review: platform/docs/BASELINE-PENDING-2026-12-20.md. The baseline
+- Itemised explanation of the 22 pending items, grouped as guard infrastructure, established calculations, new functionality and shadow-mode calculations; final version explains the items that are not straightforward behaviour checks (tamper check, source-reading checks, full-tier-only browser suites, shadow suites) for the owner's review: platform/docs/BASELINE-PENDING-2026-12-20.md. The baseline
   has not been changed.
 
 ## Notifications
