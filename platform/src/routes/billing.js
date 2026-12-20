@@ -198,6 +198,8 @@ export function billingRoutes(r) {
     if (await D.prepare('SELECT 1 FROM payment_events WHERE id=?').bind(ev.id).first()) return json({ received: true, duplicate: true });
     await D.prepare('INSERT INTO payment_events (id,type,received_at) VALUES (?,?,?)').bind(ev.id, ev.type, now()).run();
     const o = ev.data && ev.data.object || {}, meta = o.metadata || {}; let handled = 'ignored';
+      // newer Stripe API versions move an invoice's subscription and its metadata under parent.subscription_details: read both
+      if (o && o.object === 'invoice' && !o.subscription && o.parent && o.parent.subscription_details) { o.subscription = o.parent.subscription_details.subscription; o.subscription_details = o.subscription_details || { metadata: o.parent.subscription_details.metadata || {} }; }
     if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
       const ord = await D.prepare('SELECT * FROM orders WHERE id=? OR provider_session=?').bind(o.client_reference_id || '', o.id || '').first();
       if (ord && ['paid', 'no_payment_required'].includes(o.payment_status)) { await paidOrder(ctx.env, ord, { amount: o.amount_total, currency: o.currency, payment: o.payment_intent, customer: o.customer, subscription: o.subscription, invoice: o.invoice, caseId: meta.case }); handled = 'paid'; }

@@ -97,10 +97,21 @@ export function ownerRoutes(r) {
     // the customers' Stripe pages: cancelling takes effect at the END of the paid period; plan changes only through our portal.
     // Applied on every press (once stored, it is reused); if Stripe refuses, the first customer visit to those pages retries.
     let portal = 'applied'; try { await portalConfig(ctx.env); } catch (e) { portal = 'not applied yet: ' + String(e.message || e).slice(0, 120); }
-    if (await ctx.env.DB.prepare("SELECT 1 FROM settings WHERE name='stripe_webhook_secret'").first() || ctx.env.STRIPE_WEBHOOK_SECRET) return json({ ok: true, already: true, portal });
+    // 20 Dec 2026: the endpoint is registered in the SAME Stripe API version the platform reads (lib/stripe.js). Without it,
+    // Stripe sends events in the account's default version, whose newer invoice layout the platform did not recognise (found
+    // in Stripe test mode on staging). An existing endpoint in another version is replaced; its old secret goes with it.
+    const VERSION = '2024-06-20', url = site + '/api/payments/webhook', E = ctx.env, setting = n => E.DB.prepare('SELECT value FROM settings WHERE name=?').bind(n).first();
+    if (E.STRIPE_WEBHOOK_SECRET) return json({ ok: true, already: true, portal });
+    if (await setting('stripe_webhook_secret')) {
+      let cur = null; const sid = await setting('stripe_webhook_id');
+      try { cur = sid ? await stripe(E, 'GET', '/v1/webhook_endpoints/' + encodeURIComponent(sid.value)) : ((await stripe(E, 'GET', '/v1/webhook_endpoints?limit=100')).data || []).find(w => w.url === url); } catch (e) { cur = null; }
+      if (!cur || cur.api_version === VERSION) return json({ ok: true, already: true, portal, webhookVersion: cur ? cur.api_version : 'unknown' });
+      try { await stripe(E, 'DELETE', '/v1/webhook_endpoints/' + encodeURIComponent(cur.id)); } catch (e) { /* replaced below either way */ }
+    }
     const events = ['checkout.session.completed', 'checkout.session.expired', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'charge.succeeded', 'charge.refunded', 'invoice.paid', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.payment_failed', 'invoice.upcoming'];
-    const we = await stripe(ctx.env, 'POST', '/v1/webhook_endpoints', { url: site + '/api/payments/webhook', enabled_events: Object.fromEntries(events.map((e, i) => [i, e])), description: 'Chain Genius platform' }, 'webhook-' + site);
-    await ctx.env.DB.prepare("INSERT INTO settings (name,value,updated_at) VALUES ('stripe_webhook_secret',?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(we.secret, now()).run();
+    const we = await stripe(E, 'POST', '/v1/webhook_endpoints', { url, api_version: VERSION, enabled_events: Object.fromEntries(events.map((e, i) => [i, e])), description: 'Chain Genius platform' }, 'webhook-' + site + '-' + VERSION + '-' + Math.floor(Date.now() / 60000));
+    await E.DB.batch([E.DB.prepare("INSERT INTO settings (name,value,updated_at) VALUES ('stripe_webhook_secret',?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(we.secret, now()),
+      E.DB.prepare("INSERT INTO settings (name,value,updated_at) VALUES ('stripe_webhook_id',?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(we.id, now())]);
     forgetSettings(); await audit(ctx.env, ctx, 'payments.connected', { detail: we.id + (/^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY) ? ' LIVE' : ' test mode') });
     return json({ ok: true, mode: /^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY) ? 'live' : 'test', portal });
   });
