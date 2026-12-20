@@ -64,7 +64,7 @@ ok(up === files.length && mres.status === 'complete' && r.status === 200 && r.da
 const waitReport = async (cid, n = 1, ms = 18 * 60e3) => { const t = Date.now(); while (Date.now() - t < ms) { const d = (await owner.get(`/api/admin/cases/${cid}`)).data; const rs = (d.files || []).filter(f => f.kind === 'report' && f.source === 'scie'); if (rs.length >= n) return d; await sleep(20e3); } return (await owner.get(`/api/admin/cases/${cid}`)).data; };
 let ad = await waitReport(hc); let rep = (ad.files || []).filter(f => f.kind === 'report').at(-1);
 ok(rep && ad.case.status !== 'report-ready', 'J4 SCIE builds the report; the first report of a customer is held for the owner (not released)', { status: ad.case && ad.case.status, rep: rep && rep.reportStatus });
-if (rep) { r = await owner.post(`/api/admin/cases/${hc}/reports/${rep.id}/approve`); const r2 = await owner.post(`/api/admin/cases/${hc}/reports/${rep.id}/release`); ok(r.status === 200 && r2.status === 200, 'J5 the owner approves and releases the Health Check', [r.data, r2.data]); }
+if (rep) { r = await owner.post(`/api/admin/cases/${hc}/reports/${rep.id}/approve`, { confirm: true }); const r2 = await owner.post(`/api/admin/cases/${hc}/reports/${rep.id}/release`); ok(r.status === 200 && r2.status === 200, 'J5 the owner approves and releases the Health Check', [r.data, r2.data]); }
 let cd = (await cu.get(`/api/cases/${hc}`)).data, crep = (cd.files || []).find(f => f.kind === 'report'), pdf = crep ? await cu.get(`/api/cases/${hc}/files/${crep.id}/download`) : null;
 ok(cd.case.status === 'report-ready' && pdf && pdf.status === 200 && pdf.data.slice(0, 4).toString() === '%PDF', 'J6 the customer sees the released Health Check and downloads the PDF', { status: cd.case.status, pdf: pdf && pdf.status });
 
@@ -92,7 +92,7 @@ const ra = await owner.post(`/api/admin/cases/${dg}/alternatives`, { action: 'ap
   rb = await owner.post(`/api/admin/cases/${dg}/alternatives`, { action: 'approve', sku: 'HG-0011', supplier: 'Oakfield Nurseries', note: 'Staging test: should be refused' });
 ok(ra.status === 200 && rb.status === 400, 'J12 the owner approves a usable alternative with a reason; one that is not usable is refused', [ra.data.note, rb.data.error]);
 r = await owner.post(`/api/admin/cases/${dg}/reports/build`); ad = (await owner.get(`/api/admin/cases/${dg}`)).data; rep = (ad.files || []).filter(f => f.kind === 'report').sort((a, b) => (a.version || 0) - (b.version || 0)).at(-1);
-const ap = rep ? await owner.post(`/api/admin/cases/${dg}/reports/${rep.id}/approve`) : { status: 0 }, rel = rep ? await owner.post(`/api/admin/cases/${dg}/reports/${rep.id}/release`) : { status: 0 };
+const ap = rep ? await owner.post(`/api/admin/cases/${dg}/reports/${rep.id}/approve`, { confirm: true }) : { status: 0 }, rel = rep ? await owner.post(`/api/admin/cases/${dg}/reports/${rep.id}/release`) : { status: 0 };
 dd = (await cu.get(`/api/cases/${dg}`)).data;
 ok(r.status === 200 && ap.status === 200 && rel.status !== 200 && /not been recorded/.test(String(rel.data.error)) && !dd.case.releasedAt, 'J13 rebuilt with the approval and approved by the owner, the report still cannot be released before payment is recorded', { build: r.status, approve: ap.status, release: rel.data.error });
 const ov0 = (await owner.get('/api/admin/business')).data; r = await owner.post(`/api/admin/cases/${dg}/payment-received`); dd = (await cu.get(`/api/cases/${dg}`)).data; const ov1 = (await owner.get('/api/admin/business')).data;
