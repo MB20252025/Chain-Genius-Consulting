@@ -4,7 +4,7 @@ The owner's twelve items, in his order. Kept intact; only the status changes as 
 Statuses distinguish: **Built** (code written), **Tested** (automated tests pass locally and in CI), **Deployed** (on the live
 site), **Verified live** (checked on the live site itself). Local tests passing never counts as complete.
 
-Last updated 20 Dec 2026. Live version 3833d132 = commit 8a3a41a (+ deploy request, aba8911), deployed 20 Dec 04:30; commit confirmed from the live version; public files identical to that build; the owner's workbook checked on the live code (10 of 10). Later commits are built and tested, NOT deployed.
+Last updated 20 Dec 2026. Live version 545fb3b7 = commit a9d70ce (+ deploy request, 623464d), deployed 20 Dec 09:25; commit confirmed from the live version; 16 public files identical to that build; hosted smoke 21/21; 14 public pages checked live in Chrome at desktop and phone width (no errors, no sideways scrolling, no broken links). Later commits are built and tested, NOT deployed.
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
@@ -153,7 +153,28 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   confirm, problems in the files, files uploaded but not sent (3 days), more data not received (5 days), the customer's open
   questions. Never shown to the customer. Old-order answers were already on the case page.
 
-## Free Health Check: short exposure summary (built and tested, NOT deployed)
+## Customer journey (audit 20 Dec 2026; built and tested, NOT deployed)
+
+- tests/journey.test.mjs walks a fictional garden centre through all ten stages on a phone (discover, register, Free Health
+  Check, upload and matching, report, upgrade, paid Diagnostic, full report, billing and account, what next), with the owner's
+  Work page alongside and every email recorded. Screens were reviewed by eye.
+- Fixed: a paid assessment with online payments off could be sent, analysed and RELEASED with no price confirmed and no
+  payment: now the customer confirms the price and paying by invoice when sending; the report is released only once the owner
+  records the payment ("Record invoice as paid" on the case page; work-list item "Payment to record"; owner email "INVOICE TO
+  SEND"). Also: next-step card and one-tap Free Health Check on the dashboard; the customer's report before the upgrade offer;
+  no consultant-review offer on the free Health Check; Health Check PDF named as such; stale wording after sending; New
+  customers and follow-up on the Work page.
+- Outstanding owner decisions: live prices (Admin > Prices: none appear on the live site's portal yet), live payments (Stripe),
+  email provider (emails wait in the outbox until one is set up).
+
+## Alternative suppliers: consultant review (built and tested, NOT deployed)
+
+- Four kinds: listed, previous, verified (customer's supplier list approves it, or listed and supplied before), approved by the
+  consultant. Only verified and approved are dependable. The customer's own inactive or not-approved marks cannot be
+  overridden; an often-late supplier only with a written reason. Case page review, audit trail per customer, applied at the
+  next build, removed on organisation closure.
+
+## Free Health Check: short exposure summary (deployed 20 Dec 09:25; tested locally on a rendered PDF; headline money cards kept by the owner's decision)
 
 - After the headline figures: the areas of exposure, their priority, how many products each affects, and one plain sentence on
   what it could mean. No amounts, evidence, finding references or recommendations: the Diagnostic gives those (said on the
@@ -161,13 +182,13 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
 - Note for the owner: the Health Check's existing headline cards (from SCIE's Overview, approved earlier) do show money
   (inventory value, potential excess value). Keep or remove is an owner decision.
 
-## Customer resources: optional extra columns (built, NOT deployed)
+## Customer resources: optional extra columns (deployed 20 Dec 09:25; guide section verified live)
 
 - Template ("Read me first") and guide list three optional columns: Supplier and Alternative supplier on the product list,
   Approved on the supplier list, with how SCIE uses them. The data sheets keep SCIE's exact headings. Regenerated from source
   by platform/scripts/build-resources.mjs, so they cannot drift.
 
-## Platform tests in CI (built; guard PENDING owner approval)
+## Platform tests in CI (running; owner approved 30 suites / 706 checks; tag platform-tests-approved-1 to be created by the owner)
 
 - Until 20 Dec the platform tests ran only by hand (earlier reports wrongly said CI). Now all 30 run on every push on free
   GitHub runners, then a guard like SCIE's (accepted-results.json, tag platform-tests-approved-1). The first runs found 9 suites
