@@ -43,6 +43,7 @@ export async function renderReport(browser, { base, token, customerName, comment
   if (customerName) await page.evaluate(n => { const el = document.querySelector('input[data-report-for]'); if (el) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); } }, String(customerName).slice(0, 120));
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
+  await page.addScriptTag({ url: base + '/vendor/exposure.js' }); // the exposure summary at the start of the report (20 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -82,6 +83,13 @@ export async function renderReport(browser, { base, token, customerName, comment
       }
       out.demand = d ? { products: d.products, findings: d.findings.map(f => ({ id: f.id, tier: f.tier, title: f.title, confidence: f.confidence, count: f.items.length })) } : null;
     } catch (e) { out.notes.push('The demand section could not be added: ' + String(e && e.message || e)); }
+    // 1c. the exposure summary (20 Dec 2026): unnumbered, before the first numbered section, linking to the findings by their labels
+    try {
+      const X = window.CGExposure, dm = window.CGDemand, oo2 = {}; ((window.__cgResale && window.__cgResale.rows) || []).forEach(r => { if (r.onOrder != null) oo2[r.id] = r.onOrder; });
+      const s = X && X.summarise({ engine: CGEngine.current().result, resale: window.__cgResale || null, demand: dm ? dm.analyse(CGEngine.current().result, { onOrder: oo2 }) : null });
+      if (s && s.items.length) { const first = rep.querySelector('.scie-report-sec'), holder = document.createElement('div'); holder.innerHTML = X.reportHtml(s); first ? first.before(holder.firstElementChild) : rep.appendChild(holder.firstElementChild); }
+      out.exposure = s ? s.items.map(i => ({ key: i.key, tier: i.tier, value: i.value, basis: i.basis, products: i.products })) : null;
+    } catch (e) { out.notes.push('The exposure summary could not be added: ' + String(e && e.message || e)); }
     // 2. a scope line that is true for the hosted service
     [...rep.querySelectorAll('li')].forEach(li => { if (/the file did not leave the device/.test(li.textContent)) li.textContent = 'Calculated by SCIE from the files uploaded to the Chain Genius customer portal and read in a secure browser session. No data was sent to any AI service.'; });
     // 2b. stock costs taken from the product or material list, said where the report lists what SCIE knows and in the scope

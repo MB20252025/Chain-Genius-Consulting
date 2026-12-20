@@ -9,7 +9,7 @@ const ctx = vm.createContext({ TextDecoder, Uint8Array, ArrayBuffer, Buffer, con
 vm.runInContext(read(APP + 'assets/xlsx.mini.min.js'), ctx);
 vm.runInContext(['calculations', 'forecasting', 'app', 'excel-import', 'engine/engine-api'].map(n => read(APP + 'js/' + n + '.js')).join('\n') + ';globalThis.__E=CGEngine;', ctx, { filename: 'engine' });
 ctx.window = ctx; ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} }; ctx.CG = { esc: s => String(s), api: async () => ({ rules: [] }) };
-for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js', 'js/analysis/demand-signals.js']) vm.runInContext(read(APP + f), ctx, { filename: f });
+for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js', 'js/analysis/demand-signals.js', 'js/analysis/exposure.js']) vm.runInContext(read(APP + f), ctx, { filename: f });
 vm.runInContext(read('public/js/intake.js'), ctx, { filename: 'intake.js' });
 const X = ctx.XLSX, IN = ctx.CGIntake, I = ctx.CGIntel, L = ctx.CGMap.logic, RS = ctx.CGResale, E = ctx.__E;
 const b = fs.readFileSync(file), { wb } = IN.combine([{ name: process.env.FILE_NAME || 'upload.xlsx', buf: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }]);
@@ -92,3 +92,8 @@ if (pos.length && rec.length) { const hp = Object.keys(pos[0]), hr = Object.keys
   const g = a.rows.filter(r => r.gapDays > 0); console.log('GAPS', JSON.stringify({ products: g.length, critical: a.rows.filter(r => r.sev === 3).length, withOpenOrder: g.filter(r => r.gapNextArrivalDay != null).length, rateRecent: g.filter(r => r.rateBasis === 'recent').length, units: g.reduce((q, r) => q + r.gapUnits, 0) })); }
 
 { const S = await import('./study-demand-measure.mjs'); console.log('STUDY', JSON.stringify(S.study(e.result.fg))); console.log('VARIANTS', JSON.stringify(S.variants(e.result.fg))); }
+
+{ const oo3 = {}; a.rows.forEach(r => { if (r.onOrder != null) oo3[r.id] = r.onOrder; }); const S = ctx.CGExposure.summarise({ engine: e.result, resale: a, demand: ctx.CGDemand.analyse(e.result, { onOrder: oo3 }) });
+  for (const i of S.items) console.log('EXPOSURE', JSON.stringify({ tier: i.tier, key: i.key, value: i.value == null ? null : Math.round(i.value), basis: i.basis, measure: i.measure, products: i.products, refs: i.refs, detail: anon(i.detail) }));
+  console.log('EXPOSURE_CONF', JSON.stringify(S.confidence)); const dep = a.findings.find(f => f.id === 'RS-DEPENDENCY-RISK'); console.log('DEPENDENCY', dep ? anon(dep.title + ' | ' + dep.evidence) : 'none');
+  console.log('SOURCING', JSON.stringify({ singleSourced: a.rows.filter(r => r.onlySupplier).length, multi: a.rows.filter(r => r.sources > 1).length, none: a.rows.filter(r => !r.sources).length, topSpendShares: a.suppliers.map(s => s.spendShare).filter(v => v != null).sort((p, q) => q - p).slice(0, 5) })); }

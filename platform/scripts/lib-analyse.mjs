@@ -9,7 +9,7 @@ export function loadScie() {
   vm.runInContext(read(APP + 'assets/xlsx.mini.min.js'), ctx);
   vm.runInContext(['calculations', 'forecasting', 'app', 'excel-import', 'engine/engine-api'].map(n => read(APP + 'js/' + n + '.js')).join('\n') + ';globalThis.__E=CGEngine;', ctx, { filename: 'engine' });
   ctx.window = ctx; ctx.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} }; ctx.CG = { esc: s => String(s), api: async () => ({ rules: [] }) };
-  for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js', 'js/analysis/demand-signals.js']) vm.runInContext(read(APP + f), ctx, { filename: f });
+  for (const f of ['js/import/customer-matching.js', 'js/import/data-intel.js', 'js/resale/resale-ordering.js', 'js/analysis/demand-signals.js', 'js/analysis/exposure.js']) vm.runInContext(read(APP + f), ctx, { filename: f });
   vm.runInContext(read(ROOT + 'platform/public/js/intake.js'), ctx, { filename: 'intake.js' });
   return ctx;
 }
@@ -28,5 +28,6 @@ export function analyseWorkbook(ctx, wb, extra = {}) {
   if (book.Sheets[RS.SUPPLIER_SHEET]) X.utils.sheet_to_json(book.Sheets[RS.SUPPLIER_SHEET], { defval: null }).forEach(r => { if (r.SKU != null) link[String(r.SKU).trim()] = r.Supplier; });
   const sup = book.Sheets.Suppliers ? X.utils.sheet_to_json(book.Sheets.Suppliers, { defval: null }) : [], lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
   const resale = RS.analyse(e.result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link }), onOrder = {}; (resale.rows || []).forEach(r => { if (r.onOrder != null) onOrder[r.id] = r.onOrder; });
-  return { plan, chk, old, opts: o, engine: e.result, resale, demand: DM.analyse(e.result, { onOrder }) };
+  const demand = DM.analyse(e.result, { onOrder });
+  return { plan, chk, old, opts: o, engine: e.result, resale, demand, exposure: ctx.CGExposure.summarise({ engine: e.result, resale, demand }) };
 }

@@ -154,6 +154,14 @@
     const overdue = open.filter(l => l.overdue).map(l => ({ po: l.po, supplier: l.sup, supplierName: names[l.sup] || null, id: l.sku, name: (byId.get(l.sku) || {}).name || '', due: new Date(l.due).toISOString().slice(0, 10), daysOverdue: l.daysOverdue, qty: l.out, answer: answerOf(l.status),
       valueGBP: l.out != null && fin(l.cost != null ? l.cost : (byId.get(l.sku) || {}).cost) ? Math.round(l.out * (l.cost != null ? l.cost : byId.get(l.sku).cost) * 100) / 100 : null })).sort((a, b) => b.daysOverdue - a.daysOverdue);
     const confirmedNotComing = L.filter(l => /customer confirmed not coming/i.test(l.status)).length; // the customer's answer on the matching screen
+    /* Sourcing (20 Dec 2026): which suppliers each product was bought from in the last 12 months, each supplier's share of that
+       spend, and the product's yearly sales value at selling price. Used for supplier dependency and the exposure summary. */
+    const yr = known.filter(l => l.od != null && (t0 - l.od) / DAY <= 365 && l.sup), srcOf = {}, spend = {};
+    yr.forEach(l => { (srcOf[l.sku] || (srcOf[l.sku] = new Set())).add(l.sup); if (l.q != null && l.cost != null) spend[l.sup] = (spend[l.sup] || 0) + l.q * l.cost; });
+    const spendAll = Object.values(spend).reduce((a, b) => a + b, 0);
+    suppliers.forEach(s => { s.spend12 = spend[s.id] != null ? Math.round(spend[s.id]) : null; s.spendShare = spendAll > 0 && spend[s.id] != null ? Math.round(1000 * spend[s.id] / spendAll) / 10 : null; });
+    rows.forEach(r => { const x = byId.get(r.id) || {}, src = srcOf[r.id]; r.sources = src ? src.size : 0; r.onlySupplier = src && src.size === 1 ? [...src][0] : null;
+      r.salesYearGBP = fin(x.m) && fin(x.price) && x.price > 0 ? Math.round(x.m * 12 * x.price) : null; });
     const out = { confirmedNotComing, links, sheet: SHEET, snapshot: new Date(t0).toISOString().slice(0, 10), snapshotFrom: snapNote, products: fg.length, lines: L.length, linesUnmatched: unknown.length, openLines: open.length, rows, suppliers, recon, intoExcess, overdue, reviewMonths: REV };
     out.findings = findings(out);
     return out;
@@ -198,7 +206,20 @@
     const poor = o.suppliers.filter(s => s.orders >= 5 && s.late3Pct != null && s.late3Pct >= 20);
     if (poor.length) F.push({ id: 'RS-SUPPLIER-LATE', tier: 'Monitor', confidence: poor.every(s => s.orders >= 10) ? 'High' : 'Medium', title: poor.length > 1 && poor.length === o.suppliers.filter(s => s.orders >= 5).length ? `All ${poor.length} suppliers with enough orders to judge deliver more than 3 days late on at least 1 order in 5` : `${poor.length} supplier${poor.length > 1 ? 's deliver' : ' delivers'} more than 3 days late on at least 1 order in 5`,
       impact: list(poor, s => `${s.name || s.id}: ${s.late3Pct}% of orders over 3 days late`), affected: list(poor, s => s.name || s.id), why: 'Late deliveries make stock run short between orders. SCIE already allows for each supplier\'s typical delay in the dates above.',
-      action: 'Raise delivery performance with these suppliers, or hold more safety stock for their products.', evidence: list(poor, s => `${s.name || s.id}: ${s.orders} orders, median ${s.medianDaysLate} days late, lead time typically ${s.medianLeadDays} days${s.p90LeadDays != null ? ' (slowest 1 in 10: ' + s.p90LeadDays + ' or more)' : ''}`), limits: 'Orders received in the last 12 months.', items: poor });
+      action: 'Raise delivery performance with these suppliers, or hold more safety stock for their products.', evidence: list(poor, s => `${s.name || s.id}: ${s.orders} orders, median ${s.medianDaysLate} days late, lead time typically ${s.medianLeadDays} days${s.p90LeadDays != null ? ' (slowest 1 in 10: ' + s.p90LeadDays + ' or more)' : ''}${(d => d.length ? `; the only source for ${d.length} product${d.length > 1 ? 's' : ''}${d.every(r => r.salesYearGBP != null) ? ` (${money(d.reduce((q, r) => q + r.salesYearGBP, 0))} a year of sales)` : ''}` : '')(o.rows.filter(r => r.onlySupplier === s.id))}${s.spendShare != null ? `, ${s.spendShare}% of purchase spend` : ''}`), limits: 'Orders received in the last 12 months.', items: poor });
+    /* Supplier dependency (20 Dec 2026): products that need ordering now, bought from only one supplier in the last 12 months,
+       where that supplier is often late and its slowest deliveries take much longer than its typical one. The reorder date already
+       uses the typical lead time; the risk is the slow tail, with no other supplier to turn to. */
+    const lateSet = new Map(poor.map(s => [s.id, s])), dep = o.rows.filter(r => r.tier && r.tier !== 'Monitor' && r.onlySupplier && lateSet.has(r.onlySupplier)).map(r => { const s = lateSet.get(r.onlySupplier);
+      return { r, s, extra: s.p90LeadDays != null && s.medianLeadDays != null ? Math.max(0, Math.round(s.p90LeadDays - s.medianLeadDays)) : null }; }).filter(x => x.extra == null || x.extra >= 3);
+    if (dep.length) F.push({ id: 'RS-DEPENDENCY-RISK', tier: 'Act this week', confidence: dep.every(x => x.s.orders >= 10) ? 'High' : 'Medium',
+      title: `${dep.length} product${dep.length > 1 ? 's' : ''} to order now ${dep.length > 1 ? 'depend' : 'depends'} on a single supplier that is often late`,
+      impact: (v => v != null ? `${money(v)} a year of sales on these products` : 'No other supplier used in the last 12 months')(dep.every(x => x.r.salesYearGBP != null) ? dep.reduce((q, x) => q + x.r.salesYearGBP, 0) : null),
+      affected: list(dep, x => `${x.r.id} ${x.r.name || ''}`.trim()),
+      why: 'The order dates allow for each supplier\'s typical delay, but these suppliers\' slow deliveries take much longer, and these products have no other supplier in your orders of the last 12 months.',
+      action: 'When ordering these, allow the extra days shown or ask the supplier to confirm a delivery date; where possible, find a second supplier for them.',
+      evidence: list(dep, x => `${x.r.id}: only from ${x.s.name || x.s.id} (${x.s.late3Pct}% of orders over 3 days late)${x.extra != null ? `, allow about ${x.extra} more days for a slow delivery` : ''}`, 6),
+      limits: 'Based on the suppliers in your purchase orders; another supplier you use outside these orders would not be seen.', items: dep.map(x => ({ id: x.r.id, supplier: x.s.id, extraDays: x.extra, salesYearGBP: x.r.salesYearGBP })) });
     // stock-out before replenishment: not repeated for products the engine already reports as critical (FG-CRITICAL), which are
     // summarised instead, with how many an open order rescues inside the lead time (the engine's critical rule ignores open orders)
     const gaps = o.rows.filter(r => r.gapDays > 0 && r.sev !== 3 && r.status !== 'Not assessed'), crit = o.rows.filter(r => r.sev === 3 && r.status !== 'Not assessed');

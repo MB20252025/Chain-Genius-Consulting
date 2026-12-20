@@ -96,6 +96,17 @@ const ids = r => r.findings.map(f => f.id), f = (r, id) => r.findings.find(x => 
   ok(x && x.items[0].rate === 'recent' && /recent rate/.test(x.evidence) && x.items[0].firstDay === 16, 'SP25 sustained rising sales: projected at the recent 110 a month (3.6 a day): 60 units last 16 days, not 29 at the plan', x && x.items);
 }
 
+// 8. supplier dependency: H is bought only from S7, which is late (over 3 days) on 6 of 12 orders, with slow deliveries far beyond its
+// typical lead time; H needs ordering now. K needs ordering too but has two suppliers. Neither is reported when S7 is punctual.
+{ const leads = [20, 20, 21, 20, 22, 20, 20, 21, 20, 20, 34, 36], lateIdx = new Set([1, 3, 5, 7, 10, 11]);
+  const hist = leads.map((l, i) => recv('H' + i, 'S7', 'H', -340 + i * 25, l, { Promised_Date: at(-340 + i * 25 + (lateIdx.has(i) ? l - 5 : l)) }));
+  const k2 = [recv('K1', 'S7', 'K', -100, 20), recv('K2', 'S8', 'K', -60, 20), recv('K3', 'S8', 'K', -30, 20)];
+  const r = RS.analyse({ snap: new Date(T0), fg: [prod('H', { av: 30, price: 10 }), prod('K', { av: 30, price: 10 })] }, [...hist, ...k2], {}), x = f(r, 'RS-DEPENDENCY-RISK');
+  ok(x && x.tier === 'Act this week' && x.items.map(i => i.id).join() === 'H' && x.items[0].extraDays === 14 && x.items[0].salesYearGBP === Math.round(60.8 * 12 * 10), 'SP26 by hand: H, to order now, comes only from S7 (6 of 12 orders over 3 days late; typical 20.5 days, slowest 1 in 10: 34): allow about 14 more days; K has a second supplier and is not listed', x && x.items);
+  const late = f(r, 'RS-SUPPLIER-LATE'); ok(late && /the only source for 1 product \(£7,296 a year of sales\)/.test(late.evidence) && /% of purchase spend/.test(late.evidence), 'SP27 the late-supplier finding states what depends on that supplier and its share of purchase spend (not a separate list)', late && late.evidence);
+  const punctual = leads.map((l, i) => recv('H' + i, 'S7', 'H', -340 + i * 25, l, { Promised_Date: at(-340 + i * 25 + 40) }));
+  ok(!f(RS.analyse({ snap: new Date(T0), fg: [prod('H', { av: 30, price: 10 })] }, punctual, {}), 'RS-DEPENDENCY-RISK'), 'SP28 a single supplier that delivers on time is not a dependency risk'); }
+
 // 6. stock at several locations is recognised (one row per product and location), real duplicates are not
 { const c = vm.createContext({ console, Date, TextDecoder, Uint8Array, ArrayBuffer }); c.globalThis = c; c.window = c; c.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
   for (const g of ['assets/xlsx.mini.min.js', 'js/import/customer-matching.js', 'js/import/data-intel.js']) vm.runInContext(read(g), c, { filename: g });
