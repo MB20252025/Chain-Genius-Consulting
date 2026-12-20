@@ -147,7 +147,7 @@ export function billingRoutes(r) {
     if (sub.cancel_at_period_end) throw bad(`Your subscription is set to end on ${longDate(sub.paid_until)}. Choose "Keep my subscription" first, then switch.`);
     if (sub.pending_plan) throw bad(`A switch to ${(CATALOG[sub.pending_plan] || {}).name} is already scheduled for ${longDate(sub.pending_from)}.`);
     const np = priceId(E, to); if (!np) throw bad(`${CATALOG[to].name} cannot be chosen at the moment.`);
-    let sch = sub.schedule_id ? await stripe(E, 'GET', '/v1/subscription_schedules/' + encodeURIComponent(sub.schedule_id)) : await stripe(E, 'POST', '/v1/subscription_schedules', { from_subscription: sub.id }, `schedule-${sub.id}-${to}-${Math.floor(Date.now() / 60000)}`);
+    let sch = sub.schedule_id ? await stripe(E, 'GET', '/v1/subscription_schedules/' + encodeURIComponent(sub.schedule_id)) : await stripe(E, 'POST', '/v1/subscription_schedules', { from_subscription: sub.id }, `schedule-${sub.id}-${to}-${crypto.randomUUID()}`); // a fresh key each time: a switch re-scheduled after a cancelled one must not get the released schedule back (Stripe refuses a second schedule on the same subscription, so a double tap cannot create two)
     const ph = (sch.phases || [])[0]; if (!ph || !ph.end_date) throw new HttpError(502, 'The payment provider did not return the current billing period. Nothing was changed.', 'payment_provider');
     sch = await stripe(E, 'POST', '/v1/subscription_schedules/' + encodeURIComponent(sch.id), { end_behavior: 'release', proration_behavior: 'none',
       phases: { 0: { items: { 0: { price: priceOf((ph.items || [])[0] && ph.items[0].price), quantity: 1 } }, start_date: ph.start_date, end_date: ph.end_date, proration_behavior: 'none' },
