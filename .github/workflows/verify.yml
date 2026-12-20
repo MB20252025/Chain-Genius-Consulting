@@ -1,0 +1,42 @@
+# One-off READ-ONLY post-deploy check of a9d70ce (version 545fb3b7), 20 Dec 2026: the live version's commit; the files the live
+# site serves compared with this commit's build (including the template and guide); the hosted smoke checks; the public pages in
+# Chrome at desktop and phone width (screenshots kept for 3 days as a workflow artifact: public pages only, no customer data).
+name: Read-only live check
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/VERIFY.txt']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: platform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm i --no-save puppeteer-core@24 && node build.mjs > /dev/null
+      - name: Live version and served files
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PORTAL_URL: 'https://chain-genius.mckinlay-benn.workers.dev'
+        run: |
+          V=$(npx wrangler deployments list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const a=JSON.parse(d);const l=a[a.length-1]||a[0];process.stdout.write(String((l.versions||[])[0]?.version_id||''))})")
+          echo "LIVE_VERSION $V"
+          npx wrangler versions view "$V" --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);const b=(j.resources&&j.resources.bindings)||j.bindings||[];const c=b.find(x=>x.name==='DEPLOYED_COMMIT');console.log('LIVE_COMMIT',c?c.text:'(not found)')})"
+          same=0; diff=0
+          for f in $(cd dist && ls vendor/*.js js/*.js css/*.css resources/SCIE-data-template.xlsx resources/data-requirements-guide.html 2>/dev/null); do
+            a=$(sha256sum "dist/$f" | cut -c1-64); b=$(curl -sL "$PORTAL_URL/$f" | sha256sum | cut -c1-64)
+            if [ "$a" = "$b" ]; then same=$((same+1)); else diff=$((diff+1)); echo "LIVE_DIFFERS $f"; fi
+          done
+          echo "LIVE_FILES_IDENTICAL_TO_BUILD $same differ $diff"
+          curl -sL "$PORTAL_URL/resources/data-requirements-guide.html" | grep -c "Optional extra columns" | sed 's/^/GUIDE_OPTIONAL_COLUMNS_SECTION /'
+          node tests/hosted-smoke.mjs
+      - name: Public pages in Chrome, desktop and phone
+        env: { CHROME_PATH: /usr/bin/google-chrome, OUT: /tmp/live-screens }
+        run: node scripts/live-screens.mjs https://chain-genius.mckinlay-benn.workers.dev
+      - uses: actions/upload-artifact@v4
+        with: { name: live-screens, path: /tmp/live-screens, retention-days: 3 }
