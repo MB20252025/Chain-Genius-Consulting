@@ -50,7 +50,8 @@ const pptr = require('puppeteer-core'), br = await pptr.launch({ executablePath:
 async function pay(url, card = '4242424242424242') { const pg = await br.newPage(); try { await pg.setViewport({ width: 1100, height: 1400 }); await pg.goto(url, { waitUntil: 'networkidle2', timeout: 60e3 });
     const gbp = await pg.$$eval('button, [role=button], [role=radio], label', els => { const e = els.find(x => /£/.test(x.textContent || '') && /currency/i.test((x.closest('[class*=urrency],[id*=urrency],[data-testid*=urrency]') || {}).className + '' + ((x.closest('[class*=urrency],[id*=urrency],[data-testid*=urrency]') || {}).id || ''))); if (e) { e.click(); return true; } return false; }).catch(() => false);
     const usd = await pg.evaluate(() => /\$\d/.test(document.body.innerText)); log('STEP checkout currency: ' + (usd ? 'a dollar amount is shown' : 'pounds only') + (gbp ? ' (pound option clicked)' : ''));
-    await pg.$$eval('button, [role=button], [data-testid], label', els => { const e = els.find(x => /^\s*Card\s*$/.test(x.textContent || '')); if (e) e.click(); }).catch(() => null);
+    if (!await pg.$('#cardNumber')) { await pg.click('input[type=radio][value=card]').catch(() => pg.click('::-p-text(Card)')).catch(() => null); }
+    const methods = await pg.$$eval('input[type=radio]', els => els.map(e => e.value)).catch(() => []); log('STEP payment methods offered on the checkout page: ' + methods.join(', '));
     await pg.waitForSelector('#cardNumber', { timeout: 45e3 }); const typeIn = async (sel, v) => { const e = await pg.$(sel); if (e && await e.evaluate(x => !x.disabled && !x.readOnly && x.offsetParent !== null)) { await e.click({ clickCount: 3 }); await e.type(v, { delay: 15 }); } };
     await typeIn('#email', 'buyer@example.com'); await typeIn('#cardNumber', card); await typeIn('#cardExpiry', '12 / 34'); await typeIn('#cardCvc', '123'); await typeIn('#billingName', 'Test Buyer');
     const cs = await pg.$('#billingCountry'); if (cs) await cs.select('GB').catch(() => null); await sleep(500); await typeIn('#billingPostalCode', 'SW1A 1AA');
@@ -71,8 +72,9 @@ const pays = (await owner.get('/api/admin/payments')).data.payments || (await ow
 r = po ? await owner.post(`/api/admin/payments/${po.id}/refund`, { confirm: 'refund' }) : { status: 0 }; const ref = await until(async () => ((await A.get('/api/billing')).data.orders || []).find(o => ordA && o.id === ordA.id && /refund/.test(o.status)), 90e3);
 ok(r.status === 200 && ref, 'S8 the owner refunds it from the Payments page; Stripe confirms and the order shows refunded', { refund: r.data, order: ref && ref.status });
 
+try {
 // ---- 3. Monitor monthly on a Stripe test clock: subscribe, switch, cancel a switch, renewal into annual, cancel, keep --------
-const clock = await stripe('POST', '/v1/test_helpers/test_clocks', { frozen_time: Math.floor(Date.now() / 1000), name: 'CG staging ' + stamp });
+var clock = await stripe('POST', '/v1/test_helpers/test_clocks', { frozen_time: Math.floor(Date.now() / 1000), name: 'CG staging ' + stamp });
 const B = await customer('birch'), cusB = await stripe('POST', '/v1/customers', { email: B.email, name: 'Birch Trading (fictional)', test_clock: clock.id, metadata: { org: B.org } });
 d1(`UPDATE orgs SET provider_customer='${cusB.id}' WHERE id='${esc(B.org)}'`);
 r = await B.post('/api/billing/checkout', { product: 'monitor-monthly', agreeRenewal: true }); const paidB = r.data.url && await pay(r.data.url);
@@ -94,12 +96,14 @@ ok(r.status === 200 && s4.cancel_at_period_end === true && s4.status === 'active
 r = await B.post('/api/billing/monitor/resume'); const s5 = await stripe('GET', '/v1/subscriptions/' + subB.id); ok(r.status === 200 && s5.cancel_at_period_end === false, 'S14 "Keep my subscription" withdraws the cancellation in Stripe');
 r = await B.post('/api/billing/portal'); ok(r.status === 200 && /^https:\/\/billing\.stripe\.com\//.test(r.data.url || ''), 'S15 "Manage subscription, cards and invoices" opens Stripe\'s billing page with SCIE\'s settings', r.data.url ? 'url ok' : r.data);
 
+} catch (e) { ok(false, 'Monitor monthly section stopped', String(e.message).slice(0, 200)); }
+let mC = null; try {
 // ---- 4. Monitor annual: a renewal that fails (grace period), then paid on retry ------------------------------------------------
-const clockC = await stripe('POST', '/v1/test_helpers/test_clocks', { frozen_time: Math.floor(Date.now() / 1000), name: 'CG staging C ' + stamp });
+var clockC = await stripe('POST', '/v1/test_helpers/test_clocks', { frozen_time: Math.floor(Date.now() / 1000), name: 'CG staging C ' + stamp });
 const Cc = await customer('cedar'), cusC = await stripe('POST', '/v1/customers', { email: Cc.email, name: 'Cedar Trading (fictional)', test_clock: clockC.id, metadata: { org: Cc.org } });
 d1(`UPDATE orgs SET provider_customer='${cusC.id}' WHERE id='${esc(Cc.org)}'`);
 r = await Cc.post('/api/billing/checkout', { product: 'monitor-annual', agreeRenewal: true }); const paidC = r.data.url && await pay(r.data.url);
-let mC = await until(async () => { const m = (await Cc.get('/api/billing')).data.monitor; return m && m.active && m.refresh ? m : null; }, 120e3);
+mC = await until(async () => { const m = (await Cc.get('/api/billing')).data.monitor; return m && m.active && m.refresh ? m : null; }, 120e3);
 ok(paidC && mC && mC.plan === 'monitor-annual' && mC.issuedThisPaidPeriod === 1 && mC.periodsThisYear === 12, 'S16 SCIE Monitor (annual) is bought: one refresh now (the first of 12 monthly periods), not all 12', mC);
 const bad = await stripe('POST', '/v1/payment_methods/pm_card_chargeCustomerFail/attach', { customer: cusC.id });
 await stripe('POST', '/v1/subscriptions/' + mC.id, { default_payment_method: bad.id }); const subC = await stripe('GET', '/v1/subscriptions/' + mC.id);
@@ -113,10 +117,11 @@ await stripe('POST', `/v1/invoices/${inv}/pay`, { payment_method: good.id }).cat
 mC = await until(async () => { const m = (await Cc.get('/api/billing')).data.monitor; return m && !m.pastDue && m.status === 'active' ? m : null; }, 180e3);
 ok(mC && !mC.pastDue && mC.status === 'active', 'S18 the renewal is paid on retry with a working card: the grace period ends and the subscription is active again', mC);
 
+} catch (e) { ok(false, 'Monitor annual section stopped', String(e.message).slice(0, 200)); }
 // ---- 5. what the owner sees; tidy up the test clocks (Stripe test mode only) ---------------------------------------------------
-const subs = ((await owner.get('/api/admin/subscriptions')).data.subscriptions || []).filter(s => [subB.id, mC && mC.id].includes(s.id));
+const subs = ((await owner.get('/api/admin/subscriptions')).data.subscriptions || []).filter(s => /^sub_/.test(s.id) && s.orgName && /fictional/.test(s.orgName) && s.orgName.includes(stamp));
 ok(subs.length === 2 && subs.every(s => s.status === 'active'), 'S19 the owner\'s Subscriptions view shows both test subscriptions and their state', subs.map(s => [s.name, s.status, s.paidUntil]));
 const hooks = d1("SELECT count(*) n FROM webhook_events") || d1("SELECT count(*) n FROM processed_events") || [];
 log('STEP webhook events received by staging: ' + JSON.stringify(hooks));
-for (const c of [clock, clockC]) await stripe('DELETE', '/v1/test_helpers/test_clocks/' + c.id).catch(() => null);
+for (const c of [typeof clock !== 'undefined' && clock, typeof clockC !== 'undefined' && clockC].filter(Boolean)) await stripe('DELETE', '/v1/test_helpers/test_clocks/' + c.id).catch(() => null);
 await br.close(); log(`stripe-staging: ${pass} passed, ${fail} failed`); process.stdout.write('', () => process.exit(fail ? 1 : 0));
