@@ -113,12 +113,12 @@ r = await admin.get('/api/admin/business'); ok(r.data.funnel.healthChecksRelease
     ok(a1 && a2, 'U20d the owner sees the "Upgraded from Free Health Check" label on the Diagnostic, and the link back on the Health Check', [a1, a2]);
   } finally { await br2.close(); } }
 // --- 3. the Diagnostic: sent, built as the full report
-r = await cust.post(`/api/cases/${dg}/submit`, {}); ok(r.status === 200 && r.data.status === 'analysing', 'U21 the Diagnostic is sent with no re-upload and no re-matching', r.data);
+r = await cust.post(`/api/cases/${dg}/submit`, { agreeInvoice: true }); ok(r.status === 200 && r.data.status === 'analysing', 'U21 the Diagnostic is sent with no re-upload and no re-matching (online payments off: the customer agrees to the invoice)', r.data);
 await admin.post('/api/test/queue'); ok(await waitReport(dg), 'U22 the Diagnostic report is built');
 const drep = (await admin.get(`/api/admin/cases/${dg}`)).data.files.find(f => f.kind === 'report'), dText = pdfText((await admin.get(`/api/cases/${dg}/files/${drep.id}/download`)).data);
 ok(/Supply Chain Diagnostic/.test(dText) && !/What the full SCIE Diagnostic adds/.test(dText) && dText.length > hcText.length * 1.5, 'U23 the paid assessment prints the full Diagnostic, longer than the Health Check', [dText.length, hcText.length]);
 
-await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/approve`, { confirm: true }); r = await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/release`); ok(r.status === 200, 'U24 the Diagnostic is released');
+await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/approve`, { confirm: true }); r = await admin.post(`/api/admin/cases/${dg}/payment-received`, {}); /* the invoice is paid (20 Dec 2026): recording it releases the approved report */ ok(r.status === 200 && r.data.released, 'U24 the Diagnostic is released');
 { const br3 = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox', '--user-data-dir=' + fs.mkdtempSync('/tmp/cgp-')], headless: 'shell' });
   try { const pg = await br3.newPage(); await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); const u = new URL(BASE);
     await pg.setCookie({ name: cust.cookie.split('=')[0], value: cust.cookie.slice(cust.cookie.indexOf('=') + 1), domain: u.hostname, path: '/' });

@@ -12,6 +12,7 @@
 // without passing the quality rules or a person's approval.
 import puppeteer from '@cloudflare/puppeteer';
 import { approvedAlternatives } from './alternatives.js';
+import { paymentHold, priceText } from './payment-gate.js';
 import { now, id, randomToken, sha256Hex, HttpError } from './util.js';
 import { keyFor, store } from './files.js';
 import { audit } from './audit.js';
@@ -87,7 +88,7 @@ export async function runJob(env, jid, { launch } = {}) {
     ltAssumedShare: out.summary.resale ? out.summary.resale.ltAssumedShare : f.ltAssumedShare }, // a business that buys in: the lead times its reordering advice uses (measured from its orders)
     { review: c.review_mode || p.review || 'consultant', firstReport: first, reviewFirstReports: env.REVIEW_FIRST_REPORTS === 'on', example: !!c.example, today: env.TEST_MODE === '1' && env.QC_TODAY ? env.QC_TODAY : undefined });
   out.summary.qc = qc;
-  const name = `${c.title} - SCIE Diagnostic.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = JSON.stringify(out.summary).slice(0, 60000);
+  const name = `${c.title} - ${c.package === 'health-check' ? 'SCIE Health Check' : 'SCIE Diagnostic'}.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = JSON.stringify(out.summary).slice(0, 60000);
   let fid;
   if (prev) { // a draft built earlier is rebuilt in place: drafts are not frozen; approval is what freezes a version
     const sha = await store(env, prev.r2_key, out.pdf, 'application/pdf');
@@ -116,6 +117,10 @@ async function afterBuild(env, c, fid, qc) {
     await env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by='system' WHERE id=?").bind(now(), fid).run();
     await audit(env, null, 'report.approved_automatically', { org: c.org_id, case: c.id, detail: 'quality GREEN: every release rule passed' });
     const f = await env.DB.prepare('SELECT * FROM files WHERE id=?').bind(fid).first(), cc = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(c.id).first();
+    // a paid assessment while online payments are off: approved, but released only once the owner records the payment
+    const hold = await paymentHold(env, cc);
+    if (hold) { await env.DB.prepare('UPDATE cases SET status_note=?, updated_at=? WHERE id=?').bind(`Your report is ready and will be released as soon as payment for ${hold.name} (${priceText(hold)}) is received.`, now(), c.id).run();
+      await audit(env, null, 'report.held_for_payment', { org: c.org_id, case: c.id, detail: `${hold.product}: approved automatically (quality GREEN); released when the payment is recorded` }); return 'held-payment'; }
     await releaseReport(env, null, cc, f, { mode: 'automatic' }); return 'released';
   }
   const ids = qc.rules.map(r => r.id).join(',');

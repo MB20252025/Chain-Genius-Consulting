@@ -49,13 +49,19 @@
 
   async function home() {
     const { cases } = await api('/api/cases');
-    view.innerHTML = banners() + `<h1>Your assessments</h1>
+    /* the next step, always at the top (20 Dec 2026, customer-journey audit): a new customer is pointed to the Free Health Check;
+       otherwise the one thing waiting for the customer: files not sent, more information needed, or a report ready to read */
+    const own = cases.filter(c => !c.example), hcUsed = own.some(c => c.package === 'health-check');
+    const pick = own.find(c => c.status === 'more-data') || own.find(c => c.status === 'report-ready' && c.package === 'health-check' && !own.some(x => x.upgradedFrom === c.id)) || own.find(c => c.status === 'draft');
+    const next = !own.length ? `<section class="cg-card cg-next"><h2>Start here: your Free Health Check</h2><p>Send the stock, sales and purchasing exports your system already produces. SCIE checks them and sends you a short report: your headline stock position, where the business is exposed, and the five things to look at first. Free, one per business, no obligation.</p><p><button type="button" class="cg-btn" id="starthc">Start my Free Health Check</button> <a href="help.html" target="_blank" rel="noopener">What to send</a></p><p class="cg-msg" id="starthc-msg"></p></section>`
+      : pick ? `<section class="cg-card cg-next"><h2>Your next step</h2><p>${pick.status === 'more-data' ? `SCIE needs a little more information for <strong>${esc(pick.title)}</strong>.` : pick.status === 'report-ready' ? `Your Free Health Check is ready. Read it, then see what the full Diagnostic adds: nothing to upload again.` : `<strong>${esc(pick.title)}</strong> has not been sent yet. Finish the matching and send it when you are ready.`}</p><p><a class="cg-btn" href="#/case/${esc(pick.id)}">${pick.status === 'report-ready' ? 'Open my Health Check' : pick.status === 'more-data' ? 'See what is needed' : 'Continue'}</a></p></section>` : '';
+    view.innerHTML = banners() + next + `<h1>Your assessments</h1>
       ${cases.length ? `<div class="cg-list">${cases.map(c => `<a class="cg-item" href="#/case/${esc(c.id)}"><strong>${esc(c.title)}</strong> ${badge(c.status)}<span class="cg-hint">${esc(c.packageName)} · ${esc(c.id)} · started ${date(c.createdAt)}</span></a>`).join('')}</div>` : '<p>You have no assessments yet.</p>'}
       <section class="cg-card"><h2>Start a new assessment</h2><form id="new"><label>Package <select name="package">${Object.entries(PKG()).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
       <label>Name for this assessment (optional) <input name="title" maxlength="120" placeholder="For example: Stock review, December 2026"></label>
       ${me.orgs.length > 1 ? `<label>Business <select name="orgId">${me.orgs.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>` : ''}
       <button class="cg-btn">Start</button><p class="cg-msg" id="new-msg"></p></form>
-      <p class="cg-hint">${CAT.payments === 'online' ? 'Starting an assessment is free. You pay when you send it (the Free Health Check is free, one per business). See <a href="#/billing">Billing</a> for what you have bought.' : 'Prices are confirmed in writing before any work starts. Starting an assessment commits you to nothing.'}</p></section>`;
+      <p class="cg-hint">${CAT.payments === 'online' ? 'Starting an assessment is free. You pay when you send it (the Free Health Check is free, one per business). See <a href="#/billing">Billing</a> for what you have bought.' : 'Starting an assessment is free and commits you to nothing. For a paid assessment, the price is shown when you send it and we invoice you; nothing is charged before then.'}</p></section>`;
     let mf = []; try { mf = await (await fetch('/examples/manifest.json')).json(); } catch (e) { mf = []; }
     if (mf.length) view.insertAdjacentHTML('beforeend', `<section class="cg-card" id="examples"><h2>Explore an example business</h2>
       <p>Six invented businesses of different sizes and types, with realistic data, including one with clean data (Green), several with problems a consultant should look at (Amber) and one with too little data (Red). Choose one to see the whole process: upload, checking, matching, and the report SCIE prepares. <strong>All examples are fictional demonstrations</strong>, not real businesses or results.</p>
@@ -66,6 +72,7 @@
         <button type="button" class="cg-btn cg-small" data-ex="${esc(b.id)}">Try this example</button> <span class="cg-msg" id="ex-${esc(b.id)}"></span></article>`).join('')}</div></section>`);
     document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => tryExample(mf.find(x => x.id === b.dataset.ex), b));
     wireBanners();
+    { const sh = document.getElementById('starthc'); if (sh) sh.onclick = async () => { busy(sh, true); try { const r = await api('/api/cases', { method: 'POST', body: { package: 'health-check', title: 'Free Health Check' } }); location.hash = '#/case/' + r.id; } catch (err) { busy(sh, false); msg(document.getElementById('starthc-msg'), err.message, 'err'); } }; }
     document.getElementById('new').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/cases', { method: 'POST', body: form(e.target) }); location.hash = '#/case/' + r.id; } catch (err) { msg(document.getElementById('new-msg'), err.message, 'err'); } };
   }
 
@@ -89,10 +96,11 @@
       ${m ? row('Bills of materials and a materials list', 'needed for material ordering advice') + row('Works orders', 'optional') : ''}</ul>
       <p class="cg-hint">Missing something? Send what you have: SCIE tells you what each missing file would add, and you can add files later. <a href="help.html#exports" target="_blank" rel="noopener">Where to find these in Shopify, Xero, Sage, QuickBooks, Odoo or Business Central</a> · <a href="resources/data-requirements-guide.html" target="_blank" rel="noopener">Full data guide</a> · <a href="resources/SCIE-data-template.xlsx">Blank template</a></p></details>`;
   }
-  function nextSteps(c) {
+  function nextSteps(c, pay) {
     const auto = c.reviewMode !== 'consultant', at = { submitted: 0, checking: 0, analysing: 1 }[c.status] || 0;
     const steps = auto ? ['We check your files and the matching', 'SCIE analyses your data and prepares your report', 'Automatic quality checks; your consultant checks your first report and any report that needs it', 'You are emailed when your report is ready to download']
       : ['We check your files and the matching', 'SCIE analyses your data', 'Your consultant reviews the findings and adds commentary', 'You are emailed when your report is ready to download'];
+    if (pay) steps.splice(steps.length - 1, 0, `We send your invoice for ${pay.price}; your report is released once it is paid`);
     return `<section class="cg-card"><h2>What happens next</h2>${c.statusNote ? `<p>${esc(c.statusNote)}</p>` : ''}<ol class="cg-howto">${steps.map((s, i) => `<li${i < at ? ' class="cg-done"' : i === at ? ' class="cg-now"' : ''}>${esc(s)}${i < at ? ' ✓' : ''}</li>`).join('')}</ol>
       <p class="cg-hint">${auto ? 'No report is released until it has passed the quality checks.' : 'Nothing is sent to you until your consultant has approved it.'} You do not need to do anything unless we message you; you can still send us a message below.</p></section>`;
   }
@@ -146,11 +154,11 @@
     view.innerHTML = banners() + `<p><a href="#/">‹ All assessments</a></p><h1>${esc(c.title)}</h1><p class="cg-hint">${esc(c.packageName)} · ${esc(c.id)}</p>${stepper(c.status)}
       ${exm ? `<div class="cg-banner"><strong>Fictional demonstration.</strong> ${esc(exm.label)} Go through each step as you would with your own files, then see the report SCIE prepares and its quality decision. Nothing here is sent to the consultant.${exm.quality ? ` <strong>Expected quality: ${esc(exm.quality.expected.toUpperCase())}.</strong> ${esc(exm.quality.why)}` : ''}
         <details><summary>What SCIE should find</summary><ul>${exm.expect.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : ''}
-      ${upgradePanel(d)}
-      ${d.upgradedFrom ? `<div class="cg-banner"><strong>Started from your Free Health Check.</strong> Your files and matching were copied from <a href="#/case/${encodeURIComponent(d.upgradedFrom.id)}">${esc(d.upgradedFrom.title)}</a>, so nothing needs uploading again. Check the matching below, then send it: SCIE prepares the full Diagnostic report.</div>` : ''}
+      ${d.upgrade && d.upgrade.state === 'available' ? '' : upgradePanel(d)}
+      ${d.upgradedFrom ? `<div class="cg-banner"><strong>Started from your Free Health Check.</strong> Your files and matching were copied from <a href="#/case/${encodeURIComponent(d.upgradedFrom.id)}">${esc(d.upgradedFrom.title)}</a>, so nothing needs uploading again.${c.status === 'draft' ? ' Check the matching below, then send it: SCIE prepares the full Diagnostic report.' : ''}</div>` : ''}
       ${c.status === 'more-data' && c.statusNote ? `<div class="cg-banner"><strong>We need a little more:</strong> ${esc(c.statusNote)}</div>` : ''}
-      ${!c.example && ['submitted', 'checking', 'analysing'].includes(c.status) ? nextSteps(c) : ''}
-      ${!c.example && c.reviewMode !== 'consultant' && !['report-ready', 'closed', 'not-proceeding'].includes(c.status) && CAT.products.some(p => p.key === 'consultant-review') ? `<section class="cg-card"><h2>Want a consultant to look at it?</h2><p>Your report is prepared and checked automatically. Add <strong>consultant review and commentary</strong> and your consultant checks the findings and writes commentary for you before it is released.</p><p><button type="button" class="cg-btn cg-ghost" id="addreview">Add consultant review</button> <span class="cg-msg" id="addreview-msg"></span></p></section>` : ''}
+      ${!c.example && ['submitted', 'checking', 'analysing'].includes(c.status) ? nextSteps(c, d.payment) : ''}
+      ${!c.example && c.package !== 'health-check' && c.reviewMode !== 'consultant' && !['report-ready', 'closed', 'not-proceeding'].includes(c.status) && CAT.products.some(p => p.key === 'consultant-review') ? `<section class="cg-card"><h2>Want a consultant to look at it?</h2><p>Your report is prepared and checked automatically. Add <strong>consultant review and commentary</strong> and your consultant checks the findings and writes commentary for you before it is released.</p><p><button type="button" class="cg-btn cg-ghost" id="addreview">Add consultant review</button> <span class="cg-msg" id="addreview-msg"></span></p></section>` : ''}
       ${c.reviewMode === 'consultant' && !c.example ? '<p class="cg-hint">Consultant review is included: your consultant checks the findings and adds commentary before your report is released.</p>' : ''}
       ${includedPanel(c)}
       ${reports.length ? `<section class="cg-card"><h2>Your report</h2>${(() => { const rs = reports.slice().sort((a, b) => (b.version || 0) - (a.version || 0)), cur = rs.find(f => f.reportStatus !== 'superseded') || rs[0], old = rs.filter(f => f !== cur);
@@ -164,6 +172,7 @@
           <li><strong>Money figures</strong> are sales at risk, suggested purchasing or potential excess. They are never added together and none of them is a saving.</li>
           <li>SCIE suggests; you decide. It places no orders. <a href="help.html#findings" target="_blank" rel="noopener">More about reading findings</a></li></ul></details>
         ${!c.example && c.status === 'report-ready' ? afterReport(c) : `<p class="cg-hint">Want to go through it together, or book the next review? <a href="#" data-req="follow-up">Ask for follow-up work</a>.</p>`}</section>` : ''}
+      ${d.upgrade && d.upgrade.state === 'available' ? upgradePanel(d) : ''}
       ${open ? `<section class="cg-card"><h2>1. Send your files</h2>
         <p>Excel (.xlsx, .xls) or CSV, up to 50 MB each. Send the exports exactly as your system produces them: no need to rearrange anything.</p>
         ${whatToSend(c.package)}
@@ -182,7 +191,7 @@
         <button type="button" class="cg-btn" id="check">${d.mapping ? 'Review the matching' : 'Check my files'}</button><div id="match"></div><div id="result"></div></section>` : ''}
       ${c.example && ['draft', 'more-data'].includes(c.status) ? `<section class="cg-card"><h2>4. Prepare the example report</h2><p>SCIE analyses this example and checks the result against its quality rules, exactly as it would for your own data. You then see the report and the quality decision: <strong>Green</strong> (released automatically once a business has had its first report checked by the consultant), <strong>Amber</strong> (held for a consultant, with the reason) or <strong>Red</strong> (not released: the business is told what to add).</p>
         <button type="button" class="cg-btn" id="exrep"${d.mapping && d.mapping.status === 'complete' ? '' : ' disabled'}>Prepare the example report</button> <span class="cg-msg" id="exrep-msg">${d.mapping && d.mapping.status === 'complete' ? '' : 'Complete the matching first (step 3).'}</span></section>` : ''}
-      ${editable && !c.example ? `<section class="cg-card"><h2>4. Send for assessment</h2><form id="submit"><label>Anything we should know? (optional) <textarea name="message" maxlength="2000" rows="3"></textarea></label><button class="cg-btn"${live.length ? '' : ' disabled'}>Send for assessment</button><p class="cg-msg" id="submit-msg"></p></form></section>` : ''}
+      ${editable && !c.example ? `<section class="cg-card"><h2>4. Send for assessment</h2><form id="submit"><label>Anything we should know? (optional) <textarea name="message" maxlength="2000" rows="3"></textarea></label>${d.payment ? `<div class="cg-pay"><p><strong>Price: ${esc(d.payment.price)}.</strong> Online payment is not available yet, so we send you an invoice. SCIE starts analysing as soon as you send; your report is released once the invoice is paid.</p><label class="cg-check"><input type="checkbox" name="agreeInvoice" required> I agree to pay ${esc(d.payment.price)} for ${esc(d.payment.name)} by invoice.</label></div>` : ''}<button class="cg-btn"${live.length ? '' : ' disabled'}>Send for assessment</button><p class="cg-msg" id="submit-msg"></p></form></section>` : ''}
       <section class="cg-card"><h2>Messages about this assessment</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(TYPES[q.type])}</strong> <span class="cg-hint">${dateTime(q.createdAt)}</span><p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply"><strong>Reply:</strong> ${esc(q.response)}</p>` : '<p class="cg-hint">Awaiting reply</p>'}</div>`).join('') || '<p class="cg-hint">None yet.</p>'}
         <form id="req"><label>Type <select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label><label>Message <textarea name="message" required maxlength="4000" rows="3"></textarea></label><button class="cg-btn cg-small">Send message</button><p class="cg-msg" id="req-msg"></p></form></section>
       <section class="cg-card"><h2>History</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(EVENT[e.action] || e.action)}${e.action === 'case.status' && e.detail ? ': ' + esc(STATUS[e.detail] || e.detail) : ''}</li>`).join('')}</ul></section>`;
@@ -266,7 +275,7 @@
       catch (e) { msg(document.getElementById('exrep-msg'), e.message, 'err'); busy(xr, false); } };
     if (c.example && c.status === 'analysing') setTimeout(() => { if (location.hash === '#/case/' + c.id) casePage(c.id); }, 5000); // the example report usually takes under a minute
     const sf = document.getElementById('submit'); if (sf) sf.onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true);
-      try { await api(`/api/cases/${encodeURIComponent(c.id)}/submit`, { method: 'POST', body: form(e.target) }); casePage(c.id); }
+      try { const fb = form(e.target); if ('agreeInvoice' in fb) fb.agreeInvoice = true; await api(`/api/cases/${encodeURIComponent(c.id)}/submit`, { method: 'POST', body: fb }); casePage(c.id); }
       catch (err) { const el = document.getElementById('submit-msg'); msg(el, err.message, 'err'); busy(b, false);
         if (err.code === 'payment_required' && err.buy) { el.insertAdjacentHTML('afterend', `<p><button type="button" class="cg-btn" id="buynow">Buy ${esc((CAT.products.find(p => p.key === err.buy) || {}).name || 'this package')}</button> <span class="cg-hint">You return here after paying, and can then send.</span></p>`);
           document.getElementById('buynow').onclick = ev => buy(err.buy, c.id, el); } } };

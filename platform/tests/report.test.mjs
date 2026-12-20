@@ -50,7 +50,7 @@ const res = IN.check(wb, P, o);
 ok(res.ok && res.toConfirm === 0 && P.find(p => p.sheet === 'Purchase Orders').src && P.find(p => p.sheet === 'Purchase Orders').src !== L.SKIP, 'P1 the pet shop matching is complete, with its purchase orders kept for the reseller analysis', res.errors);
 ok(res.readiness.items.find(i => i.id === 'supplier').status === 'ready', 'P2 readiness: supplier delivery is measured from the purchase orders of products bought in');
 r = await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave ? IN.forSave(P) : P, result: res, signatures: IN.signatures(wb, P) }); ok(r.status === 200 && r.data.status === 'complete', 'P3 matching saved: complete', r.data);
-r = await cust.post(`/api/cases/${cid}/submit`, { message: 'Here is our data.' });
+r = await cust.post(`/api/cases/${cid}/submit`, { message: 'Here is our data.', agreeInvoice: true }); // online payments off: the customer agrees to the invoice
 ok(r.status === 200 && r.data.status === 'analysing', 'P4 sent with a complete matching: the assessment goes straight to analysis (no manual step)', r.data);
 let ov = (await admin.get('/api/admin/overview')).data;
 ok(ov.reports === 'automatic' && ov.queue.some(q => ['building', 'review'].includes(q.kind) && q.caseId === cid), 'P5 the consultant\'s queue shows the build (started at once on sending); reports are automatic in this set-up', ov.queue);
@@ -98,7 +98,7 @@ d = (await admin.get(`/api/admin/cases/${cid}`)).data; ok(d.files.find(f => f.id
   x = await admin.post(`/api/admin/cases/${cid}/reports/${v2}/approve`, { confirm: true });
   ok(st === true && x.status === 400 && /Rebuild the PDF/.test(x.data.error), 'P25b changed commentary still blocks approval until the PDF is rebuilt (the safeguard is kept)', { st, x: x.data }); }
 await admin.post(`/api/admin/cases/${cid}/reports/${r.data.file}/withdraw`);
-r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/release`); ok(r.status === 200, 'P26 released');
+r = await admin.post(`/api/admin/cases/${cid}/payment-received`, {}); /* the invoice is paid (20 Dec 2026): recording it releases the approved report */ ok(r.status === 200 && r.data.released, 'P26 released (when the invoice is recorded as paid)');
 r = await cust.get(`/api/cases/${cid}`); const shown = r.data.files.filter(f => f.kind === 'report');
 ok(r.data.case.status === 'report-ready' && shown.length === 1 && shown[0].id === rep.id, 'P27 the customer sees only the released version');
 const got = (await cust.get(`/api/cases/${cid}/files/${rep.id}/download`)).data; if (process.env.SAVE_PDF) fs.writeFileSync(process.env.SAVE_PDF, got); ok(crypto.createHash('sha256').update(got).digest('hex') === rep.sha256, 'P28 the customer downloads exactly the approved PDF');
@@ -108,7 +108,7 @@ ov = (await admin.get('/api/admin/overview')).data; ok(!ov.queue.some(q => q.cas
 // --- exceptions go to the consultant, not to automation
 r = await cust.post('/api/cases', { package: 'diagnostic-stock', title: 'Second' }); const c2 = r.data.id;
 await cust.req('POST', `/api/cases/${c2}/files?name=stock.csv`, Buffer.from('Code,Qty\nA,1\n'), { raw: true });
-r = await cust.put(`/api/cases/${c2}/mapping`, { plan: [], result: { ok: true, toConfirm: 3 } }); r = await cust.post(`/api/cases/${c2}/submit`, {});
+r = await cust.put(`/api/cases/${c2}/mapping`, { plan: [], result: { ok: true, toConfirm: 3 } }); r = await cust.post(`/api/cases/${c2}/submit`, { agreeInvoice: true });
 ok(r.data.status === 'checking', 'P31 matches waiting for confirmation: the assessment waits for the consultant (no automatic analysis)', r.data);
 ov = (await admin.get('/api/admin/overview')).data; ok(ov.queue.some(q => q.caseId === c2 && q.kind === 'matching'), 'P32 the queue asks the consultant to review the matching');
 r = await admin.post(`/api/admin/cases/${c2}/reports/build`); ok(r.status === 422 && /confirmation/.test(r.data.error), 'P33 a build is refused while matches wait for confirmation (unconfirmed matches are never analysed)', r.data);
@@ -129,7 +129,7 @@ r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now
   P3.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; }); });
   const o3 = Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, mf.matching), r3 = IN.check(w3, P3, o3);
   await cust.put(`/api/cases/${c3}/mapping`, { plan: IN.forSave(P3), result: r3, signatures: IN.signatures(w3, P3) });
-  r = await cust.post(`/api/cases/${c3}/submit`, {}); const t1 = Date.now(); await admin.post('/api/test/queue'); const q = { data: [{ ok: await waitReport(c3) }] }; const ms3 = Date.now() - t1;
+  r = await cust.post(`/api/cases/${c3}/submit`, { agreeInvoice: true }); const t1 = Date.now(); await admin.post('/api/test/queue'); const q = { data: [{ ok: await waitReport(c3) }] }; const ms3 = Date.now() - t1;
   const f3 = (await admin.get(`/api/admin/cases/${c3}`)).data.files.find(f => f.kind === 'report'), t3 = f3 ? pdfText((await admin.get(`/api/cases/${c3}/files/${f3.id}/download`)).data) : '';
   ok(r.data.status === 'analysing' && q.data[0] && q.data[0].ok && /Supply Chain Diagnostic/.test(t3) && /Kestrel Electronics/.test(t3) && !/Reordering products you buy in/.test(t3), `P37 the 2,500-item manufacturer builds automatically (${ms3} ms); material findings present; no reseller section for a manufacturer`, [r.data, q.data, t3.slice(0, 200)]); }
 

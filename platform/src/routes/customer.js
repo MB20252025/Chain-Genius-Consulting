@@ -14,6 +14,7 @@ import { TERMS_VERSION, createInvite } from './auth.js';
 import { queueBuild, buildReady, runQueue } from '../lib/render-jobs.js';
 import { canSend } from '../lib/entitlements.js';
 import { CATALOG, paymentsOn } from '../lib/catalog.js';
+import { paymentHold, priceText } from '../lib/payment-gate.js';
 
 const OPEN_FOR_FILES = ['draft', 'submitted', 'checking', 'more-data'];
 export const EXAMPLES = { 'pet-shop': 'Paws & Claws Pet Supplies', 'builders-merchant': 'Ridgeway Building Supplies', 'manufacturer': 'Calder Precision Engineering', 'messy-pet-shop': 'Whiskers Corner',
@@ -47,7 +48,8 @@ export async function caseDetail(env, user, c) {
   const ev = (await env.DB.prepare('SELECT at, action, detail FROM audit WHERE case_id=? ORDER BY id').bind(c.id).all()).results
     .filter(e => isAdmin || VISIBLE_EVENTS.includes(e.action));
   const upgrade = await upgradeState(env, c), from = c.upgraded_from ? await env.DB.prepare('SELECT id, title FROM cases WHERE id=?').bind(c.upgraded_from).first() : null;
-  return { case: caseOut(c), upgrade, upgradedFrom: from ? { id: from.id, title: from.title } : null, files, mapping: m ? { plan: JSON.parse(m.plan_json), result: m.result_json ? JSON.parse(m.result_json) : null, updatedAt: m.updated_at, status: m.status || null } : null,
+  const ph = await paymentHold(env, c);
+  return { case: caseOut(c), upgrade, payment: ph ? { name: ph.name, price: priceText(ph), priced: ph.pricePence != null, invoice: true } : null, upgradedFrom: from ? { id: from.id, title: from.title } : null, files, mapping: m ? { plan: JSON.parse(m.plan_json), result: m.result_json ? JSON.parse(m.result_json) : null, updatedAt: m.updated_at, status: m.status || null } : null,
     requests: reqs.map(q => ({ id: q.id, type: q.type, message: q.message, status: q.status, response: q.response, createdAt: q.created_at, answeredAt: q.answered_at })),
     timeline: ev.map(e => ({ at: e.at, action: e.action, detail: e.action === 'file.download' || isAdmin ? e.detail : (e.action === 'case.status' ? e.detail : null) })) };
 }
@@ -229,7 +231,11 @@ export function customerRoutes(r) {
     if (!['draft', 'more-data'].includes(c.status)) throw bad('This assessment has already been sent.');
     const n = await ctx.env.DB.prepare("SELECT count(*) n FROM files WHERE case_id=? AND deleted_at IS NULL AND kind IN ('data','link')").bind(c.id).first();
     if (!n.n) throw bad('Add at least one file before sending.');
-    const msg = String((await readJson(ctx.req)).message || '').slice(0, 2000);
+    const body = await readJson(ctx.req), msg = String(body.message || '').slice(0, 2000);
+    // a paid assessment while online payments are off (20 Dec 2026): the customer confirms the price and paying by invoice; the
+    // report is released once the owner records the payment (lib/payment-gate.js)
+    const hold = await paymentHold(ctx.env, c);
+    if (hold && body.agreeInvoice !== true) throw Object.assign(new HttpError(402, `Please confirm that you agree to pay ${priceText(hold)} for ${hold.name} by invoice. Your report is released once payment is received.`, 'invoice_agreement_needed'), { price: hold.pricePence });
     // packages and payments (13 Dec 2026): a paid package needs a purchase when online payments are on; the Free Health Check
     // is one per business. One use is taken when the assessment is sent (atomically).
     const ent = await canSend(ctx.env, c, paymentsOn(ctx.env)); if (!ent.ok) throw Object.assign(new HttpError(402, ent.reason, 'payment_required'), { buy: ent.buy });
@@ -248,14 +254,15 @@ export function customerRoutes(r) {
       ? 'SCIE needs more information before it can prepare your report. ' + lacking.map(i => `${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join(' ') : 'Your consultant is checking your data.';
     await ctx.env.DB.prepare("UPDATE cases SET status=?, status_note=?, submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(st, note, now(), now(), c.id).run();
     await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: msg || null });
+    if (hold) await audit(ctx.env, ctx, 'payment.invoice_agreed', { org: c.org_id, case: c.id, detail: `${hold.name}: ${priceText(hold)}, by invoice` });
     if (!lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
-      for (const x of ms) await sendMail(ctx.env, x.email, `Data received: ${c.title}`, `Hello ${x.name},\n\nThank you: we have received your data for "${c.title}" (${c.id}).\n\n${auto ? 'SCIE is analysing it now. Every report is checked against quality rules before it is released; we will email you when it is ready, usually the same day.' : 'Your consultant is checking it and will be in touch if anything needs your attention.'}\n\nYou can follow progress in the portal: ${(ctx.env.APP_URL || '').replace(/\/$/, '')}/\n\nChain Genius Consulting`); }
+      for (const x of ms) await sendMail(ctx.env, x.email, `Data received: ${c.title}`, `Hello ${x.name},\n\nThank you: we have received your data for "${c.title}" (${c.id}).\n\n${hold ? `As agreed, we will send you an invoice for ${priceText(hold)}. Your report is released as soon as it is paid.\n\n` : ''}${auto ? 'SCIE is analysing it now. Every report is checked against quality rules before it is released; we will email you when it is ready, usually the same day.' : 'Your consultant is checking it and will be in touch if anything needs your attention.'}\n\nYou can follow progress in the portal: ${(ctx.env.APP_URL || '').replace(/\/$/, '')}/\n\nChain Genius Consulting`); }
     if (lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
       for (const x of ms) await sendMail(ctx.env, x.email, `More information needed: ${c.title}`, `Hello ${x.name},\n\nSCIE checked your data for "${c.title}" and needs a little more before it can prepare your report:\n\n${lacking.map(i => `- ${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join('\n')}\n\nUpload the extra files to the same assessment, check the matching and send it again. Nothing has been charged twice: sending again uses the same purchase.\n\nChain Genius Consulting`);
       await ctx.env.DB.prepare('UPDATE cases SET hold_rules=? WHERE id=?').bind('R-READINESS', c.id).run(); }
     if (auto) { await queueBuild(ctx.env, c, { reason: 'submitted', by: u.id }); if (ctx.exec && !buildReady(ctx.env)) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); } // started now; the scheduled run picks it up if this one cannot finish
-    await notifyConsultant(ctx, `Data received: ${c.id}`, `${u.name} (${u.email}) sent data for ${c.title} (${c.id}).${msg ? '\n\nMessage:\n' + msg : ''}\n\n` +
-      (lacking.length ? 'The customer was asked automatically for more data (SCIE says the main analyses need it). Nothing for you to do.' : auto ? (buildReady(ctx.env) ? `The matching is complete. Automatic reports are not set up (${buildReady(ctx.env)}), so analyse it in SCIE from the admin area.` : 'The matching is complete: SCIE is preparing the report now. If it passes every quality rule and automatic release is on, it goes to the customer without you; otherwise it is held for you with the reasons.') : `Needs you: ${why}. Open the case in the admin area.`));
+    await notifyConsultant(ctx, `Data received: ${c.id}`, `${u.name} (${u.email}) sent data for ${c.title} (${c.id}).${msg ? '\n\nMessage:\n' + msg : ''}\n\n` + (hold ? `INVOICE TO SEND: the customer agreed to pay ${priceText(hold)} for ${hold.name} by invoice. The report is held until you record the payment on the case page.\n\n` : '') +
+      (lacking.length ? 'The customer was asked automatically for more data (SCIE says the main analyses need it). Nothing for you to do.' : hold ? 'SCIE is preparing the report now; it is released when you record the payment.' : auto ? (buildReady(ctx.env) ? `The matching is complete. Automatic reports are not set up (${buildReady(ctx.env)}), so analyse it in SCIE from the admin area.` : 'The matching is complete: SCIE is preparing the report now. If it passes every quality rule and automatic release is on, it goes to the customer without you; otherwise it is held for you with the reasons.') : `Needs you: ${why}. Open the case in the admin area.`));
     return json({ ok: true, status: st });
   });
 

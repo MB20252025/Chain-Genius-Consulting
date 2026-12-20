@@ -15,6 +15,7 @@ import { releaseReport } from '../lib/release.js';
 import { queueBuild, runJob, buildReady, runQueue } from '../lib/render-jobs.js';
 import { helpSignals } from '../lib/help.js';
 import { approvedAlternatives, alternativeEvents, checkAlternativeRequest } from '../lib/alternatives.js';
+import { paymentHold, priceText, recordPayment } from '../lib/payment-gate.js';
 
 const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
 async function membersOf(env, orgId) { return (await env.DB.prepare('SELECT u.id, u.email, u.name, u.email_verified_at, u.totp_enabled, u.disabled_at, u.terms_version, u.created_at, m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=?').bind(orgId).all()).results; }
@@ -49,6 +50,9 @@ async function workQueue(env) {
   // customers who may need help (20 Dec 2026), including assessments not sent yet; the showcase account is left out
   // one row per customer assessment, with each thing seen as a point (the screen check on 20 Dec showed one case repeated three times)
   for (const h of await helpList(env)) { add('help', h.c, h.signals[0].text, h.signals[0].action); q[q.length - 1].points = h.signals.map(g => ({ code: g.code, text: g.text, action: g.action })); }
+  // paid work waiting for payment (online payments off): the invoice to send, and the report held until it is paid
+  for (const c of (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.example IS NULL AND c.submitted_at IS NOT NULL AND c.released_at IS NULL AND c.entitlement_id IS NULL AND c.status NOT IN ('closed')").all()).results) {
+    const h = await paymentHold(env, c); if (h) add('payment', c, `Invoice to send: ${priceText(h)} for ${h.name}, agreed by the customer. The report is released once you record the payment.`, 'Record the payment'); }
   const helped = new Set(q.filter(x => x.kind === 'help').map(x => x.caseId));
   const cases = (await D.prepare("SELECT c.*, o.name org_name, m.status mstatus, m.result_json FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND c.status IN ('submitted','checking','analysing')").all()).results;
   for (const c of cases) {
@@ -66,7 +70,7 @@ async function workQueue(env) {
   failed.forEach(j => add('build-failed', { id: j.case_id, title: j.title, org_name: j.org_name, updated_at: j.finished_at }, `The automatic report could not be built: ${j.error}`, 'Fix the cause and rebuild, or upload a PDF'));
   const running = (await D.prepare("SELECT j.*, c.title, o.name org_name FROM render_jobs j JOIN cases c ON c.id=j.case_id JOIN orgs o ON o.id=c.org_id WHERE j.status IN ('queued','running')").all()).results;
   running.forEach(j => add('building', { id: j.case_id, title: j.title, org_name: j.org_name, updated_at: j.created_at }, 'SCIE is preparing the draft report (hourly).', 'Nothing to do yet'));
-  const ORDER = ['help', 'build-failed', 'matching', 'data', 'review', 'release', 'building'];
+  const ORDER = ['help', 'payment', 'build-failed', 'matching', 'data', 'review', 'release', 'building'];
   return q.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
@@ -81,8 +85,22 @@ export function adminRoutes(r) {
     const unverified = (await D.prepare("SELECT count(*) n FROM users WHERE role='customer' AND email_verified_at IS NULL AND disabled_at IS NULL").first()).n;
     const work = (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status IN ('submitted','checking','more-data','analysing') ORDER BY c.updated_at").all()).results;
     const queue = await workQueue(ctx.env);
+    // new customers and follow-up (20 Dec 2026): customers of the last 60 days, how far each has gone, and who is worth a call
+    const recent = (await D.prepare("SELECT o.id, o.name, o.created_at FROM orgs o WHERE COALESCE(o.showcase,0)=0 AND o.created_at>? ORDER BY o.created_at DESC LIMIT 30").bind(new Date(Date.now() - 60 * 864e5).toISOString()).all()).results;
+    const pipeline = [];
+    for (const o of recent) {
+      const cs = (await D.prepare("SELECT id, package, status, submitted_at, released_at, upgraded_from FROM cases WHERE org_id=? AND example IS NULL ORDER BY created_at").bind(o.id).all()).results;
+      const hc = cs.find(c => c.package === 'health-check'), up = hc && cs.find(c => c.upgraded_from === hc.id), paid = cs.find(c => c.package !== 'health-check');
+      const days = t => Math.floor((Date.now() - Date.parse(t)) / 864e5);
+      const stage = !cs.length ? 'Registered, nothing started' : up ? (up.released_at ? 'Diagnostic delivered' : 'Upgraded to a Diagnostic') : paid ? (paid.released_at ? 'Paid report delivered' : 'Paid assessment in progress')
+        : hc && hc.released_at ? 'Health Check delivered' : hc && hc.submitted_at ? 'Health Check sent' : 'Health Check started, not sent';
+      const follow = !cs.length && days(o.created_at) >= 2 ? 'Registered ' + days(o.created_at) + ' days ago and has not started: offer help with the first upload'
+        : hc && hc.released_at && !up && !paid && days(hc.released_at) >= 7 ? `Health Check delivered ${days(hc.released_at)} days ago, not upgraded: a good time to talk through it`
+        : hc && !hc.submitted_at && days(o.created_at) >= 3 ? 'Health Check started but not sent' : null;
+      pipeline.push({ orgId: o.id, name: o.name, since: o.created_at, stage, follow, caseId: (up || paid || hc || {}).id || null });
+    }
     return json({ byStatus, openRequests: openReq, outboxUnsent: outbox, emailFailed, emailRetrying, unverified, work: work.map(c => ({ ...caseOut(c), orgName: c.org_name })), retention: await dueList(ctx.env),
-      email: (ctx.env.SMTP_USER && ctx.env.SMTP_PASS) || ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue, helpCases: new Set(queue.filter(x => x.kind === 'help').map(x => x.caseId)).size });
+      email: (ctx.env.SMTP_USER && ctx.env.SMTP_PASS) || ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue, pipeline, helpCases: new Set(queue.filter(x => x.kind === 'help').map(x => x.caseId)).size });
   });
 
   // system health (13 Dec 2026): scheduled runs, builds waiting and failed, recent server errors; failed builds can be retried
@@ -244,6 +262,17 @@ export function adminRoutes(r) {
   // alternative suppliers (20 Dec 2026): what the latest analysis saw, what is approved for this customer, and every change
   const latestAlternatives = async (env, caseId) => { const f = await env.DB.prepare("SELECT summary_json, built_at FROM files WHERE case_id=? AND kind='report' AND summary_json IS NOT NULL AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(caseId).first();
     let s = null; try { s = f ? JSON.parse(f.summary_json) : null; } catch (e) { s = null; } return { builtAt: f ? f.built_at : null, candidates: (s && s.alternatives) || null }; };
+  // a paid assessment while online payments are off: the owner records the invoice as paid; an approved report waiting only for
+  // the payment is then released (20 Dec 2026)
+  r.on('POST', '/api/admin/cases/:id/payment-received', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), hold = await paymentHold(ctx.env, c);
+    if (!hold) throw bad('No payment is waiting for this assessment.');
+    const rec = await recordPayment(ctx.env, c);
+    await audit(ctx.env, ctx, 'payment.recorded', { org: c.org_id, case: c.id, detail: `${hold.name}: ${priceText(hold)} paid by invoice (order ${rec.order})` });
+    const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE case_id=? AND kind='report' AND report_status='approved' AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(c.id).first();
+    let released = false; if (f) { const cc = await ctx.env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(c.id).first(); await releaseReport(ctx.env, ctx, cc, f, { mode: 'consultant' }); released = true; }
+    return json({ ok: true, order: rec.order, released });
+  });
   r.on('POST', '/api/admin/cases/:id/alternatives', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req), la = await latestAlternatives(ctx.env, c.id);
     const r = checkAlternativeRequest(b, la.candidates || []);
