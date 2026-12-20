@@ -26,7 +26,7 @@ function totp(secret, offset = 0) {
   return String(((h[o] & 127) << 24 | h[o + 1] << 16 | h[o + 2] << 8 | h[o + 3]) % 1e6).padStart(6, '0');
 }
 // Minimal valid files: an xlsx made by SheetJS in Node, a CSV, a fake "protected" CFB, and a PDF.
-const XLSX = (await import('/home/claude/scie/applications/inventory-intelligence-engine/assets/xlsx.mini.min.js').catch(() => null))?.default || null;
+const XLSX = (await import(new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine/assets/xlsx.mini.min.js').catch(() => null))?.default || null;
 function xlsx() {
   const X = globalThis.XLSX; const wb = X.utils.book_new();
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Item code', 'Description', 'On hand', 'Unit cost'], ['A1', 'Widget', 10, 2.5], ['A2', 'Bolt', 5, 0.2]]), 'Stock');
@@ -39,7 +39,7 @@ const outboxToken = async (admin, to, path) => { const o = (await admin.get('/ap
 
 { // load SheetJS into globalThis
   const vm = await import('node:vm'), fs = await import('node:fs');
-  vm.runInThisContext(fs.readFileSync('/home/claude/scie/applications/inventory-intelligence-engine/assets/xlsx.mini.min.js', 'utf8'));
+  vm.runInThisContext(fs.readFileSync(new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine/assets/xlsx.mini.min.js', 'utf8'));
 }
 
 const anon = new Client(), admin = new Client(), A = new Client(), Bc = new Client(), A2 = new Client();

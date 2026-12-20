@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'; import crypto from 'node:crypto'; i
 const require = createRequire(import.meta.url), NP = process.env.NODE_PATH_PINDEPS || '/home/claude/pindeps/node_modules';
 const req = n => { try { return require(n); } catch { return require(NP + '/' + n); } }, m = req('@sparticuz/chromium'), chromium = m.default || m, puppeteer = req('puppeteer-core');
 const BASE = process.env.PORTAL_URL || 'http://127.0.0.1:8790', SHOTS = process.env.SHOTS || '/tmp/portal-shots';
-const NS = '/home/claude/scie/applications/inventory-intelligence-engine/tests/fixtures/northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx';
+const NS = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine/tests/fixtures/northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx';
 fs.mkdirSync(SHOTS, { recursive: true });
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -15,7 +15,7 @@ function totp(secret, off = 0) { let bits = 0, val = 0; const out = []; for (con
   const st = Math.floor(Date.now() / 30000) + off, msg = Buffer.alloc(8); msg.writeUInt32BE(Math.floor(st / 2 ** 32), 0); msg.writeUInt32BE(st >>> 0, 4);
   const h = crypto.createHmac('sha1', Buffer.from(out)).update(msg).digest(), o = h[19] & 15; return String(((h[o] & 127) << 24 | h[o + 1] << 16 | h[o + 2] << 8 | h[o + 3]) % 1e6).padStart(6, '0'); }
 const tmp = fs.mkdtempSync('/tmp/cgb-'), custXlsx = tmp + '/Our stock export.xlsx', custCsv = tmp + '/sales-2026.csv', pdf = tmp + '/Diagnostic.pdf';
-{ const vm = await import('node:vm'); vm.runInThisContext(fs.readFileSync('/home/claude/scie/applications/inventory-intelligence-engine/assets/xlsx.mini.min.js', 'utf8'));
+{ const vm = await import('node:vm'); vm.runInThisContext(fs.readFileSync(new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine/assets/xlsx.mini.min.js', 'utf8'));
   const X = globalThis.XLSX, wb = X.utils.book_new();
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Item Ref', 'Description', 'Quantity In Stock', 'Unit Price', 'Snapshot date'], ['A1', 'Widget', 10, 2.5, new Date('2026-10-31')], ['A2', 'Bolt', 5, 0.2, new Date('2026-10-31')]]), 'Stock list');
   fs.writeFileSync(custXlsx, X.write(wb, { type: 'buffer', bookType: 'xlsx' })); fs.writeFileSync(custCsv, 'Item code,Month,Quantity sold\nA1,2026-09-01,4\nA2,2026-09-01,9\nA1,2026-10-01,6\n'); fs.writeFileSync(pdf, '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'); }

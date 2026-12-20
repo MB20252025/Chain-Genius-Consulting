@@ -23,7 +23,7 @@ const owner = new C(), cust = new C(), anon = new C();
 await anon.post('/api/setup', { token: 'test-setup-token-123456', email: 'owner@chain.test', password: 'river lantern orchard 2026', name: 'Owner' });
 await owner.post('/api/auth/login', { email: 'owner@chain.test', password: 'river lantern orchard 2026' }); const sec = (await owner.post('/api/auth/mfa/setup')).data.secret; await owner.post('/api/auth/mfa/enable', { code: totp(sec) });
 let r = await owner.get('/api/admin/payments'); ok(r.status === 200 && r.data.keySet && !r.data.online, 'SC1 with only the Stripe key, the payments page offers to connect notifications');
-r = await owner.post('/api/admin/payments/connect'); ok(r.status === 200 && r.data.mode === 'test' && S.hooks.length === 1 && S.hooks[0].url === 'https://chain.example.test/api/payments/webhook' && S.hooks[0].events === 9, 'SC2 one button creates the payment-notification endpoint for this site (test mode), with every event the platform handles', S.hooks);
+r = await owner.post('/api/admin/payments/connect'); ok(r.status === 200 && r.data.mode === 'test' && S.hooks.length === 1 && S.hooks[0].url === 'https://chain.example.test/api/payments/webhook' && S.hooks[0].events === 11, 'SC2 one button creates the payment-notification endpoint for this site (test mode), with every event the platform handles', S.hooks);
 r = await owner.post('/api/admin/payments/connect'); ok(r.data.already && S.hooks.length === 1, 'SC3 pressing it again changes nothing');
 r = await owner.get('/api/admin/payments'); ok(r.data.online, 'SC4 payments are now online (the signing secret is kept by the platform, not in the code)');
 r = await owner.put('/api/admin/prices/diagnostic-stock', { price: '495', available: true }); const pr = S.prices.at(-1);

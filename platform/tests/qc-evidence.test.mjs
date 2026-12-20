@@ -8,7 +8,7 @@
 // This is evidence on invented data. It is not proof on real customers: the Business page's validation table, comparing
 // the rules with the consultant's own decisions on real reports, remains the test before automatic release is switched on.
 import vm from 'node:vm'; import fs from 'node:fs'; import crypto from 'node:crypto'; import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = '/home/claude/scie/applications/inventory-intelligence-engine';
+const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine';
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 500))); };
 class Client { constructor() { this.cookie = ''; }
   async req(method, path, body, { raw = false } = {}) { const h = { 'X-CG-Request': '1' }; if (this.cookie) h.Cookie = this.cookie; let b = body; if (body !== undefined && !raw) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }

@@ -1,84 +1,84 @@
-# Pending test-baseline changes: for the owner's review (20 Dec 2026, revised)
+# Test baseline: final review for the owner's approval (20 Dec 2026)
 
-**Status: proposal only. Nothing has been approved and the baseline has not been changed.**
+**Status: for decision. Nothing has been approved; the baseline has not been changed.**
 
-## What the baseline is, in one paragraph
+## 1. What you are approving
 
-SCIE's tests are guarded by an approved baseline: a Git tag (`v0.7-tests-approved-13`, commit `415e833`) recording the test
-controls you approved. On every run the guard (`check-control`) compares the current controls with that tag. Anything removed or
-reduced fails the run. Anything added passes but is marked **PENDING**, because a passing guard is never approval of an addition.
-There are **22 PENDING items** today.
+SCIE's tests are guarded by an approved baseline: the Git tag `v0.7-tests-approved-13` (commit `415e833`). On every push, the
+guard (`check-control`) compares the test controls with that tag: anything removed or reduced fails CI; anything added passes but
+is marked **PENDING**. There are 22 PENDING items.
 
-## What approving means
+Approving an item means the guard protects it: deleting it, changing its expected count or editing its test file fails CI. It
+changes no calculation, finding, report or customer result. Mechanics: you name the items you accept; one commit points the
+controls at `v0.7-tests-approved-14` and records your decision; the tag is created on that commit (by you, or by me only on your
+explicit instruction). Counts are exact: a suite that suddenly passes MORE checks also fails until someone records why.
 
-- **What changes:** the guard starts protecting the items you accept. From then on, deleting one, lowering its expected count or
-  editing its protected test file makes CI fail, instead of only showing PENDING.
-- **What does not change:** no calculation, finding, report or customer result. Approval covers the tests only.
-- **Approving a shadow-mode test does not approve the shadow calculation for customers.** It only protects the proof that the
-  shadow stays out of customer results.
-- **Mechanics:** you say which items you accept. One commit points the controls at `v0.7-tests-approved-14` and records your
-  decision in `tests/V07-TEST-RECORD.md`. The tag is created on that commit: by you (GitHub, Releases), or by me only if you
-  explicitly tell me to.
-- **If you do not approve:** nothing breaks and CI stays green, but these suites can be weakened or removed without CI failing.
-- **The one risk in approving:** locking in a count that hides a mistake. That is why each item is listed below with what it checks.
+## 2. Things that are not a straightforward behavioural safeguard (read before deciding)
 
-## A. Guard infrastructure (2 items): follow from the others
+1. **check-protection (505 → 525) is a tamper check, not a behaviour test.** It verifies checksums of protected test and fixture
+   files and the protected references. The +20 are one line per new suite. It is what makes approval of the other items mean
+   something; on its own it tests nothing the product does.
+2. **test-a1-static (38 → 46) reads source code, it does not run it.** It enforces structural safety rules (no asynchronous code
+   in the calculation wrapper; new modules must not touch the engine's internal state). A genuine safeguard against a class of
+   mistakes, but structural: the +8 are one check per new file.
+3. **Four browser suites are not run by CI.** browser-retail-journey (45), browser-report-partial (44), browser-recheck (36) and
+   browser-cases (13) are in the full tier only. CI runs the fast tier on every push, so approving these protects their files and
+   counts, but their behaviour is checked only when the full tier is run (by hand, at checkpoints). I ran all four today:
+   45, 44, 36 and 13 passed, exactly their recorded counts. A Pixel 5 emulation is used, not a physical phone.
+4. **Two suites test code customers never see.** fg-buyby-shadow (25) and ss-calc-shadow (18) test shadow calculations that the
+   app does not load. Their value is proving the shadows stay out of customer results. Approving them does not approve the
+   calculations; using either for real needs your separate approval, evidence and tests.
+5. **Four individual checks read source text rather than behaviour**, inside suites that are otherwise behavioural:
+   approved-rules-20261212 (the Excel export and item panel share one wording helper), safeguards F13 (the headline figures use
+   the safeguarded values), and customer-resources R5 twice (the guide escapes every value; the page loads in the right order).
+   They protect real properties, but would fail on a harmless rewrite and pass a change that keeps the text but not the meaning.
+   I recommend accepting them as they are, and replacing them with behaviour checks over time.
 
-| Item | Change | What it protects | What approval means |
-|---|---|---|---|
-| check-protection | 505 → 525 checks | The protected references (main, release/v0.6, tag v0.6) and the checksum of every protected fixture and test file. The +20 are one checksum line for each new suite below. | The test files of the accepted suites cannot be edited without CI failing. If you reject a suite, its checksum line is dropped too. |
-| test-a1-static | 38 → 46 checks | Static safety rules on the code: no asynchronous code in the calculation wrapper; new files must not touch the engine's internal state. +8: one check for each new file since tag 13, including the reseller, demand and exposure modules. | Any new module that tries to reach into the engine's state fails CI. |
+## 3. The 22 items by kind
 
-## B. Established calculations and rules already used in customer reports (5 items)
+**A. Guard infrastructure (2):** check-protection, test-a1-static (see points 1 and 2).
 
-These protect rules you approved and that already shape what customers receive. Approving them is the most important, because
-they are the ones a careless change could silently alter.
+**B. Established calculations and rules already in customer reports (5), the most valuable to lock:**
 
-| Item | Checks | Approved | What it protects |
-|---|---|---|---|
-| approved-rules-20261212 | 30 | 12 Dec | Discontinued products (Active N) are left out of the critical finding and listed separately; the on-order check is raised only for a measurable difference. |
-| discontinued-reviews | 28 | 12 Dec | Quarterly records count discontinued items separately and compare like for like. |
-| safeguards | 13 | 12 Dec | Money figures are qualified or withheld when costs or bills of materials are missing (KNOWN-LIMITATIONS 32a–c). |
-| stage3-matching | 10 | 12 Dec | The optional Made_or_Bought column: bought-in products need no bill of materials; quantities stay identical. |
-| resale-ordering | 26 | 13 Dec | Reseller replenishment: SCIE's own results are unchanged by it; reorder dates, quantities and supplier links worked by hand; a blank stated lead time is treated as missing, never 0 days. |
+| Item | Checks | What it protects |
+|---|---|---|
+| approved-rules-20261212 | 30 | Discontinued products kept out of the critical finding and listed separately; the on-order check only for a measurable difference. |
+| discontinued-reviews | 28 | Quarterly records count discontinued items separately and compare like for like. |
+| safeguards | 13 | Money figures qualified or withheld when costs or bills of materials are missing. |
+| stage3-matching | 10 | Made_or_Bought: bought-in products need no bill of materials; quantities identical. |
+| resale-ordering | 26 | Reseller reorder dates, quantities and supplier links worked by hand; SCIE's own results unchanged; a blank lead time is missing, never 0. |
 
-## C. New functionality (13 items): intake, presentation and customer journeys
+**C. New functionality (13), none changes a calculation:**
 
-These protect features built since tag 13. None changes a calculation.
+| Item | Checks | What it protects |
+|---|---|---|
+| onboarding-prep | 36 | Matching preparation (monthly totals, several locations, several sheets) gives the clean workbook's exact results. |
+| customer-sim | 16 | Messy exports give the same results as the clean version. |
+| import-checks | 16 | Repeated reorder points across locations, unrecognised statuses: warned, never changed silently. |
+| data-intel | 25 | Certain / Likely / Unsure matches; only Certain is accepted without a person. |
+| export-layouts | 30 | Documented exports of common systems (Business Central, Unleashed, Odoo and others). |
+| examples | 53 | The fictional example businesses go through the same steps as customer files. |
+| customer-resources | 20 | Template and guide match the matching screen's field list; a completed template gives the Northstar analysis. |
+| customer-safety | 28 | "Verify before ordering" wording, act-by dates, one status per finding, data confidence defined as evidence quality. |
+| recheck | 26 | Quarterly re-check record and comparison. |
+| browser-retail-journey | 45 | Retailer journey in a real browser (full tier only, point 3). |
+| browser-report-partial | 44 | Diagnostic report in the browser; incomplete manufacturer data (full tier only). |
+| browser-recheck | 36 | Quarterly re-check in the browser (full tier only). |
+| browser-cases | 13 | Consultant case workspace only at the consultant's addresses; protected workbooks refused (full tier only). |
 
-| Item | Checks | Approved | What it protects |
-|---|---|---|---|
-| onboarding-prep | 36 | 11 Dec | Matching-screen preparation (sales lines added up by month, stock at several locations, several sheets) gives exactly the results of the clean Northstar workbook. |
-| customer-sim | 16 | 11 Dec | Messy exports (title rows, totals, spaces, £ text, UK text dates, two warehouses) give the same results as the clean version. |
-| import-checks | 16 | 12 Dec | Repeated reorder points across locations, unrecognised statuses: warned, with an option that is off unless chosen. |
-| data-intel | 25 | 12 Dec | File profiling and Certain / Likely / Unsure matches; nothing except Certain is accepted without a person. |
-| export-layouts | 30 | 12–13 Dec | Fixtures built from the documented exports of common systems (Business Central, Unleashed, Odoo and others). |
-| examples | 53 | 12–13 Dec | The fictional example businesses go through the same steps as a customer's files. |
-| customer-resources | 20 | 12 Dec | The data template and guide match the matching screen's field list; a completed template gives the Northstar analysis. |
-| customer-safety | 28 | 12 Dec | Presentation safeguards ("Verify before ordering"; a serious data issue is not repeated). No calculation changes. |
-| recheck | 26 | 11 Dec | The quarterly re-check record and comparison, against hand-made records and two real engine runs. |
-| browser-retail-journey | 45 | 11 Dec | A retailer's whole journey in a real browser (desktop, and Pixel 5 emulation, not a physical phone). |
-| browser-report-partial | 44 | 11–12 Dec | The Diagnostic report in the browser (cover, executive summary, print layout) and incomplete manufacturer data. |
-| browser-recheck | 36 | 11 Dec | The quarterly re-check in a real browser. |
-| browser-cases | 13 | 12 Dec | Consultant case workspace: only at the consultant's addresses; protected workbooks refused. |
+**D. Shadow-mode calculations (2):** fg-buyby-shadow 25, ss-calc-shadow 18 (point 4).
 
-## D. Shadow-mode calculations (2 items)
+## 4. Recommendation
 
-| Item | Checks | Approved | What it protects |
-|---|---|---|---|
-| fg-buyby-shadow | 25 | 11 Dec (shadow only) | Buy-by dates for bought-in products: the shadow is not loaded by the app and changes no approved result or finding. |
-| ss-calc-shadow | 18 | 11 Dec (shadow only) | SCIE-calculated safety stock where none is recorded: never replaces the customer's figure; not loaded by the app. |
+Accept all 22, understanding points 1 to 5. If you prefer to lock only genuine behaviour checks that CI runs automatically,
+accept groups B and C without the four browser suites, plus the two shadow suites; check-protection and test-a1-static then
+need adjusting to match (I would prepare that).
 
-Approving these protects the proof that the shadows cannot reach customers. Bringing either calculation into real use would
-still need your separate approval, evidence and its own tests.
+## 5. Correction, and the platform tests
 
-## Not part of this baseline
-
-The platform's own tests (portal, payments, matching screen, stock-outs, old orders, demand, exposure summary, alternative
-suppliers, owner help signals and others in `platform/tests/`) run in CI on every push but are outside SCIE's approved-baseline
-guard. Bringing them under a similar guard is a separate decision (recommended, medium priority).
-
-## Recommendation
-
-Accept all 22. Group B is the most valuable: it locks the approved rules already in customer reports. Groups A and C protect
-work you approved, and group D protects the separation of the shadow calculations.
+Earlier versions of this document said the platform's own tests (portal, payments, reports, matching screen, exposure summary and
+others in `platform/tests/`) ran in CI on every push. **That was wrong: they ran only when I ran them by hand**, plus the hosted
+smoke checks after each deploy. From commit a282c6b they run in CI on every push (workflow "Platform tests", free GitHub runners,
+no secrets, nothing deployed), followed by a guard (`platform/tests/check-baseline.mjs`) that works like SCIE's: expected counts
+in `platform/tests/accepted-results.json`, approved by a tag `platform-tests-approved-1`. Until you create that tag every platform
+suite is PENDING and the guard fails only on failing suites. That is a separate approval from the 22 items above.

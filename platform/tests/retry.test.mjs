@@ -3,7 +3,7 @@
 // address where nothing answers, so every build fails as a transient fault. Fictional example data only.
 import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs'; import http from 'node:http'; import { createRequire } from 'node:module';
 import { assess, autoRelease, RULES } from '../src/lib/qc.js'; import { verifyWebhook } from '../src/lib/stripe.js';
-const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = '/home/claude/scie/applications/inventory-intelligence-engine', WHSEC = 'whsec_test_local';
+const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine', WHSEC = 'whsec_test_local';
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 500))); };
 class Client { constructor() { this.cookie = ''; }
   async req(method, path, body, { raw = false, headers = {} } = {}) { const h = { 'X-CG-Request': '1', ...headers }; if (this.cookie) h.Cookie = this.cookie; let b = body; if (body !== undefined && !raw) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }

@@ -6,7 +6,7 @@
 // is read back with pdftotext. Demonstration data only.
 import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = '/home/claude/scie/applications/inventory-intelligence-engine';
+const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine';
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 500))); };
 class Client {
   constructor() { this.cookie = ''; }
