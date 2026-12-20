@@ -22,6 +22,7 @@ jobs:
         with: { node-version: '22.23.4' }
       - name: Install (portal, and the pinned test packages outside the repository)
         run: |
+          sudo apt-get install -y -q poppler-utils > /dev/null   # pdftotext, used by the report tests
           npm ci --no-audit --no-fund
           mkdir -p "$RUNNER_TEMP/testdeps" && cp ../applications/inventory-intelligence-engine/tests/package.json ../applications/inventory-intelligence-engine/tests/package-lock.json "$RUNNER_TEMP/testdeps/"
           (cd "$RUNNER_TEMP/testdeps" && npm ci --no-audit --no-fund)
