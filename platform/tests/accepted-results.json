@@ -1,5 +1,5 @@
 {
- "note": "Expected results of the platform tests: PROPOSAL, not approved. Counts from the first full CI run (commit 9583f2e, 20 Dec 2026, all 30 suites passed, 706 checks). The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
+ "note": "Expected results of the platform tests: PROPOSAL, not approved. Counts from the first full CI run (commit 9583f2e, 20 Dec 2026, all 30 suites passed, 706 checks). The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING. 20 Dec 2026: alternatives-review (14) added after the owner approved the 30 suites; it is PENDING until a later approval.",
  "approvedTag": "platform-tests-approved-1",
  "suites": {
   "tests/static.test.mjs": 11,
@@ -19,6 +19,7 @@
   "tests/alternative-suppliers.test.mjs": 28,
   "tests/owner-help.test.mjs": 18,
   "tests/dashboard-help.test.mjs": 11,
+  "tests/alternatives-review.test.mjs": 14,
   "tests/po-receipts.test.mjs": 17,
   "tests/automation.test.mjs": 56,
   "tests/stripe-setup.test.mjs": 13,

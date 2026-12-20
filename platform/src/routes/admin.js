@@ -14,6 +14,7 @@ import { createInvite } from './auth.js';
 import { releaseReport } from '../lib/release.js';
 import { queueBuild, runJob, buildReady, runQueue } from '../lib/render-jobs.js';
 import { helpSignals } from '../lib/help.js';
+import { approvedAlternatives, alternativeEvents, checkAlternativeRequest } from '../lib/alternatives.js';
 
 const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
 async function membersOf(env, orgId) { return (await env.DB.prepare('SELECT u.id, u.email, u.name, u.email_verified_at, u.totp_enabled, u.disabled_at, u.terms_version, u.created_at, m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=?').bind(orgId).all()).results; }
@@ -176,7 +177,9 @@ export function adminRoutes(r) {
     d.org = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(c.org_id).first();
     d.notes = (await ctx.env.DB.prepare('SELECT * FROM notes WHERE case_id=? ORDER BY created_at').bind(c.id).all()).results;
     d.deletions = (await ctx.env.DB.prepare('SELECT * FROM deletions WHERE case_id=? ORDER BY at').bind(c.id).all()).results.map(x => ({ ...x, objects: JSON.parse(x.objects_json) }));
-    d.holdReason = c.hold_reason; d.members = await membersOf(ctx.env, c.org_id); d.help = ((await helpList(ctx.env, c.id))[0] || {}).signals || []; return json(d);
+    d.holdReason = c.hold_reason; d.members = await membersOf(ctx.env, c.org_id); d.help = ((await helpList(ctx.env, c.id))[0] || {}).signals || [];
+    { const la = await latestAlternatives(ctx.env, c.id); d.alternatives = { builtAt: la.builtAt, candidates: la.candidates, approved: await approvedAlternatives(ctx.env, c.org_id), history: (await alternativeEvents(ctx.env, c.org_id)).slice(-50).reverse() }; }
+    return json(d);
   });
   r.on('POST', '/api/admin/cases/:id/status', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req);
@@ -238,6 +241,16 @@ export function adminRoutes(r) {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
     await releaseReport(ctx.env, ctx, c, f, { mode: 'consultant' }); return json({ ok: true });
   });
+  // alternative suppliers (20 Dec 2026): what the latest analysis saw, what is approved for this customer, and every change
+  const latestAlternatives = async (env, caseId) => { const f = await env.DB.prepare("SELECT summary_json, built_at FROM files WHERE case_id=? AND kind='report' AND summary_json IS NOT NULL AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(caseId).first();
+    let s = null; try { s = f ? JSON.parse(f.summary_json) : null; } catch (e) { s = null; } return { builtAt: f ? f.built_at : null, candidates: (s && s.alternatives) || null }; };
+  r.on('POST', '/api/admin/cases/:id/alternatives', async (ctx, p) => {
+    const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req), la = await latestAlternatives(ctx.env, c.id);
+    const r = checkAlternativeRequest(b, la.candidates || []);
+    if (!r.ok) throw bad(r.error);
+    await audit(ctx.env, ctx, b.action === 'approve' ? 'alt.approve' : 'alt.revoke', { org: c.org_id, case: c.id, detail: JSON.stringify(r.detail) });
+    return json({ ok: true, approved: await approvedAlternatives(ctx.env, c.org_id), note: 'Recorded. It takes effect in the findings when the report is next built.' });
+  });
   r.on('POST', '/api/admin/cases/:id/hold', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req);
     const reason = b.reason == null || b.reason === '' ? null : str(b.reason, 'Reason', { max: 500 });
@@ -254,6 +267,8 @@ export function adminRoutes(r) {
     const cases = (await ctx.env.DB.prepare('SELECT * FROM cases WHERE org_id=?').bind(p.id).all()).results; const ids = [];
     for (const c of cases) ids.push((await deleteCaseFiles(ctx.env, c, { by: u.id, reason, kinds: ['data', 'link', 'report'] })).id);
     await ctx.env.DB.prepare("UPDATE orgs SET status='closed' WHERE id=?").bind(p.id).run();
+    // the customer's product and supplier codes in approved alternatives are removed when the organisation is closed; the entries stay as an audit trail
+    await ctx.env.DB.prepare("UPDATE audit SET detail='{\"removed\":\"organisation closed\"}' WHERE org_id=? AND action IN ('alt.approve','alt.revoke')").bind(p.id).run();
     await ctx.env.DB.prepare("UPDATE requests SET message='[deleted]', response=NULL WHERE org_id=?").bind(p.id).run();
     await ctx.env.DB.prepare('DELETE FROM notes WHERE case_id IN (SELECT id FROM cases WHERE org_id=?)').bind(p.id).run();
     await audit(ctx.env, ctx, 'org.records.deleted', { org: p.id, detail: reason }); return json({ ok: true, deletions: ids });

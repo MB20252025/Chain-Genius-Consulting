@@ -35,26 +35,26 @@ const base = RS.analyse(res, [...hist, ...s8], {}), H0 = base.rows.find(r => r.i
   const run = o => RS.analyse(res, [...hist, ...s8], Object.assign({ supplierNames: { S7: 'Seven Ltd', S8: 'Eight Ltd', S9: 'Nine Ltd', S10: 'Ten Ltd' } }, o));
   const st = (r, id) => (r.rows.find(x => x.id === 'H').alternatives.find(q => q.id === id) || {}).status;
   const a = run({ productAlternatives: { H: ['S8'] }, supplierApproved: { S8: true } });
-  ok(st(a, 'S8') === 'approved' && !f(a, 'RS-DEPENDENCY-RISK'), 'AS6 S8 listed and approved in the supplier list: an approved alternative, so H is no longer reported as depending on S7 alone', a.rows.find(x => x.id === 'H').alternatives);
-  const late = f(a, 'RS-SUPPLIER-LATE'); ok(late && /the only source for 1 product .*1 of them with an approved alternative/.test(late.evidence), 'AS7 the late-supplier finding says how many of the products it alone supplies have an approved alternative', late && late.evidence);
+  ok(st(a, 'S8') === 'verified' && !f(a, 'RS-DEPENDENCY-RISK'), 'AS6 S8 listed and approved in the supplier list: a verified (dependable) alternative, so H is no longer reported as depending on S7 alone', a.rows.find(x => x.id === 'H').alternatives);
+  const late = f(a, 'RS-SUPPLIER-LATE'); ok(late && /the only source for 1 product .*1 of them with a dependable alternative/.test(late.evidence), 'AS7 the late-supplier finding says how many of the products it alone supplies have a dependable alternative', late && late.evidence);
   const u = run({ productAlternatives: { H: ['S8'] } }), dep = f(u, 'RS-DEPENDENCY-RISK');
-  ok(st(u, 'S8') === 'unconfirmed' && dep && /Eight Ltd \(not confirmed as approved\)/.test(dep.evidence) && /check it is approved and can supply/.test(dep.action),
-    'AS8 S8 listed but approval not recorded and it has never supplied H: unconfirmed; H stays in the dependency finding, which names the alternative and says to check it', dep && [dep.evidence, dep.action]);
+  ok(st(u, 'S8') === 'listed' && dep && /Eight Ltd \(listed, not verified\)/.test(dep.evidence) && /check it is approved and can supply/.test(dep.action),
+    'AS8 S8 listed but approval not recorded and it has never supplied H: listed, not verified; H stays in the dependency finding, which names the alternative and says to check it', dep && [dep.evidence, dep.action]);
   const used = RS.analyse(res, [...hist, ...s8, recv('HX', 'S8', 'H', -700, 12)], { productAlternatives: { H: ['S8'] } });
-  ok(st(used, 'S8') === 'approved' && /has supplied this product before/.test(used.rows.find(x => x.id === 'H').alternatives[0].reason), 'AS9 listed AND has supplied H before (700 days ago): counted as approved by practice');
+  ok(st(used, 'S8') === 'verified' && /has supplied this product before/.test(used.rows.find(x => x.id === 'H').alternatives[0].reason), 'AS9 listed AND has supplied H before (700 days ago): verified by practice');
   const histOnly = RS.analyse(res, [...hist, ...s8, recv('HX', 'S8', 'H', -700, 12)], {});
-  ok(st(histOnly, 'S8') === 'unconfirmed' && f(histOnly, 'RS-DEPENDENCY-RISK'), 'AS10 supplied H more than 12 months ago but not listed or approved: shown as a possible alternative (unconfirmed), not relied on');
+  ok(st(histOnly, 'S8') === 'previous' && f(histOnly, 'RS-DEPENDENCY-RISK'), 'AS10 supplied H more than 12 months ago but not listed or approved: shown as a previous supplier, not relied on');
   const n = run({ productAlternatives: { H: ['S8'] }, supplierApproved: { S8: false } }); ok(st(n, 'S8') === 'not usable' && f(n, 'RS-DEPENDENCY-RISK'), 'AS11 listed but "not approved" in the supplier list: not usable');
   const i = run({ productAlternatives: { H: ['S8'] }, supplierApproved: { S8: true }, supplierActive: { S8: false } }); ok(st(i, 'S8') === 'not usable' && /inactive/.test(i.rows.find(x => x.id === 'H').alternatives[0].reason), 'AS12 approved but marked inactive: not usable (inactive wins)');
   const z = run({ productAlternatives: { H: ['S99'] } }); ok(st(z, 'S99') === 'not usable' && /not found/.test(z.rows.find(x => x.id === 'H').alternatives[0].reason), 'AS13 a code SCIE cannot find anywhere: not usable, with the reason');
-  const byName = run({ productAlternatives: { H: ['eight ltd'] }, supplierApproved: { S8: true } }); ok(st(byName, 'S8') === 'approved', 'AS14 an alternative given by name (any capitals) is matched to its code');
+  const byName = run({ productAlternatives: { H: ['eight ltd'] }, supplierApproved: { S8: true } }); ok(st(byName, 'S8') === 'verified', 'AS14 an alternative given by name (any capitals) is matched to its code');
   const self = run({ productAlternatives: { H: ['S7'] } }); ok(self.rows.find(x => x.id === 'H').alternatives.length === 0, 'AS15 the main supplier listed again as its own alternative is ignored');
   const lateAlt = leads.map((l, k) => recv('L' + k, 'S9', 'B', -340 + k * 25, l, { Promised_Date: at(-340 + k * 25 + (lateIdx.has(k) ? l - 5 : l)) }));
   const la = RS.analyse(res, [...hist, ...lateAlt], { productAlternatives: { H: ['S9'] }, supplierApproved: { S9: true } });
   ok(st(la, 'S9') === 'not usable' && /also often late/.test(la.rows.find(x => x.id === 'H').alternatives[0].reason) && f(la, 'RS-DEPENDENCY-RISK'), 'AS16 an approved alternative that is itself often late does not remove the risk');
   const chk = f(z, 'RS-ALT-CHECK');
-  ok(chk && chk.tier === 'Monitor' && /S99 \(not found in your supplier list or orders\)/.test(chk.evidence) && /no other approved supplier/.test(chk.impact), 'AS17 a listed back-up that cannot be relied on is reported on its own (Monitor), with the reason', chk);
-  ok(!f(a, 'RS-ALT-CHECK') && !f(u, 'RS-ALT-CHECK'), 'AS18 approved or merely unconfirmed alternatives do not raise that finding');
+  ok(chk && chk.tier === 'Monitor' && /S99 \(not found in your supplier list or orders\)/.test(chk.evidence) && /no other dependable supplier/.test(chk.impact), 'AS17 a listed back-up that cannot be relied on is reported on its own (Monitor), with the reason', chk);
+  ok(!f(a, 'RS-ALT-CHECK') && !f(u, 'RS-ALT-CHECK'), 'AS18 verified or merely listed alternatives do not raise that finding');
   const same = ['actByDays', 'qty', 'status', 'lt'].every(k => JSON.stringify(a.rows.map(r => r[k])) === JSON.stringify(base.rows.map(r => r[k])));
   ok(same, 'AS19 reorder dates, quantities, statuses and lead times are identical with or without alternatives');
   const e1 = EX.summarise({ engine: res, resale: base }), e2 = EX.summarise({ engine: res, resale: a }), d1 = e1.items.find(x => x.key === 'dependency'), d2 = e2.items.find(x => x.key === 'dependency');

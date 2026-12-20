@@ -82,3 +82,5 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
   .cg-table.cg-stack { display: table; } .cg-stack thead { display: none; } .cg-stack tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .cg-stack td { display: flex; gap: 10px; border: 0; padding: 2px 0; } .cg-stack td::before { content: attr(data-label); font-weight: 600; min-width: 6.5rem; color: var(--muted, #555); }
 }
+.cg-alt-verified, .cg-alt-approved { background: #d9f2e3; color: #0f5132; } .cg-alt-not-usable { background: #f8d7da; color: #842029; } .cg-alt-listed, .cg-alt-previous { background: #fff3cd; color: #664d03; }
+.cg-altform input { width: 14rem; max-width: 100%; }

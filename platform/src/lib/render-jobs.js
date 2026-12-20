@@ -11,6 +11,7 @@
 // permanent one (matches waiting for confirmation, data deleted) is recorded with its reason. Nothing reaches the customer
 // without passing the quality rules or a person's approval.
 import puppeteer from '@cloudflare/puppeteer';
+import { approvedAlternatives } from './alternatives.js';
 import { now, id, randomToken, sha256Hex, HttpError } from './util.js';
 import { keyFor, store } from './files.js';
 import { audit } from './audit.js';
@@ -74,7 +75,7 @@ export async function runJob(env, jid, { launch } = {}) {
   try {
     browser = launch ? await launch() : await puppeteer.launch(env.BROWSER);
     out = await renderReport(browser, { base: knownSite(env), token, customerName: c.example ? null : org && org.name,
-      commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting' });
+      commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting', alternativesApproved: c.example ? {} : await approvedAlternatives(env, c.org_id) });
   } catch (e) { throw await fail('The report could not be built: ' + String(e && e.message || e).slice(0, 400)); }
   finally { if (browser) try { await browser.close(); } catch (e) { /* already closed */ } }
   // the automatic quality decision

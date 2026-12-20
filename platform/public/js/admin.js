@@ -117,6 +117,25 @@
     document.getElementById('icheck').onclick = async () => { const m = document.getElementById('icheck-msg'); msg(m, 'Checking…'); try { await api('/api/admin/integrations/check', { method: 'POST' }); system(); } catch (e) { msg(m, e.message, 'err'); } };
     view.querySelectorAll('[data-retry]').forEach(b => b.onclick = async () => { try { await api(`/api/admin/jobs/${enc(b.dataset.retry)}/retry`, { method: 'POST' }); system(); } catch (e) { msg(document.getElementById('sys-msg'), e.message, 'err'); } });
   }
+  /* Alternative suppliers (20 Dec 2026): what the latest analysis saw for single-sourced products, the approvals in force for this
+     customer, and every change. Approving needs a reason; the customer's own data decides what can never be approved. */
+  const ALT_STATUS = { listed: 'Listed, not verified', previous: 'Previous supplier, not verified', verified: 'Verified', approved: 'Approved by you', 'not usable': 'Not usable' };
+  function altSection(A) {
+    if (!A || (!(A.candidates || []).length && !Object.keys(A.approved || {}).length)) return '';
+    const inForce = (sku, sup) => !!((A.approved || {})[sku] || {})[sup];
+    // the status the last build used, adjusted for decisions made since: they apply when the report is next built
+    const rows = (A.candidates || []).flatMap(p => p.alts.map(a0 => { const on = inForce(p.sku, a0.id), was = a0.status === 'approved';
+      const a = on && !was ? Object.assign({}, a0, { status: 'approved', pending: 'Approved by you: rebuild the report to apply' }) : !on && was ? Object.assign({}, a0, { status: 'listed', pending: 'Withdrawn: rebuild the report to apply' }) : a0;
+      return { p, a }; }));
+    const act = ({ p, a }) => a.status === 'approved' ? `<button type="button" class="cg-btn cg-ghost" data-alt="revoke" data-sku="${esc(p.sku)}" data-sup="${esc(a.id)}">Withdraw</button>`
+      : a.status === 'not usable' && !/often late/.test(a.reason) ? '<span class="cg-hint">Cannot be approved: the customer\'s data has to change</span>'
+      : `<span class="cg-altform"><input type="text" maxlength="300" aria-label="Reason for approving ${esc(a.name || a.id)} for ${esc(p.sku)}" placeholder="Reason (who confirmed it can supply)" data-altnote="${esc(p.sku)}|${esc(a.id)}"> <button type="button" class="cg-btn" data-alt="approve" data-sku="${esc(p.sku)}" data-sup="${esc(a.id)}">Approve</button></span>`;
+    return `<section class="cg-card" id="alts"><h2>Alternative suppliers</h2>
+      <p class="cg-hint">From the latest report build${A.builtAt ? ' (' + dateTime(A.builtAt) + ')' : ''}: products with one supplier and the alternatives SCIE saw. Only <strong>verified</strong> alternatives (the customer's supplier list approves them, or they are listed and have supplied the product) and those <strong>you approve</strong> are relied on. Approvals belong to this customer and take effect when the report is next built.</p>
+      ${rows.length ? `<table class="cg-table cg-stack"><thead><tr><th>Product</th><th>Main supplier</th><th>Alternative</th><th>Status</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(x => `<tr><td data-label="Product">${esc(x.p.sku)}${x.p.name ? ' <span class="cg-hint">' + esc(x.p.name) + '</span>' : ''}</td><td data-label="Main supplier">${esc(x.p.mainName || x.p.main || '–')}</td><td data-label="Alternative">${esc(x.a.name || x.a.id)}</td><td data-label="Status"><span class="cg-tag cg-alt-${esc(x.a.status.replace(' ', '-'))}">${esc(ALT_STATUS[x.a.status] || x.a.status)}</span>${x.a.pending ? `<br><span class="cg-hint">${esc(x.a.pending)}</span>` : ''}</td><td data-label="Why">${esc(x.a.reason)}</td><td data-label="">${act(x)}</td></tr>`).join('')}</tbody></table>` : '<p>No alternative suppliers in the latest analysis.</p>'}
+      <p id="alt-msg" role="status"></p>
+      ${(A.history || []).length ? `<details><summary>Changes (${A.history.length})</summary><ul class="cg-timeline">${A.history.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${e.action === 'alt.approve' ? 'Approved' : 'Withdrawn'}: ${esc(e.supplier)} for ${esc(e.sku)}${e.by ? ' by ' + esc(e.by) : ''}${e.note ? ' <span class="cg-hint">' + esc(e.note) + '</span>' : ''}</li>`).join('')}</ul></details>` : ''}</section>`;
+  }
   async function casePage(id) {
     const d = await api('/api/admin/cases/' + enc(id)), c = d.case, data = d.files.filter(f => f.kind !== 'report'), reps = d.files.filter(f => f.kind === 'report');
     const mres = d.mapping && d.mapping.result;
@@ -148,11 +167,15 @@
         ${c.dataDeletedAt ? '' : `<details class="cg-danger"><summary>Delete data files now</summary><form id="deldata"><label>Reason <input name="reason" required maxlength="300" placeholder="Customer asked for deletion"></label><button class="cg-btn cg-danger-btn">Delete data files</button><p class="cg-msg" id="deldata-msg"></p></form></details>`}
         ${d.deletions.map(x => `<div class="cg-req"><strong>Deletion record</strong> ${dateTime(x.at)} · ${esc(x.reason)}<br>${x.objects.objects.length} object(s) removed from storage: ${x.objects.objects.map(o => esc(o.name)).join(', ') || 'none'}.
           ${x.objects.downloads.length ? `<br><strong>Downloaded copies to delete on the computers used:</strong> ${x.objects.downloads.map(dl => `${dateTime(dl.at)} ${esc(JSON.parse(dl.detail || '{}').name || '')}`).join('; ')}` : '<br>No downloads were recorded.'}<br><span class="cg-hint">${esc(x.remaining)}</span></div>`).join('')}</section>
+      ${altSection(d.alternatives)}
       <section class="cg-card"><h2>Messages</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.createdAt)}<p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p class="cg-hint">None.</p>'}</section>
       <section class="cg-card"><h2>Consultant notes</h2>${d.notes.map(n => `<p><span class="cg-hint">${dateTime(n.created_at)} ${esc(n.author)}</span><br>${esc(n.text)}</p>`).join('')}<form id="note"><textarea name="text" rows="2" required aria-label="Note"></textarea><button class="cg-btn cg-small">Add note</button></form><p class="cg-hint">Never shown to the customer.</p></section>
       <section class="cg-card"><h2>Audit</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(e.action)} ${e.detail ? '<span class="cg-hint">' + esc(e.detail) + '</span>' : ''}</li>`).join('')}</ul></section>
       </div></div>`;
     const P = (path, body) => api(`/api/admin/cases/${enc(id)}/${path}`, { method: 'POST', body });
+    view.querySelectorAll('[data-alt]').forEach(btn => btn.onclick = async () => { const note = view.querySelector(`[data-altnote="${CSS.escape(btn.dataset.sku + '|' + btn.dataset.sup)}"]`);
+      try { busy(btn, true); const r = await P('alternatives', { action: btn.dataset.alt, sku: btn.dataset.sku, supplier: btn.dataset.sup, note: note ? note.value : '' }); await casePage(id); msg(document.getElementById('alt-msg'), r.note, 'ok'); }
+      catch (err) { busy(btn, false); msg(document.getElementById('alt-msg'), err.message, 'err'); } });
     document.getElementById('st').onsubmit = async e => { e.preventDefault(); const f = form(e.target); f.notify = !!f.notify; try { await P('status', f); casePage(id); } catch (err) { msg(document.getElementById('st-msg'), err.message, 'err'); } };
     document.getElementById('review').onclick = async ev => { busy(ev.target, true); const res = document.getElementById('ares');
       try { const files = d.files.filter(f => f.kind === 'data' && !f.deletedAt && f.checkStatus !== 'unreadable'), loaded = await fetchFiles(c, files), { wb } = CGIntake.combine(loaded);

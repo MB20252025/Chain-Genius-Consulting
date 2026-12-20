@@ -10,7 +10,7 @@
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-export async function renderReport(browser, { base, token, customerName, commentary, consultant, timeoutMs = 120000 }) {
+export async function renderReport(browser, { base, token, customerName, commentary, consultant, alternativesApproved, timeoutMs = 120000 }) {
   const hdr = { 'X-CG-Render': token }, errors = [];
   const p1 = await browser.newPage();
   await p1.setExtraHTTPHeaders(hdr);
@@ -19,13 +19,13 @@ export async function renderReport(browser, { base, token, customerName, comment
   const prep = await p1.evaluate(t => window.CGRender.prepare(t).catch(e => ({ error: String(e && e.message || e) })), token);
   await p1.close();
   if (!prep || prep.error) throw new Error('The files could not be prepared for SCIE: ' + (prep && prep.error || 'unknown reason'));
-  return renderPrepared(browser, { base, headers: hdr, prep, customerName, commentary, consultant, timeoutMs });
+  return renderPrepared(browser, { base, headers: hdr, prep, customerName, commentary, consultant, alternativesApproved, timeoutMs });
 }
 
 /* The second half: SCIE analyses an already prepared workbook and prints its report. Also used by the read-only checks
    (scripts/verify-report.mjs) to render a report from the same code without creating anything in the portal.
    prep = { b64, name, job: { case: { id, package } }, cost }. */
-export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, timeoutMs = 120000 }) {
+export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, alternativesApproved, timeoutMs = 120000 }) {
   const hdr = headers, errors = [];
   const page = await browser.newPage();
   page.on('pageerror', e => errors.push(String(e && e.message || e).slice(0, 300)));
@@ -52,7 +52,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/exposure.js' }); // the exposure summary at the start of the report (20 Dec 2026)
 
-  const summary = await page.evaluate((comment, who, cost) => {
+  const summary = await page.evaluate((comment, who, cost, alts) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const rep = document.querySelector('.scie-report'), out = { resale: null, notes: [] };
     // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
@@ -60,7 +60,11 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;
       if (wb && RS && (wb.Sheets[RS.SHEET] || (RS.SUPPLIER_SHEET && wb.Sheets[RS.SUPPLIER_SHEET]))) {
         const rows = wb.Sheets[RS.SHEET] ? XLSX.utils.sheet_to_json(wb.Sheets[RS.SHEET], { defval: null }) : [];
-        const a = RS.analyse(CGEngine.current().result, rows, RS.optionsFromBook ? RS.optionsFromBook(wb, XLSX) : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
+        const a = RS.analyse(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
+        // the consultant's case page lists the alternative suppliers seen for single-sourced products, to review and approve
+        const supName = id => ((a.suppliers || []).find(x => x.id === id) || {}).name || null;
+        out.alternatives = a.rows.filter(r => (r.alternatives || []).length && (r.onlySupplier || !(r.sources > 1))).slice(0, 150).map(r => ({ sku: r.id, name: r.name || null, main: r.onlySupplier || null, mainName: r.mainSupplierName || (r.onlySupplier ? supName(r.onlySupplier) : null), tier: r.tier || null,
+          alts: r.alternatives.map(q => ({ id: q.id, name: q.name || null, status: q.status, from: q.from, reason: String(q.reason || '').slice(0, 160) })) }));
         const secs = [...rep.querySelectorAll('.scie-report-sec')], scope = secs.find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || ''));
         const num = scope ? +((scope.querySelector('h2').textContent.match(/^(\d+)/) || [])[1]) : secs.length + 1;
         const holder = document.createElement('div'); holder.innerHTML = RS.reportHtml(a, num); const sec = holder.firstElementChild;
@@ -124,7 +128,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     out.sections = [...rep.querySelectorAll('.scie-report-sec > h2')].map(h => h.textContent.trim()).filter(Boolean); // the sections' own headings, not headings inside panels
     out.cover = ((rep.querySelector('.scie-report-cover [data-cover-for]') || {}).textContent || '').trim();
     return out;
-  }, commentary || '', consultant || '', prep.cost || null);
+  }, commentary || '', consultant || '', prep.cost || null, alternativesApproved || {});
 
   /* Free Health Check (19 Dec 2026): the offer is a short overview, not the full Diagnostic. SCIE's own Health Check print
      (the Overview: headline figures, the top findings, highest-risk products and how far to rely on them) is the PDF; the quality
