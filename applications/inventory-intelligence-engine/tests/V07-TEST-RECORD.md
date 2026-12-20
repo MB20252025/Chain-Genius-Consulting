@@ -2148,3 +2148,25 @@ instead of behaviour. On the owner's instruction they were replaced before Tag-1
 - Correction: commit aa87b7d also added the request file to `paths-ignore` in the protected `.github/workflows/v07-tests.yml`; the
   guard rightly failed that commit ("CHANGED since the approved baseline"). The edit was reverted in the next commit, not
   approved; a request push therefore also runs the fast tier, which is harmless.
+
+## Tag-14 switching (20 Dec 2026; owner approval 20 Dec 2026 09:20)
+
+Owner decision, verbatim: "I accept the 22 pending baseline items, subject to the documented distinctions and safeguards in your
+review. Proceed with the tag 14 approval process once you have confirmed the final counts and protected files."
+Review: platform/docs/BASELINE-PENDING-2026-12-20.md (final version, points 1 to 5).
+
+Accepted (22): check-protection 505 -> 525; test-a1-static 38 -> 46; new tests onboarding-prep 36, customer-sim 16,
+fg-buyby-shadow 25 (shadow), recheck 26, ss-calc-shadow 18 (shadow), browser-retail-journey 45 (full tier), browser-report-partial
+44 (full tier), browser-recheck 36 (full tier), import-checks 16, approved-rules-20261212 30, discontinued-reviews 28,
+customer-safety 28, customer-resources 20, safeguards 13, stage3-matching 10, data-intel 25, examples 53, export-layouts 30,
+resale-ordering 26, browser-cases 13 (full tier); and their 20 protected checksum lines.
+
+Counts confirmed before switching: fast tier green in CI on 2f4d6bf (after the behavioural replacements, counts unchanged);
+check-protection 525 passed locally; the four full-tier browser suites run on 20 Dec at 45, 44, 36 and 13 (their files are
+unchanged since). Approving the shadow suites does not approve the shadow calculations.
+
+Switching (this commit only): the guard references name v0.7-tests-approved-14 in `.github/workflows/v07-tests.yml`,
+`tests/accepted-results.json` (check-control "tag") and the default `--tag` of `tests/check-control.js`; also the new weekly
+workflow `.github/workflows/v07-full-weekly.yml`. Nothing else changes. Until the tag exists the guard fails with "couldn't find
+remote ref refs/tags/v0.7-tests-approved-14"; expected, and never "fixed" by another commit. The tag is created on this commit
+on the owner's explicit instruction.
