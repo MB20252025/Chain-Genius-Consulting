@@ -23,7 +23,7 @@
       return `<div class="cg-item"><strong>${esc(p.name)}</strong><br><span class="cg-hint">${esc(why)}</span><br><button type="button" class="cg-btn cg-small${p.buy === 'online' ? '' : ' cg-ghost'}" data-next="${esc(k)}">${label}</button></div>`; };
     return `<div class="cg-box"><h4>What next</h4><div class="cg-list">
       ${opt('findings-review', 'Go through this report with your consultant (up to 90 minutes, remote) and agree the actions for your team.')}
-      ${/^quarterly-/.test(c.package) ? '' : opt(q, 'Track progress every quarter with the same simple export: what improved, what is new, and the actions you agreed.')}
+      ${/^quarterly-|^monitor$/.test(c.package) || CAT.monitor ? '' : q === 'quarterly-stock' && P('monitor-monthly') ? `<div class="cg-item"><strong>SCIE Monitor</strong><br><span class="cg-hint">Keep watching your stock: one refreshed stock analysis every month from your updated data, monthly or annual billing. See what it includes before subscribing.</span><br><a class="cg-btn cg-small" href="#/billing">See SCIE Monitor</a></div>` : opt(q, 'Track progress every quarter with the same simple export: what improved, what is new, and the actions you agreed.')}
       <div class="cg-item"><strong>A new assessment</strong><br><span class="cg-hint">For another site, a later period, or after you have acted on these findings.</span><br><a class="cg-btn cg-small cg-ghost" href="#/">Start one</a></div>
       </div><p class="cg-msg" id="next-msg"></p></div>`;
   }

@@ -112,7 +112,7 @@ await cu.reload({ waitUntil: 'networkidle0' }); await cu.waitForSelector('#exrep
 await cu.click('#exrep'); ok(await waitText(cu, /Quality check: AMBER/, 120000), 'B18l the customer prepares the example report: SCIE analyses it automatically and shows the quality decision (AMBER, with why a real report would be held)');
 ok(/stock count shows|on order|disagree/i.test(await text(cu)) && (await cu.$$('a[href*="/download"]')).length > 0, 'B18m the reason is explained in plain words and the example report can be downloaded');
 await cu.screenshot({ path: SHOTS + '/example-pet-shop-report.png', fullPage: true });
-{ const sc = await cu.goto(BASE + '/scie/', { waitUntil: 'networkidle0' }); ok(!/\/scie\//.test(cu.url()), 'B18o SCIE itself is not open to customers (consultant only)', cu.url()); await cu.goBack(); }
+{ const sc = await cu.goto(BASE + '/scie/', { waitUntil: 'networkidle0' }); ok(!/\/scie\//.test(cu.url()), 'B18o SCIE itself is not open to customers (consultant only)', cu.url()); await cu.goBack({ waitUntil: 'networkidle0' }); } // 20 Dec 2026: wait for the return to finish loading (it raced the next page opening: ERR_ABORTED about 1 run in 3, before and after the Monitor work)
 ok(!/Send for assessment/.test(await text(cu)), 'B18n an example is never sent to the consultant');
 
 // a second assessment with Northstar (SCIE layout), opened in SCIE by the consultant

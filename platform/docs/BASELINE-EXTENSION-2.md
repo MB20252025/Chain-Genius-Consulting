@@ -35,7 +35,13 @@ It is recorded in `tests/accepted-results.json` as PENDING, separately from the 
 - The *content* of an approved suite has changed, though, so this is reported here for approval, not treated as routine.
 - The rewritten checks are not weaker: they test the new rule (link-only, with validation) as strictly as the old ones tested creation.
 
-## 3. Not changed
+## 3. Changed: browser (approved, 53 checks): a timing fix, no check changed
+
+- **The problem:** the suite intermittently stopped with `net::ERR_ABORTED` after check B18o, about 1 run in 3. It went back from the /scie/ redirect and opened the next page before the return had finished loading.
+- **Not caused by the Monitor work:** reproduced on the earlier commit 5ec7766 (1 failure in 3 runs) as well as on the new code.
+- **The fix:** `goBack()` now waits for the page to finish loading (`waitUntil: 'networkidle0'`). No check was removed, loosened or renamed, and the count is still 53.
+
+## 4. Not changed
 
 - `stripe-setup.test.mjs` (13, approved) still passes. The setup script it tests is no longer part of the procedure (see `docs/MONITOR.md`). Removing the script and its test would reduce the approved baseline, so it is left in place until the owner decides.
 - No other approved suite was edited for this work. The full run after the change: see the commit message.
