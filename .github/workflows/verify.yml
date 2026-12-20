@@ -1,0 +1,38 @@
+# One-off LIVE journey check with a fictional test business (20 Dec 2026, owner instruction): scripts/live-journey.mjs. Uses the
+# live portal as a customer only (never as the owner); reads the live outbox for the test account's confirmation link and for
+# email statuses; prints statuses, subject starts and small phone screenshots of the test account's own pages. Run again after
+# each owner action by changing platform/VERIFY.txt.
+name: Live journey check
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/VERIFY.txt']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: platform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci > /dev/null && npm i --no-save puppeteer-core@24 > /dev/null
+      - name: Live version
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+        run: |
+          V=$(npx wrangler deployments list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const a=JSON.parse(d);const l=a[a.length-1]||a[0];process.stdout.write(String((l.versions||[])[0]?.version_id||''))})")
+          echo "LIVE_VERSION $V"
+          npx wrangler versions view "$V" --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);const b=(j.resources&&j.resources.bindings)||j.bindings||[];const c=b.find(x=>x.name==='DEPLOYED_COMMIT');console.log('LIVE_COMMIT',c?c.text:'(not found)')})"
+      - name: The journey, as the fictional test customer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          SEED: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PORTAL_URL: 'https://chain-genius.mckinlay-benn.workers.dev'
+        run: |
+          ID=$(npx wrangler d1 list --json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const x=JSON.parse(d).find(b=>b.name==='chain-genius');process.stdout.write(x?x.uuid:'')})")
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          node scripts/live-journey.mjs
