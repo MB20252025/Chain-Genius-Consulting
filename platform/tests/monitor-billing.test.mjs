@@ -28,7 +28,7 @@ const srv = http.createServer((req, res) => { let body = ''; req.on('data', d =>
     S.schedules[id] = { id, subscription: f.from_subscription, phases: [{ start_date: sub.start, end_date: sub.end, items: [{ price: sub.price }] }] }; return send(S.schedules[id]); }
   if ((m = u.pathname.match(/^\/v1\/subscription_schedules\/(\w+)\/release$/))) { S.schedules[m[1]].released = true; return send({ id: m[1], status: 'released' }); }
   if ((m = u.pathname.match(/^\/v1\/subscription_schedules\/(\w+)$/))) { if (req.method === 'POST') S.schedules[m[1]].update = f; return send(S.schedules[m[1]]); }
-  if ((m = u.pathname.match(/^\/v1\/subscriptions\/(\w+)$/))) return send({ id: m[1], status: req.method === 'DELETE' ? 'canceled' : 'active', cancel_at_period_end: f.cancel_at_period_end === 'true' });
+  if ((m = u.pathname.match(/^\/v1\/subscriptions\/(\w+)$/))) { const att = Object.values(S.schedules).find(x => x.subscription === m[1] && !x.released); return send({ id: m[1], status: req.method === 'DELETE' ? 'canceled' : 'active', cancel_at_period_end: f.cancel_at_period_end === 'true', schedule: att ? att.id : null }); } // like Stripe: a schedule stays attached until released
   if (u.pathname === '/v1/billing_portal/configurations') return send({ id: 'bpc_' + (++n) });
   if (u.pathname === '/v1/billing_portal/sessions') return send({ id: 'bps_' + (++n), url: 'https://billing.stripe.test/' + n });
   send({ error: { message: 'not in the stand-in' } }, 404); }); });

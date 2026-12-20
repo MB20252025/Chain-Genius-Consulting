@@ -133,6 +133,12 @@ export function billingRoutes(r) {
   // follow paid periods only (lib/monitor.js). Cancelling a scheduled switch releases the schedule: nothing else changes.
   const amountOf = async (env, key) => { const r = await env.DB.prepare('SELECT amount_pence FROM prices WHERE product=?').bind(key).first(); return r && r.amount_pence != null ? money(r.amount_pence, 'gbp') : 'the price shown under Billing'; };
   const priceOf = x => typeof x === 'string' ? x : x && x.id;
+  // After a switch has taken effect, Stripe keeps its schedule attached for the new plan's first period, and a subscription
+  // under a schedule cannot be cancelled or re-scheduled directly. Stripe is asked, and any schedule still attached is released
+  // first (a pending switch is released only where the customer's action replaces it: cancelling).
+  async function releaseAttached(E, sub) { const cur = await stripe(E, 'GET', '/v1/subscriptions/' + encodeURIComponent(sub.id));
+    if (cur.schedule) { await stripe(E, 'POST', `/v1/subscription_schedules/${encodeURIComponent(cur.schedule)}/release`, {}, `release-${cur.schedule}`).catch(() => null);
+      await E.DB.prepare('UPDATE subscriptions SET pending_plan=NULL, pending_from=NULL, schedule_id=NULL WHERE id=?').bind(sub.id).run(); return true; } return false; }
   async function myMonitor(ctx) {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), orgId = orgs[0];
     if (!paymentsOn(ctx.env)) throw bad('Online payments are not available.', 'payments_off');
@@ -147,7 +153,8 @@ export function billingRoutes(r) {
     if (sub.cancel_at_period_end) throw bad(`Your subscription is set to end on ${longDate(sub.paid_until)}. Choose "Keep my subscription" first, then switch.`);
     if (sub.pending_plan) throw bad(`A switch to ${(CATALOG[sub.pending_plan] || {}).name} is already scheduled for ${longDate(sub.pending_from)}.`);
     const np = priceId(E, to); if (!np) throw bad(`${CATALOG[to].name} cannot be chosen at the moment.`);
-    let sch = sub.schedule_id ? await stripe(E, 'GET', '/v1/subscription_schedules/' + encodeURIComponent(sub.schedule_id)) : await stripe(E, 'POST', '/v1/subscription_schedules', { from_subscription: sub.id }, `schedule-${sub.id}-${to}-${crypto.randomUUID()}`); // a fresh key each time: a switch re-scheduled after a cancelled one must not get the released schedule back (Stripe refuses a second schedule on the same subscription, so a double tap cannot create two)
+    await releaseAttached(E, sub); // a finished switch's schedule, still attached (no switch is pending: checked above)
+    let sch = await stripe(E, 'POST', '/v1/subscription_schedules', { from_subscription: sub.id }, `schedule-${sub.id}-${to}-${crypto.randomUUID()}`); // a fresh key each time: a switch re-scheduled after a cancelled one must not get the released schedule back (Stripe refuses a second schedule on the same subscription, so a double tap cannot create two)
     const ph = (sch.phases || [])[0]; if (!ph || !ph.end_date) throw new HttpError(502, 'The payment provider did not return the current billing period. Nothing was changed.', 'payment_provider');
     sch = await stripe(E, 'POST', '/v1/subscription_schedules/' + encodeURIComponent(sch.id), { end_behavior: 'release', proration_behavior: 'none',
       phases: { 0: { items: { 0: { price: priceOf((ph.items || [])[0] && ph.items[0].price), quantity: 1 } }, start_date: ph.start_date, end_date: ph.end_date, proration_behavior: 'none' },
@@ -170,8 +177,7 @@ export function billingRoutes(r) {
   r.on('POST', '/api/billing/monitor/cancel', async ctx => {
     const { orgId, sub } = await myMonitor(ctx), E = ctx.env;
     if (sub.cancel_at_period_end) throw bad(`Your subscription already ends on ${longDate(sub.paid_until)}.`);
-    if (sub.schedule_id) { await stripe(E, 'POST', `/v1/subscription_schedules/${encodeURIComponent(sub.schedule_id)}/release`, {}, `release-${sub.schedule_id}`);
-      await E.DB.prepare('UPDATE subscriptions SET pending_plan=NULL, pending_from=NULL, schedule_id=NULL WHERE id=?').bind(sub.id).run(); }
+    await releaseAttached(E, sub); // a pending switch is cancelled with it (the customer is told below)
     await stripe(E, 'POST', '/v1/subscriptions/' + encodeURIComponent(sub.id), { cancel_at_period_end: 'true' });
     const ends = sub.paid_until || iso(null);
     await E.DB.prepare('UPDATE subscriptions SET cancel_at_period_end=1, updated_at=? WHERE id=?').bind(now(), sub.id).run();
@@ -182,6 +188,7 @@ export function billingRoutes(r) {
   r.on('POST', '/api/billing/monitor/resume', async ctx => {
     const { orgId, sub } = await myMonitor(ctx), E = ctx.env;
     if (!sub.cancel_at_period_end) throw bad('Your subscription is not set to end.');
+    await releaseAttached(E, sub);
     await stripe(E, 'POST', '/v1/subscriptions/' + encodeURIComponent(sub.id), { cancel_at_period_end: 'false' });
     await E.DB.prepare('UPDATE subscriptions SET cancel_at_period_end=0, updated_at=? WHERE id=?').bind(now(), sub.id).run();
     await audit(E, ctx, 'subscription.cancel_withdrawn', { org: orgId, detail: sub.product });
