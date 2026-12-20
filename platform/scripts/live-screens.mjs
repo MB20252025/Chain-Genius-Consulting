@@ -12,7 +12,7 @@ for (const [w, h, tag] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) for (co
   const errs = []; pg.on('pageerror', e => errs.push(String(e.message).slice(0, 150))); pg.on('console', m => { if (m.type() === 'error' && !/Content-Security-Policy/.test(m.text())) errs.push(m.text().slice(0, 150)); });
   const r = await pg.goto(`${BASE}/${p}.html`, { waitUntil: 'networkidle0', timeout: 30000 }).catch(e => null);
   const st = r ? r.status() : 'no response', side = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth).catch(() => -1);
-  (await pg.$$eval('a[href]', as => as.map(a => a.href)).catch(() => [])).forEach(u => { if (u.startsWith(location.origin) || u.startsWith('http')) links.add(u.split('#')[0]); });
+  (await pg.$$eval('a[href]', as => as.map(a => a.href)).catch(() => [])).forEach(u => { if (u.startsWith('http')) links.add(u.split('#')[0]); });
   const prices = (await pg.evaluate(() => (document.body.innerText.match(/£\s?[\d,]+(\.\d\d)?/g) || []).join(' ')).catch(() => '')).slice(0, 200);
   await pg.screenshot({ path: `${OUT}/${tag}-${p.replace(/\//g, '_')}.png`, fullPage: true });
   const bad = st !== 200 || side > 2 || errs.length; if (bad) problems++;
