@@ -17,7 +17,8 @@ ok(it('falling') && it('falling').products === 1 && Math.round(it('falling').val
 ok(it('purchases') && /check one product first: sales have fallen/.test(it('purchases').detail), 'EX6 the purchases item carries the warning about a product whose sales have fallen');
 // rules
 const rank = { 'Act now': 0, 'Act this week': 1, Monitor: 2 };
-ok(S.items.every((x, i, a) => !i || rank[a[i - 1].tier] < rank[x.tier] || (rank[a[i - 1].tier] === rank[x.tier] && (a[i - 1].value || -1) >= (x.value || -1))), 'EX7 ordered by urgency, then by value', S.items.map(x => x.tier + ' ' + x.value));
+const ORD = ['stockout', 'critical', 'overdue', 'purchases', 'old-orders', 'dependency', 'orders-into-excess', 'falling', 'excess', 'forecast'];
+ok(S.items.every((x, i, a) => !i || rank[a[i - 1].tier] < rank[x.tier] || (rank[a[i - 1].tier] === rank[x.tier] && ORD.indexOf(a[i - 1].key) < ORD.indexOf(x.key))) && S.items[0].key === 'stockout', 'EX7 ordered by urgency, then by a fixed order of significance (losing sales first), never by comparing different kinds of money', S.items.map(x => x.tier + ' ' + x.key));
 ok(S.items.every(x => ['Recorded', 'Calculated', 'Estimate'].includes(x.basis) && (x.value == null || x.measure)), 'EX8 every item says whether it is recorded, calculated or an estimate, and what its money measures');
 ok(S.items.filter(x => x.key !== 'excess').every(x => x.refs.length >= 1), 'EX9 every item links to the findings that support it (excess also names its section)', S.items.map(x => x.key + ':' + x.refs));
 const html = X.reportHtml(S); ok(/At a glance: where the business is exposed/.test(html) && /not added together/.test(html) && !/[Tt]otal/.test(html.replace(/not added together/, '')), 'EX10 the report section explains the bases and gives no grand total');

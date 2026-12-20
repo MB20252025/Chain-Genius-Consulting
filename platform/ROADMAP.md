@@ -4,7 +4,7 @@ The owner's twelve items, in his order. Kept intact; only the status changes as 
 Statuses distinguish: **Built** (code written), **Tested** (automated tests pass locally and in CI), **Deployed** (on the live
 site), **Verified live** (checked on the live site itself). Local tests passing never counts as complete.
 
-Last updated 20 Dec 2026. Live version d3668dec = commit 4ee4605 (+ deploy request, 99ba31a), deployed 19 Dec 23:20; commit confirmed from the live version; stock-out, old-orders and connected analysis verified on the live code against the owner's workbook (read-only). Later commits are built and tested, NOT deployed.
+Last updated 20 Dec 2026. Live version 7137f339 = commit 41dd5b8 (+ deploy request, e72ab7c), deployed 19 Dec 23:54; commit confirmed from the live version; served code verified read-only. Later commits are built and tested, NOT deployed.
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
@@ -87,7 +87,7 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   old and recent overdue orders. tests/representative.test.mjs checks that each finding names exactly the intended products and that
   steady and seasonal products are not reported.
 
-## Old orders: three answers, required before sending (built and tested, NOT deployed)
+## Old orders: three answers, required before sending (deployed 19 Dec 23:54; served code verified)
 
 - Each open order line over 60 days past due needs an answer before the assessment can be sent: still coming, not coming, or unsure.
   One tap answers them all; line by line is available; a one-tap answer fills only the unanswered lines. Unanswered lines show as
@@ -105,12 +105,30 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   finding now shows the cover at the recent rate for rising products classed as excess. Full note:
   platform/docs/STUDY-2026-12-20-demand-measure.md. Revisit with 3+ years of sales.
 
-## Quarterly Review renewals (built and tested in Stripe test mode, NOT deployed; live payments still off)
+## Quarterly Review renewals (deployed 19 Dec 23:54, Stripe test mode only; live payments still off)
 
 - A reminder email before each renewal is charged (date, amount, how to stop it); a failed renewal payment emails the customer
   (how to fix or cancel), shows on their Billing page, and is listed for the owner under payment problems; retries do not repeat
   the email or the record. The billing button now reads "Manage subscription, cards and invoices". Two more webhook events
   (invoice.payment_failed, invoice.upcoming) are registered when the payment set-up is run.
+
+## Exposure summary and supplier dependency (built and tested, NOT deployed)
+
+- "At a glance: where the business is exposed" opens the Diagnostic report: sales at risk from stock-outs, critically low stock,
+  orders past due, purchases needed, old orders that may not be coming, sales relying on single often-late suppliers, orders into
+  excess, stock and orders for products whose sales fell, stock beyond 90 days of cover, forecast bias; with how far to rely on the
+  figures. Each item: amount, what the money measures, basis (Recorded / Calculated / Estimate), products, and links to the findings
+  (R1, D2 ...). Ordered by priority, then a fixed order of significance (losing sales first), never by comparing different kinds of
+  money. No grand total. No product counted twice in an item; overlaps between items stated.
+- Supplier dependency: the late-supplier finding states what depends on each supplier (products, yearly sales, share of purchase
+  spend); a new Act this week finding for products to order now that come only from an often-late supplier with slow deliveries,
+  with the extra days to allow. On the owner's workbook: 11 products, 6 to 9 extra days.
+- On the owner's workbook (read-only): 222 products single-sourced; every supplier often late; the largest takes 8.1% of spend.
+
+## Test baseline
+
+- Itemised explanation of the 22 pending items for the owner's review: platform/docs/BASELINE-PENDING-2026-12-20.md. The baseline
+  has not been changed.
 
 ## Notifications
 

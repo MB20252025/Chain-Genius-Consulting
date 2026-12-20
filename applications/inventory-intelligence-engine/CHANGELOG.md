@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7 Exposure summary and supplier dependency (20 Dec 2026; NOT a release, no tag)
+- New js/analysis/exposure.js (CGExposure): reads the engine, reseller and demand results; no calculation of its own.
+- resale-ordering.js: sourcing per product (suppliers in the last 12 months), each supplier's share of purchase spend, yearly sales
+  value; RS-SUPPLIER-LATE evidence states what depends on each supplier; new RS-DEPENDENCY-RISK. Reorder statuses, dates and
+  quantities unchanged (test-resale-ordering 26/26, examples 53/53). Wording: "SCIE's priority findings" (not "stock-health section").
+- test-a1-static accepted count 45 -> 46 for the new file, PENDING the owner's approval.
+
 ## v0.7 Old orders: three answers; demand-measure study (20 Dec 2026; NOT a release, no tag)
 - customer-matching.js prepare(): still coming / not coming / unsure applied to the analysed copy (status marked; not coming as cancelled).
 - resale-ordering.js: lines confirmed still coming join RS-OVERDUE (chase); unsure lines are reported in RS-OVERDUE-OLD as to investigate.
