@@ -15,10 +15,10 @@ for (const [w, h, tag] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) for (co
   (await pg.$$eval('a[href]', as => as.map(a => a.href)).catch(() => [])).forEach(u => { if (u.startsWith('http')) links.add(u.split('#')[0]); });
   const prices = (await pg.evaluate(() => (document.body.innerText.match(/£\s?[\d,]+(\.\d\d)?/g) || []).join(' ')).catch(() => '')).slice(0, 200);
   await pg.screenshot({ path: `${OUT}/${tag}-${p.replace(/\//g, '_')}.png`, fullPage: true });
-  const bad = st !== 200 || side > 2 || errs.length; if (bad) problems++;
+  const bad = !(st === 200 || st === 304) || side > 2 || errs.length; // 304: served from the browser's cache if (bad) problems++;
   console.log(`${bad ? 'PROBLEM' : 'OK'} ${tag} ${p}: status ${st}, sideways ${side}px, errors ${errs.length}${errs.length ? ' ' + JSON.stringify(errs.slice(0, 2)) : ''}${prices ? ' | prices: ' + prices : ''}`);
   await pg.close(); }
 const origin = new URL(BASE).origin;
-for (const u of [...links].filter(u => u.startsWith(origin)).sort()) { const r = await fetch(u, { redirect: 'manual' }).catch(() => null); const s = r ? r.status : 'none'; if (!(s === 200 || s === 302 || s === 303)) { problems++; console.log(`BROKEN LINK ${u.replace(origin, '')}: ${s}`); } }
+for (const u of [...links].filter(u => u.startsWith(origin)).sort()) { const r = await fetch(u, { redirect: 'manual' }).catch(() => null); const s = r ? r.status : 'none'; if (!(s === 200 || s === 302 || s === 303 || s === 307 || s === 308)) /* 307/308: the site's .html to clean-address redirect */ { problems++; console.log(`BROKEN LINK ${u.replace(origin, '')}: ${s}`); } }
 console.log(`live-screens: ${PAGES.length * 2} page views, ${[...links].filter(u => u.startsWith(origin)).length} internal links, ${problems} problems`);
 await b.close();
