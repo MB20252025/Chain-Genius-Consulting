@@ -1,1 +1,1 @@
-verify live 91e1dd8 + this commit 2026-12-20T00:40:16Z
+verify live 91e1dd8 + this commit, word-based title check 2026-12-20T00:45:55Z

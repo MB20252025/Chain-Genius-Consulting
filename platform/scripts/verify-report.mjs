@@ -44,7 +44,12 @@ ok(P.length === E.length && E.every((i, k) => P[k] && P[k].key === i.key && P[k]
   'V1 the summary in the PDF has the same items, amounts, products and basis as the analysis, in the same order', { pdf: P.map(i => i.key), node: E.map(i => i.key) });
 const at = pages.findIndex(p => /At a glance: where the business is exposed/.test(p));
 ok(at >= 0 && at <= 3, 'V2 the summary is in the PDF, near the start (page ' + (at + 1) + ')');
-ok(E.every(i => flat.includes(norm(i.title))), 'V3 every summary item is in the PDF text');
+// pdftotext reads table cells column by column, so a title wrapped in a cell can come out interleaved with the next column:
+// check that all the words of each title appear close together, not the exact phrase
+const words = t => norm(t).toLowerCase().split(' ').filter(w => w.length > 2), lower = flat.toLowerCase();
+const near = (t, win = 900) => { const w = words(t); if (!w.length) return true; let p = -1; while ((p = lower.indexOf(w[0], p + 1)) >= 0) { const seg = lower.slice(Math.max(0, p - 200), p + win); if (w.every(x => seg.includes(x))) return true; } return false; };
+const missing = E.filter(i => !near(i.title)).map(i => i.key);
+ok(!missing.length, 'V3 every summary item is in the PDF text (its words together)', missing);
 
 // 4. each reference points to the finding it names
 const titles = f => (f || []).map(x => norm(x.title)), rsN = titles(res.resale.findings), dmN = titles(res.demand.findings);
@@ -55,7 +60,7 @@ const bad = []; let refs = 0;
 E.forEach(i => (i.refs || []).forEach((r, k) => { refs++; const f = lab[r]; if (!f || f.id !== i.findings.filter(id => res.resale.findings.concat(res.demand.findings).some(x => x.id === id))[k]) bad.push([i.key, r, 'wrong finding']);
   else { const inReport = (S.findings || []).filter(x => x.rank === r); // the rendered page: the finding shown under this label
     if (inReport.length !== 1 || norm(inReport[0].title) !== norm(f.title)) bad.push([i.key, r, 'the report shows a different finding under this label']);
-    else if (!flat.includes(norm(f.title))) bad.push([i.key, r, 'title not in the PDF text']); } }));
+    else if (!near(f.title)) bad.push([i.key, r, 'title not in the PDF text']); } }));
 console.log('REFS', JSON.stringify(E.map(i => [i.key, (i.refs || []).map(r => r + '=' + (lab[r] || {}).id)])));
 ok(!bad.length, `V6 all ${refs} references point to the finding they name, the report shows that finding under the label, and its title is in the PDF`, bad);
 const secs = new Set(E.map(i => i.section).filter(Boolean));

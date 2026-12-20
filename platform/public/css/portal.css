@@ -58,6 +58,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .cg-queue { list-style: none; padding: 0; margin: 0 0 .5rem; } .cg-queue li { padding: .5rem 0; border-bottom: 1px solid #e3e8ec; }
 .cg-qk { display: inline-block; font-size: .75rem; font-weight: 600; padding: .05rem .45rem; border-radius: 999px; background: #e8eef3; color: #142B3E; margin-right: .3rem; }
 .cg-q-build-failed .cg-qk { background: #fde3e1; color: #8a1c12; } .cg-q-matching .cg-qk, .cg-q-data .cg-qk { background: #fff1d6; color: #6b4a00; } .cg-q-review .cg-qk, .cg-q-release .cg-qk { background: #dff0e6; color: #1d5a37; }
+.cg-q-help .cg-qk { background: #ffe2c4; color: #7a3300; } .cg-needhelp { border-left: 4px solid #d9822b; } .cg-needhelp ul { margin: .3rem 0 0; } .cg-kpi-alert strong { color: #b35a00; }
 .cg-help .cg-lead { font-size: 1.05rem; max-width: 46rem; } .cg-toc ol { columns: 2; margin: 0; } .cg-howto li { margin-bottom: .5rem; } .cg-help table td { vertical-align: top; }
 @media (max-width: 640px) { .cg-toc ol { columns: 1; } }
 .cg-send { margin: .3rem 0; padding-left: 1.1rem; } .cg-send li { margin-bottom: .25rem; } .cg-howto .cg-now { font-weight: 600; } .cg-howto .cg-done { color: #5b6b78; }

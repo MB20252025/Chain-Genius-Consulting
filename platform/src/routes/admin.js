@@ -13,6 +13,7 @@ import { caseDetail, caseOut, saveMapping } from './customer.js';
 import { createInvite } from './auth.js';
 import { releaseReport } from '../lib/release.js';
 import { queueBuild, runJob, buildReady, runQueue } from '../lib/render-jobs.js';
+import { helpSignals } from '../lib/help.js';
 
 const appUrl = ctx => ctx.env.APP_URL || new URL(ctx.req.url).origin;
 async function membersOf(env, orgId) { return (await env.DB.prepare('SELECT u.id, u.email, u.name, u.email_verified_at, u.totp_enabled, u.disabled_at, u.terms_version, u.created_at, m.role FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=?').bind(orgId).all()).results; }
@@ -28,11 +29,26 @@ function sniffReport(buf, name) {
 
 /* The consultant's work queue (13 Dec 2026): only what needs a person, most urgent first. Routine steps (profiling, matching
    suggestions, checks, readiness, analysis, the draft PDF, notifications) run without the consultant. */
+async function helpList(env, caseId = null) { // [{ c, signals }] for open assessments (or one), read from the platform's own records
+  const D = env.DB, w = caseId ? ' AND c.id=?' : '', bind = caseId ? [caseId] : [];
+  const cases = (await D.prepare(`SELECT c.*, o.name org_name, m.status mstatus, m.result_json, m.updated_at mupdated FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND COALESCE(o.showcase,0)=0 AND c.status IN ('draft','submitted','checking','more-data','analysing')${w}`).bind(...bind).all()).results;
+  if (!cases.length) return [];
+  const files = new Map((await D.prepare(`SELECT f.case_id, count(*) n, max(f.uploaded_at) last FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='data' AND f.deleted_at IS NULL${w} GROUP BY f.case_id`).bind(...bind).all()).results.map(x => [x.case_id, x]));
+  const reqs = (await D.prepare(`SELECT r.* FROM requests r JOIN cases c ON c.id=r.case_id WHERE r.status='open'${w}`).bind(...bind).all()).results;
+  return cases.map(c => { let result = null; try { result = c.result_json ? JSON.parse(c.result_json) : null; } catch (e) { result = null; }
+    const f = files.get(c.id) || {};
+    return { c, signals: helpSignals({ c, mstatus: c.mstatus, mupdated: c.mupdated, result, dataFiles: f.n || 0, lastUpload: f.last || null, requests: reqs.filter(r => r.case_id === c.id), now: env.HELP_NOW ? new Date(env.HELP_NOW).toISOString() : undefined }) }; }).filter(h => h.signals.length); // HELP_NOW: tests only
+}
+
 async function workQueue(env) {
   const D = env.DB, q = [], add = (kind, c, text, action) => q.push({ kind, caseId: c.id, title: c.title, orgName: c.org_name, text, action, at: c.updated_at || c.at || null });
+  // customers who may need help (20 Dec 2026), including assessments not sent yet; the showcase account is left out
+  for (const h of await helpList(env)) h.signals.forEach(g => add('help', h.c, g.text, g.action));
+  const helped = new Set(q.filter(x => x.kind === 'help').map(x => x.caseId));
   const cases = (await D.prepare("SELECT c.*, o.name org_name, m.status mstatus, m.result_json FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND c.status IN ('submitted','checking','analysing')").all()).results;
   for (const c of cases) {
     const rd = c.result_json ? (JSON.parse(c.result_json).readiness || {}) : {};
+    if (c.mstatus === 'needs-confirmation' && helped.has(c.id)) continue; // already explained under "Customer needs help"
     if (c.mstatus === 'needs-confirmation') add('matching', c, 'The matching waits for the customer (column matches or old open orders).', 'Review the matching');
     else if (c.mstatus !== 'complete') add('matching', c, 'The column matching is not complete.', 'Review the matching');
     else if (rd.overall === 'more-info') add('data', c, 'SCIE says more information is needed for the main analyses.', 'Ask for more data, or analyse with what is there');
@@ -45,7 +61,7 @@ async function workQueue(env) {
   failed.forEach(j => add('build-failed', { id: j.case_id, title: j.title, org_name: j.org_name, updated_at: j.finished_at }, `The automatic report could not be built: ${j.error}`, 'Fix the cause and rebuild, or upload a PDF'));
   const running = (await D.prepare("SELECT j.*, c.title, o.name org_name FROM render_jobs j JOIN cases c ON c.id=j.case_id JOIN orgs o ON o.id=c.org_id WHERE j.status IN ('queued','running')").all()).results;
   running.forEach(j => add('building', { id: j.case_id, title: j.title, org_name: j.org_name, updated_at: j.created_at }, 'SCIE is preparing the draft report (hourly).', 'Nothing to do yet'));
-  const ORDER = ['build-failed', 'matching', 'data', 'review', 'release', 'building'];
+  const ORDER = ['help', 'build-failed', 'matching', 'data', 'review', 'release', 'building'];
   return q.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
@@ -59,8 +75,9 @@ export function adminRoutes(r) {
     const emailFailed = unsentRows.filter(m => mailState(m, true) === 'failed').length, emailRetrying = unsentRows.filter(m => mailState(m, true) === 'retrying').length;
     const unverified = (await D.prepare("SELECT count(*) n FROM users WHERE role='customer' AND email_verified_at IS NULL AND disabled_at IS NULL").first()).n;
     const work = (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status IN ('submitted','checking','more-data','analysing') ORDER BY c.updated_at").all()).results;
+    const queue = await workQueue(ctx.env);
     return json({ byStatus, openRequests: openReq, outboxUnsent: outbox, emailFailed, emailRetrying, unverified, work: work.map(c => ({ ...caseOut(c), orgName: c.org_name })), retention: await dueList(ctx.env),
-      email: (ctx.env.SMTP_USER && ctx.env.SMTP_PASS) || ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue: await workQueue(ctx.env) });
+      email: (ctx.env.SMTP_USER && ctx.env.SMTP_PASS) || ctx.env.RESEND_API_KEY ? 'provider' : 'manual', reports: buildReady(ctx.env) ? 'manual' : 'automatic', queue, helpCases: new Set(queue.filter(x => x.kind === 'help').map(x => x.caseId)).size });
   });
 
   // system health (13 Dec 2026): scheduled runs, builds waiting and failed, recent server errors; failed builds can be retried
@@ -155,7 +172,7 @@ export function adminRoutes(r) {
     d.org = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(c.org_id).first();
     d.notes = (await ctx.env.DB.prepare('SELECT * FROM notes WHERE case_id=? ORDER BY created_at').bind(c.id).all()).results;
     d.deletions = (await ctx.env.DB.prepare('SELECT * FROM deletions WHERE case_id=? ORDER BY at').bind(c.id).all()).results.map(x => ({ ...x, objects: JSON.parse(x.objects_json) }));
-    d.holdReason = c.hold_reason; d.members = await membersOf(ctx.env, c.org_id); return json(d);
+    d.holdReason = c.hold_reason; d.members = await membersOf(ctx.env, c.org_id); d.help = ((await helpList(ctx.env, c.id))[0] || {}).signals || []; return json(d);
   });
   r.on('POST', '/api/admin/cases/:id/status', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), b = await readJson(ctx.req);
