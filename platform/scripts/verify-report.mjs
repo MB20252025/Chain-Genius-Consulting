@@ -85,6 +85,11 @@ lk.forEach(k => { const n = lines[k].length - new Set(lines[k]).size; if (n) lin
 ok(!lineOverlap.length, 'V9 no order line is counted in two money items (orders past due, old orders, orders into excess)', lineOverlap);
 const ov = []; present.forEach((a, i) => present.slice(i + 1).forEach(b => { const s = new Set(ids[a]), n = ids[b].filter(x => s.has(x)).length; if (n) ov.push([a, b, n]); }));
 console.log('PRODUCT_OVERLAPS', JSON.stringify(ov));
+{ const ix = F('RS-ORDER-INTO-EXCESS'), od = F('RS-OVERDUE'), pd = ix ? ix.items.filter(x => (A.overdue || []).some(q => q.po === x.po && q.id === x.id)).length : 0;
+  console.log('PAST_DUE_LINES', JSON.stringify({ pastDueFinding: od ? od.items.length : 0, pastDueForExcessProducts_listedUnderOrdersIntoExcessOnly: pd, noteInPastDueFinding: !!(od && /already holding excess stock/.test(od.limits)) }));
+  const al = rows.flatMap(r => (r.alternatives || []).map(q => q.status + '/' + q.from)), cnt = {}; al.forEach(k => { cnt[k] = (cnt[k] || 0) + 1; });
+  const dep = F('RS-DEPENDENCY-RISK');
+  console.log('ALTERNATIVES', JSON.stringify({ summary: A.alternatives || null, byStatus: cnt, productsWithApproved: rows.filter(r => r.altApproved > 0).length, dependencyFindingProducts: dep ? dep.items.length : 0, altCheckFinding: !!F('RS-ALT-CHECK'), dependencyLeftOut: !!(dep && /Not included/.test(dep.limits)) })); }
 ok(!ov.some(([a, b]) => (a === 'stockout' && b === 'critical') || (a === 'excess' && b === 'falling') || (a === 'falling' && b === 'excess')),
   'V10 the exclusive pairs do not share products (stock-out vs critical; excess vs falling sales)');
 console.log(`verify-report: ${pass} passed, ${fail} failed`);
