@@ -101,7 +101,7 @@ export function billingRoutes(r) {
     const s = await stripe(ctx.env, 'POST', '/v1/checkout/sessions', {
       mode: p.mode, client_reference_id: oid, line_items: { 0: { price: priceId(ctx.env, key), quantity: 1 } },
       success_url: `${url}/dashboard.html#/billing?paid=${oid}`, cancel_url: `${url}/dashboard.html#/billing?cancelled=${oid}`,
-      customer: org.provider_customer || undefined, customer_email: org.provider_customer ? undefined : u.email,
+      customer: org.provider_customer || undefined, customer_email: org.provider_customer ? undefined : u.email, adaptive_pricing: { enabled: 'false' }, // prices are in pounds (terms): no conversion into the visitor's currency
       metadata: meta, ...(p.mode === 'subscription' ? { subscription_data: { metadata: meta } } : { invoice_creation: { enabled: 'true' }, payment_intent_data: { metadata: meta } }),
       ...(ctx.env.STRIPE_TAX === 'on' ? { automatic_tax: { enabled: 'true' } } : {}) }, oid);
     await ctx.env.DB.prepare('UPDATE orders SET provider_session=?, checkout_url=? WHERE id=?').bind(s.id, s.url, oid).run();
