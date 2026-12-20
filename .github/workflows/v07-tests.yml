@@ -11,7 +11,6 @@ on:
     paths-ignore:
       - "applications/inventory-intelligence-engine/tests/logs/**"
       - "applications/inventory-intelligence-engine/tests/V07-TEST-RECORD.md"
-      - "applications/inventory-intelligence-engine/tests/FULL-TIER-REQUEST.txt"
 
 permissions:
   contents: read

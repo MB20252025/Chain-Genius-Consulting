@@ -2145,3 +2145,6 @@ instead of behaviour. On the owner's instruction they were replaced before Tag-1
 - checksums.txt: the three files' new hashes (all three lines were still PENDING, so no approved line changed).
 - Weekly full tier: `.github/workflows/v07-full-weekly.yml` (guard first, then `run-all.sh --full`), started by a push changing
   `tests/FULL-TIER-REQUEST.txt`, because GitHub runs scheduled triggers only from main, which stays unchanged.
+- Correction: commit aa87b7d also added the request file to `paths-ignore` in the protected `.github/workflows/v07-tests.yml`; the
+  guard rightly failed that commit ("CHANGED since the approved baseline"). The edit was reverted in the next commit, not
+  approved; a request push therefore also runs the fast tier, which is harmless.
