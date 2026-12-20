@@ -1,0 +1,44 @@
+# One-off READ-ONLY email check (20 Dec 2026). Prints only whether secrets exist (never values), the Worker's secret NAMES, and
+# counts from the live outbox (no addresses, subjects or bodies). Changes nothing.
+name: Read-only email check
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/VERIFY.txt']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: platform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci > /dev/null
+      - name: GitHub secrets present? (names only)
+        env:
+          S_GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          S_GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          S_SMTP_USER: ${{ secrets.SMTP_USER }}
+          S_SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          S_SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          S_GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          S_GMAIL_PASSWORD: ${{ secrets.GMAIL_PASSWORD }}
+          S_MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          S_OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+        run: for v in GMAIL_ADDRESS GMAIL_APP_PASSWORD SMTP_USER SMTP_PASS SMTP_PASSWORD GMAIL_USER GMAIL_PASSWORD MAIL_FROM OWNER_EMAIL; do n="S_$v"; if [ -n "${!n}" ]; then echo "GITHUB_SECRET $v present "; else echo "GITHUB_SECRET $v absent"; fi; done
+      - name: Worker secrets (names only) and the live outbox (counts only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler secret list --format json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{console.log('WORKER_SECRET_NAMES',JSON.parse(d).map(s=>s.name).sort().join(' '))}catch(e){console.log('WORKER_SECRET_NAMES could not read')}})"
+          ID=$(npx wrangler d1 list --json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const x=JSON.parse(d).find(b=>b.name==='chain-genius');process.stdout.write(x?x.uuid:'')})")
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          q() { npx wrangler d1 execute chain-genius --remote --json --command "$1" 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{console.log('$2',JSON.stringify(JSON.parse(d)[0].results))}catch(e){console.log('$2 error')}})"; }
+          q "SELECT COALESCE(provider,'none') provider, (sent_at IS NOT NULL) sent, COUNT(*) n, MIN(created_at) first, MAX(created_at) last FROM outbox GROUP BY 1,2 ORDER BY 1,2" OUTBOX_BY_PROVIDER
+          q "SELECT MAX(sent_at) last_sent, MAX(created_at) last_created FROM outbox" OUTBOX_TIMES
+          q "SELECT substr(COALESCE(error,''),1,40) err, COUNT(*) n FROM outbox WHERE sent_at IS NULL GROUP BY 1" OUTBOX_UNSENT_REASONS
+          q "SELECT substr(created_at,1,10) day, COALESCE(provider,'none') provider, (sent_at IS NOT NULL) sent, COUNT(*) n FROM outbox WHERE created_at>'2026-12-10' GROUP BY 1,2,3 ORDER BY 1" OUTBOX_RECENT_DAYS
