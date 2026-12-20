@@ -19,7 +19,14 @@ export async function renderReport(browser, { base, token, customerName, comment
   const prep = await p1.evaluate(t => window.CGRender.prepare(t).catch(e => ({ error: String(e && e.message || e) })), token);
   await p1.close();
   if (!prep || prep.error) throw new Error('The files could not be prepared for SCIE: ' + (prep && prep.error || 'unknown reason'));
+  return renderPrepared(browser, { base, headers: hdr, prep, customerName, commentary, consultant, timeoutMs });
+}
 
+/* The second half: SCIE analyses an already prepared workbook and prints its report. Also used by the read-only checks
+   (scripts/verify-report.mjs) to render a report from the same code without creating anything in the portal.
+   prep = { b64, name, job: { case: { id, package } }, cost }. */
+export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, timeoutMs = 120000 }) {
+  const hdr = headers, errors = [];
   const page = await browser.newPage();
   page.on('pageerror', e => errors.push(String(e && e.message || e).slice(0, 300)));
   await page.setExtraHTTPHeaders(hdr);
@@ -113,7 +120,7 @@ export async function renderReport(browser, { base, token, customerName, comment
         engineFindings: (Fm.rows || []).map(r => ({ id: r.id, tier: r.tier, confidence: r.confidence, status: r.status || null })) };
     } catch (e) { out.notes.push('The quality facts could not be read: ' + String(e && e.message || e)); }
     // 4. what the consultant reviews before approving: every finding in the report, most urgent first
-    out.findings = [...rep.querySelectorAll('.scie-finding')].map(li => ({ tier: (li.querySelector('.scie-ftier') || {}).textContent || '', title: (li.querySelector('.scie-ftitle') || {}).textContent || '',
+    out.findings = [...rep.querySelectorAll('.scie-finding')].map(li => ({ rank: ((li.querySelector('.scie-frank') || {}).textContent || '').trim() || null, tier: (li.querySelector('.scie-ftier') || {}).textContent || '', title: (li.querySelector('.scie-ftitle') || {}).textContent || '',
       impact: (li.querySelector('.scie-fimpact') || {}).textContent || '', confidence: ((li.querySelector('.scie-fconf') || {}).textContent || '').replace(/^Data confidence:\s*/, ''), status: (li.querySelector('.scie-fstatus') || {}).textContent || null }));
     out.sections = [...rep.querySelectorAll('.scie-report-sec h2')].map(h => h.textContent);
     out.cover = ((rep.querySelector('.scie-report-cover [data-cover-for]') || {}).textContent || '').trim();

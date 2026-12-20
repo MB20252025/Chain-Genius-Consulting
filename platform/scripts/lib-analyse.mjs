@@ -22,12 +22,12 @@ export function analyseWorkbook(ctx, wb, extra = {}) {
   const ml = L.multiLocation(wb, plan); if (ml && ml.pure && o.sumLocations === undefined) o.sumLocations = true;
   I.assess(wb, plan); plan.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
   const old = L.oldOpenLines(wb, plan, o); if (extra.oldLines === 'all' && old) o.oldLines = { decided: true, notComing: old.lines.map(l => l.key), total: old.lines.length, at: 'test' };
-  const chk = IN.check(wb, plan, o), book = X.read(IN.build(wb, plan, o), { type: 'array', cellDates: true }), e = E.runEngine({ workbook: book });
+  const chk = IN.check(wb, plan, o), built = IN.build(wb, plan, o), book = X.read(built, { type: 'array', cellDates: true }), e = E.runEngine({ workbook: book });
   if (!e || !e.result) return { plan, chk, old, error: e && e.errors };
   const rows = book.Sheets[RS.SHEET] ? X.utils.sheet_to_json(book.Sheets[RS.SHEET], { defval: null }) : [], link = {};
   if (book.Sheets[RS.SUPPLIER_SHEET]) X.utils.sheet_to_json(book.Sheets[RS.SUPPLIER_SHEET], { defval: null }).forEach(r => { if (r.SKU != null) link[String(r.SKU).trim()] = r.Supplier; });
   const sup = book.Sheets.Suppliers ? X.utils.sheet_to_json(book.Sheets.Suppliers, { defval: null }) : [], lead = {}, names = {}; sup.forEach(r => { if (r.Supplier_ID != null) { lead[r.Supplier_ID] = r.Standard_Lead_Time_Days; names[r.Supplier_ID] = r.Supplier_Name; } });
   const resale = RS.analyse(e.result, rows, { supplierLead: lead, supplierNames: names, productSupplier: link }), onOrder = {}; (resale.rows || []).forEach(r => { if (r.onOrder != null) onOrder[r.id] = r.onOrder; });
   const demand = DM.analyse(e.result, { onOrder });
-  return { plan, chk, old, opts: o, engine: e.result, resale, demand, exposure: ctx.CGExposure.summarise({ engine: e.result, resale, demand }) };
+  return { plan, chk, old, opts: o, built, engine: e.result, resale, demand, exposure: ctx.CGExposure.summarise({ engine: e.result, resale, demand }) };
 }
