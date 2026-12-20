@@ -120,7 +120,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     // 4. what the consultant reviews before approving: every finding in the report, most urgent first
     out.findings = [...rep.querySelectorAll('.scie-finding')].map(li => ({ rank: ((li.querySelector('.scie-frank') || {}).textContent || '').trim() || null, tier: (li.querySelector('.scie-ftier') || {}).textContent || '', title: (li.querySelector('.scie-ftitle') || {}).textContent || '',
       impact: (li.querySelector('.scie-fimpact') || {}).textContent || '', confidence: ((li.querySelector('.scie-fconf') || {}).textContent || '').replace(/^Data confidence:\s*/, ''), status: (li.querySelector('.scie-fstatus') || {}).textContent || null }));
-    out.sections = [...rep.querySelectorAll('.scie-report-sec h2')].map(h => h.textContent);
+    out.sections = [...rep.querySelectorAll('.scie-report-sec > h2')].map(h => h.textContent.trim()).filter(Boolean); // the sections' own headings, not headings inside panels
     out.cover = ((rep.querySelector('.scie-report-cover [data-cover-for]') || {}).textContent || '').trim();
     return out;
   }, commentary || '', consultant || '', prep.cost || null);

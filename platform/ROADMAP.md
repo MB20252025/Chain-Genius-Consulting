@@ -4,7 +4,7 @@ The owner's twelve items, in his order. Kept intact; only the status changes as 
 Statuses distinguish: **Built** (code written), **Tested** (automated tests pass locally and in CI), **Deployed** (on the live
 site), **Verified live** (checked on the live site itself). Local tests passing never counts as complete.
 
-Last updated 20 Dec 2026. Live version 7137f339 = commit 41dd5b8 (+ deploy request, e72ab7c), deployed 19 Dec 23:54; commit confirmed from the live version; served code verified read-only. Later commits are built and tested, NOT deployed.
+Last updated 20 Dec 2026. Live version 1cf20d98 = commit 91e1dd8 (+ deploy request, 9824a3d), deployed 20 Dec 00:25; commit confirmed from the live version; public files identical to that build; the owner's workbook checked on the live code (read-only). Later commits are built and tested, NOT deployed.
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
@@ -112,7 +112,7 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   the email or the record. The billing button now reads "Manage subscription, cards and invoices". Two more webhook events
   (invoice.payment_failed, invoice.upcoming) are registered when the payment set-up is run.
 
-## Exposure summary and supplier dependency (built and tested, NOT deployed)
+## Exposure summary and supplier dependency (deployed 20 Dec 00:25; verified on the owner's workbook, one fix pending deployment)
 
 - "At a glance: where the business is exposed" opens the Diagnostic report: sales at risk from stock-outs, critically low stock,
   orders past due, purchases needed, old orders that may not be coming, sales relying on single often-late suppliers, orders into
@@ -125,9 +125,37 @@ Read-only run of the full analysis on the owner's workbook (anonymised log) foun
   with the extra days to allow. On the owner's workbook: 11 products, 6 to 9 extra days.
 - On the owner's workbook (read-only): 222 products single-sourced; every supplier often late; the largest takes 8.1% of spend.
 
+## Live check of the exposure summary (20 Dec, read-only) and the fix found
+
+- scripts/verify-report.mjs renders the Diagnostic PDF with the hosted service's own report code and checks: the summary in the
+  PDF equals the analysis; it is on page 2; each reference (R1, D2 ...) shows the finding it names; products are counted once in
+  each item; no order line is counted in two items. On the live code with the owner's workbook: 9 of 10 checks pass.
+- Found: 25 order lines past due for products already in excess were counted both as "past due" (chase) and "orders into excess"
+  (reduce or cancel). Fixed (NOT deployed): such lines are reported once, under orders into excess, with "do not chase them";
+  past due on the owner's workbook falls from £333,820 (28 products) to £46,397 (4). With the fix: 10 of 10.
+- The summary says that a product can appear in more than one row (different measures), but no amount is counted twice.
+
+## Alternative suppliers (built and tested, NOT deployed)
+
+- Read from the customer's own files, with nothing to fill in: alternative-supplier columns in the product list ("Alternative
+  supplier", "Secondary supplier", "Supplier 2" ...; several codes per cell), an approval column in the supplier list
+  ("Approved", "Approval status", "ASL" ...), the supplier list's Active column, and suppliers that delivered the product over
+  12 months ago. The matching screen says what it found.
+- Approved (relied on) only when the supplier list records it as approved, or it is listed AND has supplied that product before.
+  Never when inactive, not approved, also often late, or not found. Anything else is "not confirmed": shown, never relied on.
+- Effects: the dependency finding and exposure item leave out products with an approved alternative (and say so); unconfirmed
+  alternatives are named with "check it is approved"; a new Monitor finding flags listed back-ups that cannot be relied on.
+  Reorder dates and quantities unchanged.
+
+## Owner dashboard: customers who may need help (built and tested, NOT deployed)
+
+- On the work list (first, with a count) and the case page: unsure or unanswered old orders, an export with many matches to
+  confirm, problems in the files, files uploaded but not sent (3 days), more data not received (5 days), the customer's open
+  questions. Never shown to the customer. Old-order answers were already on the case page.
+
 ## Test baseline
 
-- Itemised explanation of the 22 pending items for the owner's review: platform/docs/BASELINE-PENDING-2026-12-20.md. The baseline
+- Itemised explanation of the 22 pending items, grouped as guard infrastructure, established calculations, new functionality and shadow-mode calculations for the owner's review: platform/docs/BASELINE-PENDING-2026-12-20.md. The baseline
   has not been changed.
 
 ## Notifications

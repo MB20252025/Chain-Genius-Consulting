@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7 Alternative suppliers; one order line counted once (20 Dec 2026; NOT a release, no tag)
+- resale-ordering.js: alternatives per product (approved / unconfirmed / not usable, with the reason); RS-DEPENDENCY-RISK leaves out
+  products with an approved alternative; new RS-ALT-CHECK (Monitor); productSuppliers reads alternative-supplier columns;
+  supplierApprovals and optionsFromBook added. Past-due lines for products in excess are reported under RS-ORDER-INTO-EXCESS
+  only (found by the live check: 25 lines counted twice). Reorder dates and quantities unchanged (test-resale-ordering 26/26).
+- exposure.js: dependency leaves out products with an approved alternative; a note that no amount is counted in two rows.
+
 ## v0.7 Exposure summary and supplier dependency (20 Dec 2026; NOT a release, no tag)
 - New js/analysis/exposure.js (CGExposure): reads the engine, reseller and demand results; no calculation of its own.
 - resale-ordering.js: sourcing per product (suppliers in the last 12 months), each supplier's share of purchase spend, yearly sales
