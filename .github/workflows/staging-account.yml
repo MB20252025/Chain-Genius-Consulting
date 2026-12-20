@@ -1,0 +1,33 @@
+# Creates one fictional test customer on STAGING only (scripts/staging-account.mjs): fictional data, both roles, never the live Worker or
+# database. Triggered by changing platform/STAGING-RUN.txt on development/v0.7. Prints PASS/FAIL lines, statuses and
+# small screenshots; no credentials.
+name: Staging test account
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/STAGING-ACCOUNT.txt']
+permissions:
+  contents: read
+concurrency: { group: staging-account, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: platform } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci > /dev/null && npm i --no-save puppeteer-core@24 > /dev/null
+      - name: Staging configuration (staging database only)
+        run: |
+          ID=$(npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name==='chain-genius-staging');process.stdout.write(x?x.uuid:'')}catch(e){}})")
+          [ -n "$ID" ] || { echo "No staging database."; exit 1; }
+          node scripts/staging-config.mjs "$ID"
+      - name: One fictional customer account on staging (password printed only encrypted)
+        env:
+          PORTAL_URL: 'https://chain-genius-staging.mckinlay-benn.workers.dev'
+        run: node scripts/staging-account.mjs
