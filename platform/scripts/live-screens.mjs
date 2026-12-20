@@ -15,6 +15,9 @@ for (const [w, h, tag] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) for (co
   (await pg.$$eval('a[href]', as => as.map(a => a.href)).catch(() => [])).forEach(u => { if (u.startsWith('http')) links.add(u.split('#')[0]); });
   const prices = (await pg.evaluate(() => (document.body.innerText.match(/£\s?[\d,]+(\.\d\d)?/g) || []).join(' ')).catch(() => '')).slice(0, 200);
   await pg.screenshot({ path: `${OUT}/${tag}-${p.replace(/\//g, '_')}.png`, fullPage: true });
+  if (process.env.PRINT_SMALL) { const hgt = await pg.evaluate(() => document.documentElement.scrollHeight).catch(() => h), sc = tag === 'phone' ? 0.8 : 0.3;
+    const jpg = await pg.screenshot({ type: 'jpeg', quality: 40, clip: { x: 0, y: 0, width: w, height: Math.min(hgt, tag === 'phone' ? 4000 : 3000), scale: sc } });
+    console.log(`IMG ${tag}-${p.replace(/\//g, '_')} ${Buffer.from(jpg).toString('base64')}`); }
   const bad = !(st === 200 || st === 304) || side > 2 || errs.length; // 304: served from the browser's cache if (bad) problems++;
   console.log(`${bad ? 'PROBLEM' : 'OK'} ${tag} ${p}: status ${st}, sideways ${side}px, errors ${errs.length}${errs.length ? ' ' + JSON.stringify(errs.slice(0, 2)) : ''}${prices ? ' | prices: ' + prices : ''}`);
   await pg.close(); }

@@ -36,12 +36,7 @@ jobs:
           curl -sL "$PORTAL_URL/resources/data-requirements-guide.html" | grep -c "Optional extra columns" | sed 's/^/GUIDE_OPTIONAL_COLUMNS_SECTION /'
           node tests/hosted-smoke.mjs
       - name: Public pages in Chrome, desktop and phone
-        env: { CHROME_PATH: /usr/bin/google-chrome, OUT: /tmp/live-screens }
+        env: { CHROME_PATH: /usr/bin/google-chrome, OUT: /tmp/live-screens, PRINT_SMALL: '1' }
         run: node scripts/live-screens.mjs https://chain-genius.mckinlay-benn.workers.dev
-      - name: Small copies of key screenshots in the log (public pages only), for review where artifacts cannot be downloaded
-        run: |
-          for f in phone-index phone-packages phone-get-started phone-signin desktop-index desktop-packages; do
-            convert "/tmp/live-screens/$f.png" -resize 360x -crop 360x2400+0+0 -quality 45 "/tmp/$f.jpg" && echo "IMG $f $(base64 -w0 /tmp/$f.jpg)"
-          done
       - uses: actions/upload-artifact@v4
         with: { name: live-screens, path: /tmp/live-screens, retention-days: 3 }
