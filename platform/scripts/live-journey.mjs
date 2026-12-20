@@ -41,12 +41,12 @@ step('account', { verified: !!me.user.emailVerified, terms: !!me.user.termsAccep
 const W = vm.createContext({ TextDecoder, Uint8Array, ArrayBuffer, Date, console, btoa, atob }); W.window = W; W.globalThis = W; W.document = { readyState: 'complete', getElementById: () => null, addEventListener() {} };
 for (const f of [APP + '/assets/xlsx.mini.min.js', APP + '/js/import/customer-matching.js', APP + '/js/import/data-intel.js', APP + '/js/resale/resale-ordering.js', 'public/js/common.js', 'public/js/intake.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), W, { filename: f });
 const X = W.XLSX, IN = W.CGIntake, L = W.CGMap.logic, GEN = require(APP + '/examples/generate.js'), gc = GEN.build().find(b => b.id === 'garden-centre'), files = GEN.toBuffers(X, gc);
-const sendData = async (cid, pkg, extra = {}) => { const { wb } = IN.combine(files.map(f => ({ name: f.name, buf: f.buf.buffer.slice(f.buf.byteOffset, f.buf.byteOffset + f.buf.byteLength) })));
+const sendData = async (cid, pkg, extra = {}, fset = files, submit = true) => { const { wb } = IN.combine(fset.map(f => ({ name: f.name, buf: f.buf.buffer.slice(f.buf.byteOffset, f.buf.byteOffset + f.buf.byteLength) })));
   const P = IN.plan(wb, null, null, pkg).plan, o = { gbp: true, dates: 'dmy', productOnly: true, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] };
   P.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
   const ol = L.oldOpenLines(wb, P, o); if (ol && ol.lines.length) o.oldLines = { decided: true, coming: ol.lines.map(x => x.key), notComing: [], unsure: [], total: ol.lines.length, at: new Date().toISOString().slice(0, 10) };
-  const res = IN.check(wb, P, o); r = await cu.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: res, signatures: IN.signatures(wb, P) }); step('matching saved', { status: r.status, matching: r.data.status });
-  r = await cu.post(`/api/cases/${cid}/submit`, { message: 'Live test with fictional data: please treat as a test.', ...extra }); step('sent', { status: r.status, caseStatus: r.data.status, error: r.data.error ? String(r.data.error).slice(0, 160) : undefined }); };
+  const res = IN.check(wb, P, o); r = await cu.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: res, signatures: IN.signatures(wb, P) }); step('matching saved', { status: r.status, matching: r.data.status, toConfirm: res.toConfirm });
+  if (!submit) return; r = await cu.post(`/api/cases/${cid}/submit`, { message: 'Live test with fictional data: please treat as a test.', ...extra }); step('sent', { status: r.status, caseStatus: r.data.status, error: r.data.error ? String(r.data.error).slice(0, 160) : undefined }); };
 let cases = (await cu.get('/api/cases')).data.cases.filter(c => !c.example), hc = cases.find(c => c.package === 'health-check');
 if (!hc) { r = await cu.post('/api/cases', { package: 'health-check', title: 'Free Health Check' }); step('Health Check started', { status: r.status }); cases = (await cu.get('/api/cases')).data.cases.filter(c => !c.example); hc = cases.find(c => c.package === 'health-check'); }
 let d = (await cu.get(`/api/cases/${hc.id}`)).data;
@@ -61,8 +61,18 @@ if (hc.status !== 'report-ready') step('OWNER ACTION', 'when the Health Check re
 let dg = cases.find(c => c.upgradedFrom === hc.id);
 if (!dg && d.upgrade && d.upgrade.state === 'available') { const pr = (await cu.get('/api/prices')).data.prices.find(p => p.key === 'diagnostic-stock'); step('Diagnostic price the customer sees', pr && pr.price != null ? '£' + pr.price : 'Price on request (no price set by the owner)');
   r = await cu.post(`/api/cases/${hc.id}/upgrade`, { package: 'diagnostic-stock' }); step('upgraded', { status: r.status, filesCopied: r.data.files, matching: r.data.matching }); cases = (await cu.get('/api/cases')).data.cases.filter(c => !c.example); dg = cases.find(c => c.upgradedFrom === hc.id); }
+// the Diagnostic: the customer adds its own alternative-supplier column to the (fictional) product list before sending, so the
+// consultant's alternative-supplier review can be checked live: HG-0001 names Meadow Plant Company (in the supplier list, no history
+// for that product: "listed, not verified"), HG-0017 names Pennine Pots and Stone, HG-0011 names "Oakfield Nurseries" (not in the
+// supplier list: "not usable")
+const ALT = { 'HG-0001': 'MPC', 'HG-0017': 'PPS', 'HG-0011': 'Oakfield Nurseries' };
+const altFiles = () => files.map(f => { if (f.name !== 'Products.xlsx') return f; const wb = X.read(f.buf), n = wb.SheetNames[0];
+  wb.Sheets[n] = X.utils.json_to_sheet(X.utils.sheet_to_json(wb.Sheets[n], { defval: null }).map(p => Object.assign(p, { 'Alternative supplier': ALT[p.SKU] || null })));
+  return { name: f.name, buf: Buffer.from(X.write(wb, { type: 'array', bookType: 'xlsx' })) }; });
 if (dg) { let dd = (await cu.get(`/api/cases/${dg.id}`)).data;
-  if (dd.case.status === 'draft') { step('payment shown before sending', dd.payment ? { price: dd.payment.price, invoice: dd.payment.invoice } : 'none');
+  if (dd.case.status === 'draft') { const pf = dd.files.find(f => f.kind === 'data' && f.name === 'Products.xlsx' && !f.deletedAt), af = altFiles();
+    if (pf && !dd.files.some(f => f.replaces)) { r = await cu.req('POST', `/api/cases/${dg.id}/files?name=Products.xlsx&replaces=${encodeURIComponent(pf.id)}`, af.find(f => f.name === 'Products.xlsx').buf, true); step('product list replaced (with alternative suppliers)', { status: r.status }); }
+    await sendData(dg.id, 'diagnostic-stock', {}, af, false); dd = (await cu.get(`/api/cases/${dg.id}`)).data; step('payment shown before sending', dd.payment ? { price: dd.payment.price, invoice: dd.payment.invoice } : 'none');
     r = await cu.post(`/api/cases/${dg.id}/submit`, { message: 'Live test: should be refused without the invoice agreement' }); step('send WITHOUT agreeing to the invoice', { status: r.status, refused: r.status === 402, code: r.data.code });
     r = await cu.post(`/api/cases/${dg.id}/submit`, { message: 'Live test with fictional data: please treat as a test.', agreeInvoice: true }); step('send agreeing to the invoice', { status: r.status, caseStatus: r.data.status }); dd = (await cu.get(`/api/cases/${dg.id}`)).data; }
   const dr = dd.files.filter(f => f.kind === 'report'); step('Diagnostic', { status: dd.case.status, note: dd.case.statusNote ? String(dd.case.statusNote).slice(0, 140) : null, released: !!dd.case.releasedAt, reportsVisible: dr.length, paymentStillDue: !!dd.payment });
