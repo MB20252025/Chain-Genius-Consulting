@@ -104,7 +104,7 @@ r = await B.post('/api/billing/portal'); ok(r.status === 200 && /^https:\/\/bill
 let mC = null; try {
 // ---- 4. Monitor annual: a renewal that fails (grace period), then paid on retry ------------------------------------------------
 var clockC = await stripe('POST', '/v1/test_helpers/test_clocks', { frozen_time: Math.floor(Date.now() / 1000), name: 'CG staging C ' + stamp });
-const Cc = await customer('cedar'), cusC = await stripe('POST', '/v1/customers', { email: Cc.email, name: 'Cedar Trading (fictional)', test_clock: clockC.id, metadata: { org: Cc.org } });
+var Cc = await customer('cedar'), cusC = await stripe('POST', '/v1/customers', { email: Cc.email, name: 'Cedar Trading (fictional)', test_clock: clockC.id, metadata: { org: Cc.org } });
 d1(`UPDATE orgs SET provider_customer='${cusC.id}' WHERE id='${esc(Cc.org)}'`);
 await viaApi(Cc, cusC, 'monitor-annual'); const paidC = true;
 mC = await until(async () => { const m = (await Cc.get('/api/billing')).data.monitor; return m && m.active && m.refresh ? m : null; }, 120e3);
