@@ -1,0 +1,98 @@
+# Encrypted backups and restoration
+
+Approved by the owner on 21 December 2026. Uses only free services: GitHub Actions and Cloudflare Workers Free.
+
+## What it does
+
+`.github/workflows/backup.yml` runs when the last line of `platform/BACKUP-REQUEST.txt` on `development/v0.7` changes. It then:
+
+1. **Exports** the database with `wrangler d1 export`. The live database is only read; nothing is written to it.
+2. **Encrypts** the export with AES-256-GCM before anything is kept. The key comes from the `BACKUP_KEY` secret using scrypt, with a new random salt each time.
+   - GCM is authenticated: a changed, truncated or wrong-key file is refused, not half-restored.
+3. **Keeps** the encrypted file (`.cgbk`) and a manifest as a download on the run page.
+   - Live backups are kept for **90 days** (3 months). Demonstrations are kept for 1 day.
+   - The manifest holds only table names, row counts, totals and short fingerprints. It holds no customer data.
+4. **Restore test**, run on every backup:
+   - decrypts the file and checks its SHA-256 against the manifest;
+   - creates a **new, separate** scratch database, `chain-genius-restore-test`, and loads the backup into it. The workflow first checks the scratch database is neither the live nor the staging database.
+5. **Compares** the scratch database with the backup:
+   - every table's row count;
+   - fingerprints of every row of the users, orgs, cases, orders, subscriptions, entitlements and file_meta tables;
+   - every stored file part (key, size, first and last 32 bytes);
+   - total stored file bytes, paid order total, latest audit entry and user count.
+6. **Deletes** the scratch database.
+
+The workflow never restores into the live or staging database. **A live restoration needs the owner's separate explicit approval** and is done by hand, as described below.
+
+## Requests
+
+Put the request on the last line of `platform/BACKUP-REQUEST.txt`:
+
+| Last line | What happens |
+|---|---|
+| `Request: demonstrate on staging` | The staging database is backed up with a throwaway key made inside the run and discarded at its end, then restore-tested. |
+| `Request: backup live` | The live database is backed up with `BACKUP_KEY`, kept for 90 days, then restore-tested in the scratch database. |
+
+GitHub only runs scheduled workflows from `main`, which is protected and unchanged. Until a scheduled backup is approved there, backups run only when requested. Cloudflare's own 7-day point-in-time recovery (Time Travel) continues alongside.
+
+## Evidence (21 December 2026, staging, fictional data)
+
+Run 50779552129 (`Encrypted backup`, development/v0.7) succeeded:
+
+- `BACKUP chain-genius-staging: 28 tables, 1078 rows, 6.72 MB SQL -> 6.72 MB encrypted`
+- `STEP decrypted and checked against the manifest (SHA-256 matches)`
+- `STEP prepared for restore: 11 stored file part(s) split into statements D1 accepts`
+- `STEP record fingerprints compared: users, orgs, cases, orders, subscriptions, entitlements, file_meta, file_blobs`
+- `RESTORE-TEST ... 28 tables, 1078 rows, file bytes {"v":3092234}: every table count and total matches`
+- `Scratch database deleted.`
+- The key shows only as `***` in the log.
+
+Problems found and fixed while building this:
+
+- **A raw export cannot be loaded back into D1 as it stands.** Each stored file part, up to 1 MB, is exported as one statement, and D1 refuses statements over 100 KB (`SQLITE_TOOBIG`). The restore step now splits each file part into an insert plus appended updates under the limit, and keeps the data as a BLOB. Any other over-size statement stops the restore.
+- Locally, a 1,000,000-byte part was restored byte-identical. A wrong key was refused, and a truncated file was refused.
+
+## Before the first live backup (owner)
+
+1. **Make a key** of at least 32 characters, for example a password manager's 40-character random password, and save it in your **password manager**.
+   - GitHub never shows a secret again after it is saved. A key kept only in GitHub cannot decrypt a backup if you ever lose access to GitHub.
+2. **Add the key to GitHub.** On Android Chrome, open github.com/MB20252025/Chain-Genius-Consulting, then Settings, then Secrets and variables, then Actions, then New repository secret.
+   - Name: `BACKUP_KEY`. Value: the key.
+   - Never paste it into a chat, an issue, a commit or a file.
+3. **Ask for the first live backup.** The run will stop with "BACKUP_KEY secret is missing" if the secret is absent, and will export nothing.
+
+## Retrieving and saving a backup on an Android phone
+
+1. In **Chrome**, signed in to GitHub, open the repository's **Actions** tab and choose **Encrypted backup** in the list of workflows.
+2. Open the run you want: a green tick, on `development/v0.7`.
+3. Scroll to **Artifacts** at the bottom and tap the name `cg-backup-chain-genius-<date>`. Chrome downloads a `.zip` containing the `.cgbk` file and the manifest.
+4. **Keep a copy beyond 90 days, if you want one.** Open the **Files** app, find the zip in Downloads, and share or move it to a place you control, for example Google Drive's free storage.
+   - The file is encrypted, so it is unreadable without the key.
+
+Decrypting needs Node.js, which means the Windows laptop, not the phone:
+
+```
+set BACKUP_KEY=<your key>
+node platform\scripts\backup.mjs decrypt cg-backup-...cgbk restore.sql
+```
+
+This writes `restore.sql`, already prepared for D1's statement limit.
+
+## Restoring (live: only with the owner's separate explicit approval)
+
+1. Pick the backup, and record which data would be lost: anything changed after the backup time.
+2. Prefer Cloudflare Time Travel if the incident is under 7 days old. It is exact to the minute.
+3. Otherwise:
+   - decrypt as above;
+   - create a fresh database and load `restore.sql` into it;
+   - compare it with the manifest using the restore-test step;
+   - only then point the Worker at it, or load it into the live database, as the owner approves.
+   - Never load it over the live database without a fresh export of the live database taken first.
+
+## Limits, stated plainly
+
+- **A compromised GitHub account is not covered.** Someone in control of the GitHub account (or of a workflow able to read secrets) could read `BACKUP_KEY` and the Cloudflare credential together, and so read backups and change or delete the live database. This scheme protects against loss of the database, mistakes and Cloudflare-side incidents. It does **not** protect against a GitHub account compromise. The mitigations are a strong password and two-factor authentication on GitHub, and keeping a copy of backups and the key outside GitHub.
+- **The repository is public.** Anyone signed in to GitHub can download the encrypted backup file. Its contents are unreadable without the key. The manifest shows table names and row counts, for example how many users exist, but no names, emails or files.
+- **Deleted data persists in backups.** A backup taken before a deletion keeps the deleted data, including uploaded file contents, until the backup expires at 90 days. The terms must say so.
+- **No automatic schedule yet**, for the reason given above under Requests.
+- The database is limited to 500 MB on the Free plan. The encrypted backup is about the same size as the export, well within GitHub's free artifact storage at present.
