@@ -86,3 +86,4 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .cg-altform input { width: 14rem; max-width: 100%; }
 .cg-pay { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: .6rem .8rem; margin: .6rem 0; background: #f7faf8; } .cg-pay p { margin: 0 0 .4rem; }
 .cg-next { border-left: 4px solid #2e7d4f; background: #f3faf5; } .cg-next h2 { margin-top: 0; }
+.cg-swipe{display:none}@media (max-width:600px){.cg-swipe{display:block}.cg-compare th[scope=row]{position:sticky;left:0;background:#fff;z-index:1;min-width:7.5em;box-shadow:1px 0 0 var(--line)}}

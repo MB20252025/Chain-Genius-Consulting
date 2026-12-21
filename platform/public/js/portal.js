@@ -120,7 +120,7 @@
   function compareTable(keys, labels) {
     const ps = keys.map(k => CAT.products.find(p => p.key === k)).filter(p => p && p.includes); if (ps.length < 2 || !CAT.features) return '';
     const rows = CAT.features.filter(([f]) => ps.some(p => p.includes[f]));
-    return `<div class="cg-scroll"><table class="cg-table cg-compare"><thead><tr><th></th>${ps.map((p, i) => `<th scope="col">${esc((labels && labels[i]) || p.name)}</th>`).join('')}</tr></thead><tbody>
+    return `<div class="cg-scroll"><p class="cg-hint cg-swipe">Swipe the table sideways to see every service.</p><table class="cg-table cg-compare"><thead><tr><th></th>${ps.map((p, i) => `<th scope="col">${esc((labels && labels[i]) || p.name)}</th>`).join('')}</tr></thead><tbody>
       ${rows.map(([f, label]) => `<tr><th scope="row">${esc(label)}</th>${ps.map(p => `<td>${cell(p.includes[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   const priceText = p => p.free ? '<strong>Free</strong>' : p.price != null ? `<strong>${money(Math.round(p.price * 100), 'gbp')}</strong>${p.priceNote ? ' <span class="cg-hint">' + esc(p.priceNote) + '</span>' : ''}` : p.quote ? '<span class="cg-hint">Quoted for each job</span>' : '<span class="cg-hint">Price on request</span>';
