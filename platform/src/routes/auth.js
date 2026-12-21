@@ -144,7 +144,11 @@ export function authRoutes(r) {
     const u = await ctx.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(t.user_id).first(); const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
     const p = await newPasswordHash(ctx.env, b.password);
     await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=?, must_change_pw=0, failed_logins=0, locked_until=NULL, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, now(), u.id).run();
-    await endAllSessions(ctx.env, u.id); ctx.user = u; await audit(ctx.env, ctx, 'user.password.reset'); return json({ ok: true });
+    await endAllSessions(ctx.env, u.id); ctx.user = u; await audit(ctx.env, ctx, 'user.password.reset');
+    // 21 Dec 2026 (security review): any other reset link still outstanding stops working, and the account holder is told
+    await ctx.env.DB.prepare("UPDATE one_time_tokens SET used_at=? WHERE user_id=? AND purpose='reset' AND used_at IS NULL").bind(now(), u.id).run();
+    await sendMail(ctx.env, u.email, 'Your Chain Genius password was changed', `Hello ${u.name},\n\nThe password for your Chain Genius account was just changed using a reset link, and you were signed out everywhere else.\n\nIf this was you, there is nothing more to do. If it was not, reset your password now from the sign-in page (${appUrl(ctx)}/, "Forgotten password") and reply to this email so we can help.\n\nChain Genius Consulting`);
+    return json({ ok: true });
   });
 
   r.on('POST', '/api/auth/invite/accept', async ctx => {
