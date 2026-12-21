@@ -2170,3 +2170,13 @@ Switching (this commit only): the guard references name v0.7-tests-approved-14 i
 workflow `.github/workflows/v07-full-weekly.yml`. Nothing else changes. Until the tag exists the guard fails with "couldn't find
 remote ref refs/tags/v0.7-tests-approved-14"; expected, and never "fixed" by another commit. The tag is created on this commit
 on the owner's explicit instruction.
+
+## Tag-15 switching (21 Dec 2026; owner approval 21 Dec 2026 06:22 and 10:04)
+
+Owner decisions, verbatim: "approve retirement of the six historical comparison portions only. Keep all current-behaviour tests and document exactly what has been retired." · "approve enabling the full-tier browser test in GitHub CI. Do not weaken existing assertions or alter the approved baseline without documenting the change." · (10:04) "Continue with SCIE test retirement and Playwright, preparing the separate switching commit and evidence for my review before the v0.7-tests-approved-15 tag."
+
+Change commit: 8d53f9b (record and evidence: tests/HISTORICAL-RETIREMENT.md). Approving it approves: the runner change (RETIRED and PARTLY-RETIRED statuses); test-fglt-note, test-forecast-conf, test-supplier-eligibility and phase2-comparison RETIRED; test-phase1 (57 of 101) and test-uom (110 of 164) PARTLY-RETIRED; test-paging-chrome accepted 59 (Playwright 1.63.0 installed by the weekly full-tier workflow). No test file, accepted count, full count or protected checksum line was lowered or removed.
+
+Evidence before switching: local full tier of the change commit, 106 tests passed (+ pre-flight), 0 BLOCKED, 0 REDUCED, 4 RETIRED; the only FAIL is check-control reporting the runner change against tag 14.
+
+Switching (this commit only): the guard references name v0.7-tests-approved-15 in `.github/workflows/v07-tests.yml`, `.github/workflows/v07-full-weekly.yml`, `tests/accepted-results.json` (check-control "tag") and the default `--tag` of `tests/check-control.js`. Nothing else changes. Until the tag exists, the guard fails with "couldn't find remote ref refs/tags/v0.7-tests-approved-15". That is expected and is never "fixed" by another commit. The owner creates the tag on this commit.
