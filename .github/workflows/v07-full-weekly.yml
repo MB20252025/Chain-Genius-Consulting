@@ -67,6 +67,15 @@ jobs:
           (cd "$RUNNER_TEMP/testdeps" && npm ci --no-audit --no-fund)
           echo "NODE_PATH=$RUNNER_TEMP/testdeps/node_modules" >> "$GITHUB_ENV"
 
+      - name: "3b. Install Playwright 1.63.0 and its Chromium outside the repository (owner approval 21 Dec 2026: full-tier browser test in CI)"
+        run: |
+          mkdir -p "$RUNNER_TEMP/pwdeps" && cd "$RUNNER_TEMP/pwdeps"
+          npm init -y > /dev/null && npm install --no-audit --no-fund --save-exact playwright@1.63.0 > /dev/null
+          PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/pw-browsers" npx playwright install --with-deps chromium
+          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/pw-browsers" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$RUNNER_TEMP/testdeps/node_modules:$RUNNER_TEMP/pwdeps/node_modules" >> "$GITHUB_ENV"
+          node -e "const p=require('$RUNNER_TEMP/pwdeps/node_modules/playwright');console.log('Playwright', require('$RUNNER_TEMP/pwdeps/node_modules/playwright/package.json').version, 'Chromium at', p.chromium.executablePath())"
+
       - name: "4. Full test tier (run-all.sh --full)"
         run: |
           echo "runner started: $(date -u +%FT%TZ)" >> "$RUN_DIR/meta.txt"

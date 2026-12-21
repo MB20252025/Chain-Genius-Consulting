@@ -3,7 +3,10 @@
 # Usage (from anywhere): NODE_PATH=<node_modules with the pinned test packages> bash tests/run-all.sh --fast|--full [--log <file>] [--remote <name or URL>]
 #   --fast  per-commit tier: quick tests, UTC only (except tests marked fast_zones "five": the golden and confidence snapshots, 5 zones since Stage 3), quick 100-call wrapper.
 #   --full  checkpoint / pre-release tier: every test, 2 time zones (golden snapshots 5), the FULL 1,000-call wrapper. About 8 min.
-# Statuses (per test; time zones folded in): PASS, FAIL, BLOCKED, REDUCED, ERROR. Accepted counts: tests/accepted-results.json.
+# Statuses (per test; time zones folded in): PASS, FAIL, BLOCKED, REDUCED, RETIRED, ERROR.
+# RETIRED (owner approval 21 Dec 2026): a historical-comparison test taken out of the active process; not run, listed with its
+# record. PARTLY-RETIRED in the registry = a test whose historical-comparison checks were retired: it runs its current-behaviour
+# checks at the accepted count (with the same documented condition) and reports PASS, naming the retired checks. HISTORICAL-RETIREMENT.md. Accepted counts: tests/accepted-results.json.
 # Exit code: 0 when there is no FAIL and no ERROR (accepted BLOCKED/REDUCED items allowed and always listed); 1 otherwise.
 # Existing runners (run-regression.sh, run-a1.sh) are unchanged; this runner calls the same test files directly.
 # Correction pass (11 Nov 2026): counts must EQUAL the accepted count (R2); a missing test file is ERROR even when blocked (R3);
@@ -50,9 +53,9 @@ function judge(t,res){
   if(!res.parsed)return {st:'ERROR',why:'no summary line (exit '+res.code+'): '+lastErr(res.out)};
   const {pass,fail}=res.parsed,ran=pass+fail;
   // Completeness (Round 8 recovery, item 4): which registered count must a run of this test meet?
-  const rc=t.reduced_condition||{},reducedApplies=t.status==='REDUCED'&&((rc.env_unset&&!process.env[rc.env_unset])||(rc.marker&&res.out.includes(rc.marker)));
+  const rc=t.reduced_condition||{},reducedApplies=(t.status==='REDUCED'||t.status==='PARTLY-RETIRED')&&((rc.env_unset&&!process.env[rc.env_unset])||(rc.marker&&res.out.includes(rc.marker)));
   const complete=!reducedApplies,reg=complete?(t.full!==undefined?t.full:t.accepted):t.accepted,regName=complete?(t.full!==undefined?'registered full count':'accepted count'):'accepted count';
-  const validates=t.status==='REDUCED'||t.status==='BLOCKED'||t.full!==undefined;   // NORMAL tests without "full" keep the exact accepted-count rules below, unchanged
+  const validates=t.status==='REDUCED'||t.status==='PARTLY-RETIRED'||t.status==='BLOCKED'||t.full!==undefined;   // NORMAL tests without "full" keep the exact accepted-count rules below, unchanged
   const mism=!validates?null:reg===undefined?(t.status==='BLOCKED'?'this BLOCKED test ran completely (blocker absent here) but the registry has no full count: record "full" in accepted-results.json':null)
     :ran!==reg?(complete?'REGISTERED FULL COUNT MISMATCH: complete run executed '+ran+' checks ('+pass+' passed, '+fail+' failed), '+regName+' '+reg+' ('+(ran<reg?(reg-ran)+' missing':(ran-reg)+' unexpectedly added')+')':null):null;
   if(fail>0)return {st:'FAIL',count:pass,why:(mism?mism+'; ':'')+fail+' check(s) failed: '+failLines(res.out).join(' | ')};
@@ -61,11 +64,12 @@ function judge(t,res){
   if(complete&&t.status!=='NORMAL'&&t.status!==undefined)return {st:'PASS',count:pass,why:'complete run: '+ran+' of '+reg+' registered checks',warn:'registry status '+t.status+': '+(t.status==='REDUCED'?'its documented reason ('+(rc.env_unset||rc.marker)+') does not apply here, so all '+reg+' checks ran':'its prerequisite is available here, so all '+reg+' checks ran')+' (the status itself is unchanged; changing it needs the owner\'s approval)'};
   if(pass<t.accepted)return {st:'FAIL',count:pass,why:'COUNT DROPPED: expected '+t.accepted+', actual '+pass};
   if(pass>t.accepted)return {st:'FAIL',count:pass,why:'COUNT ABOVE ACCEPTED: expected '+t.accepted+', actual '+pass+(t.status==='REDUCED'&&pass>=t.full?' (full coverage may be restored: verify, then record it)':' (if checks were added on purpose, raise the count in accepted-results.json; it shows as PENDING until approved)')};
-  if(t.status==='REDUCED'){const rc=t.reduced_condition||{},miss=[];
+  if(t.status==='REDUCED'||t.status==='PARTLY-RETIRED'){const rc=t.reduced_condition||{},miss=[];
     if(rc.env_unset&&process.env[rc.env_unset])miss.push(rc.env_unset+' is set, so the documented reason does not apply');
     if(rc.marker&&!res.out.includes(rc.marker))miss.push('expected skip message "'+rc.marker+'" not printed');
     if(!rc.env_unset&&!rc.marker)miss.push('no reduced_condition recorded');
     if(miss.length)return {st:'FAIL',count:pass,why:'REDUCED count without its documented reason: '+miss.join('; ')};
+    if(t.status==='PARTLY-RETIRED')return {st:'PASS',count:pass,why:'current-behaviour checks '+pass+'; '+(t.full-pass)+' historical-comparison checks RETIRED '+t.retired.date+' ('+t.retired.what+')'};
     return {st:'REDUCED',count:pass,why:'runs '+pass+' of '+t.full+' ('+(t.full-pass)+' missing). '+t.reason}}
   return {st:'PASS',count:pass}}
 // Blocker check: returns a reason string if the documented blocker is still in place, else null.
@@ -106,8 +110,9 @@ const results=[];
  log('Environment: '+JSON.stringify(got));global.ENV_LINE='Environment: '+Object.entries(got).map(([k,v])=>k+' '+v).join(', ')}
 for(const t of A.tests){
   if(!t.tiers.includes(tier))continue;
-  const zs=zonesOf(t),row={name:t.name,zones:zs.length,exp:t.status==='REDUCED'?t.accepted+' (full '+t.full+')':t.accepted===undefined?(t.full!==undefined?'full '+t.full:'-'):String(t.accepted),act:'-',warns:[]};
+  const zs=zonesOf(t),row={name:t.name,zones:zs.length,exp:t.status==='RETIRED'?'retired':t.status==='REDUCED'||t.status==='PARTLY-RETIRED'?t.accepted+' (full '+t.full+')':t.accepted===undefined?(t.full!==undefined?'full '+t.full:'-'):String(t.accepted),act:'-',warns:[]};
   if(t.file&&!fs.existsSync(path.join(T,t.file))){Object.assign(row,{st:'ERROR',why:'test file '+t.file+' is MISSING'+(t.status==='BLOCKED'?' (a missing file is never an accepted blocker)':'')});results.push(row);continue}
+  if(t.status==='RETIRED'){Object.assign(row,{st:'RETIRED',why:'retired '+t.retired.date+' (owner approval): '+t.retired.what+'. Still verified: '+t.retired.replacement});results.push(row);continue}
   if(t.status==='BLOCKED'){const why=blocked(t.blocker);
     if(why){Object.assign(row,{st:'BLOCKED',why:t.reason+' ['+why+']'});results.push(row);continue}
     row.warns.push('documented blocker is no longer present: running the test; update accepted-results.json and the records');
@@ -154,16 +159,17 @@ const red=results.filter(r=>r.st==='REDUCED'),missing=red.reduce((q,r)=>{const t
 const ran=real.filter(r=>/^\d+$/.test(r.act)).reduce((q,r)=>q+(+r.act),0);
 const code=n('FAIL')||n('ERROR')?1:0,P=[];
 P.push('v0.7 tests ('+tier.toUpperCase()+') - green means no NEW failures, NOT full coverage');
-P.push('PASS: '+n('PASS')+' | FAIL: '+n('FAIL')+' | BLOCKED: '+n('BLOCKED')+' | REDUCED: '+n('REDUCED')+' | ERROR: '+n('ERROR'));
+P.push('PASS: '+n('PASS')+' | FAIL: '+n('FAIL')+' | BLOCKED: '+n('BLOCKED')+' | REDUCED: '+n('REDUCED')+' | RETIRED: '+n('RETIRED')+' | ERROR: '+n('ERROR'));
 P.push('Tests: '+real.filter(r=>r.st==='PASS').length+' passed (+ pre-flight '+((results.find(r=>r.name==='pre-flight')||{}).st||'not run')+'), of '+real.length+' tests. The PASS figure above includes the pre-flight row, which is not a test.');   // 21 Nov 2026: stops the PASS figure being reported as a test count
 const fullCount=A.tests.filter(t=>t.tiers.includes('full')).length;
 P.push('Scope: '+(tier==='fast'?'FAST ('+real.length+' tests, UTC only except the golden and confidence snapshots (5 zones), quick 100-call wrapper; the full tier has '+fullCount+' tests)':'FULL ('+real.length+' tests, all time zones, full 1,000-call wrapper)')+' + pre-flight');
 P.push('Checks counted in this run (first zone of each test): '+ran);
 {const mm=results.filter(r=>/REGISTERED FULL COUNT MISMATCH|has no full count/.test(r.why||'')),cr=results.filter(r=>/^complete run: /.test(r.why||''));P.push('Registered counts: '+(mm.length?mm.length+' MISMATCH(ES): '+mm.map(r=>r.name).join(', '):'no mismatch')+'; '+cr.length+' BLOCKED/REDUCED test(s) ran completely in this environment'+(cr.length?' ('+cr.map(r=>r.name).join(', ')+')':'')+'; '+results.filter(r=>r.st==='REDUCED').length+' incomplete (REDUCED with its documented reason).')}P.push(global.ENV_LINE||'Environment: not recorded');
 const allBlocked=A.tests.filter(t=>t.status==='BLOCKED').length,allRed=A.tests.filter(t=>t.status==='REDUCED');
+{const rt=A.tests.filter(t=>t.status==='RETIRED'),pr=A.tests.filter(t=>t.status==='PARTLY-RETIRED');if(rt.length+pr.length)P.push('Retired historical comparisons (owner approval 21 Dec 2026, tests/HISTORICAL-RETIREMENT.md): '+rt.length+' whole tests ('+rt.map(t=>t.name).join(', ')+') and '+pr.reduce((q,t)=>q+t.full-t.accepted,0)+' checks in '+pr.length+' tests ('+pr.map(t=>t.name).join(', ')+'). Not counted as coverage.')}
 P.push(tier==='full'?'Not running: '+missing+' checks in REDUCED tests; '+n('BLOCKED')+' BLOCKED tests':'Known limitations (full tier): '+allRed.reduce((q,t)=>q+t.full-t.accepted,0)+' checks not running in '+allRed.length+' REDUCED tests; '+allBlocked+' BLOCKED tests. Not run in this fast tier.');
 P.push('');P.push('STATUS   TEST                        ZONES  EXPECTED          ACTUAL   NOTE');
-const ord={ERROR:0,FAIL:1,BLOCKED:2,REDUCED:3,PASS:4};
+const ord={ERROR:0,FAIL:1,BLOCKED:2,REDUCED:3,RETIRED:4,PASS:5};
 for(const r of [...results].sort((a,b)=>ord[a.st]-ord[b.st])){P.push(r.st.padEnd(8)+' '+r.name.padEnd(27)+' '+String(r.zones||'-').padEnd(6)+' '+String(r.exp).padEnd(17)+' '+String(r.act).padEnd(8)+' '+(r.why||''));
   for(const w of (r.warns||[]))P.push('         WARNING: '+w)}
 P.push('');
