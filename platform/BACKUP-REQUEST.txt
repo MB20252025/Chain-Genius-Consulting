@@ -3,3 +3,4 @@ Encrypted backup request (backup.yml). The last line decides:
   "Request: backup live"             live database (read only) with BACKUP_KEY, kept 90 days, restore test
 Request: demonstrate on staging
 Request: demonstrate on staging
+Request: demonstrate on staging

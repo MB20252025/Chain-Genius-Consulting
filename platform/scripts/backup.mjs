@@ -20,7 +20,7 @@ const q = (db, cfg, sql) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'e
 // what is compared after a restore: every table's row count, plus totals that would expose a partial or altered restore
 function facts(db, cfg) {
   const tables = q(db, cfg, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").map(r => r.name);
-  const counts = {}; for (let i = 0; i < tables.length; i += 20) Object.assign(counts, q(db, cfg, tables.slice(i, i + 20).map(t => `SELECT '${t}' t, count(*) n FROM "${t}"`).join(' UNION ALL ')).reduce((o, r) => (o[r.t] = r.n, o), {}));
+  const counts = {}; for (let i = 0; i < tables.length; i += 20) Object.assign(counts, q(db, cfg, 'SELECT ' + tables.slice(i, i + 20).map(t => `(SELECT count(*) FROM "${t}") AS "${t}"`).join(', '))[0]); // D1 allows few compound terms
   const one = sql => { try { return q(db, cfg, sql)[0]; } catch (e) { return null; } };
   return { tables: counts, totals: { fileBytes: one('SELECT coalesce(sum(length(data)),0) v FROM file_blobs'), fileSizes: one('SELECT coalesce(sum(size),0) v FROM file_meta'),
     lastAudit: one('SELECT max(id) v FROM audit'), ordersPence: one("SELECT coalesce(sum(amount_pence),0) v FROM orders WHERE status='paid'"), users: one('SELECT count(*) v FROM users') } };
