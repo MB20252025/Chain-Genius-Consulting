@@ -22,7 +22,12 @@ function facts(db, cfg) {
   const tables = q(db, cfg, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").map(r => r.name);
   const counts = {}; for (let i = 0; i < tables.length; i += 20) Object.assign(counts, q(db, cfg, 'SELECT ' + tables.slice(i, i + 20).map(t => `(SELECT count(*) FROM "${t}") AS "${t}"`).join(', '))[0]); // D1 allows few compound terms
   const one = sql => { try { return q(db, cfg, sql)[0]; } catch (e) { return null; } };
-  return { tables: counts, totals: { fileBytes: one('SELECT coalesce(sum(length(data)),0) v FROM file_blobs'), fileSizes: one('SELECT coalesce(sum(size),0) v FROM file_meta'),
+  // record fingerprints: SHA-256 of every row of the business tables, and of each stored file part's key, size and its first and
+  // last 32 bytes (the full contents are covered by the byte total and the export checksum)
+  const fp = sql => { try { return crypto.createHash('sha256').update(JSON.stringify(q(db, cfg, sql))).digest('hex').slice(0, 16); } catch (e) { return null; } };
+  const records = {}; for (const t of ['users', 'orgs', 'cases', 'orders', 'subscriptions', 'entitlements', 'reports', 'file_meta']) if (t in counts) records[t] = fp(`SELECT * FROM "${t}" ORDER BY rowid`);
+  if ('file_blobs' in counts) records.file_blobs = fp('SELECT key, part, length(data) n, hex(substr(data,1,32)) a, hex(substr(data,-32)) z FROM file_blobs ORDER BY key, part');
+  return { tables: counts, records, totals: { fileBytes: one('SELECT coalesce(sum(length(data)),0) v FROM file_blobs'), fileSizes: one('SELECT coalesce(sum(size),0) v FROM file_meta'),
     lastAudit: one('SELECT max(id) v FROM audit'), ordersPence: one("SELECT coalesce(sum(amount_pence),0) v FROM orders WHERE status='paid'"), users: one('SELECT count(*) v FROM users') } };
 }
 // D1 refuses any statement over 100 KB, and the export writes each stored file part (up to 1,000,000 bytes) as one INSERT. For a
@@ -54,6 +59,8 @@ if (mode === 'backup') { const [db, cfg, out] = [a1, a2, a3];
   try { execFileSync('npx', ['wrangler', 'd1', 'execute', 'chain-genius-restore-test', '--remote', '--yes', '--file', 'restore.sql', '--config', cfg], { stdio: ['ignore', 'ignore', 'inherit'] }); } finally { fs.rmSync('restore.sql'); }
   const got = facts('chain-genius-restore-test', cfg); let bad = 0;
   for (const [t, n] of Object.entries(man.tables)) { const g = got.tables[t]; if (g !== n) { bad++; console.log(`MISMATCH table ${t}: backup ${n}, restored ${g}`); } }
+  for (const [t, h] of Object.entries(man.records || {})) { if (h !== got.records[t]) { bad++; console.log(`MISMATCH records of ${t}`); } }
+  console.log(`STEP record fingerprints compared: ${Object.keys(man.records || {}).join(', ')}`);
   for (const [k, v] of Object.entries(man.totals)) { if (JSON.stringify(v) !== JSON.stringify(got.totals[k])) { bad++; console.log(`MISMATCH ${k}: backup ${JSON.stringify(v)}, restored ${JSON.stringify(got.totals[k])}`); } }
   console.log(`RESTORE-TEST ${man.database} backup of ${man.createdAt}: ${Object.keys(man.tables).length} tables, ${Object.values(man.tables).reduce((s, n) => s + n, 0)} rows, file bytes ${JSON.stringify(man.totals.fileBytes)}: ${bad ? bad + ' MISMATCHES' : 'every table count and total matches'}`);
   process.exit(bad ? 1 : 0);
