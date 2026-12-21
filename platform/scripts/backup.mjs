@@ -3,7 +3,7 @@
 //   restore-test <file.cgbk> <manifest.json> <config-of-scratch>
 //                                    decrypt, load into the SEPARATE scratch database "chain-genius-restore-test", compare every
 //                                    table's row count and key totals with the manifest, then the workflow deletes the scratch
-//   decrypt <file.cgbk> <out.sql>   for a restore by hand (BACKUP_KEY in the environment)
+//   decrypt <file.cgbk> <out.sql>   decrypt and prepare for a restore by hand (BACKUP_KEY in the environment)
 // Encryption: AES-256-GCM (authenticated: a changed or truncated file is refused), key from BACKUP_KEY by scrypt with a random
 // salt per backup. File: "CGBK1\n" + salt(16) + iv(12) + ciphertext + tag(16). The key is read from the environment only and is
 // never printed. The manifest holds only table names, row counts and totals: no customer data.
@@ -25,6 +25,22 @@ function facts(db, cfg) {
   return { tables: counts, totals: { fileBytes: one('SELECT coalesce(sum(length(data)),0) v FROM file_blobs'), fileSizes: one('SELECT coalesce(sum(size),0) v FROM file_meta'),
     lastAudit: one('SELECT max(id) v FROM audit'), ordersPence: one("SELECT coalesce(sum(amount_pence),0) v FROM orders WHERE status='paid'"), users: one('SELECT count(*) v FROM users') } };
 }
+// D1 refuses any statement over 100 KB, and the export writes each stored file part (up to 1,000,000 bytes) as one INSERT. For a
+// restore, each such INSERT is rewritten as an INSERT of the first 40 KB followed by UPDATEs that append the rest, so every
+// statement fits. Any other over-size statement stops the restore rather than being changed.
+function restorable(sql) {
+  const out = [], CH = 80000, BIG = 90000; let split = 0;
+  for (const line of sql.toString('utf8').split('\n')) {
+    if (line.length <= BIG) { out.push(line); continue; }
+    const m = /^INSERT INTO "?file_blobs"? (\("key", ?"part", ?"data"\) )?VALUES ?\(('(?:[^']|'')*'),(\d+),X'([0-9A-Fa-f]+)'\);$/.exec(line);
+    if (!m) die('an over-size statement that is not a stored file part: ' + line.slice(0, 60));
+    const [, , key, part, hex] = m; split++;
+    out.push(`INSERT INTO "file_blobs" ("key","part","data") VALUES(${key},${part},X'${hex.slice(0, CH)}');`);
+    for (let i = CH; i < hex.length; i += CH) out.push(`UPDATE "file_blobs" SET data = CAST(data || X'${hex.slice(i, i + CH)}' AS BLOB) WHERE key = ${key} AND part = ${part};`);
+  }
+  console.log(`STEP prepared for restore: ${split} stored file part(s) split into statements D1 accepts`);
+  return out.join('\n');
+}
 if (mode === 'backup') { const [db, cfg, out] = [a1, a2, a3];
   execFileSync('npx', ['wrangler', 'd1', 'export', db, '--remote', '--output', out + '.sql', '--config', cfg], { stdio: ['ignore', 'ignore', 'inherit'] });
   const sql = fs.readFileSync(out + '.sql'), f = facts(db, cfg); fs.rmSync(out + '.sql');
@@ -34,12 +50,12 @@ if (mode === 'backup') { const [db, cfg, out] = [a1, a2, a3];
   console.log(`BACKUP ${db}: ${Object.keys(f.tables).length} tables, ${Object.values(f.tables).reduce((s, n) => s + n, 0)} rows, ${(sql.length / 1e6).toFixed(2)} MB SQL -> ${(enc.length / 1e6).toFixed(2)} MB encrypted`);
 } else if (mode === 'restore-test') { const [file, manifest, cfg] = [a1, a2, a3], man = JSON.parse(fs.readFileSync(manifest, 'utf8'));
   const sql = decrypt(fs.readFileSync(file)); if (crypto.createHash('sha256').update(sql).digest('hex') !== man.sqlSha256) die('the decrypted export does not match the manifest');
-  console.log('STEP decrypted and checked against the manifest (SHA-256 matches)'); fs.writeFileSync('restore.sql', sql);
+  console.log('STEP decrypted and checked against the manifest (SHA-256 matches)'); fs.writeFileSync('restore.sql', restorable(sql));
   try { execFileSync('npx', ['wrangler', 'd1', 'execute', 'chain-genius-restore-test', '--remote', '--yes', '--file', 'restore.sql', '--config', cfg], { stdio: ['ignore', 'ignore', 'inherit'] }); } finally { fs.rmSync('restore.sql'); }
   const got = facts('chain-genius-restore-test', cfg); let bad = 0;
   for (const [t, n] of Object.entries(man.tables)) { const g = got.tables[t]; if (g !== n) { bad++; console.log(`MISMATCH table ${t}: backup ${n}, restored ${g}`); } }
   for (const [k, v] of Object.entries(man.totals)) { if (JSON.stringify(v) !== JSON.stringify(got.totals[k])) { bad++; console.log(`MISMATCH ${k}: backup ${JSON.stringify(v)}, restored ${JSON.stringify(got.totals[k])}`); } }
   console.log(`RESTORE-TEST ${man.database} backup of ${man.createdAt}: ${Object.keys(man.tables).length} tables, ${Object.values(man.tables).reduce((s, n) => s + n, 0)} rows, file bytes ${JSON.stringify(man.totals.fileBytes)}: ${bad ? bad + ' MISMATCHES' : 'every table count and total matches'}`);
   process.exit(bad ? 1 : 0);
-} else if (mode === 'decrypt') { fs.writeFileSync(a2, decrypt(fs.readFileSync(a1))); console.log('decrypted to ' + a2);
+} else if (mode === 'decrypt') { fs.writeFileSync(a2, restorable(decrypt(fs.readFileSync(a1)))); console.log('decrypted to ' + a2 + ' (ready for wrangler d1 execute --file)');
 } else die('mode: backup | restore-test | decrypt');
