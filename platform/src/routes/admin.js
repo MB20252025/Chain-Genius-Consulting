@@ -1,3 +1,4 @@
+import { measure } from '../lib/capacity.js';
 import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, sha256Hex, PACKAGES, STATUSES, HttpError } from '../lib/util.js';
 import { commentaryStale, sameCommentary } from '../lib/commentary.js';
 import { json, readJson } from '../lib/http.js';
@@ -108,7 +109,7 @@ export function adminRoutes(r) {
     requireAdmin(ctx); const D = ctx.env.DB;
     return json({ heartbeats: (await D.prepare('SELECT * FROM heartbeats ORDER BY name').all()).results,
       jobs: (await D.prepare("SELECT j.id, j.case_id, j.status, j.reason, j.attempts, j.error, j.error_kind, j.next_attempt_at, j.created_at, j.finished_at, c.title FROM render_jobs j JOIN cases c ON c.id=j.case_id WHERE j.status IN ('queued','running','failed') ORDER BY j.created_at DESC LIMIT 100").all()).results,
-      errors: (await D.prepare('SELECT * FROM errors ORDER BY id DESC LIMIT 50').all()).results, concurrency: Math.max(1, Math.min(10, +ctx.env.BROWSER_CONCURRENCY || 2)), reports: buildReady(ctx.env) ? 'manual' : 'automatic', integrations: await integrationStatus(ctx.env), version: ctx.env.DEPLOYED_COMMIT || 'not recorded' });
+      errors: (await D.prepare('SELECT * FROM errors ORDER BY id DESC LIMIT 50').all()).results, concurrency: Math.max(1, Math.min(10, +ctx.env.BROWSER_CONCURRENCY || 2)), reports: buildReady(ctx.env) ? 'manual' : 'automatic', integrations: await integrationStatus(ctx.env), version: ctx.env.DEPLOYED_COMMIT || 'not recorded', capacity: await measure(ctx.env) });
   });
   r.on('POST', '/api/admin/integrations/check', async ctx => { // a real test email and a check of every price at the payment provider
     const u = requireAdmin(ctx); if (!await hit(ctx.env, 'icheck:' + u.id, 10, 3600)) throw new HttpError(429, 'Too many checks: try again later.', 'rate');

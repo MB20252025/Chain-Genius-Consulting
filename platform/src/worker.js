@@ -1,5 +1,6 @@
 // Chain Genius customer platform: one Cloudflare Worker serving the portal (static files) and its API.
 // Storage: D1 (accounts, cases, records) and R2 (customer files and reports). See ../PLATFORM.md.
+import { checkCapacity, capacityText } from './lib/capacity.js';
 import { Router, withSecurity, errorResponse, checkMutation, clientIp, json } from './lib/http.js';
 import { loadSession, requireAdmin } from './lib/auth.js';
 import { authRoutes } from './routes/auth.js';
@@ -84,7 +85,7 @@ async function handle(req, env, exec) {
 // 03:17 daily: retention sweep and customer reminders. Every 5 minutes: queued report builds and retries (lib/render-jobs.js).
 async function scheduled(event, env, ctx) {
     const beat = (name, detail) => env.DB.prepare('INSERT INTO heartbeats (name,at,detail) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, detail=excluded.detail').bind(name, new Date().toISOString(), String(detail).slice(0, 500)).run();
-    const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env), monitorDaily(env, { cancelAtStripe: paymentsOn(env) ? sid => stripe(env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })]).then(([s, r, m]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}; monitor: ${m.issued} issued, ${m.ended} ended`))
+    const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env), checkCapacity(env).then(c => beat('capacity', capacityText(c) + (c.emailed ? ' (owner emailed)' : ''))).catch(e => beat('capacity', 'not checked: ' + String(e && e.message || e))), monitorDaily(env, { cancelAtStripe: paymentsOn(env) ? sid => stripe(env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })]).then(([s, r, , m]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}; monitor: ${m.issued} issued, ${m.ended} ended`))
       : Promise.all([runQueue(env, { limit: Math.max(1, Math.min(5, +env.QUEUE_JOBS_PER_RUN || 5)) }).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`)),
           retryOutbox(env).then(r => r.retried ? beat('email', `retried ${r.retried}, sent ${r.sent}`) : null)]);
     ctx.waitUntil(work.catch(e => beat('error', String(e && e.message || e)).catch(() => null)));
