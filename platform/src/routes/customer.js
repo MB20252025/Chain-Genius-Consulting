@@ -114,7 +114,8 @@ export function customerRoutes(r) {
     const sc = await ctx.env.DB.prepare('SELECT showcase FROM orgs WHERE id=?').bind(orgId).first(); // demonstrations start more
     // a SCIE Monitor refresh needs an active subscription; a retired service is not started anew unless already paid for
     if (pkg === 'monitor' && !ex && !(sc && sc.showcase)) { const m = await monitorOf(ctx.env, orgId);
-      if (!m || !['active', 'past_due', 'trialing'].includes(m.status)) throw Object.assign(new HttpError(402, 'A SCIE Monitor refresh comes with a SCIE Monitor subscription. Choose monthly or annual billing under Billing.', 'payment_required'), { buy: null }); }
+      const unused = await ctx.env.DB.prepare("SELECT 1 FROM entitlements WHERE org_id=? AND product='monitor' AND status='active' AND uses_left>0 AND valid_from<=? AND valid_until>?").bind(orgId, now(), now()).first(); // an issued refresh stays usable after the subscription ends
+      if (!unused && (!m || !['active', 'past_due', 'trialing'].includes(m.status))) throw Object.assign(new HttpError(402, 'A SCIE Monitor refresh comes with a SCIE Monitor subscription. Choose monthly or annual billing under Billing.', 'payment_required'), { buy: null }); }
     if (!ex && !(sc && sc.showcase) && retired(ctx.env, pkg) && !(await available(ctx.env, orgId, pkg)).length) throw bad(`${CATALOG[pkg].name} has been replaced by SCIE Monitor. Choose SCIE Monitor under Billing.`, 'replaced');
     if (!await hit(ctx.env, 'case:' + orgId, sc && sc.showcase ? 50 : 10, 86400)) throw new HttpError(429, 'Too many new assessments today. Please contact us.', 'rate');
     const cid = newCaseId(), t = now();

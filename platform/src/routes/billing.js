@@ -237,7 +237,7 @@ export function billingRoutes(r) {
         // the payment record: the first period's order (from checkout) gets its invoice; each renewal is a new paid order
         const known = await D.prepare('SELECT id FROM orders WHERE provider_invoice=? OR (provider_subscription=? AND provider_invoice IS NULL) ORDER BY created_at LIMIT 1').bind(o.id, o.subscription).first();
         if (known && o.billing_reason !== 'subscription_cycle') await D.prepare('UPDATE orders SET provider_invoice=?, invoice_url=COALESCE(?,invoice_url), updated_at=? WHERE id=?').bind(o.id, o.hosted_invoice_url || null, now(), known.id).run();
-        else if (o.billing_reason === 'subscription_cycle' && !await D.prepare('SELECT 1 FROM orders WHERE provider_invoice=?').bind(o.id).first()) { const t = now();
+        else if ((o.billing_reason === 'subscription_cycle' || !known) && !await D.prepare('SELECT 1 FROM orders WHERE provider_invoice=?').bind(o.id).first()) { const t = now(); // every paid subscription invoice has exactly one order (also one started outside SCIE's checkout)
           await D.prepare("INSERT INTO orders (id,org_id,product,mode,status,provider,amount_pence,currency,provider_customer,provider_subscription,provider_invoice,provider_payment,invoice_url,created_at,paid_at,updated_at) VALUES (?,?,?,'subscription','paid','stripe',?,?,?,?,?,?,?,?,?,?)")
             .bind(id('ord_'), org, product, o.amount_paid ?? null, o.currency || null, o.customer || null, o.subscription, o.id, o.payment_intent || null, o.hosted_invoice_url || null, t, t, t).run();
           await membersEmail(ctx.env, org, `Payment received: ${(CATALOG[product] || {}).name || product}`, isMonitorPlan(product)
@@ -280,9 +280,14 @@ export function billingRoutes(r) {
       const ord = await D.prepare('SELECT * FROM orders WHERE provider_payment=?').bind(o.payment_intent).first();
       if (ord) { const full = o.refunded === true || (o.amount_refunded || 0) >= (o.amount || Infinity), p = CATALOG[ord.product] || {};
         await D.prepare(`UPDATE orders SET ${full ? "status='refunded', " : ''}refunded_pence=?, updated_at=? WHERE id=?`).bind(o.amount_refunded || null, now(), ord.id).run();
-        if (full) await D.prepare("UPDATE entitlements SET status='cancelled' WHERE order_id=? AND uses_left=uses_total").bind(ord.id).run();
+        if (full && !isMonitorPlan(ord.product)) await D.prepare("UPDATE entitlements SET status='cancelled' WHERE order_id=? AND uses_left=uses_total").bind(ord.id).run(); // Monitor: issued refreshes are kept
         await audit(ctx.env, null, full ? 'order.refunded' : 'order.refunded_in_part', { org: ord.org_id, detail: `${ord.product} (${ord.id}): ${o.amount_refunded} ${o.currency || ''}` });
-        await membersEmail(ctx.env, ord.org_id, `Refund issued: ${p.name || ord.product}`, `A ${full ? '' : 'partial '}refund of ${money(o.amount_refunded, o.currency)} for ${p.name || ord.product} has been issued to your original payment method. Banks usually take 5 to 10 working days to show it.${full ? ' Any part of this purchase you had not used has been cancelled.' : ''}`);
+        // SCIE Monitor (owner policy 21 Dec 2026): issued refreshes are kept; the email says what happened to the subscription
+        const msub = isMonitorPlan(ord.product) ? await D.prepare("SELECT status FROM subscriptions WHERE org_id=? AND product IN ('monitor-monthly','monitor-annual') ORDER BY updated_at DESC LIMIT 1").bind(ord.org_id).first() : null;
+        const outcome = !isMonitorPlan(ord.product) ? (full ? ' Any part of this purchase you had not used has been cancelled.' : '')
+          : msub && msub.status === 'cancelled' ? ' Your SCIE Monitor subscription has ended: no further payments will be taken and no further refreshes will be issued. Any refresh already issued stays usable until the end of its monthly period.'
+          : ' Your SCIE Monitor subscription continues unchanged, including its refreshes and renewal.';
+        await membersEmail(ctx.env, ord.org_id, `Refund issued: ${p.name || ord.product}`, `A ${full ? '' : 'partial '}refund of ${money(o.amount_refunded, o.currency)} for ${p.name || ord.product} has been issued to your original payment method. Banks usually take 5 to 10 working days to show it.${outcome}`);
         handled = full ? 'refunded' : 'refunded in part'; }
     }
     await D.prepare('UPDATE payment_events SET handled=? WHERE id=?').bind(handled, ev.id).run();

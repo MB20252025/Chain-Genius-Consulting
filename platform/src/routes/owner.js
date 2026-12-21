@@ -91,6 +91,42 @@ export function ownerRoutes(r) {
     return json({ ok: true, status: rf.status, note: 'Stripe has the refund. The order shows "refunded" when Stripe confirms it (usually within a minute).' });
   });
 
+  // SCIE Monitor refunds (owner policy 21 Dec 2026). The current subscription payment (Stripe's latest paid invoice):
+  //   "end":     a FULL refund, and the subscription ends at once: no further refreshes, no further renewal payments; refreshes
+  //              already issued stay usable. The owner types "refund and end" to confirm.
+  //   "partial": a goodwill refund of part of it; the subscription, its refreshes and renewal are unchanged. Typed "refund".
+  // Stripe is the record of money: SCIE's order changes when Stripe confirms the refund (webhook), and the customer's email
+  // then states the subscription outcome. The subscription is marked ended BEFORE the refund is asked for, so that email is
+  // right whichever arrives first; if Stripe refuses the refund, nothing is changed.
+  r.on('POST', '/api/admin/subscriptions/:id/refund', async (ctx, p) => {
+    const a = requireAdmin(ctx), b = await readJson(ctx.req), E = ctx.env;
+    if (!paymentsOn(E)) throw bad('Online payments are not connected.');
+    if (!await hit(E, 'refund:' + a.id, 20, 3600)) throw new HttpError(429, 'Too many refunds in an hour.', 'rate');
+    const sub = await E.DB.prepare("SELECT * FROM subscriptions WHERE id=? AND product IN ('monitor-monthly','monitor-annual')").bind(p.id).first();
+    if (!sub) throw notFound('No SCIE Monitor subscription with that reference.');
+    const mode = oneOf(b.mode, ['end', 'partial'], 'Refund type');
+    if (mode === 'end' && b.confirm !== 'refund and end') throw bad('Type "refund and end" to confirm: the full payment is refunded and the subscription ends now.');
+    if (mode === 'partial' && b.confirm !== 'refund') throw bad('Type "refund" to confirm the partial refund.');
+    if (mode === 'end' && !['active', 'past_due', 'trialing'].includes(sub.status)) throw bad('This subscription has already ended.');
+    const st = await stripe(E, 'GET', '/v1/subscriptions/' + encodeURIComponent(sub.id) + '?expand[]=latest_invoice.charge'), inv = st.latest_invoice;
+    if (!inv || inv.status !== 'paid' || !inv.payment_intent) throw bad('There is no paid subscription payment to refund (the latest invoice is not paid by card).');
+    const pi = typeof inv.payment_intent === 'string' ? inv.payment_intent : inv.payment_intent.id, already = (inv.charge && inv.charge.amount_refunded) || 0, left = inv.amount_paid - already;
+    if (!(left > 0)) throw bad('This payment has already been refunded in full.');
+    const amount = mode === 'end' ? left : Math.round(Number(b.amount) * 100);
+    if (mode === 'partial' && !(amount > 0 && amount < left)) throw bad(`A partial refund must be more than £0 and less than £${(left / 100).toFixed(2)}. To refund it all, use "Refund in full and end".`);
+    // the order for this payment carries the payment reference, so Stripe's confirmation updates it
+    await E.DB.prepare('UPDATE orders SET provider_payment=COALESCE(provider_payment,?) WHERE provider_invoice=?').bind(pi, inv.id).run();
+    const before = sub.status;
+    if (mode === 'end') await E.DB.prepare("UPDATE subscriptions SET status='cancelled', cancel_at_period_end=0, pending_plan=NULL, pending_from=NULL, updated_at=? WHERE id=?").bind(now(), sub.id).run();
+    let rf; try { rf = await stripe(E, 'POST', '/v1/refunds', { payment_intent: pi, amount, metadata: { subscription: sub.id, policy: mode === 'end' ? 'refund_and_end' : 'partial_goodwill' } }, `subrefund-${sub.id}-${inv.id}-${mode}-${amount}`); }
+    catch (e) { if (mode === 'end') await E.DB.prepare('UPDATE subscriptions SET status=? WHERE id=?').bind(before, sub.id).run(); throw e; }
+    if (mode === 'end') { try { await stripe(E, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sub.id), { invoice_now: 'false', prorate: 'false' }); }
+      catch (e) { await audit(E, ctx, 'subscription.refund_and_end', { org: sub.org_id, detail: `${sub.product} ${sub.id}: refunded ${amount}; ENDING IN STRIPE FAILED: ${String(e.message).slice(0, 80)}` });
+        throw new HttpError(502, 'The refund was made, but Stripe did not confirm the subscription has ended. Press the button again: the refund is not repeated.', 'payment_provider'); } }
+    await audit(E, ctx, mode === 'end' ? 'subscription.refund_and_end' : 'subscription.partial_refund', { org: sub.org_id, detail: `${sub.product} ${sub.id}: ${amount} of ${inv.amount_paid} (invoice ${inv.id}, refund ${rf.status})${mode === 'end' ? '; subscription ended, issued refreshes kept' : '; subscription unchanged'}` });
+    return json({ ok: true, refunded: amount, ended: mode === 'end', note: mode === 'end' ? 'Refunded in full and ended. The customer is emailed when Stripe confirms the refund.' : 'Partial refund made; the subscription is unchanged.' });
+  });
+
   r.on('POST', '/api/admin/payments/connect', async ctx => { // creates Stripe's payment-notification endpoint for this site
     requireAdmin(ctx); if (!ctx.env.STRIPE_SECRET_KEY) throw bad('Add your Stripe secret key first (GitHub secret STRIPE_SECRET_KEY, then deploy again).');
     const site = await siteUrl(ctx.env); if (!/^https:\/\//.test(site)) throw bad('Open the admin area from the live https address first.');

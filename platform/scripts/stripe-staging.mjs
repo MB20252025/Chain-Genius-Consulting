@@ -83,7 +83,7 @@ const B = await customer('birch'), cusB = await stripe('POST', '/v1/customers', 
 d1(`UPDATE orgs SET provider_customer='${cusB.id}' WHERE id='${esc(B.org)}'`);
 await viaApi(B, cusB, 'monitor-monthly'); const paidB = true;
 let mB = await until(async () => { const m = (await B.get('/api/billing')).data.monitor; return m && m.active && m.refresh ? m : null; }, 120e3);
-const subB = mB && await stripe('GET', '/v1/subscriptions/' + mB.id);
+var subB = mB && await stripe('GET', '/v1/subscriptions/' + mB.id);
 ok(paidB && mB && mB.plan === 'monitor-monthly' && mB.refresh.available && subB.items.data[0].price.id === ID['monitor-monthly'] && !subB.trial_end && !subB.cancel_at_period_end, 'S9 SCIE Monitor (monthly) subscribed in Stripe test mode: the subscription is on the £29.99 monthly price, no trial; the first refresh is available at once', { mB, price: subB && subB.items.data[0].price.id });
 r = await B.post('/api/billing/monitor/switch', { to: 'monitor-annual' }); let sch = subB && await stripe('GET', '/v1/subscription_schedules/' + (await stripe('GET', '/v1/subscriptions/' + subB.id)).schedule);
 ok(r.status === 200 && sch && sch.phases.length === 2 && sch.phases[1].items[0].price === ID['monitor-annual'] && sch.phases[0].end_date === subB.current_period_end, 'S10 a switch to annual is scheduled in Stripe for the next renewal date', { r: r.data, phases: sch && sch.phases.map(p => [p.items[0].price, p.start_date, p.end_date]) });
@@ -122,9 +122,22 @@ mC = await until(async () => { const m = (await Cc.get('/api/billing')).data.mon
 ok(mC && !mC.pastDue && mC.status === 'active', 'S18 the renewal is paid on retry with a working card: the grace period ends and the subscription is active again', mC);
 
 } catch (e) { ok(false, 'Monitor annual section stopped', String(e.message).slice(0, 200)); }
+// ---- 4b. refunds (owner policy 21 Dec 2026), against real Stripe ------------------------------------------------------------------
+try {
+  const sb = typeof subB !== 'undefined' && subB ? subB.id : null, sc = mC && mC.id;
+  if (sb) { const r1 = await owner.post(`/api/admin/subscriptions/${sb}/refund`, { mode: 'partial', amount: '5.00', confirm: 'refund' }); const s1 = await stripe('GET', '/v1/subscriptions/' + sb);
+    const ref1 = await until(async () => { const o = (d1(`SELECT status, refunded_pence FROM orders WHERE provider_subscription='${sb}' ORDER BY created_at DESC LIMIT 1`) || [])[0]; return o && o.refunded_pence === 500 ? o : null; }, 120e3);
+    ok(r1.status === 200 && s1.status === 'active' && !s1.cancel_at_period_end && ref1 && ref1.status === 'paid', 'S20 a £5 goodwill refund on the annual subscription: Stripe refunds £5, the subscription stays active and renewing, the order stays paid with £5 refunded', { r: r1.data, stripe: s1.status, order: ref1 }); }
+  if (sc) { const before = ((await Cc.get('/api/billing')).data.entitlements || []).filter(e => e.product === 'monitor').length;
+    const r2 = await owner.post(`/api/admin/subscriptions/${sc}/refund`, { mode: 'end', confirm: 'refund and end' }); const s2 = await stripe('GET', '/v1/subscriptions/' + sc);
+    const ref2 = await until(async () => { const o = (d1(`SELECT status FROM orders WHERE provider_subscription='${sc}' ORDER BY created_at DESC LIMIT 1`) || [])[0]; return o && o.status === 'refunded' ? o : null; }, 120e3);
+    const after = ((await Cc.get('/api/billing')).data.entitlements || []).filter(e => e.product === 'monitor').length, m = (await Cc.get('/api/billing')).data.monitor;
+    const em = d1(`SELECT subject FROM outbox WHERE to_email='${esc(Cc.email)}' AND body LIKE '%subscription has ended%'`) || [];
+    ok(r2.status === 200 && s2.status === 'canceled' && ref2 && after === before && m && !m.active && em.length === 1, 'S21 refund in full and end on the annual subscription: Stripe refunds the renewal payment and cancels the subscription; SCIE marks the order refunded, keeps the issued refreshes, ends the subscription and emails the customer once', { r: r2.data, stripe: s2.status, order: ref2, refreshes: [before, after], mails: em.length }); }
+} catch (e) { ok(false, 'refund section stopped', String(e.message).slice(0, 200)); }
 // ---- 5. what the owner sees; tidy up the test clocks (Stripe test mode only) ---------------------------------------------------
 const subs = ((await owner.get('/api/admin/subscriptions')).data.subscriptions || []).filter(s => /^sub_/.test(s.id) && s.orgName && /fictional/.test(s.orgName) && s.orgName.includes(stamp));
-ok(subs.length === 2 && subs.every(s => s.status === 'active'), 'S19 the owner\'s Subscriptions view shows both test subscriptions and their state', subs.map(s => [s.name, s.status, s.paidUntil]));
+ok(subs.length === 2 && subs.some(s => s.status === 'active') && subs.some(s => s.status === 'cancelled'), 'S19 the owner\'s Subscriptions view shows both test subscriptions: one active (partly refunded), one ended (refunded in full)', subs.map(s => [s.name, s.status, s.paidUntil]));
 const hooks = d1("SELECT count(*) n FROM webhook_events") || d1("SELECT count(*) n FROM processed_events") || [];
 log('STEP webhook events received by staging: ' + JSON.stringify(hooks));
 for (const c of [typeof clock !== 'undefined' && clock, typeof clockC !== 'undefined' && clockC].filter(Boolean)) await stripe('DELETE', '/v1/test_helpers/test_clocks/' + c.id).catch(() => null);

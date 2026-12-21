@@ -1,5 +1,5 @@
 {
-  "note": "Expected results of the platform tests. Approved baseline 2 (owner approval 21 Dec 2026, docs/BASELINE-APPROVAL-2.md): the 30 suites / 706 checks of platform-tests-approved-1, plus alternatives-review (14), journey (33) and monitor-billing (33): 33 suites, 786 checks. stripe-connect keeps its 9 checks (SC5-SC7, SC9 test Stripe price linking, owner decision 20 Dec 2026); browser keeps its 53 checks (one timing wait added, no assertion changed). The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
+  "note": "Expected results of the platform tests. Approved baseline 2 (owner approval 21 Dec 2026, docs/BASELINE-APPROVAL-2.md): the 30 suites / 706 checks of platform-tests-approved-1, plus alternatives-review (14), journey (33) and monitor-billing (33): 33 suites, 786 checks. stripe-connect keeps its 9 checks (SC5-SC7, SC9 test Stripe price linking, owner decision 20 Dec 2026); browser keeps its 53 checks (one timing wait added, no assertion changed). The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING. 21 Dec 2026: monitor-refunds (10) added for the approved SCIE Monitor refund policy: PENDING until the owner approves it (not part of baseline 2).",
   "approvedTag": "platform-tests-approved-2",
   "suites": {
     "tests/static.test.mjs": 11,
@@ -34,6 +34,7 @@
     "tests/stripe-connect.test.mjs": 9,
     "tests/heading-recognition.test.mjs": 6,
     "tests/mapping-screen.test.mjs": 16,
-    "tests/monitor-billing.test.mjs": 33
+    "tests/monitor-billing.test.mjs": 33,
+    "tests/monitor-refunds.test.mjs": 10
   }
 }
