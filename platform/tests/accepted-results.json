@@ -1,6 +1,6 @@
 {
-  "note": "Expected results of the platform tests: PROPOSAL, not approved. Counts from the first full CI run (commit 9583f2e, 20 Dec 2026, all 30 suites passed, 706 checks). The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING. 20 Dec 2026: alternatives-review (14) added after the owner approved the 30 suites; it is PENDING until a later approval. journey (33) also added on 20 Dec 2026, PENDING. 20 Dec 2026: monitor-billing (33) added for SCIE Monitor billing, PENDING until the owner approves it (proposed extension, separate from the approved 30 suites / 706 checks).",
-  "approvedTag": "platform-tests-approved-1",
+  "note": "Expected results of the platform tests. Approved baseline 2 (owner approval 21 Dec 2026, docs/BASELINE-APPROVAL-2.md): the 30 suites / 706 checks of platform-tests-approved-1, plus alternatives-review (14), journey (33) and monitor-billing (33): 33 suites, 786 checks. stripe-connect keeps its 9 checks (SC5-SC7, SC9 test Stripe price linking, owner decision 20 Dec 2026); browser keeps its 53 checks (one timing wait added, no assertion changed). The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
+  "approvedTag": "platform-tests-approved-2",
   "suites": {
     "tests/static.test.mjs": 11,
     "tests/links.test.mjs": 18,
