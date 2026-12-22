@@ -17,7 +17,7 @@ These are taken out of the active process. They are not run, and they are not co
 | H2 | `test-forecast-conf` | BLOCKED → RETIRED | Comparison with the v0.6 Phase 3 tree | 206 (whole file) | `test-h2-forecast-conf-current` (5), `test-h2-level-shift-spec` (12) |
 | H3 | `test-supplier-eligibility` | BLOCKED → RETIRED | K1–K2, comparison with the Phase 3 tree. The file as a whole needs the tree, so the whole entry is retired | 2 comparison sections (file total 301) | `test-h3-supplier-eligibility-current` (299: sections A–J) |
 | H4 | `phase2-comparison` (`run-regression.sh`) | BLOCKED → RETIRED | Whole-engine comparison with tag `v0.6-candidate-4-phase2` | the whole procedure | golden snapshot and confidence snapshot tests |
-| H5 | `test-phase1` | REDUCED → PARTLY-RETIRED | Item 1e, the render comparison with candidate 3 | 44 | the other 57 checks of the same file |
+| H5 | `test-phase1` | REDUCED → PARTLY-RETIRED | Items 1d (same 17 tab names as candidate 3, 4 checks) and 1e (10 tabs rendered byte for byte as candidate 3, 4 workbooks × 10 = 40 checks) | 44 | the other 57 checks of the same file |
 | H6 | `test-uom` | REDUCED → PARTLY-RETIRED | Comparison with Phase 1 final | 54 | the other 110 checks of the same file |
 
 H5 and H6 run as before: the same file, the same condition (`C3_TREE` / `P1_TREE` unset), and the same accepted count (57 and 110). They now report PASS, naming the retired checks, instead of REDUCED. If the tree is supplied, the full file still runs and must meet its full count (101 / 164), exactly as before.
