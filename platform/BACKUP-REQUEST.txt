@@ -7,3 +7,4 @@ Request: demonstrate on staging
 Request: demonstrate on staging
 Request: demonstrate on staging
 Request: none
+Request: rehearse scheduled backup on staging
