@@ -24,7 +24,12 @@ class Client { constructor() { this.cookie = ''; }
 // --- the account (registration sends the confirmation email)
 const cu = new Client(); let r = await cu.post('/api/auth/login', { email: EMAIL, password: PW });
 if (r.status !== 200) { r = await cu.post('/api/auth/register', { name: 'Live Test', business: BUSINESS, email: EMAIL, password: PW }); step('registered the fictional test account', { status: r.status }); r = await cu.post('/api/auth/login', { email: EMAIL, password: PW }); }
-let me = (await cu.get('/api/auth/me')).data; if (!me || !me.user) { step('stop', 'could not sign in to the test account'); process.exit(1); }
+let me = (await cu.get('/api/auth/me')).data; if (!me || !me.user) {
+  // read-only: is this address already a live account (registration then sends an "account already exists" notice instead)?
+  const u = (d1(`SELECT u.role, substr(u.created_at,1,10) created, (u.email_verified_at IS NOT NULL) verified, (SELECT group_concat(o.name,' | ') FROM memberships m JOIN orgs o ON o.id=m.org_id WHERE m.user_id=u.id) business FROM users u WHERE u.email='${esc(EMAIL)}'`) || [])[0];
+  step('stop', u ? { reason: 'this address already belongs to a live account, so no test account was created', existingAccount: { role: u.role, created: u.created, verified: !!u.verified, business: u.business } } : 'could not sign in to the test account');
+  step('emails to this address (latest 3)', (d1(`SELECT substr(created_at,1,16) at, substr(subject,1,45) subject, (sent_at IS NOT NULL) sent FROM outbox WHERE to_email='${esc(EMAIL)}' ORDER BY created_at DESC LIMIT 3`) || []));
+  process.exit(1); }
 step('account', { business: BUSINESS, emailConfirmed: !!me.user.emailVerified });
 
 // --- the three emails: delivery status as the live outbox records it, and whether each link opens
