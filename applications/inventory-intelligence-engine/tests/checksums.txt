@@ -5,7 +5,7 @@
 # V07-PREVIEW-LOG.md, logs/, results/ and the three stray 'A' files. New T1 control files are guarded by check-control.js.
 # Change or remove a line ONLY with the owner's approval (check-control.js fails on any removed or changed line).
 # ref <full ref name> <expected commit>   (checked on the remote, default 'origin')
-ref refs/heads/main 8117c72f9bdb846fceff11a63a03218f01df5082
+ref refs/heads/main a682036d9f2ef797f849a3e277f8333010291d7c
 ref refs/heads/release/v0.6 8117c72f9bdb846fceff11a63a03218f01df5082
 ref refs/tags/v0.6 8117c72f9bdb846fceff11a63a03218f01df5082
 # file <sha256> <path relative to the application folder>

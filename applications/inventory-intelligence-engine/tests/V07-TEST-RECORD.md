@@ -2180,3 +2180,14 @@ Change commit: 8d53f9b (record and evidence: tests/HISTORICAL-RETIREMENT.md). Ap
 Evidence before switching: local full tier of the change commit, 106 tests passed (+ pre-flight), 0 BLOCKED, 0 REDUCED, 4 RETIRED; the only FAIL is check-control reporting the runner change against tag 14.
 
 Switching (this commit only): the guard references name v0.7-tests-approved-15 in `.github/workflows/v07-tests.yml`, `.github/workflows/v07-full-weekly.yml`, `tests/accepted-results.json` (check-control "tag") and the default `--tag` of `tests/check-control.js`. Nothing else changes. Until the tag exists, the guard fails with "couldn't find remote ref refs/tags/v0.7-tests-approved-15". That is expected and is never "fixed" by another commit. The owner creates the tag on this commit.
+
+## Protected reference: main moved for the approved backup work (23 Dec 2026)
+
+`tests/checksums.txt` pins `refs/heads/main`, so any change to main fails `check-protection`. Main changed only with the owner's approvals:
+
+- **08adc93 and 868f65b:** the monthly encrypted backup workflow, approved on 23 Dec 2026 ("Copy backup.yml alone to main").
+- **a682036:** the backup hardening ("Implement the strongest practical free protection"). The live backup now runs only code kept on main, in `.github/backup` (`backup.mjs`, and Wrangler pinned by `package-lock.json`). It never runs development-branch code.
+
+CI on 67b8279 reported exactly this, and nothing else: `FAIL check-protection: ref refs/heads/main = 868f65b… (expected 8117c72…)`. In that run, check-control passed 12/12 and the other 77 tests passed.
+
+The pin now names `a682036d9f2ef797f849a3e277f8333010291d7c`. `release/v0.6` and the tag `v0.6` stay at `8117c72`. Changing a protected line needs a newly approved baseline, so this is recorded for `v0.7-tests-approved-16`. Every other protected line and every test is unchanged. From now on, any further change to main is again caught by `check-protection`. That is part of the backup protection: an unreviewed change to the backup code on main shows up as a failure.
