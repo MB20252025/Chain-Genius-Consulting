@@ -67,7 +67,7 @@ jobs:
         run: |
           id_of() { npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name===process.argv[1]);process.stdout.write(x?x.uuid:'')}catch(e){}})" "$1"; }
           LIVE=$(id_of chain-genius); STG=$(id_of chain-genius-staging)
-          if [ "$MODE" = demo ] || [ "$MODE" = rehearsal ]; then node scripts/staging-config.mjs "$STG"; SRC=chain-genius-staging; CFG=wrangler.staging.toml; else SRC=chain-genius; CFG=wrangler.toml; fi
+          if [ "$MODE" = demo ] || [ "$MODE" = rehearsal ]; then node scripts/staging-config.mjs "$STG"; SRC=chain-genius-staging; CFG=wrangler.staging.toml; else SRC=chain-genius; [ -n "$LIVE" ] || { echo "Live database not found."; exit 1; }; sed "s/00000000-0000-0000-0000-000000000000/$LIVE/" wrangler.toml > wrangler.live.toml; grep -q "$LIVE" wrangler.live.toml || { echo "Live configuration not prepared."; exit 1; }; CFG=wrangler.live.toml; fi
           OLD=$(id_of chain-genius-restore-test); [ -z "$OLD" ] || npx wrangler d1 delete chain-genius-restore-test -y > /dev/null
           npx wrangler d1 create chain-genius-restore-test --location weur > /dev/null; SCR=$(id_of chain-genius-restore-test)
           [ -n "$SCR" ] && [ "$SCR" != "$LIVE" ] && [ "$SCR" != "$STG" ] || { echo "Scratch database check failed. Stopping."; exit 1; }
