@@ -27,7 +27,7 @@ The workflow never restores into the live or staging database. **A live restorat
 ## Monthly schedule and failure notice
 
 - **Schedule:** `23 2 1 * *`, the 1st of every month at 02:23 UTC (next: 1 Jan, 1 Feb, 1 Mar, 1 Apr 2027). It backs up the **live** database with `BACKUP_KEY`, keeps the backup 90 days and restore-tests it in the scratch database.
-- **Not yet running.** GitHub runs scheduled workflows **only from the default branch (main)**. The schedule is inert until `.github/workflows/backup.yml` is on main, which needs the owner's approval. A scheduled run checks out `development/v0.7`, where the backup script lives, so only this one file needs to be on main.
+- **Active since 23 Dec 2026:** `backup.yml` alone was copied to main with the owner's approval (commits 08adc93 and 868f65b), and GitHub lists the workflow as active. A scheduled run checks out `development/v0.7`, where the backup script lives. The first scheduled run is **1 Jan 2027, 02:23 UTC**. It runs in the `backup` GitHub environment, which is independent of the production deployment approval.
 - **Failure notice:** if any backup run fails, a separate `notify` job opens a GitHub issue titled "Encrypted backup FAILED". It holds no secrets; its only permission is to write issues. GitHub emails the repository owner about new issues (subject to their notification settings) and shows them in the GitHub app.
   - The repository is public, so the issue is public. It contains only the time and a link to the run.
 - **Not detected:** a run that never starts at all, for example if GitHub disables schedules after 60 days without repository activity. A month with no backup in the Actions list is the sign to look for.
@@ -73,7 +73,19 @@ Problems found and fixed while building this:
 - **Failure notice:** run with `Request: test failure notice`. The backup job failed on purpose, the notify job succeeded, and it opened issue #1, "Encrypted backup FAILED (push, 2026-12-22 23:40 UTC)".
 - **Check your key:** download that staging backup on the laptop and decrypt it with your saved key (below). If it decrypts, the key in your password manager matches the GitHub secret. The data is fictional.
 
-## Before the first live backup (owner)
+## First live backup (23 December 2026)
+
+Run 51220844507 (success):
+- `BACKUP chain-genius: 28 tables, 269 rows, 12.20 MB SQL -> 12.20 MB encrypted`
+- `STEP decrypted and checked against the manifest (SHA-256 matches)`
+- `STEP record fingerprints compared: users, orgs, cases, orders, subscriptions, entitlements, file_meta, file_blobs`
+- `RESTORE-TEST chain-genius ...: 28 tables, 269 rows, file bytes {"v":5978674}: every table count and total matches`
+- Scratch database deleted. The live database was only read.
+- Artifact `cg-backup-chain-genius-2026-12-23-0142`, 12.2 MB, expires **2027-03-23** (90 days). The key shows only as `***`.
+
+The first attempt, run 51220392547, stopped before any export: the live database id in the configuration was a placeholder. The failure notice worked in practice and opened issue #2, now closed with the fix recorded.
+
+## Before the first live backup (owner, done 22 Dec 2026)
 
 1. **Make a key** of at least 32 characters, for example a password manager's 40-character random password, and save it in your **password manager**.
    - GitHub never shows a secret again after it is saved. A key kept only in GitHub cannot decrypt a backup if you ever lose access to GitHub.
