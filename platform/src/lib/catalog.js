@@ -21,9 +21,9 @@ export const CATALOG = {
                                what: 'The same service paid yearly: 12 monthly refreshes over the subscription year, each available at the start of its month. Renews yearly until you cancel.' },
   'monitor':                 { name: 'SCIE Monitor refresh', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', plans: ['monitor-monthly', 'monitor-annual'], uses: 1, analysis: 'diagnostic-stock',
                                what: 'A refreshed stock analysis from your updated data, included in your SCIE Monitor subscription.' },
-  // Quarterly Stock Review: Stock is retired once SCIE Monitor can be bought (owner decision 20 Dec 2026: never before its
-  // replacement is ready); the Manufacturing one stays until a Manufacturing Monitor exists. Existing subscribers keep theirs.
-  'quarterly-stock':         { name: 'Quarterly Stock Review: Stock', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', uses: 1, replacedBy: 'monitor',
+  // Quarterly Stock Review: Stock stays offered alongside SCIE Monitor (owner decision 23 Dec 2026: "retain the full offering";
+  // this reverses the 20 Dec plan to retire it when Monitor went on sale). Nothing is retired automatically any more.
+  'quarterly-stock':         { name: 'Quarterly Stock Review: Stock', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', uses: 1,
                                what: 'A repeat analysis each quarter with your saved matching: what changed, and progress on agreed actions.' },
   'quarterly-manufacturing': { name: 'Quarterly Stock Review: Manufacturing', offer: 'standard', kind: 'assessment', review: 'auto', mode: 'subscription', uses: 1,
                                what: 'The quarterly review for manufacturers.' },

@@ -6,14 +6,22 @@ Owner approval, 23 December 2026: "I approve the Stripe-only changes as the next
 | --- | --- | --- |
 | Baseline 3 (tag `platform-tests-approved-3`, commit 468255d) | 34 | 796 |
 | Stripe only: api.test.mjs +2 (P2a, W10b2), report.test.mjs +3 (L1–L3); changed checks listed in `BASELINE-EXTENSION-3.md` | – | +5 |
+| Added: quotes.test.mjs (quoted work agreed and paid through Stripe; owner decision 23 Dec 2026, "implement an appropriate Stripe payment route for quoted work"), 17/17 | 1 | 17 |
 | Added: capacity.test.mjs (database capacity warning at 70% and 90%, kept as the owner asked on 22 Dec 2026), unchanged as it passed 20/20 | 1 | 20 |
-| **Baseline 4 (tag `platform-tests-approved-4`, on the commit that adds this file)** | **35** | **821** |
+| **Baseline 4 (tag `platform-tests-approved-4`, on the switching commit named in the owner's tag instructions)** | **36** | **838** |
 
 ## Evidence
 
 - **Locally (23 Dec 2026):** all 34 suites passed with 801 checks, and capacity passed 20/20.
 - **CI:** run 51209394313 (commit 76dc2b0) reported 0 failed, with api and report PENDING above the approved counts.
 - **Staging:** customer journey run 51209394317 passed 22/22 on the Stripe-only build e3cdf6c.
+
+## Also in this baseline (same count, wording changed by the owner's 23 Dec decision to keep the full offering)
+
+- monitor-billing **M4**: "the Stock Quarterly Review is retired" becomes "both Quarterly Reviews stay offered".
+- monitor-billing **M6**: "the retired Quarterly Review cannot be bought" becomes "the Quarterly Review is not refused as replaced".
+- Test plumbing: one step now picks the Monitor order by product instead of "the newest order". This is not an assertion.
+- Evidence: monitor-billing 33/33, quotes 17/17. static 11, browser 53, upgrade 36, automation 56 and journey 33 still pass after the wording changes (23 Dec 2026).
 
 ## What does not change
 

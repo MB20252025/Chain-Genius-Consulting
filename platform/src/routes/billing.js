@@ -11,6 +11,7 @@ import { forgetSettings } from '../lib/settings.js';
 import { stripe, verifyWebhook } from '../lib/stripe.js';
 import { grant } from '../lib/entitlements.js';
 import { TERMS_VERSION } from './auth.js';
+import { quotePaid } from './quotes.js';
 
 const appUrl = ctx => (ctx.env.APP_URL || new URL(ctx.req.url).origin).replace(/\/$/, '');
 const iso = sec => sec ? new Date(sec * 1000).toISOString() : null;
@@ -24,6 +25,7 @@ async function paidOrder(env, o, extra) { // an order is paid: what it buys beco
   await env.DB.prepare("UPDATE orders SET status='paid', paid_at=?, updated_at=?, amount_pence=COALESCE(?,amount_pence), currency=COALESCE(?,currency), provider_payment=COALESCE(?,provider_payment), provider_customer=COALESCE(?,provider_customer), provider_subscription=COALESCE(?,provider_subscription), provider_invoice=COALESCE(?,provider_invoice) WHERE id=?")
     .bind(t, t, extra.amount ?? null, extra.currency ?? null, extra.payment ?? null, extra.customer ?? null, extra.subscription ?? null, extra.invoice ?? null, o.id).run();
   if (extra.customer) await env.DB.prepare('UPDATE orgs SET provider_customer=COALESCE(provider_customer,?) WHERE id=?').bind(extra.customer, o.org_id).run();
+  await quotePaid(env, o, t);
   if (p.mode !== 'subscription') await grant(env, { org: o.org_id, order: o.id, product: o.product, uses: p.uses || 1 }); // subscriptions: granted per paid invoice
   if (o.product === 'consultant-review' && extra.caseId) await env.DB.prepare("UPDATE cases SET review_mode='consultant', updated_at=? WHERE id=? AND org_id=?").bind(t, extra.caseId, o.org_id).run();
   if (p.kind === 'service') { const user = o.user_id || (await env.DB.prepare('SELECT user_id FROM memberships WHERE org_id=? LIMIT 1').bind(o.org_id).first() || {}).user_id;

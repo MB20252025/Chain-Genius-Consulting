@@ -80,17 +80,17 @@ const sendCase = async (c, cid) => { await c.req('POST', `/api/cases/${cid}/file
 
 // ---- 2. buying ---------------------------------------------------------------------------------------------------------
 let r = await A.get('/api/catalog'); const P = k => r.data.products.find(p => p.key === k);
-ok(P('monitor-monthly') && P('monitor-monthly').buy === 'online' && P('monitor-monthly').price === 29.99 && P('monitor-annual').price === 299.99 && !P('monitor') && !P('quarterly-stock') && P('quarterly-manufacturing') && P('diagnostic-stock').buy === 'online',
-  'M4 with both Monitor prices linked: monthly £29.99 and annual £299.99 can be bought, the Monitor refresh is not sold on its own, the Stock Quarterly Review is retired, the Manufacturing one stays, the Diagnostic is bought on its own', r.data.products.map(p => p.key));
+ok(P('monitor-monthly') && P('monitor-monthly').buy === 'online' && P('monitor-monthly').price === 29.99 && P('monitor-annual').price === 299.99 && !P('monitor') && P('quarterly-stock') && P('quarterly-manufacturing') && P('diagnostic-stock').buy === 'online',
+  'M4 with both Monitor prices linked: monthly £29.99 and annual £299.99 can be bought, the Monitor refresh is not sold on its own, both Quarterly Reviews stay offered (full offering kept, owner decision 23 Dec 2026), the Diagnostic is bought on its own', r.data.products.map(p => p.key));
 r = await A.post('/api/billing/checkout', { product: 'monitor-monthly' }); const r2 = await A.post('/api/billing/checkout', { product: 'monitor-monthly', agreeRenewal: true }), cs = S.calls.filter(c => c.path === '/v1/checkout/sessions').at(-1);
 ok(r.status === 400 && /renews each month/.test(r.data.error) && r2.status === 200 && cs.f.mode === 'subscription' && cs.f['line_items[0][price]'] === 'price_mm' && !Object.keys(cs.f).some(k => /trial/.test(k)),
   'M5 Monitor needs the customer\'s agreement to the monthly renewal; checkout is a subscription on the monthly price, with no trial', [r.data, cs && cs.f]);
 const r3 = await A.post('/api/billing/checkout', { product: 'monitor' }), r4 = await A.post('/api/billing/checkout', { product: 'quarterly-stock', agreeRenewal: true }), r5 = await A.post('/api/cases', { package: 'monitor' });
-ok(r3.data.code === 'subscription_only' && r4.data.code === 'replaced' && r5.status === 402, 'M6 a Monitor refresh cannot be bought alone, the retired Quarterly Review cannot be bought, and no refresh can be started without a subscription', [r3.data, r4.data, r5.data]);
+ok(r3.data.code === 'subscription_only' && r4.data.code !== 'replaced' && r5.status === 402, 'M6 a Monitor refresh cannot be bought alone, the Quarterly Review is not refused as replaced (still offered), and no refresh can be started without a subscription', [r3.data, r4.data, r5.data]);
 
 // ---- 3. Alder Garden: monthly, from now-10 days to now+20 days -------------------------------------------------------------
 const now = Date.now(), aS = now - 10 * DAY, aE = addM(aS, 1); S.subs.sub_A = { start: sec(aS), end: sec(aE), price: 'price_mm' };
-await hook({ id: 'evt_' + (++ev), type: 'checkout.session.completed', data: { object: { id: 'cs_A', client_reference_id: (await A.get('/api/billing')).data.orders[0].id, mode: 'subscription', payment_status: 'paid', amount_total: 2999, currency: 'gbp', customer: 'cus_A', subscription: 'sub_A', metadata: { org: A.org, product: 'monitor-monthly' } } } });
+await hook({ id: 'evt_' + (++ev), type: 'checkout.session.completed', data: { object: { id: 'cs_A', client_reference_id: (await A.get('/api/billing')).data.orders.find(o => o.product === 'monitor-monthly').id, mode: 'subscription', payment_status: 'paid', amount_total: 2999, currency: 'gbp', customer: 'cus_A', subscription: 'sub_A', metadata: { org: A.org, product: 'monitor-monthly' } } } });
 r = await invoicePaid('sub_A', A.org, 'monitor-monthly', 'price_mm', aS, aE, 'subscription_create', 'in_A1'); let st = await mon(A);
 ok(r.status === 200 && st.ents.length === 1 && st.ents[0].valid_from === iso(aS) && st.ents[0].valid_until === iso(aE) && st.m.active && st.m.refresh.available && st.m.plan === 'monitor-monthly',
   'M7 the first payment issues exactly one refresh, for the paid month', st);
