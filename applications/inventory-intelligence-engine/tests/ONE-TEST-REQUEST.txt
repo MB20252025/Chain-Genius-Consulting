@@ -1,1 +1,2 @@
 Request: test-paging-chrome.js
+Request: diag-paging-layout.js
