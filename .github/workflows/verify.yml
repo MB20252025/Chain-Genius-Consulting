@@ -1,4 +1,8 @@
-# One-off LIVE journey check with a fictional test business (20 Dec 2026, owner instruction): scripts/live-journey.mjs. Uses the
+# LIVE checks with a fictional test business, run as a customer only. The last line of platform/VERIFY.txt decides:
+#   "Request: email test"  scripts/live-email-test.mjs: the controlled email test approved on 22 Dec 2026 (one fictional account at
+#                          LIVE_TEST_EMAIL, one fictional Free Health Check, the three customer emails; nothing paid).
+#   anything else          scripts/live-journey.mjs: the 20 Dec 2026 journey check (owner instruction).
+# Original description: Uses the
 # live portal as a customer only (never as the owner); reads the live outbox for the test account's confirmation link and for
 # email statuses; prints statuses, subject starts and small phone screenshots of the test account's own pages. Run again after
 # each owner action by changing platform/VERIFY.txt.
@@ -35,4 +39,5 @@ jobs:
         run: |
           ID=$(npx wrangler d1 list --json | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const x=JSON.parse(d).find(b=>b.name==='chain-genius');process.stdout.write(x?x.uuid:'')})")
           sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
-          node scripts/live-journey.mjs
+          LAST=$(grep -E '^Request:' VERIFY.txt | tail -1 | tr -d '\r')
+          if [ "$LAST" = "Request: email test" ]; then node scripts/live-email-test.mjs; else node scripts/live-journey.mjs; fi
