@@ -4,3 +4,4 @@ Staging deployment request (deploy-staging.yml). The last line decides:
 Request: none
 Request: deploy staging
 Request: none
+Request: deploy staging
