@@ -1,12 +1,12 @@
 {
-  "note": "Expected results of the platform tests. Approved baseline 3 (owner approval 21 Dec 2026, docs/BASELINE-APPROVAL-3.md): baseline 2 (33 suites, 786 checks) plus monitor-refunds (10): 34 suites, 796 checks. Baseline 2 rules kept (stripe-connect 9, browser 53, upgrade 36). The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
-  "approvedTag": "platform-tests-approved-3",
+  "note": "Expected results of the platform tests. Approved baseline 4 (owner approval 23 Dec 2026, docs/BASELINE-APPROVAL-4.md): baseline 3 (34 suites, 796 checks) plus the Stripe-only changes (api 163, report 43; changed checks in docs/BASELINE-EXTENSION-3.md) and the capacity warning suite (20): 35 suites, 821 checks. The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
+  "approvedTag": "platform-tests-approved-4",
   "suites": {
     "tests/static.test.mjs": 11,
     "tests/links.test.mjs": 18,
-    "tests/api.test.mjs": 161,
+    "tests/api.test.mjs": 163,
     "tests/browser.test.mjs": 53,
-    "tests/report.test.mjs": 40,
+    "tests/report.test.mjs": 43,
     "tests/upgrade.test.mjs": 36,
     "tests/showcase.test.mjs": 26,
     "tests/services.test.mjs": 7,
@@ -35,6 +35,7 @@
     "tests/heading-recognition.test.mjs": 6,
     "tests/mapping-screen.test.mjs": 16,
     "tests/monitor-billing.test.mjs": 33,
-    "tests/monitor-refunds.test.mjs": 10
+    "tests/monitor-refunds.test.mjs": 10,
+    "tests/capacity.test.mjs": 20
   }
 }
