@@ -112,8 +112,8 @@ const bill = (await cu.get('/api/billing')).data; ok((bill.orders || []).some(o 
 // ---- 6. emails and separation --------------------------------------------------------------------------------------------------
 const mails = d1(`SELECT to_email, subject, body FROM outbox WHERE created_at>'${new Date(Date.now() - 3 * 3600e3).toISOString()}' ORDER BY created_at`) || [];
 const toC = mails.filter(m => m.to_email === CE), toO = mails.filter(m => m.to_email === OE);
-ok(toC.length >= 4 && toC.every(m => /^\[TEST\]/.test(m.subject)) && !toC.some(m => /INVOICE TO SEND|record the payment|Record the payment/i.test(m.body)) && toO.some(m => /INVOICE TO SEND/.test(m.body)),
-  'J17 the customer gets the confirmation, data-received, report-ready and answer emails, all marked [TEST], none with owner-only text; the owner gets "INVOICE TO SEND"', { customer: toC.map(m => m.subject.slice(0, 50)), owner: toO.length });
+ok(toC.length >= 4 && toC.every(m => /^\[TEST\]/.test(m.subject)) && !toC.some(m => /INVOICE TO SEND|record the payment|Record the payment/i.test(m.body)) && toO.some(m => /Data received/.test(m.subject)) && !mails.some(m => /INVOICE TO SEND|by invoice|send you an invoice/i.test(m.body)),
+  'J17 the customer gets the confirmation, data-received, report-ready and answer emails, all marked [TEST], none with owner-only text; the owner is told data arrived; no email mentions an invoice (Stripe only)', { customer: toC.map(m => m.subject.slice(0, 50)), owner: toO.length });
 const other = new Client(), OE2 = `other-${stamp}@chain-genius-staging.internal`; await anon.post('/api/auth/register', { name: 'Olly Other', business: 'Other Shop (fictional)', email: OE2, password: CP + 'x', fictionalOnly: true }); await other.post('/api/auth/login', { email: OE2, password: CP + 'x' });
 const sep = [await other.get(`/api/cases/${dg}`), crep ? await other.get(`/api/cases/${hc}/files/${crep.id}/download`) : { status: 404 }, await other.get('/api/billing')];
 ok(sep[0].status === 404 && sep[1].status === 404 && !(sep[2].data.orders || []).length, 'J18 another business cannot open this business\'s assessments, reports or payments', sep.map(x => x.status));
