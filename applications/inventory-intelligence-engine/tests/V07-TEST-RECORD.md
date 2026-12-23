@@ -2191,3 +2191,7 @@ Switching (this commit only): the guard references name v0.7-tests-approved-15 i
 CI on 67b8279 reported exactly this, and nothing else: `FAIL check-protection: ref refs/heads/main = 868f65b… (expected 8117c72…)`. In that run, check-control passed 12/12 and the other 77 tests passed.
 
 The pin now names `a682036d9f2ef797f849a3e277f8333010291d7c`. `release/v0.6` and the tag `v0.6` stay at `8117c72`. Changing a protected line needs a newly approved baseline, so this is recorded for `v0.7-tests-approved-16`. Every other protected line and every test is unchanged. From now on, any further change to main is again caught by `check-protection`. That is part of the backup protection: an unreviewed change to the backup code on main shows up as a failure.
+
+## Tag-16 switching (23 Dec 2026)
+
+Change commit: c9ee77d (main pin only). This commit changes only the guard references to `v0.7-tests-approved-16`: in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default `--tag` of `check-control.js`. Until the tag exists the guard fails with "couldn't find remote ref"; that is expected.
