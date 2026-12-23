@@ -2231,3 +2231,10 @@ Change commit: c9ee77d (main pin only). This commit changes only the guard refer
 ## Tag-17 switching (23 Dec 2026)
 
 Change commit: 453814e (summary script only). This commit changes only the guard references to `v0.7-tests-approved-17`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default in `check-control.js`. No test, count or checksum changed.
+
+## Tag 17 published on the wrong commit; tag-18 switching (23 Dec 2026)
+
+- **What happened:** `v0.7-tests-approved-17` was published at 14:42 against `main` (a682036), not against the prepared switching commit af840f7. `main` does not contain the SCIE test framework, so from then on the guard stopped before running any test ("check-control.js exists on disk, but not in v0.7-tests-approved-17"; run 51367590619).
+- **Decision:** tag 17 is left in place, unused and recorded here. Deleting and re-creating it would need several owner steps on GitHub; a new tag needs one.
+- **This commit:** changes only the guard references to `v0.7-tests-approved-18`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default in `check-control.js`.
+- **Contents:** the change is still 453814e (summary script reads the RETIRED count). No test, count or checksum changed.
