@@ -1,0 +1,33 @@
+# Diagnostics (23 Dec 2026): runs ONE named SCIE test in GitHub's environment and prints its whole output, to investigate a CI-only
+# failure without a 75-minute full run. It changes nothing and records no evidence; the approved results come only from run-all.sh.
+# Last line of applications/inventory-intelligence-engine/tests/ONE-TEST-REQUEST.txt: "Request: <test file name>", for example
+# "Request: test-paging-chrome.js". No secrets are used.
+name: SCIE one test (diagnostics)
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['applications/inventory-intelligence-engine/tests/ONE-TEST-REQUEST.txt']
+permissions:
+  contents: read
+jobs:
+  one:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      APP: applications/inventory-intelligence-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Pinned test packages and Playwright 1.63.0 (as the full tier)
+        run: |
+          mkdir -p "$RUNNER_TEMP/testdeps" "$RUNNER_TEMP/pwdeps" && cp "$APP/tests/package.json" "$APP/tests/package-lock.json" "$RUNNER_TEMP/testdeps/"
+          (cd "$RUNNER_TEMP/testdeps" && npm ci --no-audit --no-fund > /dev/null)
+          (cd "$RUNNER_TEMP/pwdeps" && npm init -y > /dev/null && npm install --no-audit --no-fund --save-exact playwright@1.63.0 > /dev/null && PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/pw-browsers" npx playwright install --with-deps chromium > /dev/null)
+          echo "NODE_PATH=$RUNNER_TEMP/testdeps/node_modules:$RUNNER_TEMP/pwdeps/node_modules" >> "$GITHUB_ENV"; echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/pw-browsers" >> "$GITHUB_ENV"
+      - name: Run the requested test
+        run: |
+          T=$(grep -E '^Request:' "$APP/tests/ONE-TEST-REQUEST.txt" | tail -1 | sed 's/^Request: *//' | tr -d '\r')
+          case "$T" in *[!A-Za-z0-9._-]*|'') echo "Not a test file name: $T"; exit 1;; esac
+          nproc; free -m | head -2
+          cd "$APP/tests" && START=$(date +%s); set +e; timeout 1200 node "$T"; RC=$?; echo "exit $RC after $(( $(date +%s) - START ))s"; exit $RC
