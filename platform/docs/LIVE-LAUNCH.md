@@ -9,7 +9,7 @@ Nothing here charges a customer, publishes terms or deploys to production withou
 Open each link, check the target commit, tick "Set as a pre-release" and publish:
 
 - SCIE `v0.7-tests-approved-15` on `46d7a74…`: https://github.com/MB20252025/Chain-Genius-Consulting/releases/new?tag=v0.7-tests-approved-15&target=46d7a7439443bf49f5be4ba2a159f4c03a18f736&title=v0.7-tests-approved-15&prerelease=1
-- Platform `platform-tests-approved-4` on `6e8e62a…`: https://github.com/MB20252025/Chain-Genius-Consulting/releases/new?tag=platform-tests-approved-4&target=6e8e62a81958af06e610763a1b976d881df4aaa4&title=platform-tests-approved-4&prerelease=1
+- Platform `platform-tests-approved-4` on `155e741…`: https://github.com/MB20252025/Chain-Genius-Consulting/releases/new?tag=platform-tests-approved-4&target=155e741849407ad2376f1e3656a1993839618d03&title=platform-tests-approved-4&prerelease=1
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
