@@ -1,5 +1,5 @@
-# Deploy STAGING: a separate Worker ("chain-genius-staging") and database ("chain-genius-staging") on the same Cloudflare
-# account, Workers FREE (no cost). For Stripe TEST-mode checks and end-to-end testing with fictional data only.
+# Deploy STAGING: a separate Worker ("chain-genius-staging") and database ("chain-genius-staging") on the SEPARATE staging
+# Cloudflare account (secrets STAGING_CLOUDFLARE_*, 23 Dec 2026), Workers FREE (no cost). For Stripe TEST-mode checks and end-to-end testing with fictional data only.
 # Runs when the last line of platform/STAGING-REQUEST.txt on development/v0.7 is exactly "Request: deploy staging".
 # Safety (owner instruction 20 Dec 2026):
 #   - it can only ever deploy the Worker named chain-genius-staging, with the staging database (scripts/staging-config.mjs
@@ -57,6 +57,18 @@ jobs:
           [ "$ID" != "$LIVE" ] || { echo "The staging database id equals the live one. Nothing was deployed."; exit 1; }
           node scripts/staging-config.mjs "$ID"
           grep -q '^name = "chain-genius-staging"$' wrangler.staging.toml && grep -q '^database_name = "chain-genius-staging"$' wrangler.staging.toml && ! grep -q "$LIVE" wrangler.staging.toml || { echo "Generated configuration failed the safety check. Nothing was deployed."; exit 1; }
+      - name: workers.dev address (a new account has none until one is registered; free)
+        if: env.MODE == 'deploy'
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          SUB=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{process.stdout.write(JSON.parse(d).result.subdomain||'')}catch(e){}})")
+          if [ -n "$SUB" ]; then echo "workers.dev address: $SUB"; exit 0; fi
+          for NAME in cg-staging "cg-staging-${CLOUDFLARE_ACCOUNT_ID:0:6}"; do
+            R=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$NAME\"}" "$API")
+            if printf '%s' "$R" | grep -q '"success":true'; then echo "Registered workers.dev address: $NAME"; exit 0; fi
+            echo "Could not register $NAME: $(printf '%s' "$R" | head -c 300)"
+          done
+          exit 1
       - name: Build
         if: env.MODE == 'deploy'
         run: node build.mjs
