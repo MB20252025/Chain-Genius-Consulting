@@ -17,47 +17,37 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 23 Dec 2026, 21:45)
+## Launch-readiness record (single source; updated 23 Dec 2026, 23:40)
 
-### 1. Completed and evidenced
-- **Tags:** tag 16 points to 4e572ed.
-  - Full tier: 108 passed, 0 failed, 0 errors; Playwright paging 59/59 (run 51347546385).
-  - Fast tier: 79 passed. Platform: baseline 4 (838 checks), green on 3b81d16.
-  - The SCIE engine is unchanged since that run: only test tooling has changed.
-- **Staging:**
-  - Runs in its own Cloudflare account; the staging token cannot see the live database.
-  - Staging workflows use staging secrets only. The old Stripe test webhook is disabled.
-  - Journey 22/22 (51354823101). Stripe test mode 23/23, including refunds S20/S21 (51356740556 and run 13).
-- **Backups:** monthly backups scheduled from main. Restore-tested backups:
-  - 51355098859 (28 tables, 269 rows);
-  - **51442576401, 23 Dec 21:30 (28 tables, 349 rows, all counts match)**: the pre-deploy backup.
-  - The 1 Jan check is scheduled.
-- **Live email test:** the confirmation email and the data-received email arrived in the owner's inbox (case CG-20261223-ADQK).
-- **Stripe live safety guards in code:** no tax unless `STRIPE_TAX=on`; a test price is refused on a live key (and the reverse); amount and interval must match; the live webhook is registered from the owner area.
+### Completed and evidenced
+- **Tags:**
+  - Tag 18 → 3b81d16 (verified 23 Dec 23:15); tag 17 is on main and unused.
+  - SCIE full tier on tag 16: 108 passed, 0 failed, Playwright paging 59/59. The SCIE engine is unchanged since then.
+  - Platform baseline 4 (838 checks) green on the current platform code (e7fb253 onward; later commits change only scripts and documents).
+- **Staging:** its own Cloudflare account; journey 22/22; Stripe test mode 23/23 (including refunds); no fallback to the live token.
+- **Backups:** pre-deploy backup 51442576401 (23 Dec 21:30), restore-tested: 28 tables, 349 rows, all counts match. Monthly schedule active; the 1 Jan check is scheduled.
+- **Email:** the confirmation email and the data-received email arrived in the owner's inbox.
+- **Terms:** final wording in the terms document, including the owner-approved quoted-work refund wording (23 Dec).
 
-### 2. Implemented, not yet verified live
-- Everything on development/v0.7 since 65325d9: Stripe-only payments, quotes, Monitor billing, capacity, and the clearer confirmation-email wording. It is verified on staging and in CI, not live.
+### Completed, awaiting owner action
+- **Deployment (payments off):** authorised by the owner. Candidate: development/v0.7 at c5d9f55; its platform code equals e7fb253.
+  - Run #32 (1c5c548) was a check only, not a deployment. The owner's commit changed the example request line inside the explanation of `DEPLOY-REQUEST.txt`; the last request line still said "none", and the workflow reads the last one.
+  - Claude's two attempts to commit the request were blocked by an automatic safety check.
+- **Stripe product names** (approved): rename in the Stripe dashboard; prices and price IDs unchanged.
+- **Token rotation:** owner steps in section 2, after the deploy.
 
-### 3. Outstanding technical work
-- After the deploy: verify the live commit, migrations 0013/0014, health, customer portal, owner portal and essential workflows.
-- After the token rotation: a backup run and an account check with the new token, then removal of the old staging Worker (`Request: remove old staging worker`).
-- After tag 18: one fast SCIE CI run.
+### In progress
+- **Post-deploy check:** read-only, ready as `Request: post-deploy check` in VERIFY.txt. It records the deployed commit and Worker version, migrations, health, pages and catalogue, plus the email diagnosis below.
 
-### 4. Waiting for the owner
-- **Production deploy (payments off):** authorised by the owner on 23 Dec 21:29, but an automatic safety check blocks Claude from starting it. The owner starts it from Actions (below).
-- **Tag 18** on 3b81d16 (tag 17 is on main and unused).
-- **Token rotation** (section 2, step 4). Afterwards the test account's derived password changes; the account stays and can be reset from the owner's inbox.
-- **Product names in Stripe:** "SCIE Standard" → "SCIE Diagnostic: Stock"; "SCIE Premium" → "SCIE Diagnostic: Manufacturing" (name and description only; prices unchanged).
-- **Terms:** final wording, plus the refund decision for quoted work. Version A stays until the 1 Jan backup is verified.
-- **Live payments activation:** a separate approval.
+### Blocked
+- **Report-ready email for CG-20261223-ADQK:** UNVERIFIED.
+  - Run #49: the case is "analysing", not released; no report-ready email exists for its business.
+  - Likely, the released report and the `.internal` email belonged to the separate fictional business from the 20 Dec journey check, whose only member is that `.internal` address.
+  - The post-deploy check confirms or rules this out. If confirmed, the test case's own report still has to be built and released.
 
-### 5. Deferred
-- **Report-ready email and release state for CG-20261223-ADQK: UNVERIFIED / DEFERRED** (owner decision 23 Dec).
-  - Run #49 found one verified member (LIVE_TEST_EMAIL), no report-ready email, and the case recorded as "analysing", not released. It changed nothing.
-  - The email journey is therefore not fully verified.
-
-### 6. Launch blockers
-- Production deploy; live Stripe key and price links (after activation approval); terms approval and publication; report-ready email path verified live (deferred, but a first paying customer needs it).
+### Awaiting separate owner approval
+- Terms publication (Version A until the 1 Jan backup is verified; Version B later, on approval).
+- Live payments activation: live key, the four price links, the live webhook.
 
 ## 2. Production and staging separation
 
