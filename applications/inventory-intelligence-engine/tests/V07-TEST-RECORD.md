@@ -2227,3 +2227,7 @@ Change commit: c9ee77d (main pin only). This commit changes only the guard refer
 - **Fix:** the summary script reads both forms and reports RETIRED in the full-tier line. Output it cannot read is still treated as FAILED (exit 2), and nothing else changed.
 - Checked on four inputs: the new fast line, the new full line with a FAIL, the old line, and unreadable output (exit 2).
 - `summarise-run.js` is a guarded file, so this needs tag 17.
+
+## Tag-17 switching (23 Dec 2026)
+
+Change commit: 453814e (summary script only). This commit changes only the guard references to `v0.7-tests-approved-17`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default in `check-control.js`. No test, count or checksum changed.
