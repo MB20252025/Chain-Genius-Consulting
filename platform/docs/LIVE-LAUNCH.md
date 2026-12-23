@@ -72,7 +72,7 @@ In the Stripe dashboard (live mode):
    - SCIE Diagnostic: Stock, one-off (you set £39.99 in test mode)
    - SCIE Diagnostic: Manufacturing, one-off (£59.99)
    - SCIE Monitor: recurring monthly (£29.99) and recurring yearly (£299.99)
-   - Quarterly Stock Review (Stock and Manufacturing): recurring every 3 months, at the price you choose
+   - Quarterly Stock Review: no Stripe product is needed. Without a linked price it stays available by enquiry and quotation (Stripe payment of the quoted amount). Linking a price would sell it online as an existing quarterly subscription. That is a business decision, not needed for launch.
    - Optional fixed-price add-ons: Consultant review and commentary, Findings Review
 
    Quoted services need no product: each quote is charged at its own amount.
