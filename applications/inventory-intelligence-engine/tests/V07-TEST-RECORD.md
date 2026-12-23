@@ -2195,3 +2195,20 @@ The pin now names `a682036d9f2ef797f849a3e277f8333010291d7c`. `release/v0.6` and
 ## Tag-16 switching (23 Dec 2026)
 
 Change commit: c9ee77d (main pin only). This commit changes only the guard references to `v0.7-tests-approved-16`: in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default `--tag` of `check-control.js`. Until the tag exists the guard fails with "couldn't find remote ref"; that is expected.
+
+## First full tier in GitHub CI, and a phone layout defect it found (23 Dec 2026)
+
+**Run 51316849057** (commit 67b8279, guard tag v0.7-tests-approved-15). It was the first full tier to complete in CI.
+
+- Guard: 12/12. Python 3.13.18 (pandas 3.0.5, openpyxl 3.1.5) and Playwright 1.63.0 with Chromium 1243 installed by the workflow.
+- `PASS: 106 | FAIL: 1 | BLOCKED: 0 | REDUCED: 0 | RETIRED: 4 | ERROR: 1`. Tests: 105 passed (+ pre-flight), with no registered-count mismatch.
+- **FAIL check-protection:** main's pinned commit. This is the approved backup work, recorded above and resolved by tag 16.
+- **ERROR test-paging-chrome** (`TimeoutError`). Investigated in CI with `.github/workflows/scie-one-test.yml` (one test, full output, no secrets):
+  - At 360 px, with the fonts on GitHub's runner, a finding's status label ("Verify before ordering", set never to wrap) widened the summary line. The page measured 391 px on a 360 px screen.
+  - So the phone page scrolled sideways, and taps landed off target. The tap on Materials was intercepted.
+  - It passed locally only because local fonts are narrower. **A real 360 px phone could see the same sideways scroll.**
+- **Fix:** `css/scie.css`, phone rules only. On narrow screens the status label may wrap and the summary's parts may shrink. No test was changed.
+- **Evidence after the fix:**
+  - in CI, run 51327281719: `test-paging-chrome: 59 passed, 0 failed`;
+  - locally, unchanged counts: test-responsive-chrome 35, browser-stage3c-chrome 42, browser-retail-journey 45, browser-chrome 53, test-paging-chrome 59.
+- **Still to come:** the full tier runs again in CI once tag 16 exists. That run is the complete evidence for tag 15's Playwright item, and for tag 16.
