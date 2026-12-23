@@ -19,9 +19,14 @@ Owner approval, 23 December 2026: "I approve the Stripe-only changes as the next
 ## Also in this baseline (same count, wording changed by the owner's 23 Dec decision to keep the full offering)
 
 - monitor-billing **M4**: "the Stock Quarterly Review is retired" becomes "both Quarterly Reviews stay offered".
-- monitor-billing **M6**: "the retired Quarterly Review cannot be bought" becomes "the Quarterly Review is not refused as replaced".
+- monitor-billing **M6**: "the retired Quarterly Review cannot be bought" becomes "the Quarterly Review can still be bought (its checkout opens)": a positive check, not merely the absence of a refusal.
 - Test plumbing: one step now picks the Monitor order by product instead of "the newest order". This is not an assertion.
 - Evidence: monitor-billing 33/33, quotes 17/17. static 11, browser 53, upgrade 36, automation 56 and journey 33 still pass after the wording changes (23 Dec 2026).
+
+## Correction before tagging (23 Dec 2026)
+
+- The first candidate commit, 6e8e62a, failed in CI. The runner's suite list (`tests/run.mjs`) did not yet include capacity and quotes, so CI reported "has an expected result but the runner no longer runs it". Both suites are now in the list.
+- The tag goes on the commit whose CI run executed all 36 suites: see the owner's tag instructions.
 
 ## What does not change
 

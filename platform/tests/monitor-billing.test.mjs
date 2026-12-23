@@ -86,7 +86,7 @@ r = await A.post('/api/billing/checkout', { product: 'monitor-monthly' }); const
 ok(r.status === 400 && /renews each month/.test(r.data.error) && r2.status === 200 && cs.f.mode === 'subscription' && cs.f['line_items[0][price]'] === 'price_mm' && !Object.keys(cs.f).some(k => /trial/.test(k)),
   'M5 Monitor needs the customer\'s agreement to the monthly renewal; checkout is a subscription on the monthly price, with no trial', [r.data, cs && cs.f]);
 const r3 = await A.post('/api/billing/checkout', { product: 'monitor' }), r4 = await A.post('/api/billing/checkout', { product: 'quarterly-stock', agreeRenewal: true }), r5 = await A.post('/api/cases', { package: 'monitor' });
-ok(r3.data.code === 'subscription_only' && r4.data.code !== 'replaced' && r5.status === 402, 'M6 a Monitor refresh cannot be bought alone, the Quarterly Review is not refused as replaced (still offered), and no refresh can be started without a subscription', [r3.data, r4.data, r5.data]);
+ok(r3.data.code === 'subscription_only' && r4.status === 200 && /^https:\/\/checkout\.stripe\.test\//.test(r4.data.url) && r5.status === 402, 'M6 a Monitor refresh cannot be bought alone, the Quarterly Review can still be bought (its checkout opens: full offering kept), and no refresh can be started without a subscription', [r3.data, r4.data, r5.data]);
 
 // ---- 3. Alder Garden: monthly, from now-10 days to now+20 days -------------------------------------------------------------
 const now = Date.now(), aS = now - 10 * DAY, aE = addM(aS, 1); S.subs.sub_A = { start: sec(aS), end: sec(aE), price: 'price_mm' };
