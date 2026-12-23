@@ -19,12 +19,12 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 
 ## Status at 23 Dec 2026, 15:00
 
-- **Tags:** 15 and 16 are verified. The full tier on tag 16 (run 51347546385) gave 108 passed, 0 failed, 0 errors, with Playwright paging at 59/59. **Tag 17** is needed only for the summary-script fix; switching commit af840f7.
+- **Tags:** 15 and 16 are verified. The full tier on tag 16 (run 51347546385) gave 108 passed, 0 failed, 0 errors, with Playwright paging at 59/59. **Tag 17** was published on `main` by mistake and is left unused. **Tag 18** replaces it, for the summary-script fix only; switching commit 3b81d16.
 - **Staging** is in its own Cloudflare account at https://chain-genius-staging.mckinlaybenn.workers.dev, and its token cannot see the live database.
   - The staging journey passed 22/22 (run 51354823101), and Stripe test mode passed 23/23 (run 51356740556).
   - Staging workflows no longer fall back to the live token.
 - **Pre-deploy backup:** 51355098859, restore-tested (28 tables, 269 rows).
-- **Email test:** waiting for your approval of the Verify run in GitHub.
+- **Email test:** confirmation email received and the link clicked by the owner (23 Dec, about 15:20); resend run #47 cancelled before it ran. Stage 2 (run #48: Health Check with fictional data, then the data received email) waits for approval.
 
 ## 2. Production and staging separation
 

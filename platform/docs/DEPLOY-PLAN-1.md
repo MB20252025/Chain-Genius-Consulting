@@ -53,3 +53,12 @@ They are applied by `wrangler d1 migrations apply` before the new code goes live
    - the System page shows the database size.
 3. The account check, and a backup run after deployment, restore-tested.
 4. Rollback readiness: `wrangler deployments list` showing the previous version to return to.
+
+## Update 23 Dec 2026, 16:00
+
+- **Candidate:** development/v0.7 at 3b81d16. Platform baseline 4 passes on it: 0 failed, 0 pending.
+- **New since the plan was written:** the confirmation email now states that it only confirms the address and is not the analysis or report. All other changes since then are staging, test or workflow files, none of which reach the live Worker.
+- **Migrations:** unchanged (0013, 0014; both additive).
+- **Pre-deploy backup:** 51355098859, restore-tested. A new one is taken immediately before the deploy if the gap grows beyond a day.
+- **Payments:** still OFF. No live Stripe key is set, and the deploy refuses one.
+- **Live price links:** made in the owner area only after you approve live payments. £39.99 → SCIE Diagnostic: Stock (live product "SCIE Standard"); £59.99 → SCIE Diagnostic: Manufacturing ("SCIE Premium"); Monitor monthly and annual. The link check refuses any amount or interval mismatch.
