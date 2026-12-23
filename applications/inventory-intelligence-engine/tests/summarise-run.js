@@ -16,9 +16,10 @@ const bad=m=>{console.log('SUMMARY UNAVAILABLE: '+m+'. Treat this run as FAILED 
 if(!file||!fs.existsSync(file))bad('runner summary file not found: '+file);
 const text=fs.readFileSync(file,'utf8');
 const tier=(text.match(/^v0\.7 tests \((FAST|FULL)\)/m)||[])[1];
-const m=text.match(/^PASS: (\d+) \| FAIL: (\d+) \| BLOCKED: (\d+) \| REDUCED: (\d+) \| ERROR: (\d+)$/m);
+// 23 Dec 2026: run-all.sh prints "| RETIRED: n" before ERROR since the owner-approved retirement (8d53f9b, tag 15); both forms are read.
+const m=text.match(/^PASS: (\d+) \| FAIL: (\d+) \| BLOCKED: (\d+) \| REDUCED: (\d+)(?: \| RETIRED: (\d+))? \| ERROR: (\d+)$/m);
 if(!tier||!m)bad('no tier or count line in '+file);
-const [P,F,B,R,E]=m.slice(1).map(Number);
+const [P,F,B,R,T,E]=m.slice(1).map(x=>Number(x||0));
 // Result rows: "<STATUS padded to 8> <test padded to 27> ..." (see run-all.sh report).
 const rows=text.split('\n').filter(l=>/^(PASS|FAIL|BLOCKED|REDUCED|ERROR) {1,8}\S/.test(l)&&!/^PASS: /.test(l)).map(l=>({st:l.slice(0,8).trim(),name:l.slice(9,36).trim()}));
 let A;try{A=JSON.parse(fs.readFileSync(accPath,'utf8'))}catch(e){bad('cannot read '+accPath+': '+e.message)}
@@ -28,7 +29,7 @@ const out=[];
 if(F+E>0)out.push('FAILED: FAIL '+F+' | ERROR '+E+' -> '+rows.filter(r=>r.st==='FAIL'||r.st==='ERROR').map(r=>r.st+' '+r.name).join(', '));
 const recLine='Full tier (recorded in accepted-results.json): BLOCKED '+recB.length+' | REDUCED '+recR.length;
 if(tier==='FAST')out.push('FAST: PASS '+P+' | FAIL '+F+' | ERROR '+E+(B?' | BLOCKED '+B:'')+(R?' | REDUCED '+R:'')+' · '+recLine);
-else{out.push('FULL: PASS '+P+' | FAIL '+F+' | BLOCKED '+B+' | REDUCED '+R+' | ERROR '+E);out.push(recLine);
+else{out.push('FULL: PASS '+P+' | FAIL '+F+' | BLOCKED '+B+' | REDUCED '+R+(T?' | RETIRED '+T+' (owner-approved, not run)':'')+' | ERROR '+E);out.push(recLine);
   const diff=[...recB,...recR].map(t=>({t,r:rows.find(r=>r.name===t.name)})).filter(x=>x.r&&x.r.st!==x.t.status);
   for(const x of diff)out.push('Differs from the record: '+x.t.name+' is recorded '+x.t.status+(x.t.stage?' ('+x.t.stage+')':'')+' but was '+x.r.st+' in this run');}
 const lim=recB.length+recR.length;

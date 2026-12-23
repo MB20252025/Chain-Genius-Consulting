@@ -2212,3 +2212,18 @@ Change commit: c9ee77d (main pin only). This commit changes only the guard refer
   - in CI, run 51327281719: `test-paging-chrome: 59 passed, 0 failed`;
   - locally, unchanged counts: test-responsive-chrome 35, browser-stage3c-chrome 42, browser-retail-journey 45, browser-chrome 53, test-paging-chrome 59.
 - **Still to come:** the full tier runs again in CI once tag 16 exists. That run is the complete evidence for tag 15's Playwright item, and for tag 16.
+
+## Full tier on tag 16, and the summary script (23 Dec 2026)
+
+**Run 51347546385** (commit b8c500c, guard tag v0.7-tests-approved-16). It is the complete CI evidence for tag 15's Playwright item and for tag 16:
+
+- `PASS: 108 | FAIL: 0 | BLOCKED: 0 | REDUCED: 0 | RETIRED: 4 | ERROR: 0`.
+- `test-paging-chrome 59/59` (Playwright 1.63.0, Chromium, in GitHub).
+- The fast tier on tag 16 (run 51328213764, attempt 2) gave `PASS: 79 | FAIL: 0 | ERROR: 0`, with guard 12/12.
+
+**Defect found:** both runs were marked failed by `summarise-run.js` ("SUMMARY UNAVAILABLE").
+
+- Since the owner-approved retirement (8d53f9b, tag 15), `run-all.sh` prints `| RETIRED: n` in its count line. The summary script was not updated to read that field.
+- **Fix:** the summary script reads both forms and reports RETIRED in the full-tier line. Output it cannot read is still treated as FAILED (exit 2), and nothing else changed.
+- Checked on four inputs: the new fast line, the new full line with a FAIL, the old line, and unreadable output (exit 2).
+- `summarise-run.js` is a guarded file, so this needs tag 17.
