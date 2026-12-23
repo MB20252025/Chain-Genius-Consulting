@@ -9,7 +9,7 @@ import { setDataDeadline } from './retention.js';
 import { paymentHold } from './payment-gate.js';
 export async function releaseReport(env, ctx, c, f, { mode }) {
   if (f.report_status !== 'approved') throw bad('Approve this version before releasing it.');
-  if (mode !== 'example' && await paymentHold(env, c)) throw bad('Payment for this assessment has not been recorded yet. Record the invoice as paid on this page, then release the report.');
+  if (mode !== 'example' && await paymentHold(env, c)) throw bad('Payment for this assessment has not been recorded yet. Record the payment on this page, then release the report.');
   const obj = await env.FILES.get(f.r2_key); if (!obj) throw bad('The report file is missing from storage.');
   if (await sha256Hex(await obj.arrayBuffer()) !== f.sha256) throw bad('The stored file no longer matches the approved version. It has not been released.');
   const t = now();

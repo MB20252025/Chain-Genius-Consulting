@@ -117,7 +117,8 @@ async function afterBuild(env, c, fid, qc) {
     await env.DB.prepare("UPDATE files SET report_status='approved', approved_at=?, approved_by='system' WHERE id=?").bind(now(), fid).run();
     await audit(env, null, 'report.approved_automatically', { org: c.org_id, case: c.id, detail: 'quality GREEN: every release rule passed' });
     const f = await env.DB.prepare('SELECT * FROM files WHERE id=?').bind(fid).first(), cc = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(c.id).first();
-    // a paid assessment while online payments are off: approved, but released only once the owner records the payment
+    // an assessment sent unpaid under the earlier invoice terms (before Stripe only, 22 Dec 2026): approved, but released only once
+    // the owner records the payment
     const hold = await paymentHold(env, cc);
     if (hold) { await env.DB.prepare('UPDATE cases SET status_note=?, updated_at=? WHERE id=?').bind(`Your report is ready and will be released as soon as payment for ${hold.name} (${priceText(hold)}) is received.`, now(), c.id).run();
       await audit(env, null, 'report.held_for_payment', { org: c.org_id, case: c.id, detail: `${hold.product}: approved automatically (quality GREEN); released when the payment is recorded` }); return 'held-payment'; }

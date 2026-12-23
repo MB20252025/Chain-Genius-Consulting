@@ -26,7 +26,7 @@ export async function checkIntegrations(env, { to }) {
   else { const mid = await sendMail(env, to, 'Chain Genius: email check', 'This message confirms the portal can send email through the configured provider. No action is needed.');
     const m = await env.DB.prepare('SELECT sent_at, error FROM outbox WHERE id=?').bind(mid).first();
     out.email = m.sent_at ? { ok: true, detail: `Verified: the provider accepted a test email to ${to} from ${env.MAIL_FROM || env.SMTP_USER}. Check it arrived (and not in spam).` } : { ok: false, detail: 'The provider refused the test email: ' + (m.error || 'no reply') + (/SMTP 535/.test(m.error || '') ? ' Gmail did not accept the sign-in: SMTP_USER must be the full Gmail address, and SMTP_PASS an app password created in that same Google account.' : '') }; }
-  if (!paymentsOn(env)) out.payments = { ok: false, detail: 'Not connected: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are not set. Purchases are requested and agreed in writing.' };
+  if (!paymentsOn(env)) out.payments = { ok: false, detail: 'Not connected: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are not set. Paid Diagnostics and SCIE Monitor cannot be bought until online payment is connected.' };
   else { const problems = [], okk = [];
     for (const k of sellable()) { const id = priceId(env, k), p = CATALOG[k]; if (!id) { problems.push(`${p.name}: no price set (sold by request)`); continue; }
       try { const pr = await stripe(env, 'GET', '/v1/prices/' + encodeURIComponent(id));

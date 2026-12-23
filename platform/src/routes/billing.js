@@ -30,7 +30,7 @@ async function paidOrder(env, o, extra) { // an order is paid: what it buys beco
     if (user) await env.DB.prepare("INSERT INTO requests (id,org_id,case_id,user_id,type,message,created_at) VALUES (?,?,?,?,'follow-up',?,?)").bind(id('r_'), o.org_id, extra.caseId || null, user, `Purchased: ${p.name}. Please contact us to arrange it.`, t).run();
     if (env.ADMIN_EMAIL) await sendMail(env, env.ADMIN_EMAIL, `Purchased: ${p.name}`, `Order ${o.id} for business ${o.org_id} is paid. Arrange the ${p.name} with the customer.`); }
   await audit(env, null, 'order.paid', { org: o.org_id, case: extra.caseId || null, detail: `${o.product} (${o.id})` });
-  await membersEmail(env, o.org_id, `Payment received: ${p.name}`, `Thank you. Your payment for ${p.name} has been received. Your receipt and invoice come from our payment provider, Stripe, and are also under Billing in the portal.\n\n${p.kind === 'assessment' ? 'You can now upload your data and send the assessment.' : p.kind === 'addon' ? 'Your consultant will review your report and add commentary before it is released.' : p.kind === 'plan' ? monitorWelcome(o.product) : 'We will contact you to arrange it.'}`);
+  await membersEmail(env, o.org_id, `Payment received: ${p.name}`, `Thank you. Your payment for ${p.name} has been received. Your receipt comes from our payment provider, Stripe, and is also under Billing in the portal.\n\n${p.kind === 'assessment' ? 'You can now upload your data and send the assessment.' : p.kind === 'addon' ? 'Your consultant will review your report and add commentary before it is released.' : p.kind === 'plan' ? monitorWelcome(o.product) : 'We will contact you to arrange it.'}`);
 }
 
 // SCIE Monitor wording, used in every message about it (owner decisions 20 Dec 2026)
@@ -56,11 +56,12 @@ export function billingRoutes(r) {
   r.on('GET', '/api/catalog', async ctx => { // with the owner's prices (admin › Prices); products the owner has stopped offering are left out
     const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT product, amount_pence, available, note FROM prices').all()).results.map(x => [x.product, x]));
     // a signed-in SCIE Monitor subscriber also gets the Monitor refresh as something to start, and a short status for banners
-    let monitor = null, products = catalogFor(ctx.env).filter(p => !set[p.key] || set[p.key].available);
+    let monitor = null, showcase = false, products = catalogFor(ctx.env).filter(p => !set[p.key] || set[p.key].available);
     if (ctx.user && ctx.user.role === 'customer') { const orgs = await orgIdsOf(ctx.env, ctx.user), st = orgs[0] ? await monitorState(ctx.env, orgs[0]) : null;
+      showcase = !!(orgs[0] && await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgs[0]).first());
       if (st && st.active) { monitor = { plan: st.plan, name: st.name, pastDue: st.pastDue, refresh: st.refresh, nextRefreshAt: st.nextRefreshAt, endsAt: st.endsAt };
         products = products.concat([{ key: 'monitor', name: CATALOG.monitor.name, offer: 'standard', kind: 'assessment', review: 'auto', what: CATALOG.monitor.what, free: false, subscription: true, quote: false, includes: null, buy: 'subscription' }]); } }
-    return json({ payments: paymentsOn(ctx.env) ? 'online' : 'agreed in writing', features: FEATURES, monitor, products: products
+    return json({ payments: paymentsOn(ctx.env) ? 'online' : 'not open', showcase, features: FEATURES, monitor, products: products
       .map(p => ({ ...p, price: p.free || p.key === 'monitor' ? (p.free ? 0 : null) : set[p.key] && set[p.key].amount_pence != null ? set[p.key].amount_pence / 100 : null, priceNote: (set[p.key] || {}).note || '' })) }); });
   r.on('GET', '/api/billing', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ orders: [], entitlements: [], subscriptions: [] });
@@ -103,7 +104,7 @@ export function billingRoutes(r) {
       success_url: `${url}/dashboard.html#/billing?paid=${oid}`, cancel_url: `${url}/dashboard.html#/billing?cancelled=${oid}`,
       customer: org.provider_customer || undefined, customer_email: org.provider_customer ? undefined : u.email, adaptive_pricing: { enabled: 'false' }, // prices are in pounds (terms): no conversion into the visitor's currency
       payment_method_types: { 0: 'card', 1: 'link' }, // owner's choice (20 Dec 2026): cards, Link, and Apple Pay / Google Pay (which Stripe shows with cards when enabled); nothing else,
-      metadata: meta, ...(p.mode === 'subscription' ? { subscription_data: { metadata: meta } } : { invoice_creation: { enabled: 'true' }, payment_intent_data: { metadata: meta } }),
+      metadata: meta, ...(p.mode === 'subscription' ? { subscription_data: { metadata: meta } } : { payment_intent_data: { metadata: meta } }),
       ...(ctx.env.STRIPE_TAX === 'on' ? { automatic_tax: { enabled: 'true' } } : {}) }, oid);
     await ctx.env.DB.prepare('UPDATE orders SET provider_session=?, checkout_url=? WHERE id=?').bind(s.id, s.url, oid).run();
     await audit(ctx.env, ctx, 'order.started', { org: orgId, case: caseId, detail: key });
@@ -119,7 +120,7 @@ export function billingRoutes(r) {
       if (!receipt && o.provider_payment) { const pi = await stripe(ctx.env, 'GET', '/v1/payment_intents/' + encodeURIComponent(o.provider_payment) + '?expand[]=latest_charge'); receipt = (pi.latest_charge && pi.latest_charge.receipt_url) || null; }
       if (invoice !== o.invoice_url || receipt !== o.receipt_url) await ctx.env.DB.prepare('UPDATE orders SET invoice_url=?, receipt_url=? WHERE id=?').bind(invoice, receipt, o.id).run();
     }
-    return json({ invoice, receipt, note: invoice || receipt ? null : o.provider === 'manual' ? 'Paid by invoice: your invoice was sent to you directly.' : 'No receipt is available for this payment yet.' });
+    return json({ invoice, receipt, note: invoice || receipt ? null : o.provider === 'manual' ? 'Recorded by Chain Genius Consulting: there is no card receipt for this.' : 'No receipt is available for this payment yet.' });
   });
   r.on('POST', '/api/billing/portal', async ctx => { // cards, invoices, receipts and cancellations, in Stripe's own pages
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u), org = orgs[0] && await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgs[0]).first();
@@ -293,10 +294,10 @@ export function billingRoutes(r) {
     await D.prepare('UPDATE payment_events SET handled=? WHERE id=?').bind(handled, ev.id).run();
     return json({ received: true, handled });
   });
-  r.on('POST', '/api/admin/orgs/:id/entitlements', async (ctx, p) => { // paid another way (an invoice settled by bank transfer)
+  r.on('POST', '/api/admin/orgs/:id/entitlements', async (ctx, p) => { // granted by the owner: free of charge (goodwill, a replacement) or a payment recorded by hand; Stripe only for customers (22 Dec 2026)
     requireAdmin(ctx); const b = await readJson(ctx.req), key = oneOf(b.product, Object.keys(CATALOG), 'Product'), uses = Math.max(1, Math.min(52, +b.uses || 1));
     if (!await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=?').bind(p.id).first()) throw notFound();
-    const oid = id('ord_'), t = now(); await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,product,mode,status,provider,created_at,paid_at,updated_at) VALUES (?,?,?,'manual','paid','manual',?,?,?)").bind(oid, p.id, key, t, t, t).run();
+    const oid = id('ord_'), t = now(); await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,product,mode,status,amount_pence,currency,provider,created_at,paid_at,updated_at) VALUES (?,?,?,'manual','paid',0,'gbp','manual',?,?,?)").bind(oid, p.id, key, t, t, t).run(); // £0: free of charge, never revenue or a paying customer
     const e = await grant(ctx.env, { org: p.id, order: oid, product: key, uses, until: b.until || null }); await audit(ctx.env, ctx, 'entitlement.granted', { org: p.id, detail: `${key} x${uses}` });
     return json({ order: oid, entitlement: e }, 201);
   });

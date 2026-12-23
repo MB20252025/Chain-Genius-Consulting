@@ -1,6 +1,6 @@
 // What a customer has paid for and can still use. An assessment of a paid package uses one entitlement when the customer
 // sends it; subscriptions add one per paid period. Free Health Check: one per business, no purchase needed.
-// Used only when online payments are switched on (lib/catalog.js paymentsOn); until then, prices are agreed in writing and
+// A paid assessment needs a purchase before it is sent (Stripe only, 22 Dec 2026). Formerly used only when online payments were on;
 // the consultant can grant an entitlement by hand (an invoice paid offline).
 import { now, id } from './util.js';
 import { CATALOG } from './catalog.js';
@@ -33,7 +33,11 @@ export async function canSend(env, c, paymentsOn) {
   if (c.package === 'monitor') { if (c.entitlement_id) return { ok: true, entitlement: c.entitlement_id };
     await reconcileOrg(env, c.org_id); const m = await consumeMonitor(env, c.org_id);
     return m ? { ok: true, entitlement: m, consumed: true } : { ok: false, reason: 'There is no SCIE Monitor refresh available to use: this month\'s refresh has been used, or your subscription is not active. Your next refresh is shown under Billing.', buy: null }; }
-  if (!paymentsOn || c.entitlement_id) return { ok: true, entitlement: c.entitlement_id || null };
+  if (c.entitlement_id) return { ok: true, entitlement: c.entitlement_id };
+  // Stripe only (owner decision 22 Dec 2026): a paid assessment is sent only with a purchase already made (online, or one the
+  // owner granted free of charge); never on a promise to pay later.
   const e = await consume(env, c.org_id, c.package);
-  return e ? { ok: true, entitlement: e, consumed: true } : { ok: false, reason: `Buy the ${p.name || c.package} before sending this assessment.`, buy: c.package };
+  if (e) return { ok: true, entitlement: e, consumed: true };
+  return paymentsOn ? { ok: false, reason: `Buy the ${p.name || c.package} before sending this assessment. You pay online, then send.`, buy: c.package }
+    : { ok: false, reason: `The ${p.name || c.package} is paid for online before it is sent, and online payment is not open yet. The Free Health Check is available now.`, buy: null };
 }

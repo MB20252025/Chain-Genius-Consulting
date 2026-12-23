@@ -51,7 +51,8 @@ const old = L.oldOpenLines(wb, P, o); if (old && old.lines.length) o.oldLines = 
 const res = IN.check(wb, P, o);
 ok(res.toConfirm === 0, 'AR0 the matching is complete (the alternative-supplier column needed no question)', res.waiting);
 r = await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave ? IN.forSave(P) : P, result: res, signatures: IN.signatures(wb, P) });
-r = await cust.post(`/api/cases/${cid}/submit`, { message: 'Our data.', agreeInvoice: true }); await admin.post('/api/test/queue');
+{ const oc = (await cust.get(`/api/cases/${cid}`)).data.case.orgId; await admin.post(`/api/admin/orgs/${oc}/entitlements`, { product: 'diagnostic-stock', uses: 1 }); } // Stripe only (22 Dec 2026): the purchase in place, granted by the owner here (online purchase: automation.test.mjs)
+r = await cust.post(`/api/cases/${cid}/submit`, { message: 'Our data.' }); await admin.post('/api/test/queue');
 ok(await waitReport(cid), 'AR1 the report is built from the customer\'s files');
 let d = (await admin.get(`/api/admin/cases/${cid}`)).data, A = d.alternatives;
 const cand = (sku, sup) => ((A.candidates || []).find(p => p.sku === sku) || { alts: [] }).alts.find(a => a.id === sup || a.name === sup);

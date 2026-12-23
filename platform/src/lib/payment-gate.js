@@ -1,24 +1,23 @@
-// Paid assessments while online payments are off (20 Dec 2026, customer-journey audit): until now a paid Diagnostic could be
-// sent, analysed and released with no price confirmed and no payment recorded. The rule, using what already exists:
-//   - sending: the customer sees the price (the owner's price, or "price on request") and confirms they will pay by invoice;
-//   - the analysis runs at once (it costs nothing), but the report is NOT released, automatically or by hand, until the owner
-//     records the payment (a manual order and a used entitlement, as "paid another way" already does);
-//   - with online payments on, nothing changes: the purchase is taken at sending (lib/entitlements.js canSend).
+// STRIPE ONLY (owner decision 22 Dec 2026): paid assessments are paid online through Stripe BEFORE they are sent
+// (lib/entitlements.js canSend); there is no invoice or bank-transfer route any more. What remains here is the hold for an
+// assessment that was SENT, unpaid, under the earlier invoice terms (20-22 Dec 2026, e.g. the live verification case): its
+// report is never released, automatically or by hand, until the owner records the payment - whether or not online payments
+// are on (before 22 Dec this hold lifted silently once payments were switched on).
 // Not affected: the Free Health Check, the built-in examples, the owner's showcase business, and assessments already linked to
 // a purchase. No new table or column.
 import { now, id } from './util.js';
-import { CATALOG, paymentsOn } from './catalog.js';
+import { CATALOG } from './catalog.js';
 
 export async function paymentHold(env, c) {
   const p = CATALOG[c.package] || {};
-  if (p.free || c.example || c.entitlement_id || paymentsOn(env) || p.kind !== 'assessment' || c.package === 'monitor') return null; // Monitor: subscription only, never by invoice
+  if (p.free || c.example || c.entitlement_id || !c.submitted_at || p.kind !== 'assessment' || c.package === 'monitor') return null; // only an assessment already sent unpaid; Monitor: subscription only
   if (await env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(c.org_id).first()) return null;
   const pr = await env.DB.prepare('SELECT amount_pence FROM prices WHERE product=?').bind(c.package).first();
   return { product: c.package, name: p.name || c.package, pricePence: pr && pr.amount_pence != null ? pr.amount_pence : null, quote: !!p.quote };
 }
 export const priceText = h => h.pricePence != null ? '£' + (h.pricePence / 100).toLocaleString('en-GB', { minimumFractionDigits: h.pricePence % 100 ? 2 : 0 }) : 'the price agreed with us';
 
-// The owner records the invoice as paid: a manual order and an entitlement used by this assessment.
+// The owner records the payment of an assessment sent under the earlier invoice terms: a manual order and a used entitlement.
 export async function recordPayment(env, c, hold) {
   const t = now(), oid = id('ord_'), eid = id('e_'), amt = hold && hold.pricePence != null ? hold.pricePence : null; // the agreed price, so the business figures include it
   await env.DB.batch([

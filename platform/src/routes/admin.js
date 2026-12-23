@@ -51,9 +51,9 @@ async function workQueue(env) {
   // customers who may need help (20 Dec 2026), including assessments not sent yet; the showcase account is left out
   // one row per customer assessment, with each thing seen as a point (the screen check on 20 Dec showed one case repeated three times)
   for (const h of await helpList(env)) { add('help', h.c, h.signals[0].text, h.signals[0].action); q[q.length - 1].points = h.signals.map(g => ({ code: g.code, text: g.text, action: g.action })); }
-  // paid work waiting for payment (online payments off): the invoice to send, and the report held until it is paid
+  // an assessment sent unpaid under the earlier invoice terms (before Stripe only, 22 Dec 2026): the report is held until it is paid
   for (const c of (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.example IS NULL AND c.submitted_at IS NOT NULL AND c.released_at IS NULL AND c.entitlement_id IS NULL AND c.status NOT IN ('closed')").all()).results) {
-    const h = await paymentHold(env, c); if (h) add('payment', c, `Invoice to send: ${priceText(h)} for ${h.name}, agreed by the customer. The report is released once you record the payment.`, 'Record the payment'); }
+    const h = await paymentHold(env, c); if (h) add('payment', c, `Payment to record: ${priceText(h)} for ${h.name}. Sent before online payment only, on the earlier invoice terms; the report is released once you record the payment.`, 'Record the payment'); }
   const helped = new Set(q.filter(x => x.kind === 'help').map(x => x.caseId));
   const cases = (await D.prepare("SELECT c.*, o.name org_name, m.status mstatus, m.result_json FROM cases c JOIN orgs o ON o.id=c.org_id LEFT JOIN mappings m ON m.case_id=c.id WHERE c.example IS NULL AND c.status IN ('submitted','checking','analysing')").all()).results;
   for (const c of cases) {
@@ -128,7 +128,7 @@ export function adminRoutes(r) {
     const qc = (await D.prepare("SELECT qc_level, count(*) n FROM files WHERE kind='report' AND built_at>? GROUP BY qc_level").bind(since(30)).all()).results;
     const held = (await D.prepare("SELECT hold_rules FROM cases WHERE hold_rules IS NOT NULL AND status IN ('analysing','more-data')").all()).results.flatMap(r => String(r.hold_rules).split(',')).reduce((a, k) => (a[k] = (a[k] || 0) + 1, a), {});
     const turn = await one("SELECT avg(julianday(released_at)-julianday(submitted_at)) d, count(*) n FROM cases WHERE released_at>? AND submitted_at IS NOT NULL", since(90));
-    const money = (await D.prepare("SELECT substr(o.paid_at,1,7) month, o.currency, sum(o.amount_pence) pence, count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND o.paid_at>? AND g.showcase=0 GROUP BY month, o.currency ORDER BY month DESC").bind(since(366)).all()).results;
+    const money = (await D.prepare("SELECT substr(o.paid_at,1,7) month, o.currency, sum(o.amount_pence) pence, count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND o.paid_at>? AND g.showcase=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0) GROUP BY month, o.currency ORDER BY month DESC").bind(since(366)).all()).results;
     // free to paid (19 Dec 2026): Health Checks, paid assessments, upgrades, uploads and payment problems, real customers only
     const real = "c.example IS NULL AND c.org_id NOT IN (SELECT id FROM orgs WHERE showcase=1)";
     const funnel = { healthChecks: (await one(`SELECT count(*) n FROM cases c WHERE package='health-check' AND ${real}`)).n,
@@ -138,7 +138,7 @@ export function adminRoutes(r) {
       upgradesSent: (await one(`SELECT count(*) n FROM cases c WHERE upgraded_from IS NOT NULL AND status<>'draft' AND ${real}`)).n,
       uploads7: (await one("SELECT count(*) n FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='data' AND f.source='upload' AND f.uploaded_at>? AND " + real, since(7))).n };
     const payIssues = (await D.prepare("SELECT o.id, o.org_id, g.name org_name, o.product, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at FROM orders o LEFT JOIN orgs g ON g.id=o.org_id WHERE (o.status IN ('failed','cancelled','refunded') OR o.refunded_pence>0) AND o.created_at>? ORDER BY o.created_at DESC LIMIT 20").bind(since(90)).all()).results;
-    return json({ funnel, payIssues, customers: (await one('SELECT count(*) n FROM orgs WHERE showcase=0')).n, payingCustomers: (await one("SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND g.showcase=0")).n, users: (await one("SELECT count(*) n FROM users u WHERE u.role='customer' AND u.disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM memberships m JOIN orgs g ON g.id=m.org_id WHERE m.user_id=u.id AND g.showcase=1)")).n,
+    return json({ funnel, payIssues, customers: (await one('SELECT count(*) n FROM orgs WHERE showcase=0')).n, payingCustomers: (await one("SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND g.showcase=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)")).n, users: (await one("SELECT count(*) n FROM users u WHERE u.role='customer' AND u.disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM memberships m JOIN orgs g ON g.id=m.org_id WHERE m.user_id=u.id AND g.showcase=1)")).n,
       newCustomers30: (await one('SELECT count(*) n FROM orgs WHERE created_at>? AND showcase=0', since(30))).n, assessments30: (await one('SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at>? AND c.example IS NULL AND g.showcase=0', since(30))).n,
       releases30: rel, quality30: qc, heldNow: held, turnaroundDays90: turn.d == null ? null : Math.round(turn.d * 10) / 10, released90: turn.n,
       buildsFailed30: (await one("SELECT count(*) n FROM render_jobs WHERE status='failed' AND finished_at>?", since(30))).n, buildsWaiting: (await one("SELECT count(*) n FROM render_jobs WHERE status IN ('queued','running')")).n,
@@ -263,13 +263,13 @@ export function adminRoutes(r) {
   // alternative suppliers (20 Dec 2026): what the latest analysis saw, what is approved for this customer, and every change
   const latestAlternatives = async (env, caseId) => { const f = await env.DB.prepare("SELECT summary_json, built_at FROM files WHERE case_id=? AND kind='report' AND summary_json IS NOT NULL AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(caseId).first();
     let s = null; try { s = f ? JSON.parse(f.summary_json) : null; } catch (e) { s = null; } return { builtAt: f ? f.built_at : null, candidates: (s && s.alternatives) || null }; };
-  // a paid assessment while online payments are off: the owner records the invoice as paid; an approved report waiting only for
-  // the payment is then released (20 Dec 2026)
+  // an assessment sent unpaid under the earlier invoice terms (20-22 Dec 2026; Stripe only since): the owner records the
+  // payment; an approved report waiting only for it is then released
   r.on('POST', '/api/admin/cases/:id/payment-received', async (ctx, p) => {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), hold = await paymentHold(ctx.env, c);
     if (!hold) throw bad('No payment is waiting for this assessment.');
     const rec = await recordPayment(ctx.env, c, hold);
-    await audit(ctx.env, ctx, 'payment.recorded', { org: c.org_id, case: c.id, detail: `${hold.name}: ${priceText(hold)} paid by invoice (order ${rec.order})` });
+    await audit(ctx.env, ctx, 'payment.recorded', { org: c.org_id, case: c.id, detail: `${hold.name}: ${priceText(hold)} payment recorded by the owner, sent under the earlier invoice terms (order ${rec.order})` });
     const f = await ctx.env.DB.prepare("SELECT * FROM files WHERE case_id=? AND kind='report' AND report_status='approved' AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(c.id).first();
     let released = false; if (f) { const cc = await ctx.env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(c.id).first(); await releaseReport(ctx.env, ctx, cc, f, { mode: 'consultant' }); released = true; }
     return json({ ok: true, order: rec.order, released });

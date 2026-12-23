@@ -33,12 +33,12 @@ async function send(pkg, files, matching, title) { // upload, match as the porta
   const { wb } = IN.combine(files.map(f => ({ name: f.name, buf: f.buf.buffer.slice(f.buf.byteOffset, f.buf.byteOffset + f.buf.byteLength) }))), P = IN.plan(wb, null, null, pkg).plan;
   P.forEach(p => { if (!p.src) p.src = L.SKIP; p.srcAccepted = true; p.cols.forEach(c => { if (c.src) c.accepted = true; if (c.name === 'Allocated_Qty' && !c.src && p.src !== L.SKIP) { c.src = L.ZERO; c.accepted = true; } }); });
   const res = IN.check(wb, P, Object.assign({ gbp: true, dates: '', productOnly: false, salesLines: false, sumLocations: false, itemPolicy: true, caseFold: false, wide: [] }, matching));
-  await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: res, signatures: IN.signatures(wb, P) }); return { cid, res, submit: () => cust.post(`/api/cases/${cid}/submit`, { agreeInvoice: true }) };
+  await cust.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: res, signatures: IN.signatures(wb, P) }); return { cid, res, submit: async () => { const oc = (await cust.get(`/api/cases/${cid}`)).data.case.orgId; await admin.post(`/api/admin/orgs/${oc}/entitlements`, { product: pkg, uses: 1 }); return cust.post(`/api/cases/${cid}/submit`, {}); } }; // Stripe only (22 Dec 2026): purchase granted by the owner here
 }
 
 const shop = GEN.build().find(b => b.id === 'pet-shop'), files = GEN.toBuffers(X, shop);
 const g = await send('diagnostic-stock', files, shop.matching, 'Retry'); let r = await g.submit();
-ok(r.status === 200 && r.data.status === 'analysing', 'T1 sent with a complete matching (online payments are off here, so no purchase is needed)', r.data);
+ok(r.status === 200 && r.data.status === 'analysing', 'T1 sent with a complete matching (with its purchase in place, granted by the owner here)', r.data);
 let d; for (let i = 0; i < 40; i++) { await new Promise(x => setTimeout(x, 1500)); d = (await admin.get(`/api/admin/cases/${g.cid}`)).data; if (d.timeline.some(e => e.action === 'report.build_retry')) break; }
 ok(d.timeline.some(e => e.action === 'report.build_retry' && /could not be built/.test(e.detail || '')), 'T2 the failed build is recorded with its reason, as a fault to retry', d.timeline.slice(-3));
 r = await admin.post('/api/test/queue'); ok(Array.isArray(r.data) && r.data.length === 0, 'T3 it is not retried at once: the next attempt waits (back-off of 5, 20 then 60 minutes)', r.data);

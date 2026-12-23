@@ -81,7 +81,8 @@ ok(!/To confirm \(/.test(await cu.$eval('#vres', e => e.innerText)), 'B16 after 
 ok(/What SCIE can do with this data/.test(await text(cu)) && /Demand forecasting/.test(await text(cu)) && /More information required|Ready with limitations|Ready/.test(await text(cu)), 'B16b readiness by analysis shown in plain language');
 ok(await noSideways(cu), 'B17 assessment page and matching fit a phone screen');
 await cu.screenshot({ path: SHOTS + '/customer-case-mobile.png', fullPage: true });
-await cu.type('#submit textarea', 'Our first export.'); const agr = await cu.$('#submit input[name=agreeInvoice]'); if (agr) await agr.click(); /* online payments off: agree to the invoice */ await cu.click('#submit button'); ok(await waitText(cu, /Data sent/), 'B18 assessment sent');
+{ const cs = await api(cu, 'GET', '/api/cases'); const oc = (cs.d.cases || cs.d)[0].orgId; await api(ad, 'POST', `/api/admin/orgs/${oc}/entitlements`, { product: 'diagnostic-stock', uses: 1 }); } /* Stripe only (22 Dec 2026): the purchase in place, granted by the owner here; online purchase: automation.test.mjs */
+await cu.type('#submit textarea', 'Our first export.'); await cu.click('#submit button'); ok(await waitText(cu, /Data sent/), 'B18 assessment sent');
 
 // files: an unreadable file is received and explained; Replace swaps it
 const broken = tmp + '/damaged.xlsx'; fs.writeFileSync(broken, Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.alloc(300, 7)]));
@@ -136,14 +137,13 @@ ok(/Matching: complete/.test(await text(ad)) && /analyses ready/.test(await text
 await (await ad.$('#rep')).uploadFile(pdf); ok(await waitText(ad, /Version 1[\s\S]*Draft/), 'B24 report uploaded as a draft version');
 await ad.type('[data-com] textarea', 'Act first on the products at risk. Fictional test commentary.'); await ad.click('[data-appr] input[name=confirm]'); await ad.click('[data-appr] button');
 ok(await waitText(ad, /Approved \(frozen\)/), 'B24b consultant adds commentary, confirms the review and approves (frozen)');
-{ const pb = await ad.$('#paid'); if (pb) { await pb.click(); await waitText(ad, /Payment recorded|Released/); } } /* the invoice is paid first (20 Dec 2026) */
 ad.once('dialog', d => d.accept()); const relb = await ad.$('[data-rel]'); if (relb) await relb.click(); ok(await waitText(ad, /Released/), 'B25 report released');
 await ad.screenshot({ path: SHOTS + '/admin-case.png', fullPage: true });
 await cu.goto(BASE + '/dashboard.html#/case/' + c1, { waitUntil: 'networkidle0' }); ok(await waitText(cu, /Your report[\s\S]*Diagnostic\.pdf/) && /Consultant's commentary[\s\S]*Act first on the products at risk/.test(await text(cu)) && /will be deleted on/.test(await text(cu)), 'B26 customer sees the report, the consultant\'s commentary and the data-deletion date');
 await cu.screenshot({ path: SHOTS + '/customer-report-mobile.png', fullPage: true });
 ok(/What next[\s\S]*Findings Review[\s\S]*Quarterly Stock Review[\s\S]*A new assessment/.test(await text(cu)) && await noSideways(cu), 'B26b after the report: "What next" offers a Findings Review, the Quarterly Stock Review and a new assessment, and fits a phone screen');
 await cu.click('[data-next="findings-review"]'); ok(await waitText(cu, /we have your request/i), 'B26c with online payment off, "Ask us" sends the request and says so');
-await cu.goto(BASE + '/dashboard.html#/billing', { waitUntil: 'networkidle0' }); ok(await waitText(cu, /Payments[\s\S]*SCIE Diagnostic: Stock/) && /Standard: automated SCIE service/.test(await text(cu)) && await noSideways(cu), 'B26d Billing on a phone: packages, and the Diagnostic paid by invoice (recorded by the consultant)');
+await cu.goto(BASE + '/dashboard.html#/billing', { waitUntil: 'networkidle0' }); ok(await waitText(cu, /Payments[\s\S]*SCIE Diagnostic: Stock/) && /Standard: automated SCIE service/.test(await text(cu)) && await noSideways(cu), 'B26d Billing on a phone: packages, and the Diagnostic (granted free of charge by the consultant here)');
 
 // account page and messages on a phone
 await cu.goto(BASE + '/dashboard.html#/account', { waitUntil: 'networkidle0' }); await cu.click('#mfa-on'); await cu.waitForSelector('.cg-key');

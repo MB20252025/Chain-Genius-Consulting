@@ -35,6 +35,8 @@ testRouter.on('POST', '/api/test/jobs-due', async ctx => json((await ctx.env.DB.
 testRouter.on('GET', '/api/test/query-counts', async () => json(queryReport()));
 testRouter.on('POST', '/api/test/queue', async ctx => json(await runQueue(ctx.env)));
 testRouter.on('POST', '/api/test/mail-retry', async ctx => { const b = await ctx.req.json().catch(() => ({})); return json(await retryOutbox(ctx.env, { at: b.at ? Date.parse(b.at) : Date.now() })); });
+// test only: makes a sent assessment look like one sent unpaid under the earlier invoice terms (before Stripe only, 22 Dec 2026)
+testRouter.on('POST', '/api/test/legacy-unpaid', async ctx => json((await ctx.env.DB.prepare('UPDATE cases SET entitlement_id=NULL WHERE id=? AND submitted_at IS NOT NULL').bind(new URL(ctx.req.url).searchParams.get('case')).run()).meta));
 testRouter.on('POST', '/api/test/error', async () => { throw new Error('test failure'); });
 testRouter.on('POST', '/api/test/monitor-daily', async ctx => { const at = new URL(ctx.req.url).searchParams.get('at'); return json(await monitorDaily(ctx.env, { at: at || undefined, cancelAtStripe: paymentsOn(ctx.env) ? sid => stripe(ctx.env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })); });
 testRouter.on('POST', '/api/test/remind', async ctx => json(await remind(ctx.env, new URL(ctx.req.url).searchParams.get('at'))));

@@ -218,7 +218,7 @@ export function ownerRoutes(r) {
     requireAdmin(ctx);
     const rows = (await ctx.env.DB.prepare(`SELECT u.id, u.email, u.name, u.created_at, u.email_verified_at, u.disabled_at, u.totp_enabled, o.id org_id, o.name org_name, o.showcase,
       (SELECT max(at) FROM audit a WHERE a.user_id=u.id) last_active, (SELECT count(*) FROM cases c WHERE c.org_id=o.id AND c.example IS NULL) cases,
-      (SELECT count(*) FROM orders x WHERE x.org_id=o.id AND x.status='paid') paid_orders
+      (SELECT count(*) FROM orders x WHERE x.org_id=o.id AND x.status='paid' AND NOT (x.provider='manual' AND COALESCE(x.amount_pence,0)=0)) paid_orders
       FROM users u LEFT JOIN memberships m ON m.user_id=u.id LEFT JOIN orgs o ON o.id=m.org_id WHERE u.role='customer' ORDER BY u.created_at DESC LIMIT 1000`).all()).results;
     return json({ customers: rows, paying: new Set(rows.filter(x => !x.showcase && x.paid_orders > 0).map(x => x.org_id)).size });
   });

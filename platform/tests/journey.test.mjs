@@ -128,23 +128,26 @@ await v.waitForFunction(h => location.hash.startsWith('#/case/') && !location.ha
 const dg = decodeURIComponent(await v.evaluate(() => location.hash.slice(7))); t = await shot(v, 'dg-after-upgrade', /Started from your Free Health Check/);
 ok(dg !== hc && /Started from your Free Health Check/.test(t), 'J6b one tap opens the Diagnostic, started from the Health Check');
 ok(!/Send your files/.test(t) || /already|copied|from your Health Check/i.test(t), 'J6c the customer is not asked to upload again');
-// 7. Complete the paid Diagnostic (online payments are off in this set-up: what does the customer see?)
+// 7. Complete the paid Diagnostic. Stripe only (owner decision 22 Dec 2026): it is paid online before it is sent; online
+// payments are off in this set-up, so the customer is told it cannot be sent yet, then the purchase is put in place (granted
+// by the owner here; the online purchase itself: automation.test.mjs and the staging Stripe test)
 t = await shot(v, 'dg-ready-to-send');
-ok(/Price: £495/.test(t) && /I agree to pay £495/.test(t), 'J7a before sending, the customer sees the price and the invoice terms');
+ok(/paid for online before it is sent/.test(t) && /online payment is not open yet/.test(t) && !/by invoice|your invoice|invoice terms|agree to pay/i.test(t), 'J7a before sending, the customer is told the Diagnostic is paid for online first (no invoice terms)');
 await v.type('#submit textarea', 'Please go ahead.').catch(() => {}); await v.click('#submit button').catch(() => {}); await sleepj(800);
-ok(!/What happens next/.test(await v.evaluate(() => document.body.innerText)), 'J7b without agreeing to the invoice the assessment is not sent');
-await v.click('#submit input[name=agreeInvoice]'); await v.click('#submit button');
-t = await shot(v, 'dg-sent', /What happens next/); ok(/We send your invoice for £495/.test(t), 'J7c once sent, the customer is told the report follows payment of the invoice');
-em = await mails('7 Diagnostic sent'); ok(em.some(m => m.to_email === 'jo@brightside.test' && /we will send you an invoice for £495/.test(m.body)), 'J7f the customer\'s email confirms the invoice and when the report follows'); ok(em.some(m => /INVOICE TO SEND: the customer agreed to pay £495/.test(m.body)), 'J7d the owner is told to send the invoice', em.map(m => m.subject));
-t = await ownerShot('dg-sent'); ok(/Payment to record/.test(t) && /Invoice to send: £495/.test(t), 'J7e the owner\'s work list shows the payment to record');
+t = await v.evaluate(() => document.body.innerText); ok(!/What happens next/.test(t) && /paid for online before it is sent/.test(t), 'J7b without a purchase the assessment is not sent, and the reason is shown');
+await admin.post(`/api/admin/orgs/${(await cuc.get(`/api/cases/${encodeURIComponent(dg)}`)).data.case.orgId}/entitlements`, { product: 'diagnostic-stock', uses: 1 });
+await v.goto(`${BASE}/dashboard.html#/case/${encodeURIComponent(dg)}`, { waitUntil: 'networkidle0' }); await v.waitForSelector('#submit button').catch(() => {}); await v.click('#submit button');
+t = await shot(v, 'dg-sent', /What happens next/); ok(/What happens next/.test(t) && !/by invoice|your invoice|invoice terms/i.test(t), 'J7c with the purchase in place it is sent, with no invoice step');
+em = await mails('7 Diagnostic sent'); ok(em.some(m => m.to_email === 'jo@brightside.test' && /Data received/.test(m.subject) && !/invoice/i.test(m.body)), 'J7f the customer\'s email confirms receipt, with no invoice'); ok(em.some(m => /Data received/.test(m.subject) && !/INVOICE TO SEND/.test(m.body)) && !em.some(m => /INVOICE TO SEND/.test(m.body)), 'J7d the owner is told the data arrived, with no invoice to send');
+t = await ownerShot('dg-sent'); ok(!/Payment to record/.test(t) && !/Invoice to send/.test(t), 'J7e the owner\'s work list has no payment to record');
 // 8. Receive the full report
 await admin.post('/api/test/queue'); ok(await waitReport(dg), 'J8a the Diagnostic is built automatically');
 const drp = (await admin.get(`/api/admin/cases/${dg}`)).data.files.find(f => f.kind === 'report');
-r = await admin.post(`/api/admin/cases/${dg}/reports/${drp.id}/approve`, { confirm: true }); r = await admin.post(`/api/admin/cases/${dg}/reports/${drp.id}/release`);
-ok(r.status === 400 && /Payment for this assessment has not been recorded/.test(r.data.error), 'J8c the report cannot be released before the payment is recorded', r.data);
-await owner.goto(`${BASE}/admin.html#/case/${encodeURIComponent(dg)}`, { waitUntil: 'networkidle0' }); t = await shot(owner, 'owner-dg-payment-card', /Record invoice as paid/);
-ok(/agreed to pay £495 by invoice/.test(t), 'J8d the case page shows the agreed invoice and the button to record it');
-r = await admin.post(`/api/admin/cases/${dg}/payment-received`, {}); ok(r.status === 200 && r.data.released, 'J8e recording the payment releases the approved report', r.data);
+if (!drp.releasedAt) { await admin.post(`/api/admin/cases/${dg}/reports/${drp.id}/approve`, { confirm: true }); await admin.post(`/api/admin/cases/${dg}/reports/${drp.id}/release`); }
+r = await cuc.get(`/api/cases/${encodeURIComponent(dg)}`); ok(r.data.files.some(f => f.kind === 'report' && f.id === drp.id), 'J8c paid before sending: the report reaches the customer with no payment step (released automatically here: quality checks passed)', { releasedAt: drp.releasedAt });
+await owner.goto(`${BASE}/admin.html#/case/${encodeURIComponent(dg)}`, { waitUntil: 'networkidle0' }); t = await shot(owner, 'owner-dg-case', /Released|Approved/);
+ok(!/Record the payment|Record invoice as paid|by invoice/.test(t), 'J8d the case page shows no payment card');
+r = await admin.post(`/api/admin/cases/${dg}/payment-received`, {}); ok(r.status === 400, 'J8e there is no payment to record for a purchased assessment', r.data);
 em = await mails('8 Diagnostic released'); ok(em.some(m => m.to_email === 'jo@brightside.test'), 'J8b the customer is emailed', em.map(m => m.subject));
 await v.goto(`${BASE}/dashboard.html#/case/${encodeURIComponent(dg)}`, { waitUntil: 'networkidle0' }); t = await shot(v, 'dg-report-ready', /report/i);
 { const pdfb = (await cuc.get(`/api/cases/${dg}/files/${drp.id}/download`)).data; fs.writeFileSync(`${SH}/dg-report.pdf`, pdfb); }

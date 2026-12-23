@@ -155,7 +155,9 @@ r = await A.post('/api/cases', { package: 'diagnostic-stock', example: 'not-an-e
 
 // --- matching and submit
 r = await A.put(`/api/cases/${caseA}/mapping`, { plan: [{ sheet: 'Inventory', src: 'Stock', cols: [] }], result: { ok: false, errors: ['x'], warnings: [] } }); ok(r.status === 200, 'P1 matching saved');
-r = await A.post(`/api/cases/${caseA}/submit`, { message: 'Thanks', agreeInvoice: true }); /* online payments off: the customer agrees to the invoice (20 Dec 2026) */ ok(r.status === 200, 'P2 assessment sent');
+r = await A.post(`/api/cases/${caseA}/submit`, { message: 'Thanks', agreeInvoice: true }); ok(r.status === 402 && r.data.code === 'payment_required' && /paid for online before it is sent/.test(r.data.error), 'P2a Stripe only (22 Dec 2026): a paid Diagnostic with no purchase is refused, even when the customer offers to pay by invoice', r.data);
+{ const ca = await A.get(`/api/cases/${caseA}`); await admin.post(`/api/admin/orgs/${ca.data.case.orgId}/entitlements`, { product: 'diagnostic-stock', uses: 2 }); } // the owner grants uses free of charge (online purchase: automation.test.mjs)
+r = await A.post(`/api/cases/${caseA}/submit`, { message: 'Thanks' }); ok(r.status === 200, 'P2 assessment sent (with a purchase in place)');
 r = await A.get(`/api/cases/${caseA}`); ok(r.data.case.status === 'checking' && r.data.mapping && r.data.timeline.some(e => e.action === 'case.submitted'), 'P3 status, matching and history visible to A (an incomplete matching waits for the consultant: "checking"; automation 13 Dec 2026, see report.test.mjs)');
 ok(!r.data.timeline.some(e => e.action === 'file.download'), 'P4 internal events are not shown to the customer');
 r = await A.del(`/api/cases/${caseA}/files/${fileA}`); ok(r.status === 400, 'P5 files cannot be removed after sending');
@@ -169,7 +171,7 @@ r = await admin.get(`/api/cases/${caseA}/files/${fileA}/download`); ok(r.status 
 r = await admin.post(`/api/admin/cases/${caseA}/status`, { status: 'more-data', note: 'Please add supplier lead times.' }); ok(r.status === 200, 'W3 consultant asks for more data');
 r = await A.get(`/api/cases/${caseA}`); ok(r.data.case.status === 'more-data' && r.data.case.statusNote.includes('lead times'), 'W4 A sees the request for more data');
 r = await A.upload(caseA, 'suppliers.csv', Buffer.from('Supplier,Lead time\nS1,14\n')); ok(r.status === 201, 'W5 A adds a file');
-await A.post(`/api/cases/${caseA}/submit`, { agreeInvoice: true });
+await A.post(`/api/cases/${caseA}/submit`, {});
 await admin.post(`/api/admin/cases/${caseA}/notes`, { text: 'Internal: check MOQ' });
 r = await A.get(`/api/cases/${caseA}`); ok(!JSON.stringify(r.data).includes('Internal: check MOQ'), 'W6 consultant notes never reach the customer');
 r = await admin.req('POST', `/api/admin/cases/${caseA}/reports?name=report.pdf`, pdf, { raw: true }); const rep = r.data.id; ok(r.status === 201, 'W7 report uploaded');
@@ -177,7 +179,7 @@ r = await admin.req('POST', `/api/admin/cases/${caseA}/reports?name=x.pdf`, Buff
 r = await A.get(`/api/cases/${caseA}`); ok(!r.data.files.some(f => f.kind === 'report'), 'W9 an unreleased report is hidden from the customer');
 r = await A.get(`/api/cases/${caseA}/files/${rep}/download`); ok(r.status === 404, 'W10 and cannot be downloaded');
 r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/release`); ok(r.status === 400 && /Approve/.test(r.data.error), 'W10b a draft cannot be released');
-await admin.post(`/api/admin/cases/${caseA}/payment-received`, {}); // the invoice is paid (20 Dec 2026: no release before the payment is recorded)
+r = await admin.post(`/api/admin/cases/${caseA}/payment-received`, {}); ok(r.status === 400, 'W10b2 a purchased assessment has no payment to record (Stripe only: no invoice step)');
 r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/commentary`, { commentary: 'Start with the three products at risk; costs for ten items are missing.' }); ok(r.status === 200, 'W10c consultant adds commentary to the draft');
 r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/approve`, {}); ok(r.status === 400, 'W10d approval needs the consultant to confirm the review');
 r = await admin.post(`/api/admin/cases/${caseA}/reports/${rep}/approve`, { confirm: true }); ok(r.status === 200, 'W10e report approved');
@@ -250,8 +252,8 @@ r = await SC.get('/api/billing'); ok(r.status === 200 && r.data.showcase === tru
 r = await SC.post('/api/cases', { title: 'Showcase full diagnostic', package: 'diagnostic-stock' }); const scCase = r.data.id;
 ok(r.status === 201 || r.status === 200, 'O11 the showcase account starts a full-price Diagnostic', r.status);
 r = await SC.post('/api/billing/checkout', { product: 'diagnostic-stock' }); ok(r.status === 400, 'O12 the showcase account is never sent to payment (no fake payments)');
-r = await admin.get('/api/admin/business'); ok(r.status === 200 && r.data.payingCustomers === 1, 'O13 the showcase account is not a paying customer (the one paying customer is A, whose invoice was recorded as paid)', { paying: r.data.payingCustomers });
-r = await admin.get('/api/admin/customers'); ok(r.status === 200 && r.data.customers.some(u => u.email === 'showcase@chain.test' && u.showcase) && r.data.paying === 1, 'O14 the customer list marks it "Showcase" and does not count it as paying (only A, paid by invoice)');
+r = await admin.get('/api/admin/business'); ok(r.status === 200 && r.data.payingCustomers === 0, 'O13 the showcase account is not a paying customer, and nor is A, whose uses were granted free of charge (no money taken)', { paying: r.data.payingCustomers });
+r = await admin.get('/api/admin/customers'); ok(r.status === 200 && r.data.customers.some(u => u.email === 'showcase@chain.test' && u.showcase) && r.data.paying === 0, 'O14 the customer list marks it "Showcase" and counts neither it nor a free-of-charge grant as paying');
 r = await admin.post('/api/admin/showcase/password'); const scPw2 = r.data.password; ok(r.status === 200 && scPw2 && scPw2 !== scPw && (await SC.get('/api/cases')).status === 401, 'O15 the owner can issue a new initial password; the account is signed out everywhere');
 // prices and availability
 r = await admin.put('/api/admin/prices/diagnostic-stock', { price: '495', note: 'excluding VAT', available: true }); ok(r.status === 200, 'P1 the owner sets a price');

@@ -80,7 +80,7 @@ try { const pg = await br.newPage(), perr = []; pg.on('pageerror', e => perr.pus
   await pg.goto(`${BASE}/dashboard.html#/case/${hc}`, { waitUntil: 'networkidle0' });
   const seen = await pg.waitForFunction(() => /Upgrade to the full SCIE Diagnostic/.test(document.body.innerText), { timeout: 15000 }).then(() => true).catch(() => false);
   const t = await pg.evaluate(() => document.body.innerText);
-  ok(seen && /Forecasts and when to reorder/.test(t) && /No uploading or matching again/.test(t) && /You pay when you send the Diagnostic/.test(t) && /£495/.test(t) && (await pg.$$eval('[data-upgrade]', b => b.length)) >= 1, 'U13b the customer sees what the Diagnostic adds, the price, that nothing is uploaded again and when payment is taken', t.slice(0, 1500));
+  ok(seen && /Forecasts and when to reorder/.test(t) && /No uploading or matching again/.test(t) && /You pay online before you send the Diagnostic/.test(t) && /£495/.test(t) && (await pg.$$eval('[data-upgrade]', b => b.length)) >= 1, 'U13b the customer sees what the Diagnostic adds, the price, that nothing is uploaded again and when payment is taken', t.slice(0, 1500));
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'U13c the upgrade panel fits a phone screen');
   if (process.env.SHOT) { await pg.evaluate(() => document.querySelector('.cg-upsell').scrollIntoView()); await pg.screenshot({ path: process.env.SHOT, fullPage: false }); }
   await pg.evaluate(() => document.querySelector('[data-upgrade="diagnostic-stock"]').click());
@@ -113,12 +113,13 @@ r = await admin.get('/api/admin/business'); ok(r.data.funnel.healthChecksRelease
     ok(a1 && a2, 'U20d the owner sees the "Upgraded from Free Health Check" label on the Diagnostic, and the link back on the Health Check', [a1, a2]);
   } finally { await br2.close(); } }
 // --- 3. the Diagnostic: sent, built as the full report
-r = await cust.post(`/api/cases/${dg}/submit`, { agreeInvoice: true }); ok(r.status === 200 && r.data.status === 'analysing', 'U21 the Diagnostic is sent with no re-upload and no re-matching (online payments off: the customer agrees to the invoice)', r.data);
+{ const oc = (await cust.get(`/api/cases/${dg}`)).data.case.orgId; await admin.post(`/api/admin/orgs/${oc}/entitlements`, { product: 'diagnostic-stock', uses: 1 }); } // Stripe only (22 Dec 2026): the purchase in place, granted by the owner here (online purchase: automation.test.mjs)
+r = await cust.post(`/api/cases/${dg}/submit`, {}); ok(r.status === 200 && r.data.status === 'analysing', 'U21 the Diagnostic is sent with no re-upload and no re-matching (with its purchase in place)', r.data);
 await admin.post('/api/test/queue'); ok(await waitReport(dg), 'U22 the Diagnostic report is built');
 const drep = (await admin.get(`/api/admin/cases/${dg}`)).data.files.find(f => f.kind === 'report'), dText = pdfText((await admin.get(`/api/cases/${dg}/files/${drep.id}/download`)).data);
 ok(/Supply Chain Diagnostic/.test(dText) && !/What the full SCIE Diagnostic adds/.test(dText) && dText.length > hcText.length * 1.5, 'U23 the paid assessment prints the full Diagnostic, longer than the Health Check', [dText.length, hcText.length]);
 
-await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/approve`, { confirm: true }); r = await admin.post(`/api/admin/cases/${dg}/payment-received`, {}); /* the invoice is paid (20 Dec 2026): recording it releases the approved report */ ok(r.status === 200 && r.data.released, 'U24 the Diagnostic is released');
+await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/approve`, { confirm: true }); r = await admin.post(`/api/admin/cases/${dg}/reports/${drep.id}/release`); ok(r.status === 200, 'U24 the Diagnostic is released', r.data);
 { const br3 = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox', '--user-data-dir=' + fs.mkdtempSync('/tmp/cgp-')], headless: 'shell' });
   try { const pg = await br3.newPage(); await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); const u = new URL(BASE);
     await pg.setCookie({ name: cust.cookie.split('=')[0], value: cust.cookie.slice(cust.cookie.indexOf('=') + 1), domain: u.hostname, path: '/' });
