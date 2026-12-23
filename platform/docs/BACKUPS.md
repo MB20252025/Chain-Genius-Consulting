@@ -73,6 +73,26 @@ Problems found and fixed while building this:
 - **Failure notice:** run with `Request: test failure notice`. The backup job failed on purpose, the notify job succeeded, and it opened issue #1, "Encrypted backup FAILED (push, 2026-12-22 23:40 UTC)".
 - **Check your key:** download that staging backup on the laptop and decrypt it with your saved key (below). If it decrypts, the key in your password manager matches the GitHub secret. The data is fictional.
 
+## Hardening (23 December 2026): backups run only reviewed code on main
+
+**Risk found.** The scheduled backup checked out `development/v0.7` and ran its script and packages with the live backup credentials. Any change pushed to the development branch would have run with access to the live database at the next monthly backup.
+
+**What is in place now (free):**
+
+1. **Only main's code runs.** Every live backup run checks out only `.github/backup` from **main**: `backup.mjs`, plus Wrangler 4.173.1 with all 137 dependencies pinned by `package-lock.json` and installed with `npm ci`. No development-branch code is checked out.
+2. **Changes to main are caught.** The SCIE protection check pins main's commit (`tests/checksums.txt`), so any change to the backup code on main fails CI until the owner approves a new baseline tag.
+3. **Credentials limited to main.** The owner restricts the `backup` environment to main, and the live token and `BACKUP_KEY` exist only there (runbook, sections 2–3). A workflow on any other branch then cannot obtain them.
+4. **Staging demonstration kept separate.** `backup-staging-demo.yml` runs in the `staging` environment with a throwaway key, and has no live credentials.
+5. **Manual runs from main.** Use GitHub app → Actions → Encrypted backup → Run workflow (branch main): "backup live now", or "verify a kept backup" with a run id.
+
+**Evidence (kit tested from development/v0.7 before promotion):**
+
+- Run 51320904304 verified the original live backup from run 51220844507 with the new kit: decrypted, SHA-256 matched, restored, and every table, fingerprint and file byte matched.
+- Run 51321337823 took a live backup through the kit: 28 tables, 269 rows, restore matched. Kept until 2027-03-23; the key shows only as `***`.
+- Promoted to main as a682036. GitHub lists the workflow as active, and the schedule is unchanged.
+
+**Residual risk, stated plainly:** someone in control of the GitHub account can still change main or the settings. This protects against unreviewed development changes, not against account compromise.
+
 ## First live backup (23 December 2026)
 
 Run 51220844507 (success):
