@@ -55,8 +55,9 @@ jobs:
           if [ -z "$ID" ]; then echo "Creating the staging database."; npx wrangler d1 create chain-genius-staging --location weur >/dev/null; ID=$(find_id); fi
           [ -n "$ID" ] || { echo "Could not find or create the staging database. Nothing was deployed."; exit 1; }
           [ "$ID" != "$LIVE" ] || { echo "The staging database id equals the live one. Nothing was deployed."; exit 1; }
+          if [ -z "$LIVE" ]; then echo "Separation: this account has no live database (chain-genius is not visible to the staging token)."; else echo "WARNING: the live database is visible to this token: staging is not yet separated."; fi
           node scripts/staging-config.mjs "$ID"
-          grep -q '^name = "chain-genius-staging"$' wrangler.staging.toml && grep -q '^database_name = "chain-genius-staging"$' wrangler.staging.toml && ! grep -q "$LIVE" wrangler.staging.toml || { echo "Generated configuration failed the safety check. Nothing was deployed."; exit 1; }
+          grep -q '^name = "chain-genius-staging"$' wrangler.staging.toml && grep -q '^database_name = "chain-genius-staging"$' wrangler.staging.toml && { [ -z "$LIVE" ] || ! grep -q "$LIVE" wrangler.staging.toml; } || { echo "Generated configuration failed the safety check. Nothing was deployed."; exit 1; }
       - name: workers.dev address (a new account has none until one is registered; free)
         if: env.MODE == 'deploy'
         run: |
