@@ -1,0 +1,6 @@
+{
+  "name": "chain-genius-backup",
+  "private": true,
+  "description": "Self-contained encrypted backup kit (owner approval 23 Dec 2026): only this folder and the workflow run with the live backup credentials.",
+  "dependencies": { "wrangler": "4.173.1" }
+}

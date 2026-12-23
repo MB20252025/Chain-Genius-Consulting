@@ -1,0 +1,2 @@
+# Candidate test of the hardened backup kit from development/v0.7 (before it goes to main). Last line decides.
+Request: verify stored backup 51220844507

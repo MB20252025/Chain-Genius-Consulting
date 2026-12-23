@@ -1,0 +1,132 @@
+# STAGING ONLY (23 Dec 2026): demonstrates the backup script on the fictional staging database with a throwaway key made in the run
+# (never stored), restores it into a scratch database and compares. No live credentials: environment "staging". The live backup
+# runs only from main (.github/workflows/backup.yml with .github/backup/). Last line of platform/BACKUP-REQUEST.txt:
+#   "Request: demonstrate on staging" | "Request: test failure notice"
+# Encrypted database backups (owner approval 21 Dec 2026; monthly schedule, 90-day retention and failure notice approved
+# 22 Dec 2026). Free: GitHub Actions + Cloudflare Workers Free.
+# Schedule: the 1st of every month at 02:23 UTC, LIVE database, BACKUP_KEY, kept 90 days, restore-tested. GitHub runs schedules
+# ONLY from the default branch (main): the schedule below is inert until this file is on main (owner approval needed). A scheduled
+# run checks out development/v0.7, where the backup script lives.
+# Failure notice: if any run fails, the separate "notify" job opens a GitHub issue (GitHub emails the repository owner and shows it
+# in the GitHub app). It holds no secrets; its only permission is to write issues.
+# Requests: the last line of platform/BACKUP-REQUEST.txt on development/v0.7:
+#   "Request: rehearse scheduled backup on staging"  exactly the scheduled path (BACKUP_KEY, 90 days, restore test) on STAGING.
+#   "Request: test failure notice"     fails on purpose before any export, to prove the notice arrives.
+#   "Request: verify stored backup <run id>"  a separate, later run downloads the backup KEPT by that run, decrypts it with
+#                                      BACKUP_KEY, restores it into a new scratch database and compares it with its manifest.
+#                                      Nothing is exported and the live database is not touched.
+#   "Request: demonstrate on staging"  the STAGING database, encrypted with a throwaway key made in this run (never stored),
+#                                      restored into a separate scratch database and compared, scratch deleted.
+#   "Request: backup live"             the LIVE database is EXPORTED (read only: nothing is written to it), encrypted with the
+#                                      BACKUP_KEY secret, kept as a download for 90 days, then restored into the separate
+#                                      scratch database and compared table by table, and the scratch is deleted.
+# Never: a restore into the live or staging database. The key is never printed. Downloads contain only the encrypted file and a
+# manifest of table names and row counts (no customer data). Note: this repository is public, so anyone signed in to GitHub can
+# download the ENCRYPTED file; it cannot be read without BACKUP_KEY. This does NOT protect against a compromise of the GitHub
+# account itself, which also holds BACKUP_KEY and the Cloudflare credential.
+name: Backup demonstration on staging
+on:
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/BACKUP-REQUEST.txt']
+permissions:
+  contents: read
+concurrency: { group: backup, cancel-in-progress: false }
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 40
+    defaults: { run: { working-directory: platform } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STAGING_CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: "What was asked"
+        run: |
+          LAST=$(grep -E '^Request:' BACKUP-REQUEST.txt | tail -1 | tr -d '\r')
+          case "$LAST" in
+            "Request: demonstrate on staging") echo "MODE=demo" >> "$GITHUB_ENV";;
+            "Request: test failure notice") echo "Failure-notice test: failing on purpose; nothing was exported."; exit 1;;
+            *) echo "Nothing to do ($LAST)."; echo "MODE=none" >> "$GITHUB_ENV";;
+          esac
+      - uses: actions/setup-node@v4
+        if: env.MODE != 'none'
+        with: { node-version: 22 }
+      - run: npm ci > /dev/null
+        if: env.MODE != 'none'
+      - name: "Key (never printed)"
+        if: env.MODE != 'none'
+        env: { SECRET_KEY: '${{ secrets.BACKUP_KEY }}' }
+        run: |
+          if [ "$MODE" = demo ]; then K=$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))"); echo "::add-mask::$K"; echo "BACKUP_KEY=$K" >> "$GITHUB_ENV"; echo "Throwaway key for the demonstration (discarded at the end of this run)."
+          else [ ${#SECRET_KEY} -ge 32 ] || { echo "The BACKUP_KEY secret is missing or shorter than 32 characters. Nothing was exported."; exit 1; }; echo "BACKUP_KEY=$SECRET_KEY" >> "$GITHUB_ENV"; echo "BACKUP_KEY secret present."; fi
+      - name: "Databases (live and staging identified by name; the scratch database is a separate one)"
+        if: env.MODE != 'none'
+        run: |
+          id_of() { npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name===process.argv[1]);process.stdout.write(x?x.uuid:'')}catch(e){}})" "$1"; }
+          LIVE=$(id_of chain-genius); STG=$(id_of chain-genius-staging)
+          if [ "$MODE" = demo ] || [ "$MODE" = rehearsal ]; then node scripts/staging-config.mjs "$STG"; SRC=chain-genius-staging; CFG=wrangler.staging.toml; else SRC=chain-genius; [ -n "$LIVE" ] || { echo "Live database not found."; exit 1; }; sed "s/00000000-0000-0000-0000-000000000000/$LIVE/" wrangler.toml > wrangler.live.toml; grep -q "$LIVE" wrangler.live.toml || { echo "Live configuration not prepared."; exit 1; }; CFG=wrangler.live.toml; fi
+          OLD=$(id_of chain-genius-restore-test); [ -z "$OLD" ] || npx wrangler d1 delete chain-genius-restore-test -y > /dev/null
+          npx wrangler d1 create chain-genius-restore-test --location weur > /dev/null; SCR=$(id_of chain-genius-restore-test)
+          [ -n "$SCR" ] && [ "$SCR" != "$LIVE" ] && [ "$SCR" != "$STG" ] || { echo "Scratch database check failed. Stopping."; exit 1; }
+          printf 'name = "chain-genius-restore-scratch"\nmain = "src/worker.js"\ncompatibility_date = "2024-11-01"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "chain-genius-restore-test"\ndatabase_id = "%s"\n' "$SCR" > wrangler.scratch.toml
+          ! grep -q "$LIVE" wrangler.scratch.toml && ! grep -q "$STG" wrangler.scratch.toml || { echo "Scratch configuration names a real database. Stopping."; exit 1; }
+          echo "SRC=$SRC" >> "$GITHUB_ENV"; echo "CFG=$CFG" >> "$GITHUB_ENV"; echo "Source: $SRC (export only). Scratch: chain-genius-restore-test (new, separate)."
+      - name: "Download the stored backup (verify-stored mode)"
+        if: env.MODE == 'stored'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ env.FROM_RUN }}
+          github-token: ${{ github.token }}
+          path: platform/stored
+      - name: "Stored backup found"
+        if: env.MODE == 'stored'
+        run: |
+          F=$(ls stored/*/*.cgbk | head -1); [ -n "$F" ] || { echo "No stored backup in run $FROM_RUN."; exit 1; }
+          OUT="${F%.cgbk}"; echo "OUT=$OUT" >> "$GITHUB_ENV"; echo "Stored backup from run $FROM_RUN: $(basename "$F"), $(stat -c %s "$F") bytes"
+      - name: "Export and encrypt"
+        if: env.MODE != 'none' && env.MODE != 'stored'
+        run: |
+          STAMP=$(date -u +%Y-%m-%d-%H%M); OUT="cg-backup-$SRC-$STAMP"; node scripts/backup.mjs backup "$SRC" "$CFG" "$OUT"; echo "OUT=$OUT" >> "$GITHUB_ENV"
+      - name: "Keep the encrypted backup (90 days; 1 day for the throwaway-key demonstration)"
+        if: env.MODE != 'none' && env.MODE != 'stored'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.OUT }}
+          path: |
+            platform/${{ env.OUT }}.cgbk
+            platform/${{ env.OUT }}.manifest.json
+          retention-days: ${{ env.MODE == 'demo' && 1 || 90 }}
+          if-no-files-found: error
+      - name: "Restore test into the separate scratch database"
+        if: env.MODE != 'none'
+        run: node scripts/backup.mjs restore-test "$OUT.cgbk" "$OUT.manifest.json" wrangler.scratch.toml
+      - name: "Delete the scratch database"
+        if: always() && env.MODE != 'none'
+        run: |
+          npx wrangler d1 delete chain-genius-restore-test -y > /dev/null 2>&1 && echo "Scratch database deleted." || echo "Scratch database - nothing to delete."
+  notify:
+    needs: backup
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: "Open a GitHub issue: the backup failed"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          WHEN=$(date -u '+%Y-%m-%d %H:%M UTC')
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Encrypted backup FAILED ($GITHUB_EVENT_NAME, $WHEN)" --body "The encrypted backup run failed: $URL
+
+          What to do: open the run, read the step that failed, and fix or ask for help. If this was a scheduled monthly backup, there is no new backup for this month until it is rerun (Actions, Encrypted backup, Re-run). Earlier backups are unaffected and stay until they expire after 90 days.
+
+          This issue was opened automatically. Close it once it is dealt with."
+          echo "Failure notice opened."
