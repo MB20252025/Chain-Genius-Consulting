@@ -1,1 +1,2 @@
 Full-tier test run requested: 2026-12-20T09:28:04Z (first run, 20 Dec 2026)
+Full-tier test run requested: 2026-12-23T11:06:37Z (tag 15 Playwright evidence, 23 Dec 2026)
