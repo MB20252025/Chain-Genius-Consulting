@@ -30,6 +30,7 @@ concurrency: { group: backup, cancel-in-progress: false }
 jobs:
   backup:
     runs-on: ubuntu-latest
+    environment: backup
     timeout-minutes: 40
     defaults: { run: { working-directory: platform } }
     env:

@@ -13,6 +13,7 @@ jobs:
   rollback:
     if: github.ref == 'refs/heads/development/v0.7'
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 10
     defaults: { run: { working-directory: platform } }
     env:

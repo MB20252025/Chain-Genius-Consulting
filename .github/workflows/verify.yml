@@ -17,6 +17,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 20
     defaults: { run: { working-directory: platform } }
     steps:

@@ -12,11 +12,12 @@ concurrency: { group: staging-refund, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
+    environment: staging
     timeout-minutes: 45
     defaults: { run: { working-directory: platform } }
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STAGING_CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,11 +28,13 @@ jobs:
           ID=$(npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name==='chain-genius-staging');process.stdout.write(x?x.uuid:'')}catch(e){}})")
           [ -n "$ID" ] || { echo "No staging database."; exit 1; }
           node scripts/staging-config.mjs "$ID"
+          SUB=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{process.stdout.write(JSON.parse(d).result.subdomain||'')}catch(e){}})")
+          [ -n "$SUB" ] || { echo "Could not read the workers.dev subdomain."; exit 1; }
+          echo "PORTAL_URL=https://chain-genius-staging.$SUB.workers.dev" >> "$GITHUB_ENV"; echo "Staging address: https://chain-genius-staging.$SUB.workers.dev"
       - name: Stripe test mode on staging (test key only; never printed)
         env:
-          SEED: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SEED: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           SK: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
-          PORTAL_URL: 'https://chain-genius-staging.mckinlay-benn.workers.dev'
         run: |
           case "$SK" in sk_test_*) ;; *) echo "STRIPE_TEST_SECRET_KEY is missing or not a test key."; exit 1;; esac
           node scripts/stripe-refund-check.mjs
