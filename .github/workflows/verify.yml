@@ -46,6 +46,7 @@ jobs:
           case "$LAST" in
             "Request: email test") node scripts/live-email-test.mjs;;
             "Request: resend confirmation") node scripts/live-confirm-resend.mjs;;
+            "Request: report email fix") node scripts/live-report-email-fix.mjs;;
             "Request: journey check") node scripts/live-journey.mjs;;
             *) echo "Nothing to do ($LAST): no live check runs without an explicit request line.";;
           esac

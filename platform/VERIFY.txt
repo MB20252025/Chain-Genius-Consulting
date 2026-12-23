@@ -5,3 +5,4 @@ Request: none (email test stopped 23 Dec 2026: LIVE_TEST_EMAIL is the owner acco
 Request: email test
 Request: resend confirmation
 Request: email test
+Request: report email fix
