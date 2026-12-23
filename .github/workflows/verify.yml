@@ -36,6 +36,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           LIVE_TEST_EMAIL: ${{ secrets.LIVE_TEST_EMAIL }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           SEED: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PORTAL_URL: 'https://chain-genius.mckinlay-benn.workers.dev'
         run: |
@@ -44,6 +45,7 @@ jobs:
           LAST=$(grep -E '^Request:' VERIFY.txt | tail -1 | tr -d '\r')
           case "$LAST" in
             "Request: email test") node scripts/live-email-test.mjs;;
+            "Request: resend confirmation") node scripts/live-confirm-resend.mjs;;
             "Request: journey check") node scripts/live-journey.mjs;;
             *) echo "Nothing to do ($LAST): no live check runs without an explicit request line.";;
           esac

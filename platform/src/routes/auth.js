@@ -28,7 +28,7 @@ async function takeToken(env, token, purpose) {
 export async function sendVerification(ctx, user) {
   const token = await issueToken(ctx.env, 'verify', { user: user.id }, 7);
   await sendMail(ctx.env, user.email, 'Confirm your email address for Chain Genius',
-    `Hello ${user.name},\n\nPlease confirm your email address to start sending data for your assessment:\n\n${appUrl(ctx)}/verify.html#${token}\n\nThis link works once and expires in 7 days. If you did not create an account, you can ignore this email.\n\nChain Genius Consulting`);
+    `Hello ${user.name},\n\nPlease confirm your email address:\n\n${appUrl(ctx)}/verify.html#${token}\n\nThis email only confirms your address. It is not your SCIE analysis or report: nothing has been analysed yet. Once your address is confirmed you can send your data, and we email you separately when your report is ready.\n\nThis link works once and expires in 7 days. If you did not create an account, you can ignore this email.\n\nChain Genius Consulting`);
 }
 export async function createInvite(ctx, org, email, role = 'owner') {
   const token = await issueToken(ctx.env, 'invite', { org: org.id, email, by: ctx.user.id }, 14);
