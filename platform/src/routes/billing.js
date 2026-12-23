@@ -77,7 +77,7 @@ export function billingRoutes(r) {
   r.on('POST', '/api/billing/checkout', async ctx => {
     const u = requireCustomer(ctx), b = await readJson(ctx.req), key = oneOf(b.product, Object.keys(CATALOG), 'Product'), p = CATALOG[key];
     if (key === 'monitor') throw bad('A SCIE Monitor refresh comes with a SCIE Monitor subscription: choose monthly or annual billing under Billing.', 'subscription_only');
-    if (!paymentsOn(ctx.env)) throw bad('Online payment is not available yet. Prices are confirmed in writing: send us a message.', 'payments_off');
+    if (!paymentsOn(ctx.env)) throw bad('Online payment is not open yet. The Free Health Check is available now.', 'payments_off');
     if (retired(ctx.env, key)) throw bad(`${p.name} has been replaced by SCIE Monitor: choose SCIE Monitor under Billing.`, 'replaced');
     if (!priceId(ctx.env, key) || p.free || p.quote) throw bad(`${p.name} is arranged with us directly: send a message and we will reply.`, 'not_online');
     if (!u.email_verified_at || u.terms_version !== TERMS_VERSION) throw forbidden('Confirm your email address and accept the engagement terms before buying.');

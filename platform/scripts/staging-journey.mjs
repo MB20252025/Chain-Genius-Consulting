@@ -4,7 +4,9 @@
 //     without re-uploading, adds an alternative-supplier column, sees the price, cannot send without agreeing, sends;
 //   - the owner (a staging-only owner account; its password is derived from a CI secret, its two-step code from the STAGING
 //     database): reviews and releases the first report, answers a message, sets the price, approves an alternative supplier
-//     (and is refused for one that cannot be approved), rebuilds, approves, records the invoice payment, checks revenue;
+//     (and is refused for one that cannot be approved), rebuilds, approves and releases (Stripe only since 22 Dec 2026: the Diagnostic
+//     is bought through a real Stripe TEST checkout session; the payment notification is delivered as Stripe delivers it, signed
+//     with staging's own webhook secret, because Stripe's hosted card page cannot be scripted), checks revenue;
 //   - checks: release only after approval AND payment, audit entries, emails (recipients, no owner-only text to customers),
 //     another business cannot see this one's cases, reports or payments; phone and desktop screenshots.
 // Never touches the live Worker or database: PORTAL_URL is the staging address and the database is chain-genius-staging.
@@ -77,14 +79,21 @@ ok(q && r.status === 200 && cq && /Staging test answer/.test(cq.response || ''),
 
 // ---- 5. upgrade, alternative suppliers, price agreement ------------------------------------------------------------------
 cd = (await cu.get(`/api/cases/${hc}`)).data; r = await cu.post(`/api/cases/${hc}/upgrade`, { package: 'diagnostic-stock' }); const dg = (r.data && (r.data.id || r.data.caseId)) || ((await cu.get('/api/cases')).data.cases.find(c => c.upgradedFrom === hc) || {}).id;
-let dd = (await cu.get(`/api/cases/${dg}`)).data; ok(dg && (dd.files || []).filter(f => f.kind === 'data').length === files.length && dd.payment && /39\.99/.test(dd.payment.price), 'J8 the upgrade copies the files and matching (nothing re-uploaded); the Diagnostic shows £39.99', { dg, files: (dd.files || []).length, pay: dd.payment });
+let dd = (await cu.get(`/api/cases/${dg}`)).data; const cat0 = (await cu.get('/api/catalog')).data, pr0 = (cat0.products || []).find(p => p.key === 'diagnostic-stock'); ok(dg && (dd.files || []).filter(f => f.kind === 'data').length === files.length && pr0 && pr0.price === 39.99 && pr0.buy === 'online', 'J8 the upgrade copies the files and matching (nothing re-uploaded); the Diagnostic is offered online at £39.99', { dg, files: (dd.files || []).length, pay: dd.payment });
 const ALT = { 'HG-0001': 'MPC', 'HG-0011': 'Oakfield Nurseries' }, af = files.map(f => { if (f.name !== 'Products.xlsx') return f; const wb = X.read(f.buf), n = wb.SheetNames[0];
   wb.Sheets[n] = X.utils.json_to_sheet(X.utils.sheet_to_json(wb.Sheets[n], { defval: null }).map(p => Object.assign(p, { 'Alternative supplier': ALT[p.SKU] || null }))); return { name: f.name, buf: Buffer.from(X.write(wb, { type: 'array', bookType: 'xlsx' })) }; });
 const pf = dd.files.find(f => f.kind === 'data' && f.name === 'Products.xlsx'); await cu.req('POST', `/api/cases/${dg}/files?name=Products.xlsx&replaces=${encodeURIComponent(pf.id)}`, af.find(f => f.name === 'Products.xlsx').buf, true); await match(dg, 'diagnostic-stock', af);
-r = await cu.post(`/api/cases/${dg}/submit`, { message: 'Staging: without agreeing' }); const r2 = await cu.post(`/api/cases/${dg}/submit`, { message: 'Staging test, fictional data.', agreeInvoice: true });
-ok(r.status === 402 && r.data.code === 'invoice_agreement_needed' && r2.status === 200, 'J9 the Diagnostic cannot be sent without agreeing to the displayed price; it is sent once agreed', [r.data.code, r2.data.status]);
+r = await cu.post(`/api/cases/${dg}/submit`, { message: 'Staging: before paying', agreeInvoice: true });
+const co = await cu.post('/api/billing/checkout', { product: 'diagnostic-stock', caseId: dg }), ord = co.data && co.data.order, sess = ord ? (d1(`SELECT provider_session s, amount_pence a FROM orders WHERE id='${esc(ord)}'`) || [])[0] : null;
+ok(r.status === 402 && r.data.code === 'payment_required' && r.data.buy === 'diagnostic-stock' && co.status === 200 && /^https:\/\/checkout\.stripe\.com\//.test(co.data.url) && sess && /^cs_test_/.test(sess.s), 'J9 Stripe only: the Diagnostic cannot be sent before it is paid for (an invoice offer is refused); Buy opens a real Stripe TEST checkout', { send: r.data.code, checkout: co.status });
+const WH = (d1("SELECT value FROM settings WHERE name='stripe_webhook_secret'") || [])[0], ov0 = (await owner.get('/api/admin/business')).data;
+const ev = { id: 'evt_staging_' + Date.now(), type: 'checkout.session.completed', data: { object: { id: sess && sess.s, client_reference_id: ord, payment_status: 'paid', amount_total: 3999, currency: 'gbp', payment_intent: null, customer: null, metadata: { order: ord, product: 'diagnostic-stock', case: dg } } } }, body = JSON.stringify(ev), ts = Math.floor(Date.now() / 1000);
+const wh = WH ? await fetch(BASE + '/api/payments/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${ts},v1=${crypto.createHmac('sha256', WH.value).update(`${ts}.${body}`).digest('hex')}` }, body }) : { status: 0 };
+const r2 = await cu.post(`/api/cases/${dg}/submit`, { message: 'Staging test, fictional data.' }), ov1 = (await owner.get('/api/admin/business')).data;
+const rev = o => ((o && o.revenue) || []).reduce((s, x) => s + (x.pence || 0), 0);
+ok(wh.status === 200 && r2.status === 200 && rev(ov1) - rev(ov0) === 3999, 'J9b the payment notification marks the order paid; the Diagnostic is then sent; revenue rises by exactly £39.99', { webhook: wh.status, send: r2.data.status || r2.data.error, rev: [rev(ov0), rev(ov1)] });
 ad = await waitReport(dg); dd = (await cu.get(`/api/cases/${dg}`)).data;
-ok((ad.files || []).some(f => f.kind === 'report') && !dd.case.releasedAt && !(dd.files || []).some(f => f.kind === 'report'), 'J10 the Diagnostic report is built but NOT released: payment not recorded', { status: dd.case.status, note: dd.case.statusNote });
+ok((ad.files || []).some(f => f.kind === 'report') && !dd.payment, 'J10 the Diagnostic report is built, and no payment is outstanding', { status: dd.case.status, note: dd.case.statusNote });
 const A = ad.alternatives || {}, cand = (A.candidates || []).find(p => p.sku === 'HG-0001'), bad1 = (A.candidates || []).find(p => p.sku === 'HG-0011');
 const altOf = (p, s) => p && (p.alts || []).find(a => a.id === s || a.name === s);
 ok(altOf(cand, 'MPC') && altOf(bad1, 'Oakfield Nurseries') && altOf(bad1, 'Oakfield Nurseries').status === 'not usable', 'J11 the case page lists the customer\'s alternatives: Meadow Plant Company for HG-0001; Oakfield Nurseries "not usable" (not in the supplier list)', { c: cand && cand.alts, b: bad1 && bad1.alts });
@@ -94,12 +103,10 @@ ok(ra.status === 200 && rb.status === 400, 'J12 the owner approves a usable alte
 r = await owner.post(`/api/admin/cases/${dg}/reports/build`); ad = (await owner.get(`/api/admin/cases/${dg}`)).data; rep = (ad.files || []).filter(f => f.kind === 'report').sort((a, b) => (a.version || 0) - (b.version || 0)).at(-1);
 const ap = rep ? await owner.post(`/api/admin/cases/${dg}/reports/${rep.id}/approve`, { confirm: true }) : { status: 0 }, rel = rep ? await owner.post(`/api/admin/cases/${dg}/reports/${rep.id}/release`) : { status: 0 };
 dd = (await cu.get(`/api/cases/${dg}`)).data;
-ok(r.status === 200 && ap.status === 200 && rel.status !== 200 && /not been recorded/.test(String(rel.data.error)) && !dd.case.releasedAt, 'J13 rebuilt with the approval and approved by the owner, the report still cannot be released before payment is recorded', { build: r.status, approve: ap.status, release: rel.data.error });
-const ov0 = (await owner.get('/api/admin/business')).data; r = await owner.post(`/api/admin/cases/${dg}/payment-received`); dd = (await cu.get(`/api/cases/${dg}`)).data; const ov1 = (await owner.get('/api/admin/business')).data;
-const rev = o => ((o && o.revenue) || []).reduce((s, x) => s + (x.pence || 0), 0);
-ok(r.status === 200 && r.data.released && dd.case.releasedAt && (dd.files || []).some(f => f.kind === 'report') && rev(ov1) - rev(ov0) === 3999, 'J14 recording the payment releases the approved report; revenue rises by exactly £39.99', { released: r.data.released, rev: [rev(ov0), rev(ov1)] });
+ok(r.status === 200 && ap.status === 200 && (rel.status === 200 || dd.case.releasedAt) && dd.case.releasedAt && (dd.files || []).some(f => f.kind === 'report'), 'J13 rebuilt with the approval, approved and released by the owner: paid before sending, so no payment step', { build: r.status, approve: ap.status, release: rel.status === 200 ? 'released' : rel.data.error });
+ok((d1(`SELECT count(*) n FROM orders WHERE org_id='${esc(dd.case.orgId)}' AND provider='manual'`) || [{ n: -1 }])[0].n === 0, 'J14 no manual (invoice) payment record exists for the test business: the only payment came through Stripe', null);
 const aud = ((await owner.get('/api/admin/audit?org=' + encodeURIComponent(dd.case.orgId))).data.audit || (await owner.get('/api/admin/audit')).data.entries || []).map(a => a.action);
-ok(['payment.invoice_agreed', 'alt.approve', 'report.approved', 'payment.recorded', 'report.released'].every(x => aud.includes(x)), 'J15 the audit trail records the invoice agreement, the alternative approval, the approval, the payment and the release', aud.slice(0, 40));
+ok(['order.started', 'order.paid', 'alt.approve', 'report.approved', 'report.released'].every(x => aud.includes(x)) && !aud.includes('payment.invoice_agreed'), 'J15 the audit trail records the checkout, the payment, the alternative approval, the approval and the release (no invoice agreement)', aud.slice(0, 40));
 const bill = (await cu.get('/api/billing')).data; ok((bill.orders || []).some(o => o.status === 'paid' && o.amount_pence === 3999), 'J16 the customer\'s Billing shows the paid order', bill.orders);
 
 // ---- 6. emails and separation --------------------------------------------------------------------------------------------------
