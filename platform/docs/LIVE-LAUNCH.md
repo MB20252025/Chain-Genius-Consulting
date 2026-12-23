@@ -17,6 +17,15 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
+## Status at 23 Dec 2026, 15:00
+
+- **Tags:** 15 and 16 are verified. The full tier on tag 16 (run 51347546385) gave 108 passed, 0 failed, 0 errors, with Playwright paging at 59/59. **Tag 17** is needed only for the summary-script fix; switching commit af840f7.
+- **Staging** is in its own Cloudflare account at https://chain-genius-staging.mckinlaybenn.workers.dev, and its token cannot see the live database.
+  - The staging journey passed 22/22 (run 51354823101), and Stripe test mode passed 23/23 (run 51356740556).
+  - Staging workflows no longer fall back to the live token.
+- **Pre-deploy backup:** 51355098859, restore-tested (28 tables, 269 rows).
+- **Email test:** waiting for your approval of the Verify run in GitHub.
+
 ## 2. Production and staging separation
 
 The workflows already name three GitHub environments (`production`, `backup`, `staging`). GitHub created them when first used.
@@ -37,7 +46,7 @@ The workflows already name three GitHub environments (`production`, `backup`, `s
    - add it as the environment secret `CLOUDFLARE_API_TOKEN` in **both** `production` and `backup`, and add `CLOUDFLARE_ACCOUNT_ID` there too;
    - delete the repository-level `CLOUDFLARE_API_TOKEN`;
    - revoke the old token in Cloudflare.
-5. **Claude:** confirms a backup run and an account check work with the new token, and that staging no longer can reach live.
+5. **Claude:** confirms a backup run and an account check work with the new token. The account check (`Request: remove old staging worker`) also removes the old staging Worker from the live account. Staging's separation is already shown: the staging token cannot see the live database.
 
 After this, nothing on staging can touch live, and nothing reaches production without your tap.
 
@@ -62,7 +71,7 @@ Live runs commit 65325d9. These changes are waiting:
 - the password-changed email;
 - the owner and portal fixes.
 
-**Claude** writes the request line. **(You)** approve the run in GitHub. Live payments stay off: there is no live key yet.
+**(You)** start it: Actions, then **Deploy Chain Genius**, then **Run workflow**. Choose action `deploy`, type `deploy chain genius`, and approve the run when GitHub asks. Claude may not start a production deployment itself. Live payments stay off: there is no live key yet.
 
 ## 5. Stripe live (You, then Claude)
 
