@@ -32,5 +32,4 @@ jobs:
           [ -n "$SUB" ] || { echo "Could not read the workers.dev subdomain."; exit 1; }
           echo "PORTAL_URL=https://chain-genius-staging.$SUB.workers.dev" >> "$GITHUB_ENV"; echo "Staging address: https://chain-genius-staging.$SUB.workers.dev"
       - name: One fictional customer account on staging (password printed only encrypted)
-        env:
         run: node scripts/staging-account.mjs
