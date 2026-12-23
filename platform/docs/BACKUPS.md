@@ -83,6 +83,8 @@ Run 51220844507 (success):
 - Scratch database deleted. The live database was only read.
 - Artifact `cg-backup-chain-genius-2026-12-23-0142`, 12.2 MB, expires **2027-03-23** (90 days). The key shows only as `***`.
 
+Independent check of the kept copy: in a separate later run, 51311120072 (`Request: verify stored backup 51220844507`), the stored file was downloaded, decrypted with BACKUP_KEY, matched its SHA-256 and was restored into a new scratch database. Every table count, record fingerprint and file byte matched. Nothing was exported and live was not touched. The same mode will verify the first scheduled backup (1 Jan 2027) before the terms move from Version A to Version B.
+
 The first attempt, run 51220392547, stopped before any export: the live database id in the configuration was a placeholder. The failure notice worked in practice and opened issue #2, now closed with the fix recorded.
 
 ## Before the first live backup (owner, done 22 Dec 2026)
