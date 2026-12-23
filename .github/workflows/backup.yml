@@ -8,6 +8,9 @@
 # Requests: the last line of platform/BACKUP-REQUEST.txt on development/v0.7:
 #   "Request: rehearse scheduled backup on staging"  exactly the scheduled path (BACKUP_KEY, 90 days, restore test) on STAGING.
 #   "Request: test failure notice"     fails on purpose before any export, to prove the notice arrives.
+#   "Request: verify stored backup <run id>"  a separate, later run downloads the backup KEPT by that run, decrypts it with
+#                                      BACKUP_KEY, restores it into a new scratch database and compares it with its manifest.
+#                                      Nothing is exported and the live database is not touched.
 #   "Request: demonstrate on staging"  the STAGING database, encrypted with a throwaway key made in this run (never stored),
 #                                      restored into a separate scratch database and compared, scratch deleted.
 #   "Request: backup live"             the LIVE database is EXPORTED (read only: nothing is written to it), encrypted with the
@@ -31,6 +34,9 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     environment: backup
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 40
     defaults: { run: { working-directory: platform } }
     env:
@@ -49,6 +55,7 @@ jobs:
             "Request: rehearse scheduled backup on staging") echo "MODE=rehearsal" >> "$GITHUB_ENV";;
             "Request: backup live") echo "MODE=live" >> "$GITHUB_ENV";;
             "Request: test failure notice") echo "Failure-notice test: failing on purpose; nothing was exported."; exit 1;;
+            "Request: verify stored backup "*) echo "MODE=stored" >> "$GITHUB_ENV"; echo "FROM_RUN=${LAST#Request: verify stored backup }" >> "$GITHUB_ENV";;
             *) echo "Nothing to do ($LAST)."; echo "MODE=none" >> "$GITHUB_ENV";;
           esac
       - uses: actions/setup-node@v4
@@ -74,12 +81,24 @@ jobs:
           printf 'name = "chain-genius-restore-scratch"\nmain = "src/worker.js"\ncompatibility_date = "2024-11-01"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "chain-genius-restore-test"\ndatabase_id = "%s"\n' "$SCR" > wrangler.scratch.toml
           ! grep -q "$LIVE" wrangler.scratch.toml && ! grep -q "$STG" wrangler.scratch.toml || { echo "Scratch configuration names a real database. Stopping."; exit 1; }
           echo "SRC=$SRC" >> "$GITHUB_ENV"; echo "CFG=$CFG" >> "$GITHUB_ENV"; echo "Source: $SRC (export only). Scratch: chain-genius-restore-test (new, separate)."
+      - name: "Download the stored backup (verify-stored mode)"
+        if: env.MODE == 'stored'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ env.FROM_RUN }}
+          github-token: ${{ github.token }}
+          path: platform/stored
+      - name: "Stored backup found"
+        if: env.MODE == 'stored'
+        run: |
+          F=$(ls stored/*/*.cgbk | head -1); [ -n "$F" ] || { echo "No stored backup in run $FROM_RUN."; exit 1; }
+          OUT="${F%.cgbk}"; echo "OUT=$OUT" >> "$GITHUB_ENV"; echo "Stored backup from run $FROM_RUN: $(basename "$F"), $(stat -c %s "$F") bytes"
       - name: "Export and encrypt"
-        if: env.MODE != 'none'
+        if: env.MODE != 'none' && env.MODE != 'stored'
         run: |
           STAMP=$(date -u +%Y-%m-%d-%H%M); OUT="cg-backup-$SRC-$STAMP"; node scripts/backup.mjs backup "$SRC" "$CFG" "$OUT"; echo "OUT=$OUT" >> "$GITHUB_ENV"
       - name: "Keep the encrypted backup (90 days; 1 day for the throwaway-key demonstration)"
-        if: env.MODE != 'none'
+        if: env.MODE != 'none' && env.MODE != 'stored'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.OUT }}
