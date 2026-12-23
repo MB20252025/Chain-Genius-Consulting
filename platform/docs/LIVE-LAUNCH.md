@@ -4,7 +4,11 @@ This is everything left before the first paying customer, in dependency order. *
 
 Nothing here charges a customer, publishes terms or deploys to production without your explicit approval at that step.
 
-## 1. Tags (You, about 2 minutes)
+## 1. Tags
+
+Done 23 Dec 2026: `platform-tests-approved-4` (155e741) and `v0.7-tests-approved-15` (46d7a74), both verified in CI. One more SCIE tag is needed: **`v0.7-tests-approved-16` on `4e572ed…`**. It records main's new commit after the approved backup work: https://github.com/MB20252025/Chain-Genius-Consulting/releases/new?tag=v0.7-tests-approved-16&target=4e572ed51c76a9ed148bd5cd362f5b46094a3735&title=v0.7-tests-approved-16&prerelease=1
+
+### Original instructions (kept for the record)
 
 Open each link, check the target commit, tick "Set as a pre-release" and publish:
 
@@ -20,6 +24,8 @@ The workflows already name three GitHub environments (`production`, `backup`, `s
 1. **(You) Protect production.** GitHub → repository Settings → Environments → **production**:
    - Required reviewers: add yourself.
    - Deployment branches: "Selected branches", `development/v0.7`.
+   - Do **not** tick "Prevent self-review": deploys are started under your account, so you must be able to approve them.
+   - **backup** environment: no reviewers (so the monthly schedule runs on its own); Deployment branches: "Selected branches", `main` only. Only main's reviewed backup code can then use the live credentials.
 
    From then on, a live deploy, rollback or live check waits until you tap **Approve** in the GitHub app.
 2. **(You) Staging account.** Create a free Cloudflare account for staging, using a different email or a plus-address. In it, create an API token from the template "Edit Cloudflare Workers", and add D1 Edit. Add two repository secrets:
@@ -45,6 +51,8 @@ After this, nothing on staging can touch live, and nothing reaches production wi
 Do this before step 2.4. The test account's password is derived from the current token.
 
 ## 4. Deploy the current build to live (You approve, Claude runs)
+
+Full plan, scope, migrations, rollback and evidence: `docs/DEPLOY-PLAN-1.md`.
 
 Live runs commit 65325d9. These changes are waiting:
 - Stripe-only payments;
