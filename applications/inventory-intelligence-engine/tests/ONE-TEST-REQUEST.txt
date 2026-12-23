@@ -3,3 +3,4 @@ Request: diag-paging-layout.js
 Request: diag-paging-layout.js
 Request: diag-paging-layout.js
 Request: diag-paging-layout.js
+Request: test-paging-chrome.js

@@ -284,6 +284,10 @@ body:not(.scie-on) > header { background: var(--cg-navy-900); border-bottom: 4px
 .scie-fconf[data-conf="low"]::before { content: '●○○ '; letter-spacing: -1px; } .scie-fconf[data-conf="na"]::before { content: '○○○ '; letter-spacing: -1px; }
 .scie-finding summary { grid-template-columns: auto auto auto 1fr; } .scie-fimpact { grid-column: 4; }
 @media (max-width: 600px) { .scie-finding summary { grid-template-columns: auto auto 1fr; } .scie-fconf { grid-column: 2 / -1; } .scie-ftitle, .scie-fimpact { grid-column: 1 / -1; } }
+/* 23 Dec 2026: on a 360 px phone the status label ("Verify before ordering", never wrapped) pushed the summary and the whole page wider than
+   the screen with some fonts (found by the CI full tier: the page measured 391 px on a 360 px screen). On narrow screens it may wrap, and
+   the summary's parts may shrink, so the page never scrolls sideways. */
+@media (max-width: 600px) { .scie-finding summary > * { min-width: 0; } .scie-fstatus { white-space: normal; } .scie-ftitle, .scie-fimpact { overflow-wrap: anywhere; } }
 @media print { .scie-fconf::before { content: none !important; } }
 
 /* Column matching screen (8 Dec 2026) */
