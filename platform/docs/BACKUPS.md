@@ -151,3 +151,14 @@ This writes `restore.sql`, already prepared for D1's statement limit.
 - **Deleted data persists in backups.** A backup taken before a deletion keeps the deleted data, including uploaded file contents, until the backup expires at 90 days. The terms must say so.
 - **The schedule needs main.** It runs only once the workflow file is on main, as described under Monthly schedule.
 - The database is limited to 500 MB on the Free plan. The encrypted backup is about the same size as the export, well within GitHub's free artifact storage at present.
+
+## Live backup ledger (from each run's own log; 24 Dec 2026)
+
+| Run | Taken (UTC) | Tables | Rows | File bytes | Restore test |
+| --- | --- | --- | --- | --- | --- |
+| 51220844507 | first live backup | 28 | 269 | 5,978,674 | every count matches (verified again by 51320904304 with the main-branch kit) |
+| 51321337823 | 23 Dec, through the main-branch kit | 28 | 269 | 5,978,674 | every count matches |
+| 51355098859 | 23 Dec 14:23 | 28 | 269 | 5,978,674 | every count matches |
+| 51442576401 | 23 Dec 21:30 (pre-deploy) | 28 | 349 | 6,623,482 | every count matches |
+
+**269 and 349 are not a discrepancy.** Between 14:23 and 21:30, the controlled live email test added the fictional test account and its business, case CG-20261223-ADQK with five fictional files, emails and audit entries: +80 rows and +644,808 file bytes. Each figure is correct for its own moment. The latest is the one quoted as current.

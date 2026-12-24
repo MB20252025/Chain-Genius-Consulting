@@ -25,7 +25,7 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
   - SCIE full tier on tag 16: 108 passed, 0 failed, Playwright paging 59/59. The SCIE engine is unchanged since then.
   - Platform baseline 4 (838 checks) green on the current platform code (e7fb253 onward; later commits change only scripts and documents).
 - **Staging:** its own Cloudflare account; journey 22/22; Stripe test mode 23/23 (including refunds); no fallback to the live token.
-- **Backups:** pre-deploy backup 51442576401 (23 Dec 21:30), restore-tested: 28 tables, 349 rows, all counts match. Monthly schedule active; the 1 Jan check is scheduled.
+- **Backups:** four live backups, each restore-tested with every count matching (ledger in BACKUPS.md). The latest, pre-deploy 51442576401 (23 Dec 21:30), has 28 tables and 349 rows; the earlier ones have 269, before the email test added its fictional data. Monthly schedule active; the 1 Jan check is scheduled.
 - **Email:** the confirmation email and the data-received email arrived in the owner's inbox.
 - **Terms:** final wording in the terms document, including the owner-approved quoted-work refund wording (23 Dec).
 
