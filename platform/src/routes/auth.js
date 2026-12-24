@@ -6,7 +6,7 @@ import { audit } from '../lib/audit.js';
 import { hit } from '../lib/rate.js';
 import { sendMail } from '../lib/mail.js';
 
-export const TERMS_VERSION = '2026-12-draft'; // the owner's engagement terms and data-handling statement, version shown to customers
+export const TERMS_VERSION = '2026-12-24'; // Version B, owner-approved 24 Dec 2026 (was '2026-12-draft'): every account accepts it again before sending data or paying; // the owner's engagement terms and data-handling statement, version shown to customers
 const appUrl = (ctx) => ctx.env.APP_URL || new URL(ctx.req.url).origin;
 const GENERIC_REGISTER = { ok: true, message: 'Thank you. If this email address can be used, you can now sign in, and we have sent a link to confirm your email address.' };
 

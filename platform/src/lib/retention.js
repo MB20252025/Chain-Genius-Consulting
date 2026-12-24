@@ -5,9 +5,9 @@
 import { id, now, addDays } from './util.js';
 
 export const DATA_DAYS = 30, RECORD_DAYS = 365;
-export const REMAINING_NOTE = 'No other copies are held by the platform. File records (names and sizes, not contents) can be ' +
-  'restored from the database\'s point-in-time recovery for up to 30 days, after which they are gone. Copies downloaded to a ' +
-  'computer are listed below and must be deleted there.';
+export const REMAINING_NOTE = 'No other copies are held by the platform, except the database\'s point-in-time recovery, which can restore ' +
+  'deleted files, including their contents, for up to 7 days, and our encrypted backups (monthly and before major updates), which can ' +
+  'hold them for up to 90 days. Copies downloaded to a computer are listed below and must be deleted there.';
 
 export async function setDataDeadline(env, caseId, from = now()) {
   await env.DB.prepare('UPDATE cases SET delete_data_by=? WHERE id=? AND data_deleted_at IS NULL').bind(addDays(from, DATA_DAYS), caseId).run();
