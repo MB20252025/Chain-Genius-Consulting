@@ -10,7 +10,9 @@ const show = a => { a = String(a || '').toLowerCase(); return a === EMAIL ? 'LIV
 step('migrations applied', (d1("SELECT name FROM d1_migrations ORDER BY id") || []).map(r => r.name));
 step('new tables present', (d1("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('quotes','entitlements','subscriptions') ORDER BY name") || []).map(r => r.name));
 const h = await fetch(BASE + '/api/health'); step('health', { http: h.status, body: await h.json().catch(() => null) });
-for (const p of ['/', '/packages.html', '/terms.html', '/portal/', '/portal/login.html']) { const r = await fetch(BASE + p, { redirect: 'manual' }); step('page ' + p, { http: r.status }); }
+// customer pages (24 Dec 2026: Cloudflare redirects /x.html to /x with 307, as designed; the portal's sign-in is /signin.html and its
+// terms /service-terms.html, renamed at build time beside the website's own pages); redirects are followed and reported
+for (const p of ['/', '/packages.html', '/terms.html', '/portal.html', '/signin.html', '/service-terms.html', '/data-protection.html']) { const r = await fetch(BASE + p, { redirect: 'follow' }); step('page ' + p, { http: r.status, endsAt: new URL(r.url).pathname }); }
 const cat = await fetch(BASE + '/api/catalog').then(r => r.json()).catch(() => null);
 step('catalogue as customers see it', cat && (cat.products || cat).map ? (cat.products || cat).map(p => ({ key: p.key, name: p.name, price: p.price ?? p.amount ?? null, buy: p.buy ?? null })) : cat);
 step('payments', { stripeSettingsStored: ((d1("SELECT COUNT(*) n FROM settings WHERE name LIKE 'stripe%'") || [])[0] || {}).n ?? null, note: 'the deploy refuses any Stripe key; payments stay off until the owner approves' });

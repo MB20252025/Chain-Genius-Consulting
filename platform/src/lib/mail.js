@@ -51,7 +51,8 @@ export async function retryOutbox(env, { limit = 20, at = Date.now() } = {}) {
 }
 
 // The status the owner sees for one email (19 Dec 2026): sent, retrying (automatic), failed (gave up), or waiting (no provider: by hand)
-export const mailState = (m, on) => m.sent_at ? 'sent' : !m.error ? (on ? 'sending' : 'waiting') : (m.attempts >= MAX_TRIES || /^HTTP 422|^PERMANENT/.test(m.error)) ? 'failed' : 'retrying';
+// 24 Dec 2026: a fictional .internal address is never sent to (noMailbox), so it is shown as such, not as "sending" for ever.
+export const mailState = (m, on) => m.sent_at ? 'sent' : noMailbox(m.to_email) ? 'no-mailbox' : !m.error ? (on ? 'sending' : 'waiting') : (m.attempts >= MAX_TRIES || /^HTTP 422|^PERMANENT/.test(m.error)) ? 'failed' : 'retrying';
 // For the admin System page: whether email is connected, and what is stuck.
 export async function mailStatus(env) {
   const q = sql => env.DB.prepare(sql).first();

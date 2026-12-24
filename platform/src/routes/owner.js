@@ -228,9 +228,10 @@ export function ownerRoutes(r) {
 export function publicPriceRoutes(r) {
   r.on('GET', '/api/prices', async ctx => {
     const set = Object.fromEntries((await ctx.env.DB.prepare('SELECT product, amount_pence, available, note FROM prices').all()).results.map(x => [x.product, x]));
-    // SCIE Monitor is shown only once it can be bought online; a retired service is not offered to new customers
+    // SCIE Monitor is shown once its prices are set (owner, 24 Dec 2026: customers see the agreed prices while online payment is
+    // closed; "online" says whether it can be bought online yet); a retired service is not offered to new customers
     return json({ prices: Object.entries(CATALOG).filter(([key]) => key !== 'monitor').map(([key, c]) => { const s = set[key] || {}; return { key, name: c.name, offer: c.offer, what: c.what, free: !!c.free, subscription: c.mode === 'subscription', interval: c.interval || (c.mode === 'subscription' ? 'quarter' : null),
-      available: (s.available == null ? true : !!s.available) && !retired(ctx.env, key) && !(c.kind === 'plan' && !monitorReady(ctx.env)), price: c.free ? 0 : s.amount_pence == null ? null : s.amount_pence / 100, note: s.note || '', currency: 'GBP' }; }) },
+      available: (s.available == null ? true : !!s.available) && !retired(ctx.env, key) && !(c.kind === 'plan' && s.amount_pence == null), online: c.kind === 'plan' ? monitorReady(ctx.env) : paymentsOn(ctx.env), price: c.free ? 0 : s.amount_pence == null ? null : s.amount_pence / 100, note: s.note || '', currency: 'GBP' }; }) },
       200, { 'Cache-Control': 'public, max-age=60' });
   });
 }

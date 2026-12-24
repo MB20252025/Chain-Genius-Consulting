@@ -14,6 +14,6 @@
       if (card && card.hasAttribute('data-reveal-when-available')) card.hidden = false;
       if (p.free) return;
       if (p.price != null) { el.textContent = ''; var s = document.createElement('strong'); s.textContent = fmt(p.price) + (p.subscription ? (p.interval === 'year' ? ' a year' : p.interval === 'month' ? ' a month' : ' per quarter') : '');
-        el.appendChild(s); el.appendChild(document.createTextNode((p.note ? ' ' + p.note + '.' : '') + (p.interval === 'year' || p.interval === 'month' ? ' Renews until you cancel; you agree to it before subscribing.' : ' Fixed: confirmed again when you send the assessment; nothing is charged until you confirm.'))); } });
+        el.appendChild(s); el.appendChild(document.createTextNode((p.note ? ' ' + p.note + '.' : '') + (p.interval === 'year' || p.interval === 'month' ? ' Renews until you cancel; you agree to it before subscribing.' + (p.online === false ? ' Online sign-up opens soon: get in touch in the meantime.' : '') : ' Fixed: confirmed again when you send the assessment; nothing is charged until you confirm.'))); } });
   }).catch(function () { /* the page's own wording stays */ });
 })();

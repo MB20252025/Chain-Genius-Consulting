@@ -222,7 +222,7 @@
     document.querySelectorAll('[data-ans]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const v = form(f); await api(`/api/admin/requests/${enc(f.dataset.ans)}/answer`, { method: 'POST', body: { response: v.response, close: !!v.close } }); requests(); });
   }
   async function outbox() {
-    const d = await api('/api/admin/outbox'), show = new URLSearchParams(location.hash.split('?')[1] || '').get('show'), STATE = { sent: 'Sent', sending: 'Sending', waiting: 'Waiting: send by hand', retrying: 'Retrying automatically', failed: 'Failed' };
+    const d = await api('/api/admin/outbox'), show = new URLSearchParams(location.hash.split('?')[1] || '').get('show'), STATE = { sent: 'Sent', 'no-mailbox': 'Not sent: fictional address (no mailbox)', sending: 'Sending', waiting: 'Waiting: send by hand', retrying: 'Retrying automatically', failed: 'Failed' };
     const outbox = show ? d.outbox.filter(m => m.state === show) : d.outbox;
     view.innerHTML = `<h1>Outbox</h1><p class="cg-hint">Every email the portal sends is listed here. Without an email provider, send them from your own email: open, check, send, then mark as sent. Links in them work once and expire.</p>
       ${outbox.map(m => `<div class="cg-card"><strong>${esc(m.subject)}</strong> to ${esc(m.to_email)} · ${dateTime(m.created_at)} · <span class="cg-tag cg-mail-${esc(m.state)}">${STATE[m.state] || m.state}</span> ${m.sent_at ? dateTime(m.sent_at) + (m.provider ? ' (' + esc(m.provider) + ')' : '') : ''}${m.attempts ? ' · ' + m.attempts + ' attempt' + (m.attempts === 1 ? '' : 's') : ''}${m.error ? ' · ' + esc(m.error) : ''}
