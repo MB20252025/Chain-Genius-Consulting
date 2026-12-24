@@ -55,7 +55,7 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
   - **terms Version B**, owner-approved 24 Dec (0639bf8): portal terms, website engagement terms, data-protection page and deletion note; terms version `2026-12-24`, so every account accepts it again before sending data or paying (the showcase account's record is not changed).
   - Platform baseline green on f95f672: 0 failed, 0 pending.
   - The one changed check, api T5 (now asserting 7 days, 90 days and contents instead of the old "30 days"), is recorded in BASELINE-NOTE-5 for the next baseline approval.
-- **Version B facts, checked 24 Dec:**
+- **Version B facts, checked 24 Dec** (backups taken, tested and still to come, plus what the public repository exposes: see BACKUPS.md):
   - Point-in-time recovery is 7 days on Workers Free (Cloudflare D1 limits).
   - Backups: monthly schedule (`23 2 1 * *`) plus runs before major updates, AES-256-GCM, kept 90 days (`retention-days: 90`), stored as GitHub Actions artifacts. GitHub may store them outside the UK.
   - **Note:** the repository is public, so anyone signed in to GitHub can download the backup files in encrypted form. Their contents are protected by the encryption key, which is held only as a GitHub secret.
@@ -78,8 +78,7 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Node.js 20 deprecation warning:** GitHub already runs `actions/checkout@v4` and `actions/setup-node@v4` on Node 24, and every run succeeds. The apps themselves use Node 22. Moving to the v5 actions is routine. It touches `backup.yml` on main, so it waits for the next approved main change. No risk now.
 
 ### Awaiting separate owner approval
-- **Terms: live wording inaccurate now (found 24 Dec).** The published terms and the deletion message say only file records, not contents, are recoverable, for 30 days, and that "no other copies are held". In fact the files sit in the database (point-in-time recovery holds their contents for 7 days), and encrypted backups have held them for up to 90 days since 23 Dec. The fix is the approved terms version. The terms document recommends publishing Version B from the start; alternatively, a corrected Version A until 1 Jan.
-- Terms publication (Version A until the 1 Jan backup is verified; Version B later, on approval).
+- **Terms:** Version B approved by the owner on 24 Dec 2026 (settled). It goes live with deploy run #34 and corrects the inaccurate 30-day wording now live.
 - Live payments activation: live key, the four price links, the live webhook.
 
 ## 2. Production and staging separation
@@ -151,11 +150,11 @@ In the Stripe dashboard (live mode):
 
 ## 6. Terms (You approve wording, Claude publishes)
 
-- Candidate 2 is in the terms doc. **Version A** (the 7-day recovery only) is used until a *scheduled* monthly live backup has run and been verified; the first is on 1 Jan 2027.
-- On your approval of the final wording, Claude:
+- **Version B was approved by the owner on 24 Dec 2026** (settled; the earlier plan to publish Version A until 1 Jan is withdrawn). The terms doc holds the final wording, with Version A kept only as a labelled archive.
+- Claude has done the following (commit 0639bf8); it goes live with deploy run #34:
   - updates the portal terms, website terms, data-protection page and deletion message;
   - raises the terms version, so every account accepts at its next sign-in;
-  - deploys, with your approval in GitHub.
+  - deploys, with your approval in GitHub (run #34).
 
 ## Already done (evidence in the repository)
 

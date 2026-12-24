@@ -103,7 +103,7 @@ Run 51220844507 (success):
 - Scratch database deleted. The live database was only read.
 - Artifact `cg-backup-chain-genius-2026-12-23-0142`, 12.2 MB, expires **2027-03-23** (90 days). The key shows only as `***`.
 
-Independent check of the kept copy: in a separate later run, 51311120072 (`Request: verify stored backup 51220844507`), the stored file was downloaded, decrypted with BACKUP_KEY, matched its SHA-256 and was restored into a new scratch database. Every table count, record fingerprint and file byte matched. Nothing was exported and live was not touched. The same mode will verify the first scheduled backup (1 Jan 2027) before the terms move from Version A to Version B.
+Independent check of the kept copy: in a separate later run, 51311120072 (`Request: verify stored backup 51220844507`), the stored file was downloaded, decrypted with BACKUP_KEY, matched its SHA-256 and was restored into a new scratch database. Every table count, record fingerprint and file byte matched. Nothing was exported and live was not touched. The same mode will verify the first scheduled backup (1 Jan 2027). (Terms Version B was approved by the owner on 24 Dec 2026 and no longer waits for this check.)
 
 The first attempt, run 51220392547, stopped before any export: the live database id in the configuration was a placeholder. The failure notice worked in practice and opened issue #2, now closed with the fix recorded.
 
@@ -162,3 +162,20 @@ This writes `restore.sql`, already prepared for D1's statement limit.
 | 51442576401 | 23 Dec 21:30 (pre-deploy) | 28 | 349 | 6,623,482 | every count matches |
 
 **269 and 349 are not a discrepancy.** Between 14:23 and 21:30, the controlled live email test added the fictional test account and its business, case CG-20261223-ADQK with five fictional files, emails and audit entries: +80 rows and +644,808 file bytes. Each figure is correct for its own moment. The latest is the one quoted as current.
+
+## Status on 24 Dec 2026: taken, tested, and still to come
+
+- **Backups taken:** 4 live encrypted backups, all on 23 Dec 2026 (ledger above).
+- **Restore tests completed:** 4 of 4, each matching every table count, plus an independent re-check of the first backup's stored copy (51311120072).
+- **Monthly schedule:** configured on main (`cron: '23 2 1 * *'`, the 1st of each month at 02:23 UTC); GitHub lists the workflow as **active**. **The first scheduled monthly backup has not run yet: it is due 1 Jan 2027.** A check of it is booked for 05:00 UTC that day. A failure opens a GitHub issue, which emails the owner.
+- **Retention:** 90 days per backup (`retention-days: 90`).
+
+## Public repository: what anyone can see (recorded 24 Dec 2026; no change made)
+
+The repository is public. GitHub lets anyone signed in to GitHub download a public repository's workflow artifacts, so the backup files can be downloaded.
+
+- **`.cgbk` file:** the full database export, encrypted with AES-256-GCM. The key is derived with scrypt from `BACKUP_KEY`. It **cannot be read without the key**. The unencrypted SQL file is deleted before upload.
+- **`BACKUP_KEY`:** held only as a GitHub secret in the `backup` environment. It is never in the repository; logs show it as `***`.
+- **No unencrypted customer data** is in the artifact or the logs.
+- **`.manifest.json`, not encrypted:** holds table names and row counts, one 16-character fingerprint per table (a hash of the whole table, which cannot be reversed), the SHA-256 of the export, the total file bytes, the number of users, the highest audit ID and **the total value of paid orders**. No customer data, but the user count and revenue total are business information visible to anyone who looks. The run logs show the same table and row counts.
+- **Options for the owner (none taken):** make the repository private (free, but private repositories have a monthly Actions-minutes allowance on GitHub Free that the test runs may exceed), or move the revenue total and user count into the encrypted file (a change to the backup arrangement, needing approval).
