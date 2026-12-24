@@ -17,9 +17,11 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 24 Dec 2026, 11:15)
+## Launch-readiness record (single source; updated 24 Dec 2026, 12:00)
 
 ### Completed and evidenced
+- **Owner-reported, 24 Dec:** the four prices are saved on the owner Prices screen. Case **CG-20261223-ADQK** has been released to the customer; the report-ready email was received in the owner's inbox and its portal link opened.
+  - **The controlled live email journey is complete:** confirmation, data received and report ready, all received.
 - **Production deployment 2 (payments off), run #34, approved by the owner, 24 Dec 02:43:**
   - mode `deploy`, commit **ab9f2c6**, **Current Version ID bc5cb402-8a1e-4f5d-9211-57402f3a69dc**; no migrations needed;
   - live now: **terms Version B** (version `2026-12-24`; every account accepts again before sending data or paying), SCIE Monitor prices shown once set, and the outbox label for fictional addresses;
@@ -64,24 +66,16 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Post-deploy check:** read-only, ready as `Request: post-deploy check` in VERIFY.txt. It records the deployed commit and Worker version, migrations, health, pages and catalogue, plus the email diagnosis below.
 
 ### Blocked
-- **Stripe live mapping, a possible gap.**
-  - The platform recognises live Stripe prices only by **price ID**, linked per service on the owner's Prices screen. Linking needs the live key, which is not set while payments are off; until then no live price is linked and none is recognised.
-  - The link check refuses archived prices or products, the wrong currency, the wrong amount, the wrong one-off or recurring type and interval, free trials and metered prices. It also requires **both SCIE Monitor prices to belong to one Stripe product** (approved check M33).
-  - If the monthly and annual Monitor prices sit on two separate Stripe products, the second link will be refused. Stripe cannot move a price to another product without creating a new price.
-  - The webhooks themselves map payments by price ID, so separate products would work for payments. Switching between plans across two products has not been tested.
-  - This needs the owner's decision (below) once the Stripe structure is confirmed.
+- **Stripe live mapping.**
+  - The owner confirmed that the live monthly and annual SCIE Monitor prices are on two separate Stripe products, kept as they are. The owner approved allowing this (24 Dec).
+  - The same-product link rule is removed in development (M33 updated; BASELINE-NOTE-5). Monitor plans are recognised by price ID everywhere.
+  - Evidence: monitor-billing 33/33, monitor-refunds 10/10, stripe-connect 9/9, stripe-setup 13/13. Stripe test mode is being made to match live (separate products) and rerun: S1b, S12 and S16b/S16c switch across products.
+  - The live price IDs are not yet linked or verified: that needs the live key, which comes with payments activation.
 - **Live payments path:** `deploy.yml` refuses any live Stripe key by design. Activation needs an owner-approved change to allow the live key, plus the live key as a GitHub secret.
 - **Prices:** live shows none because none has been entered on the owner's Prices screen. This is by design: approved check B1 requires prices to be set by the owner, so no migration sets them. **Owner action:** enter £39.99, £59.99, £29.99 and £299.99 on the Prices screen.
   - SCIE Monitor's prices showing before online payment opens is fixed in development (20f12e0, not yet deployed). Tested: api 163/163, monitor-billing 33/33, integrations 33/33, automation 56/56, plus a one-off probe (P1–P7).
   - Until that fix is deployed, the website shows the Diagnostic prices but not Monitor.
-- **Report-ready email for CG-20261223-ADQK: UNVERIFIED. Root cause found (run #50).**
-  - The only release on 23 Dec (20:52:01) was for case **CG-20261220-DB5W**. That is the 20 Dec journey-check case, in a separate fictional business with the same name, "Chain Genius Live Test (fictional)". Its only member is `cg-live-test@chain-genius.internal`.
-  - So the `.internal` report-ready email belongs to that release, and is correctly never sent (no mailbox).
-  - CG-20261223-ADQK itself: report built (render done 19:51:44), PDF **approved but never released**. So its case stays "analysing" (cases change status on release), and no report-ready email was ever created.
-  - Email sending works: the confirmation and data-received emails were accepted by SMTP and received.
-  - The outbox now labels `.internal` messages "Not sent: fictional address" (in development).
-  - **Owner action:** release the report of **CG-20261223-ADQK**. Its report-ready email then goes to LIVE_TEST_EMAIL through the normal process.
-
+- **Report-ready email for CG-20261223-ADQK:** resolved. The owner released the case and received the email (see Completed).
 ### Recorded for later
 - **Node.js 20 deprecation warning:** GitHub already runs `actions/checkout@v4` and `actions/setup-node@v4` on Node 24, and every run succeeds. The apps themselves use Node 22. Moving to the v5 actions is routine. It touches `backup.yml` on main, so it waits for the next approved main change. No risk now.
 

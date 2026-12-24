@@ -164,6 +164,8 @@ const other = await B.get('/api/billing'), sw = await B.post('/api/billing/monit
 ok(other.data.monitor.id === 'sub_B' && sw.status === 400 && (await B.post('/api/cases/' + c1 + '/submit', {})).status === 404, 'M32 each business sees only its own subscription and cannot act on another\'s assessments', [other.data.monitor && other.data.monitor.id, sw.data]);
 const l1 = await owner.post('/api/admin/prices/monitor-annual/stripe', { priceId: 'price_good_month' }), l2 = await owner.post('/api/admin/prices/monitor-annual/stripe', { priceId: 'price_good_year' }),
   l3 = await owner.post('/api/admin/prices/monitor-monthly/stripe', { priceId: 'price_good_month' }), l4 = await owner.post('/api/admin/prices/monitor-annual/stripe', { priceId: 'price_other_year' });
-ok(l1.status === 400 && /renew every year/.test(l1.data.error) && l2.data.linked && l2.data.interval === 'year' && l3.data.linked && l4.status === 400 && /same Stripe product/.test(l4.data.error),
-  'M33 linking checks the billing interval of each Monitor price, and both plans must be prices of the same Stripe product', [l1.data, l2.data, l3.data, l4.data]);
+const lp = Object.fromEntries((await owner.get('/api/admin/prices')).data.products.map(x => [x.key, x]));
+ok(l1.status === 400 && /renew every year/.test(l1.data.error) && l2.data.linked && l2.data.interval === 'year' && l3.data.linked && l4.data.linked && l4.data.interval === 'year'
+    && lp['monitor-annual'].stripePrice === 'price_other_year' && lp['monitor-annual'].stripeProduct === 'prod_other' && lp['monitor-monthly'].stripeProduct === 'prod_monitor',
+  'M33 linking checks the billing interval of each Monitor price; the monthly and annual plans may be prices of separate Stripe products (owner 24 Dec 2026)', [l1.data, l2.data, l3.data, l4.data]);
 srv.close(); console.log(`monitor-billing: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

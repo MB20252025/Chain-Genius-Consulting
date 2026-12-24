@@ -27,11 +27,24 @@ if ((await owner.get('/api/admin/overview')).status !== 200) { const row = (d1(`
 ok((await owner.get('/api/admin/overview')).status === 200, 'S0 the staging owner is signed in');
 
 // ---- 1. the four prices in Stripe test mode: found, linked, validated ----------------------------------------------------
+// 24 Dec 2026 (owner approval): the LIVE account has the monthly and annual SCIE Monitor prices on two separate Stripe products, so
+// test mode is made to match (TEST MODE ONLY, once): if both test prices share a product, the annual one gets its own product
+// with the same £299.99 yearly price, and the shared one is archived. Nothing in the live account is touched.
+{ const act = (await stripe('GET', '/v1/prices?active=true&limit=100&expand[]=data.product')).data;
+  const m = act.find(p => !p.livemode && p.unit_amount === 2999 && p.recurring && p.recurring.interval === 'month');
+  const y = act.filter(p => !p.livemode && p.unit_amount === 29999 && p.recurring && p.recurring.interval === 'year');
+  if (m && y.length === 1 && y[0].product.id === m.product.id) {
+    const prod = await stripe('POST', '/v1/products', { name: 'SCIE Monitor (annual)', description: 'Test mode only: mirrors the live account, where the annual SCIE Monitor price has its own product.' });
+    const np = await stripe('POST', '/v1/prices', { product: prod.id, currency: 'gbp', unit_amount: 29999, recurring: { interval: 'year' } });
+    await stripe('POST', '/v1/prices/' + y[0].id, { active: 'false' });
+    log(`STEP test mode now mirrors live: annual Monitor price ${np.id} on its own product ${prod.id}; the shared test price ${y[0].id} archived`);
+  } }
 const all = (await stripe('GET', '/v1/prices?active=true&limit=100&expand[]=data.product')).data;
 const find = (amt, kind) => all.filter(p => p.unit_amount === amt && p.currency === 'gbp' && (kind === 'one' ? p.type === 'one_time' : p.recurring && p.recurring.interval === kind && p.recurring.interval_count === 1));
 const P = { 'diagnostic-stock': find(3999, 'one'), 'diagnostic-manufacturing': find(5999, 'one'), 'monitor-monthly': find(2999, 'month'), 'monitor-annual': find(29999, 'year') };
 for (const [k, v] of Object.entries(P)) log(`STEP Stripe test price for ${k}: ${v.map(p => `${p.id} (${p.product.name}, livemode ${p.livemode})`).join('; ') || 'NONE FOUND'}`);
 ok(Object.values(P).every(v => v.length === 1 && !v[0].livemode), 'S1 exactly one active test-mode GBP price matches each agreed price: £39.99 one-off, £59.99 one-off, £29.99 monthly, £299.99 yearly', Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v.length])));
+ok(P['monitor-monthly'][0] && P['monitor-annual'][0] && P['monitor-monthly'][0].product.id !== P['monitor-annual'][0].product.id, 'S1b the monthly and annual SCIE Monitor prices are on separate Stripe products, as in the live account', [P['monitor-monthly'][0] && P['monitor-monthly'][0].product.id, P['monitor-annual'][0] && P['monitor-annual'][0].product.id]);
 const ID = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v[0] && v[0].id]));
 for (const [k, v] of [['diagnostic-stock', '39.99'], ['diagnostic-manufacturing', '59.99'], ['monitor-monthly', '29.99'], ['monitor-annual', '299.99']]) await owner.put('/api/admin/prices/' + k, { price: v, available: true });
 { const eps = (await stripe('GET', '/v1/webhook_endpoints?limit=100')).data || [];   // 23 Dec 2026: staging moved to its own account and address
@@ -111,6 +124,15 @@ d1(`UPDATE orgs SET provider_customer='${cusC.id}' WHERE id='${esc(Cc.org)}'`);
 await viaApi(Cc, cusC, 'monitor-annual'); const paidC = true;
 mC = await until(async () => { const m = (await Cc.get('/api/billing')).data.monitor; return m && m.active && m.refresh ? m : null; }, 120e3);
 ok(paidC && mC && mC.plan === 'monitor-annual' && mC.issuedThisPaidPeriod === 1 && mC.periodsThisYear === 12, 'S16 SCIE Monitor (annual) is bought: one refresh now (the first of 12 monthly periods), not all 12', mC);
+// 24 Dec 2026: a switch from annual to monthly crosses the two Stripe products; scheduled in Stripe, then withdrawn so the renewal
+// checks below run on the annual plan as before (the switch taking effect at a renewal, across the products, is S12)
+{ const subId = (d1(`SELECT id FROM subscriptions WHERE org_id='${esc(Cc.org)}' ORDER BY updated_at DESC LIMIT 1`) || [])[0];
+  const sid = subId && subId.id, rs = await Cc.post('/api/billing/monitor/switch', { to: 'monitor-monthly' });
+  const sub1 = sid && await stripe('GET', '/v1/subscriptions/' + sid), sch1 = sub1 && sub1.schedule && await stripe('GET', '/v1/subscription_schedules/' + sub1.schedule);
+  ok(rs.status === 200 && sch1 && sch1.phases.length === 2 && sch1.phases[0].items[0].price === ID['monitor-annual'] && sch1.phases[1].items[0].price === ID['monitor-monthly'] && P['monitor-annual'][0].product.id !== P['monitor-monthly'][0].product.id,
+    'S16b a switch from annual to monthly is scheduled in Stripe across the two separate products, from the next renewal', { status: rs.status, data: rs.data, phases: sch1 && sch1.phases.map(x => x.items[0].price) });
+  const rc = await Cc.post('/api/billing/monitor/switch/cancel'), sub2 = sid && await stripe('GET', '/v1/subscriptions/' + sid), m2 = (await Cc.get('/api/billing')).data.monitor;
+  ok(rc.status === 200 && sub2 && !sub2.schedule && sub2.items.data[0].price.id === ID['monitor-annual'] && m2 && m2.plan === 'monitor-annual' && !m2.pending, 'S16c withdrawing that switch releases it in Stripe; the annual plan continues unchanged', { status: rc.status, schedule: sub2 && sub2.schedule, plan: m2 && m2.plan }); }
 const bad = await stripe('POST', '/v1/payment_methods/pm_card_chargeCustomerFail/attach', { customer: cusC.id });
 await stripe('POST', '/v1/subscriptions/' + mC.id, { default_payment_method: bad.id }); const subC = await stripe('GET', '/v1/subscriptions/' + mC.id);
 const advC = async to => { await stripe('POST', `/v1/test_helpers/test_clocks/${clockC.id}/advance`, { frozen_time: to }); return until(async () => (await stripe('GET', '/v1/test_helpers/test_clocks/' + clockC.id)).status === 'ready', 240e3); };

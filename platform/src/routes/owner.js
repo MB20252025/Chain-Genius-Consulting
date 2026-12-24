@@ -205,8 +205,8 @@ export function ownerRoutes(r) {
     const others = (await E.DB.prepare('SELECT product, stripe_product FROM prices WHERE stripe_product=? AND product<>?').bind(prod.id, key).all()).results;
     const family = k => (CATALOG[k] || {}).grants || k, clash = others.find(o => family(o.product) !== family(key));
     if (clash) problems.push(`its Stripe product is already linked to ${(CATALOG[clash.product] || {}).name || clash.product}`);
-    if (c.grants === 'monitor') { const sib = (await E.DB.prepare("SELECT stripe_product FROM prices WHERE product IN ('monitor-monthly','monitor-annual') AND product<>? AND stripe_product IS NOT NULL").bind(key).first());
-      if (sib && sib.stripe_product !== prod.id) problems.push('the monthly and annual SCIE Monitor prices must belong to the same Stripe product'); }
+    // 24 Dec 2026 (owner approval): the monthly and annual SCIE Monitor prices may belong to separate Stripe products, as in the live
+    // account. Plans are recognised by price ID everywhere (checkout, switch schedules, webhooks), never by product.
     if (problems.length) throw bad(`Not linked: ${problems.join('; ')}.`, 'price_mismatch');
     await E.DB.prepare('UPDATE prices SET stripe_price=?, stripe_product=?, stripe_amount=? WHERE product=?').bind(pr.id, prod.id, pr.unit_amount, key).run(); forgetSettings();
     await audit(E, ctx, 'price.linked', { detail: `${key}: ${pr.id} (${money(pr.unit_amount)}${rec ? ' per ' + rec.interval : ''}; ${pr.livemode ? 'live' : 'test'} mode; product ${prod.name || prod.id})` });
