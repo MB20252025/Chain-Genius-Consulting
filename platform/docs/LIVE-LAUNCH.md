@@ -17,9 +17,15 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 24 Dec 2026, 01:10)
+## Launch-readiness record (single source; updated 24 Dec 2026, 01:45)
 
 ### Completed and evidenced
+- **Production deployment, payments off (24 Dec 2026, ~01:20): run #33 (51476056799)**, approved by the owner. From the run log:
+  - mode `deploy` (not a check), commit **76e27bf**;
+  - migrations **0013_monitor ✅, 0014_quotes ✅** applied to the live database;
+  - Worker `chain-genius` uploaded and published: **Current Version ID d7de7e79-9e44-4557-87a9-fda8b27b04af**, at https://chain-genius.mckinlay-benn.workers.dev;
+  - no Stripe key set.
+- **Cloudflare error 10000:** appears only in the deploy's informational "list R2 buckets" step, which never fails the run. The live token has no R2 permission, and nothing needs it: files are kept in D1, `wrangler.toml` has no R2 binding (only a commented example), and the backup kit has no R2 references. No permission added.
 - **Tags:**
   - Tag 18 → 3b81d16 (verified 23 Dec 23:15); tag 17 is on main and unused.
   - SCIE full tier on tag 16: 108 passed, 0 failed, Playwright paging 59/59. The SCIE engine is unchanged since then.
@@ -30,11 +36,12 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Terms:** final wording in the terms document, including the owner-approved quoted-work refund wording (23 Dec).
 
 ### Completed, awaiting owner action
-- **Deployment (payments off):** owner authorised the request commit on 24 Dec 00:45. Claude committed it as 76e27bf (the request file now has one request line). **Deploy run #33 (51476056799) waits for the owner's approval in the production environment.** The platform code equals e7fb253, which is green on baseline 4. Pre-deploy backup 51442576401. (Run #32 on 1c5c548 was a check only.)
+- **Moved to Completed (below):** the deployment.
 - **Stripe product names** (approved): rename in the Stripe dashboard; prices and price IDs unchanged.
 - **Token rotation:** owner steps in section 2, after the deploy.
 
 ### In progress
+- **Post-deploy check (read-only), run #50 (51483172091):** waits for the owner's approval in the production environment. It records the live version, migrations, health, pages, prices and the email diagnosis.
 - **Post-deploy check:** read-only, ready as `Request: post-deploy check` in VERIFY.txt. It records the deployed commit and Worker version, migrations, health, pages and catalogue, plus the email diagnosis below.
 
 ### Blocked
