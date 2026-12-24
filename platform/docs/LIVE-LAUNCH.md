@@ -17,7 +17,7 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 24 Dec 2026, 03:00)
+## Launch-readiness record (single source; updated 24 Dec 2026, 04:15)
 
 ### Completed and evidenced
 - **Production deployment, payments off (24 Dec 2026, ~01:20): run #33 (51476056799)**, approved by the owner. From the run log:
@@ -50,6 +50,15 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Token rotation:** owner steps in section 2, after the deploy.
 
 ### In progress
+- **Deploy run #34 (51494008843) on ab9f2c6: waits for the owner's approval.** It carries:
+  - SCIE Monitor prices shown before online payment opens, and the outbox label for fictional addresses (20f12e0);
+  - **terms Version B**, owner-approved 24 Dec (0639bf8): portal terms, website engagement terms, data-protection page and deletion note; terms version `2026-12-24`, so every account accepts it again before sending data or paying (the showcase account's record is not changed).
+  - Platform baseline green on f95f672: 0 failed, 0 pending.
+  - The one changed check, api T5 (now asserting 7 days, 90 days and contents instead of the old "30 days"), is recorded in BASELINE-NOTE-5 for the next baseline approval.
+- **Version B facts, checked 24 Dec:**
+  - Point-in-time recovery is 7 days on Workers Free (Cloudflare D1 limits).
+  - Backups: monthly schedule (`23 2 1 * *`) plus runs before major updates, AES-256-GCM, kept 90 days (`retention-days: 90`), stored as GitHub Actions artifacts. GitHub may store them outside the UK.
+  - **Note:** the repository is public, so anyone signed in to GitHub can download the backup files in encrypted form. Their contents are protected by the encryption key, which is held only as a GitHub secret.
 - **Post-deploy check (read-only), run #50 (51483172091):** waits for the owner's approval in the production environment. It records the live version, migrations, health, pages, prices and the email diagnosis.
 - **Post-deploy check:** read-only, ready as `Request: post-deploy check` in VERIFY.txt. It records the deployed commit and Worker version, migrations, health, pages and catalogue, plus the email diagnosis below.
 
