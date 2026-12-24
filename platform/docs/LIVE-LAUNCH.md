@@ -69,7 +69,8 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Stripe live mapping.**
   - The owner confirmed that the live monthly and annual SCIE Monitor prices are on two separate Stripe products, kept as they are. The owner approved allowing this (24 Dec).
   - The same-product link rule is removed in development (M33 updated; BASELINE-NOTE-5). Monitor plans are recognised by price ID everywhere.
-  - Evidence: monitor-billing 33/33, monitor-refunds 10/10, stripe-connect 9/9, stripe-setup 13/13. Stripe test mode is being made to match live (separate products) and rerun: S1b, S12 and S16b/S16c switch across products.
+  - Evidence: monitor-billing 33/33, monitor-refunds 10/10, stripe-connect 9/9, stripe-setup 13/13. Stripe test mode now matches live (annual price on its own test product), run 51570508887: **26/26 passed**. These include S1b (separate products), S12 (a monthly→annual switch taking effect at a real test-clock renewal, across products), S16 (annual: 1 refresh now, 12 periods), S16b/S16c (annual→monthly switch scheduled and withdrawn across products), S13/S14 (cancel and keep), S17/S18 (failed renewal and grace period) and S20/S21 (refunds). Platform baseline green on 5ad6aab.
+  - **Not deployed to production:** it is needed only once live prices are linked, which requires the live key. It ships with the payments-activation deployment.
   - The live price IDs are not yet linked or verified: that needs the live key, which comes with payments activation.
 - **Live payments path:** `deploy.yml` refuses any live Stripe key by design. Activation needs an owner-approved change to allow the live key, plus the live key as a GitHub secret.
 - **Prices:** live shows none because none has been entered on the owner's Prices screen. This is by design: approved check B1 requires prices to be set by the owner, so no migration sets them. **Owner action:** enter £39.99, £59.99, £29.99 and £299.99 on the Prices screen.
