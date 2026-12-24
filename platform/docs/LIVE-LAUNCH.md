@@ -17,7 +17,7 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 23 Dec 2026, 23:40)
+## Launch-readiness record (single source; updated 24 Dec 2026, 01:10)
 
 ### Completed and evidenced
 - **Tags:**
@@ -30,9 +30,7 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Terms:** final wording in the terms document, including the owner-approved quoted-work refund wording (23 Dec).
 
 ### Completed, awaiting owner action
-- **Deployment (payments off):** authorised by the owner. Candidate: development/v0.7 at c5d9f55; its platform code equals e7fb253.
-  - Run #32 (1c5c548) was a check only, not a deployment. The owner's commit changed the example request line inside the explanation of `DEPLOY-REQUEST.txt`; the last request line still said "none", and the workflow reads the last one.
-  - Claude's two attempts to commit the request were blocked by an automatic safety check.
+- **Deployment (payments off):** owner authorised the request commit on 24 Dec 00:45. Claude committed it as 76e27bf (the request file now has one request line). **Deploy run #33 (51476056799) waits for the owner's approval in the production environment.** The platform code equals e7fb253, which is green on baseline 4. Pre-deploy backup 51442576401. (Run #32 on 1c5c548 was a check only.)
 - **Stripe product names** (approved): rename in the Stripe dashboard; prices and price IDs unchanged.
 - **Token rotation:** owner steps in section 2, after the deploy.
 
@@ -46,6 +44,7 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
   - The post-deploy check confirms or rules this out. If confirmed, the test case's own report still has to be built and released.
 
 ### Awaiting separate owner approval
+- **Terms: live wording inaccurate now (found 24 Dec).** The published terms and the deletion message say only file records, not contents, are recoverable, for 30 days, and that "no other copies are held". In fact the files sit in the database (point-in-time recovery holds their contents for 7 days), and encrypted backups have held them for up to 90 days since 23 Dec. The fix is the approved terms version. The terms document recommends publishing Version B from the start; alternatively, a corrected Version A until 1 Jan.
 - Terms publication (Version A until the 1 Jan backup is verified; Version B later, on approval).
 - Live payments activation: live key, the four price links, the live webhook.
 
