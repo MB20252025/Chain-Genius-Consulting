@@ -214,7 +214,7 @@ await admin.post(`/api/admin/cases/${caseA}/hold`, { reason: null });
 r = await anon.post('/api/test/sweep?at=' + new Date(Date.now() + 31 * 864e5).toISOString()); ok(r.data.deleted === 1, 'T3 data files deleted after 30 days');
 r = await A.get(`/api/cases/${caseA}/files/${fileA}/download`); ok(r.status === 404, 'T4 a deleted file cannot be downloaded');
 r = await admin.get(`/api/admin/cases/${caseA}`); const del = r.data.deletions[0];
-ok(del && del.objects.objects.length >= 5 && del.objects.downloads.length >= 1 && /30 days/.test(del.remaining), 'T5 deletion record lists objects removed, downloaded copies and what may remain');
+ok(del && del.objects.objects.length >= 5 && del.objects.downloads.length >= 1 && /7 days/.test(del.remaining) && /90 days/.test(del.remaining) && /contents/.test(del.remaining), 'T5 deletion record lists objects removed, downloaded copies and what may remain');
 ok(r.data.files.filter(f => f.kind !== 'report').every(f => f.deletedAt) && !r.data.mapping, 'T6 every data file marked deleted and the matching removed');
 r = await A.get(`/api/cases/${caseA}/files/${rep}/download`); ok(r.status === 200, 'T7 the report stays available after data deletion');
 r = await A.get(`/api/cases/${caseA}`); ok(r.data.case.dataDeletedAt && r.data.timeline.some(e => e.action === 'case.files.deleted'), 'T8 A can see that the data was deleted');
