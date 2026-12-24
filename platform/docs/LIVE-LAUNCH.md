@@ -17,7 +17,7 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 24 Dec 2026, 01:45)
+## Launch-readiness record (single source; updated 24 Dec 2026, 03:00)
 
 ### Completed and evidenced
 - **Production deployment, payments off (24 Dec 2026, ~01:20): run #33 (51476056799)**, approved by the owner. From the run log:
@@ -25,6 +25,15 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
   - migrations **0013_monitor ✅, 0014_quotes ✅** applied to the live database;
   - Worker `chain-genius` uploaded and published: **Current Version ID d7de7e79-9e44-4557-87a9-fda8b27b04af**, at https://chain-genius.mckinlay-benn.workers.dev;
   - no Stripe key set.
+- **Live verification, run #50 (51483172091, read-only):**
+  - `LIVE_VERSION d7de7e79-9e44-4557-87a9-fda8b27b04af`, `LIVE_COMMIT 76e27bf`.
+  - All 14 migrations applied; the tables quotes, entitlements and subscriptions are present.
+  - Health HTTP 200 `{"ok":true,"db":true,"environment":"production"}`; home page 200.
+  - No Stripe settings stored.
+- **Page routing (24 Dec):** not a defect.
+  - The 307s are Cloudflare's standard static-page behaviour: `/x.html` → `/x` (200). This was reproduced locally on the same build: `/packages.html`, `/terms.html`, `/signin.html` and `/service-terms.html` → 307 → 200.
+  - The portal's sign-in is `/signin.html` and its terms `/service-terms.html`. `/portal/login.html` was never a page: the check script's mistake, now corrected.
+  - The built site has 0 broken internal links (absolute and relative).
 - **Cloudflare error 10000:** appears only in the deploy's informational "list R2 buckets" step, which never fails the run. The live token has no R2 permission, and nothing needs it: files are kept in D1, `wrangler.toml` has no R2 binding (only a commented example), and the backup kit has no R2 references. No permission added.
 - **Tags:**
   - Tag 18 → 3b81d16 (verified 23 Dec 23:15); tag 17 is on main and unused.
@@ -45,10 +54,19 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Post-deploy check:** read-only, ready as `Request: post-deploy check` in VERIFY.txt. It records the deployed commit and Worker version, migrations, health, pages and catalogue, plus the email diagnosis below.
 
 ### Blocked
-- **Report-ready email for CG-20261223-ADQK:** UNVERIFIED.
-  - Run #49: the case is "analysing", not released; no report-ready email exists for its business.
-  - Likely, the released report and the `.internal` email belonged to the separate fictional business from the 20 Dec journey check, whose only member is that `.internal` address.
-  - The post-deploy check confirms or rules this out. If confirmed, the test case's own report still has to be built and released.
+- **Prices:** live shows none because none has been entered on the owner's Prices screen. This is by design: approved check B1 requires prices to be set by the owner, so no migration sets them. **Owner action:** enter £39.99, £59.99, £29.99 and £299.99 on the Prices screen.
+  - SCIE Monitor's prices showing before online payment opens is fixed in development (20f12e0, not yet deployed). Tested: api 163/163, monitor-billing 33/33, integrations 33/33, automation 56/56, plus a one-off probe (P1–P7).
+  - Until that fix is deployed, the website shows the Diagnostic prices but not Monitor.
+- **Report-ready email for CG-20261223-ADQK: UNVERIFIED. Root cause found (run #50).**
+  - The only release on 23 Dec (20:52:01) was for case **CG-20261220-DB5W**. That is the 20 Dec journey-check case, in a separate fictional business with the same name, "Chain Genius Live Test (fictional)". Its only member is `cg-live-test@chain-genius.internal`.
+  - So the `.internal` report-ready email belongs to that release, and is correctly never sent (no mailbox).
+  - CG-20261223-ADQK itself: report built (render done 19:51:44), PDF **approved but never released**. So its case stays "analysing" (cases change status on release), and no report-ready email was ever created.
+  - Email sending works: the confirmation and data-received emails were accepted by SMTP and received.
+  - The outbox now labels `.internal` messages "Not sent: fictional address" (in development).
+  - **Owner action:** release the report of **CG-20261223-ADQK**. Its report-ready email then goes to LIVE_TEST_EMAIL through the normal process.
+
+### Recorded for later
+- **Node.js 20 deprecation warning:** GitHub already runs `actions/checkout@v4` and `actions/setup-node@v4` on Node 24, and every run succeeds. The apps themselves use Node 22. Moving to the v5 actions is routine. It touches `backup.yml` on main, so it waits for the next approved main change. No risk now.
 
 ### Awaiting separate owner approval
 - **Terms: live wording inaccurate now (found 24 Dec).** The published terms and the deletion message say only file records, not contents, are recoverable, for 30 days, and that "no other copies are held". In fact the files sit in the database (point-in-time recovery holds their contents for 7 days), and encrypted backups have held them for up to 90 days since 23 Dec. The fix is the approved terms version. The terms document recommends publishing Version B from the start; alternatively, a corrected Version A until 1 Jan.
