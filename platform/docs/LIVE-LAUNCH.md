@@ -17,9 +17,14 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 24 Dec 2026, 04:15)
+## Launch-readiness record (single source; updated 24 Dec 2026, 11:15)
 
 ### Completed and evidenced
+- **Production deployment 2 (payments off), run #34, approved by the owner, 24 Dec 02:43:**
+  - mode `deploy`, commit **ab9f2c6**, **Current Version ID bc5cb402-8a1e-4f5d-9211-57402f3a69dc**; no migrations needed;
+  - live now: **terms Version B** (version `2026-12-24`; every account accepts again before sending data or paying), SCIE Monitor prices shown once set, and the outbox label for fictional addresses;
+  - SCIE v0.7 tests pass on tag 18 (runs #318–#321).
+- **Stripe products renamed by the owner (24 Dec, 10:50):** SCIE Diagnostic: Stock £39.99; SCIE Diagnostic: Manufacturing £59.99; SCIE Monitor £29.99 a month; SCIE Monitor £299.99 a year, with descriptions updated. **Not verified by Claude:** this session has no live Stripe access (no live key by design; no Stripe connector connected).
 - **Production deployment, payments off (24 Dec 2026, ~01:20): run #33 (51476056799)**, approved by the owner. From the run log:
   - mode `deploy` (not a check), commit **76e27bf**;
   - migrations **0013_monitor ✅, 0014_quotes ✅** applied to the live database;
@@ -50,11 +55,7 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Token rotation:** owner steps in section 2, after the deploy.
 
 ### In progress
-- **Deploy run #34 (51494008843) on ab9f2c6: waits for the owner's approval.** It carries:
-  - SCIE Monitor prices shown before online payment opens, and the outbox label for fictional addresses (20f12e0);
-  - **terms Version B**, owner-approved 24 Dec (0639bf8): portal terms, website engagement terms, data-protection page and deletion note; terms version `2026-12-24`, so every account accepts it again before sending data or paying (the showcase account's record is not changed).
-  - Platform baseline green on f95f672: 0 failed, 0 pending.
-  - The one changed check, api T5 (now asserting 7 days, 90 days and contents instead of the old "30 days"), is recorded in BASELINE-NOTE-5 for the next baseline approval.
+- **Moved to Completed:** deploy run #34 (see below).
 - **Version B facts, checked 24 Dec** (backups taken, tested and still to come, plus what the public repository exposes: see BACKUPS.md):
   - Point-in-time recovery is 7 days on Workers Free (Cloudflare D1 limits).
   - Backups: monthly schedule (`23 2 1 * *`) plus runs before major updates, AES-256-GCM, kept 90 days (`retention-days: 90`), stored as GitHub Actions artifacts. GitHub may store them outside the UK.
@@ -63,6 +64,13 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Post-deploy check:** read-only, ready as `Request: post-deploy check` in VERIFY.txt. It records the deployed commit and Worker version, migrations, health, pages and catalogue, plus the email diagnosis below.
 
 ### Blocked
+- **Stripe live mapping, a possible gap.**
+  - The platform recognises live Stripe prices only by **price ID**, linked per service on the owner's Prices screen. Linking needs the live key, which is not set while payments are off; until then no live price is linked and none is recognised.
+  - The link check refuses archived prices or products, the wrong currency, the wrong amount, the wrong one-off or recurring type and interval, free trials and metered prices. It also requires **both SCIE Monitor prices to belong to one Stripe product** (approved check M33).
+  - If the monthly and annual Monitor prices sit on two separate Stripe products, the second link will be refused. Stripe cannot move a price to another product without creating a new price.
+  - The webhooks themselves map payments by price ID, so separate products would work for payments. Switching between plans across two products has not been tested.
+  - This needs the owner's decision (below) once the Stripe structure is confirmed.
+- **Live payments path:** `deploy.yml` refuses any live Stripe key by design. Activation needs an owner-approved change to allow the live key, plus the live key as a GitHub secret.
 - **Prices:** live shows none because none has been entered on the owner's Prices screen. This is by design: approved check B1 requires prices to be set by the owner, so no migration sets them. **Owner action:** enter £39.99, £59.99, £29.99 and £299.99 on the Prices screen.
   - SCIE Monitor's prices showing before online payment opens is fixed in development (20f12e0, not yet deployed). Tested: api 163/163, monitor-billing 33/33, integrations 33/33, automation 56/56, plus a one-off probe (P1–P7).
   - Until that fix is deployed, the website shows the Diagnostic prices but not Monitor.
