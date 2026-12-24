@@ -6,4 +6,7 @@ The run then waits for the owner's approval in the protected production environm
 After a deploy, the line is set back to "none". (23 Dec 2026: this explanation no longer contains a request line of its own,
 because the owner's request in 1c5c548 changed the example line and the deploy ran as a check only.)
 
+This request (24 Dec 2026, owner-authorised): SCIE Monitor prices shown before online payment opens; outbox label for fictional
+addresses; terms Version B. Payments stay OFF. Platform baseline green on f95f672.
+
 Request: deploy chain genius
