@@ -1,7 +1,9 @@
 Deployment request for Chain Genius (read by .github/workflows/deploy.yml).
 
-To deploy, the owner changes the line below to exactly:
-Request: deploy chain genius
-and commits it on development/v0.7. Any other text deploys nothing. After a deploy, change it back to "Request: none".
+The workflow reads the LAST line below that starts with the word Request and a colon.
+To deploy, that line must say exactly "deploy chain genius" after the colon; any other text deploys nothing.
+The run then waits for the owner's approval in the protected production environment.
+After a deploy, the line is set back to "none". (23 Dec 2026: this explanation no longer contains a request line of its own,
+because the owner's request in 1c5c548 changed the example line and the deploy ran as a check only.)
 
-Request: none
+Request: deploy chain genius
