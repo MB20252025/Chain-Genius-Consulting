@@ -2,3 +2,5 @@ Change the date below and commit to run the read-only Cloudflare account check (
 It lists what the account has and changes nothing.
 
 Last requested: 2026-12-13
+
+Request: remove old staging worker and database

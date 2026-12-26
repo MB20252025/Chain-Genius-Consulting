@@ -42,14 +42,31 @@ jobs:
           curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.success&&j.result&&j.result.subdomain?'The site would be at https://chain-genius.'+j.result.subdomain+'.workers.dev':'No workers.dev subdomain yet (or not readable): open Workers & Pages once in the Cloudflare dashboard.')}catch(e){console.log('Could not read the workers.dev subdomain.')}})"
           echo "== Chain Genius database"; npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name==='chain-genius');console.log(x?'Exists: chain-genius':'Not created yet (the deploy creates it, free).')}catch(e){console.log('Could not read the database list.')}})"
           echo "Account checked. Nothing was created or changed."
-      - name: Remove the OLD staging Worker from the live account (only on request; staging now has its own account)
+      - name: Remove the OLD staging Worker and database from the live account (only on request; staging has its own account)
         run: |
           LAST=$(grep -E '^Request:' ACCOUNT-CHECK.txt | tail -1 | tr -d '\r')
-          [ "$LAST" = "Request: remove old staging worker" ] || { echo "No removal requested."; exit 0; }
+          case "$LAST" in "Request: remove old staging worker"|"Request: remove old staging worker and database") ;; *) echo "No removal requested."; exit 0;; esac
+          A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"; H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          J() { node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}');$1})"; }
+          # which token this is (its ID only, never the token)
+          curl -s -H "$H" https://api.cloudflare.com/client/v4/user/tokens/verify | J "console.log('TOKEN in use: id='+((j.result||{}).id||'?')+' status='+((j.result||{}).status||'?'))"
+          # the live Worker's own database binding: the database that must never be removed
+          LIVE_DB=$(curl -s -H "$H" "$A/workers/scripts/chain-genius/settings" | J "const b=((j.result||{}).bindings||[]).find(x=>x.type==='d1');process.stdout.write(b?(b.id||b.database_id||''):'')")
+          [ -n "$LIVE_DB" ] || { echo "Refused: could not read the live Worker's database binding. Nothing was removed."; exit 1; }
+          STG_DB=$(curl -s -H "$H" "$A/d1/database?name=chain-genius-staging" | J "const r=(j.result||[]).filter(x=>x.name==='chain-genius-staging');process.stdout.write(r.length===1?r[0].uuid:'')")
+          echo "Live Worker chain-genius is bound to database ${LIVE_DB:0:8}…; old staging database: ${STG_DB:0:8}${STG_DB:+…}"
           W=chain-genius-staging
-          case "$W" in chain-genius-staging) ;; *) echo "Refused: only chain-genius-staging may be removed."; exit 1;; esac
-          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
-          if ! curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | grep -q "\"id\":\"$W\""; then echo "No old staging Worker on the live account: nothing to remove."; exit 0; fi
-          R=$(curl -s -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$W?force=true")
-          printf '%s' "$R" | grep -q '"success":true' && echo "Removed the old staging Worker $W from the live account. The live Worker chain-genius and its database were not touched; the old fictional staging database is kept." || { echo "Removal failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
-
+          if curl -s -H "$H" "$A/workers/scripts" | grep -q "\"id\":\"$W\""; then
+            R=$(curl -s -X DELETE -H "$H" "$A/workers/scripts/$W?force=true")
+            printf '%s' "$R" | grep -q '"success":true' && echo "REMOVED Worker $W (old staging) from the live account." || { echo "Removing Worker $W failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
+          else echo "No old staging Worker on the live account."; fi
+          if [ "$LAST" = "Request: remove old staging worker and database" ]; then
+            if [ -z "$STG_DB" ]; then echo "No old staging database on the live account.";
+            elif [ "$STG_DB" = "$LIVE_DB" ]; then echo "Refused: chain-genius-staging is the live Worker's database. Nothing removed."; exit 1;
+            else R=$(curl -s -X DELETE -H "$H" "$A/d1/database/$STG_DB")
+              printf '%s' "$R" | grep -q '"success":true' && echo "REMOVED database chain-genius-staging (old staging, fictional data) from the live account." || { echo "Removing the old staging database failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
+            fi
+          fi
+          echo "== after"; curl -s -H "$H" "$A/workers/scripts" | J "console.log('Workers now: '+(j.result||[]).map(x=>x.id).join(', '))"
+          curl -s -H "$H" "$A/d1/database" | J "console.log('D1 databases now: '+(j.result||[]).map(x=>x.name).join(', '))"
+          echo "LIVE health: HTTP $(curl -s -o /dev/null -w '%{http_code}' https://chain-genius.mckinlay-benn.workers.dev/api/health)"
