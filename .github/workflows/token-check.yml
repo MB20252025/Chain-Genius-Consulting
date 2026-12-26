@@ -1,0 +1,43 @@
+# Cloudflare token rotation check (26 Dec 2026). READ-ONLY: it never deploys, changes configuration or touches data.
+# It shows WHICH token each place receives, by Cloudflare's token ID (an identifier, not a credential), never the token itself:
+#   repo-level   (no environment): the old repository-level CLOUDFLARE_API_TOKEN, if it still exists;
+#   production   (environment "production", owner approval): the token deploys and live checks receive, then a read-only
+#                 listing of Workers and D1 databases proves it has the access they need.
+# Started by changing platform/TOKEN-CHECK.txt.
+name: Cloudflare token check (read-only)
+on:
+  push:
+    branches: [development/v0.7]
+    paths: [platform/TOKEN-CHECK.txt]
+permissions:
+  contents: read
+jobs:
+  repo-level:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository-level token (old)
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$T" ]; then echo "TOKEN repo-level: none (the repository-level secret does not exist)"; exit 0; fi
+          R=$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify)
+          if ! printf '%s' "$R" | grep -q '"success":true'; then R=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/tokens/verify"); fi
+          printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}'),r=j.result||{};console.log('TOKEN repo-level: id='+(r.id||'?')+' status='+(r.status||'?')+' success='+j.success)})"
+  production:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Production environment token (new)
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          R=$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify)
+          if ! printf '%s' "$R" | grep -q '"success":true'; then R=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/tokens/verify"); fi
+          printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}'),r=j.result||{};console.log('TOKEN production: id='+(r.id||'?')+' status='+(r.status||'?')+' success='+j.success)})"
+          W=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts")
+          printf '%s' "$W" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}');console.log('ACCESS workers (read): success='+j.success+' scripts='+((j.result||[]).map(s=>s.id).join(',')||'-'))})"
+          D=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/d1/database")
+          printf '%s' "$D" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}');console.log('ACCESS d1 (read): success='+j.success+' databases='+((j.result||[]).map(s=>s.name).join(',')||'-'))})"
+          H=$(curl -s -o /dev/null -w '%{http_code}' https://chain-genius.mckinlay-benn.workers.dev/api/health); echo "LIVE health: HTTP $H"
