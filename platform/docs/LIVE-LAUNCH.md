@@ -23,7 +23,10 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
 - **Token rotation, part 1 (26 Dec):**
   - Every job that uses Cloudflare declares its environment at job level: deploy, rollback, the live check (`live`) and the account check use `production`; `backup` uses `backup`.
   - **Backup with restore test, PASS:** run 51991566243, started by Claude from main. 29 tables, 365 rows, 13.56 MB encrypted; decrypted, the SHA-256 matches the manifest; restore test: every table count and total matches.
-  - The old repository-level token's ID is `2b057629…fa96` (token check 51991628432, `repo-level` job). The `production` job of the same run waits for the owner's approval: it shows the production token's ID and proves read access.
+  - **Production on the new token, PASS:** token check 51991628432. Repository-level (old) token ID `2b057629…fa96`; production-environment token ID **`5568ab082872f3eb855fef2df8c0b309`**, active; Workers read success (chain-genius, chain-genius-staging); D1 read success (chain-genius, chain-genius-staging); live health HTTP 200.
+  - **Old repository-level `CLOUDFLARE_API_TOKEN` deleted by the owner (26 Dec ~18:59).** Confirmed by re-running only the `repo-level` job: "none (the repository-level secret does not exist)".
+  - **Backup environment independently, PASS:** run 51993618312 (main, workflow_dispatch), with no repository-level token available. 29 tables, 365 rows; SHA-256 matches; record fingerprints compared; restore test: every table count and total matches (file bytes 6,623,482). Kept 90 days.
+  - **Next:** the owner revokes the old token in Cloudflare; then the account check removes the old staging Worker and confirms the new token still works.
 - **Cookies and storage (26 Dec):**
   - One strictly necessary cookie: the sign-in session `__Host-cg_s` (HttpOnly, SameSite=Strict, Secure).
   - Device-only browser storage in the analysis screens: the business name for reports; the column-mapping memory, only when the customer ticks "remember" (sheet and column names, no data); a technical reading switch.
