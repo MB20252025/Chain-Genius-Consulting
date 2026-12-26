@@ -17,9 +17,20 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 24 Dec 2026, 12:00)
+## Launch-readiness record (single source; updated 26 Dec 2026, 19:15)
 
 ### Completed and evidenced
+- **Token rotation, part 1 (26 Dec):**
+  - Every job that uses Cloudflare declares its environment at job level: deploy, rollback, the live check (`live`) and the account check use `production`; `backup` uses `backup`.
+  - **Backup with restore test, PASS:** run 51991566243, started by Claude from main. 29 tables, 365 rows, 13.56 MB encrypted; decrypted, the SHA-256 matches the manifest; restore test: every table count and total matches.
+  - The old repository-level token's ID is `2b057629…fa96` (token check 51991628432, `repo-level` job). The `production` job of the same run waits for the owner's approval: it shows the production token's ID and proves read access.
+- **Cookies and storage (26 Dec):**
+  - One strictly necessary cookie: the sign-in session `__Host-cg_s` (HttpOnly, SameSite=Strict, Secure).
+  - Device-only browser storage in the analysis screens: the business name for reports; the column-mapping memory, only when the customer ticks "remember" (sheet and column names, no data); a technical reading switch.
+  - No analytics, advertising or third-party scripts.
+  - **No consent banner is required** under PECR's strictly-necessary exemption. The data-protection page now describes all of this (development; ships with the next deployment).
+- **No outside AI services:** no AI service endpoints in the platform, the engine or the website code (searched 26 Dec).
+- **Owner alerts already present:** new submissions, reports held for review, failed report builds, purchases (ADMIN_EMAIL); backup failures (GitHub issue, emailed to the owner).
 - **Owner-reported, 24 Dec:** the four prices are saved on the owner Prices screen. Case **CG-20261223-ADQK** has been released to the customer; the report-ready email was received in the owner's inbox and its portal link opened.
   - **The controlled live email journey is complete:** confirmation, data received and report ready, all received.
 - **Production deployment 2 (payments off), run #34, approved by the owner, 24 Dec 02:43:**
@@ -78,6 +89,8 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
   - Until that fix is deployed, the website shows the Diagnostic prices but not Monitor.
 - **Report-ready email for CG-20261223-ADQK:** resolved. The owner released the case and received the email (see Completed).
 ### Recorded for later
+- **Website downtime is not monitored.** Free options: a scheduled GitHub Actions check (it must live on main, so it needs an approved change to main), or a free external uptime monitor (a new third-party service; owner's choice).
+- **Payments-activation deploy change blocked (26 Dec).** Claude's edit to `deploy.yml`, which would accept a live Stripe key only with the explicit request "Request: deploy chain genius with live payments", was refused by an automatic safety check as weakening an oversight safeguard. Nothing was committed, and the deploy still refuses any live key. The owner can ask for it explicitly, naming that change.
 - **Node.js 20 deprecation warning:** GitHub already runs `actions/checkout@v4` and `actions/setup-node@v4` on Node 24, and every run succeeds. The apps themselves use Node 22. Moving to the v5 actions is routine. It touches `backup.yml` on main, so it waits for the next approved main change. No risk now.
 
 ### Awaiting separate owner approval
