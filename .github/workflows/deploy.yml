@@ -7,7 +7,8 @@
 #   OWNER_EMAIL                                   where held reports, failures and messages are sent
 #   (the one-time owner set-up code was removed on 14 Dec 2026: the owner account exists)
 #   GMAIL_ADDRESS, GMAIL_APP_PASSWORD             optional: emails sent automatically from that Gmail address
-#   STRIPE_SECRET_KEY                             not set for now: the live deploy refuses test keys (staging only) and live keys (owner approval)
+#   STRIPE_SECRET_KEY                             production environment secret; a live key is used only with the request
+#                                                 'Request: deploy chain genius with live payments'; test keys are always refused
 # Choices when run:
 #   "check account only"  reads the Cloudflare account and changes nothing (databases, storage, Workers, scheduled triggers)
 #   "deploy"              finds the database by name or creates it (D1, included in Workers Free; EU), checks the
@@ -57,7 +58,9 @@ jobs:
             fi
           else
             LAST=$(grep -E '^Request:' DEPLOY-REQUEST.txt | tail -1 | tr -d '\r')
-            if [ "$LAST" = "Request: deploy chain genius" ]; then MODE=deploy; else echo "DEPLOY-REQUEST.txt says '$LAST': no deployment requested. Account check only."; fi
+            if [ "$LAST" = "Request: deploy chain genius" ]; then MODE=deploy
+            elif [ "$LAST" = "Request: deploy chain genius with live payments" ]; then MODE=deploy; echo "LIVE_PAYMENTS=on" >> "$GITHUB_ENV"
+            else echo "DEPLOY-REQUEST.txt says '$LAST': no deployment requested. Account check only."; fi
           fi
           echo "MODE=$MODE" >> "$GITHUB_ENV"; echo "Mode: $MODE"
       - uses: actions/setup-node@v4
@@ -68,9 +71,11 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Add the CLOUDFLARE_ACCOUNT_ID secret first (GO-LIVE.md, step 2)."; exit 1; }
           if [ "$MODE" = "deploy" ]; then test -n "$OWNER_EMAIL" || { echo "Add the OWNER_EMAIL secret first."; exit 1; }; fi
           # 20 Dec 2026 (owner instruction): the live site takes NO Stripe test key (test mode runs on the separate staging Worker,
-          # deploy-staging.yml), and a live key only after the owner's separate approval (this line is then changed with it).
+          # deploy-staging.yml). 26 Dec 2026 (owner authorisation, naming this change): a live key is accepted ONLY when the last
+          # request line is exactly "Request: deploy chain genius with live payments"; every other deploy still refuses it.
           case "$STRIPE_SECRET_KEY" in
-            sk_live_*|rk_live_*) echo "STRIPE_SECRET_KEY is a LIVE key. Live payments need the owner's separate approval. Nothing was deployed."; exit 1;;
+            sk_live_*|rk_live_*) if [ "${LIVE_PAYMENTS:-}" != "on" ]; then echo "STRIPE_SECRET_KEY is a LIVE key, but this request does not ask for live payments (needs exactly 'Request: deploy chain genius with live payments'). Nothing was deployed."; exit 1; fi
+                                 echo "Live payments requested: the live Stripe key will be set.";;
             sk_test_*|rk_test_*) echo "STRIPE_SECRET_KEY is a TEST key: test keys belong to staging only (STRIPE_TEST_SECRET_KEY). Nothing was deployed."; exit 1;;
           esac
       - run: npm ci
@@ -113,7 +118,7 @@ jobs:
           LIST=$(npx wrangler secret list --format json 2>/dev/null) || { echo "Could not read the secret list: pepper left unchanged; stopping."; exit 1; }
           if printf '%s' "$LIST" | grep -q '"PASSWORD_PEPPER"'; then echo "Password pepper already set (never replaced)."; else put PASSWORD_PEPPER "$(node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))")"; fi
           if [ -n "$GMAIL_ADDRESS" ] && [ -n "$GMAIL_APP_PASSWORD" ]; then put SMTP_USER "$GMAIL_ADDRESS"; put SMTP_PASS "$(printf '%s' "$GMAIL_APP_PASSWORD" | tr -d ' ')"; else echo "No Gmail details in GitHub: any email secrets already on the Worker are left unchanged."; fi
-          if [ -n "$STRIPE_SECRET_KEY" ]; then put STRIPE_SECRET_KEY "$STRIPE_SECRET_KEY"; else echo "No Stripe key: prices are shown, purchases are arranged by message."; fi
+          if [ -n "$STRIPE_SECRET_KEY" ] && [ "${LIVE_PAYMENTS:-}" = "on" ]; then put STRIPE_SECRET_KEY "$STRIPE_SECRET_KEY"; else echo "No Stripe key set: prices are shown, online payment stays closed."; fi
       - name: Next
         if: env.MODE == 'deploy'
         run: |
