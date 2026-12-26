@@ -56,7 +56,9 @@ jobs:
           STG_DB=$(curl -s -H "$H" "$A/d1/database?name=chain-genius-staging" | J "const r=(j.result||[]).filter(x=>x.name==='chain-genius-staging');process.stdout.write(r.length===1?r[0].uuid:'')")
           echo "Live Worker chain-genius is bound to database ${LIVE_DB:0:8}…; old staging database: ${STG_DB:0:8}${STG_DB:+…}"
           W=chain-genius-staging
-          if curl -s -H "$H" "$A/workers/scripts" | grep -q "\"id\":\"$W\""; then
+          # 26 Dec 2026: exact-name check on the parsed list (a text search missed the Worker in run 51995177625)
+          EXISTS=$(curl -s -H "$H" "$A/workers/scripts" | J "process.stdout.write((j.result||[]).some(x=>x.id==='chain-genius-staging')?'yes':'no')")
+          if [ "$EXISTS" = "yes" ]; then
             R=$(curl -s -X DELETE -H "$H" "$A/workers/scripts/$W?force=true")
             printf '%s' "$R" | grep -q '"success":true' && echo "REMOVED Worker $W (old staging) from the live account." || { echo "Removing Worker $W failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
           else echo "No old staging Worker on the live account."; fi
