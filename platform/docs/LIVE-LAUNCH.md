@@ -17,7 +17,7 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 26 Dec 2026, 20:30)
+## Launch-readiness record (single source; updated 26 Dec 2026, 21:45)
 
 ### Completed and evidenced
 - **Token rotation, part 1 (26 Dec):**
@@ -34,7 +34,13 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
     - The leftover Worker holds no data. With its database gone, its scheduled jobs fail harmlessly; it does not affect the live service.
   - **Worker-only removal, account check 52004278682 (26 Dec), reported "failure", but the delete was accepted.** Cloudflare's reply to the DELETE was `"success": true` with the script ID `dd1be923…`, formatted with a space after the colon. The step's text match expected `"success":true` without one, so it exited before listing what remains. The live binding `98b4415e…` was read first; the database step was not requested.
   - **Root cause fixed in all three workflows (account check, staging deploy, token check):** every Cloudflare reply is now parsed as JSON and requires `success === true`. Checked against compact, spaced, failure, garbage and empty replies.
-  - **Still to confirm:** that `chain-genius-staging` is gone. The next account-check run with the same request removes it only if it still exists; otherwise it reports "No old staging Worker". Either way it lists what remains and checks live health.
+  - **Verified, account check 52008910062 (26 Dec, success, token `5568ab…b309`):** "No old staging Worker on the live account"; Workers now: **chain-genius** only; D1 databases now: **chain-genius** only (the live binding, 98b4415e…); live health HTTP 200. Nothing was deleted in this run.
+  - **TOKEN ROTATION AND STAGING CLEAN-UP: COMPLETE.**
+- **Live-payments deploy safeguard (7b18e7c, owner authorisation 26 Dec naming the change):**
+  - `deploy.yml` accepts a live Stripe key (`sk_live_` or `rk_live_`) **only** when the last request line is exactly `Request: deploy chain genius with live payments`.
+  - Every other deploy refuses a live key, and nothing is deployed. Test keys are always refused. Manual starts can never set a live key. The production approval gate is unchanged.
+  - Checked by running the step's actual shell code across 20 request/key combinations; all behaved as specified.
+  - **Note:** once the live key is in the production environment, every deploy must use the live-payments request line (a plain deploy then stops with "Nothing was deployed").
 - **Cookies and storage (26 Dec):**
   - One strictly necessary cookie: the sign-in session `__Host-cg_s` (HttpOnly, SameSite=Strict, Secure).
   - Device-only browser storage in the analysis screens: the business name for reports; the column-mapping memory, only when the customer ticks "remember" (sheet and column names, no data); a technical reading switch.
