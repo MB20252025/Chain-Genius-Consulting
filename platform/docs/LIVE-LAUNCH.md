@@ -32,6 +32,9 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
     - **Worker `chain-genius-staging` NOT removed.** The existence check used a text search that missed it ("No old staging Worker"), while the final listing still shows it. Fixed in d5ad1d0 (exact-name check on the parsed list). Removing it needs one more account-check run, with the owner's approval.
     - After the run: Workers chain-genius and chain-genius-staging; D1 chain-genius only; live health HTTP 200.
     - The leftover Worker holds no data. With its database gone, its scheduled jobs fail harmlessly; it does not affect the live service.
+  - **Worker-only removal, account check 52004278682 (26 Dec), reported "failure", but the delete was accepted.** Cloudflare's reply to the DELETE was `"success": true` with the script ID `dd1be923…`, formatted with a space after the colon. The step's text match expected `"success":true` without one, so it exited before listing what remains. The live binding `98b4415e…` was read first; the database step was not requested.
+  - **Root cause fixed in all three workflows (account check, staging deploy, token check):** every Cloudflare reply is now parsed as JSON and requires `success === true`. Checked against compact, spaced, failure, garbage and empty replies.
+  - **Still to confirm:** that `chain-genius-staging` is gone. The next account-check run with the same request removes it only if it still exists; otherwise it reports "No old staging Worker". Either way it lists what remains and checks live health.
 - **Cookies and storage (26 Dec):**
   - One strictly necessary cookie: the sign-in session `__Host-cg_s` (HttpOnly, SameSite=Strict, Secure).
   - Device-only browser storage in the analysis screens: the business name for reports; the column-mapping memory, only when the customer ticks "remember" (sheet and column names, no data); a technical reading switch.

@@ -66,7 +66,7 @@ jobs:
           if [ -n "$SUB" ]; then echo "workers.dev address: $SUB"; exit 0; fi
           for NAME in cg-staging "cg-staging-${CLOUDFLARE_ACCOUNT_ID:0:6}"; do
             R=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$NAME\"}" "$API")
-            if printf '%s' "$R" | grep -q '"success":true'; then echo "Registered workers.dev address: $NAME"; exit 0; fi
+            if printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let ok=false;try{ok=JSON.parse(d).success===true}catch(e){};process.exit(ok?0:1)})"; then echo "Registered workers.dev address: $NAME"; exit 0; fi
             echo "Could not register $NAME: $(printf '%s' "$R" | head -c 300)"
           done
           exit 1

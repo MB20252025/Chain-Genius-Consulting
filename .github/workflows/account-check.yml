@@ -32,7 +32,7 @@ jobs:
       - run: npm ci
       - name: Token check
         run: |
-          { curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/user/tokens/verify" | grep -q '"success":true' && echo '{"success":true}'; } || curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.success?'Token valid and active.':'Token problem: '+JSON.stringify(j.errors))}catch(e){console.log('Could not verify the token.')}})"
+          { curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/user/tokens/verify" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let ok=false;try{ok=JSON.parse(d).success===true}catch(e){};process.exit(ok?0:1)})" && echo '{"success":true}'; } || curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.success?'Token valid and active.':'Token problem: '+JSON.stringify(j.errors))}catch(e){console.log('Could not verify the token.')}})"
       - name: Account check (read-only)
         run: |
           echo "== D1 databases already in this account"; npx wrangler d1 list 2>&1 || true
@@ -60,13 +60,13 @@ jobs:
           EXISTS=$(curl -s -H "$H" "$A/workers/scripts" | J "process.stdout.write((j.result||[]).some(x=>x.id==='chain-genius-staging')?'yes':'no')")
           if [ "$EXISTS" = "yes" ]; then
             R=$(curl -s -X DELETE -H "$H" "$A/workers/scripts/$W?force=true")
-            printf '%s' "$R" | grep -q '"success":true' && echo "REMOVED Worker $W (old staging) from the live account." || { echo "Removing Worker $W failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
+            printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let ok=false;try{ok=JSON.parse(d).success===true}catch(e){};process.exit(ok?0:1)})" && echo "REMOVED Worker $W (old staging) from the live account." || { echo "Removing Worker $W failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
           else echo "No old staging Worker on the live account."; fi
           if [ "$LAST" = "Request: remove old staging worker and database" ]; then
             if [ -z "$STG_DB" ]; then echo "No old staging database on the live account.";
             elif [ "$STG_DB" = "$LIVE_DB" ]; then echo "Refused: chain-genius-staging is the live Worker's database. Nothing removed."; exit 1;
             else R=$(curl -s -X DELETE -H "$H" "$A/d1/database/$STG_DB")
-              printf '%s' "$R" | grep -q '"success":true' && echo "REMOVED database chain-genius-staging (old staging, fictional data) from the live account." || { echo "Removing the old staging database failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
+              printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let ok=false;try{ok=JSON.parse(d).success===true}catch(e){};process.exit(ok?0:1)})" && echo "REMOVED database chain-genius-staging (old staging, fictional data) from the live account." || { echo "Removing the old staging database failed: $(printf '%s' "$R" | head -c 300)"; exit 1; }
             fi
           fi
           echo "== after"; curl -s -H "$H" "$A/workers/scripts" | J "console.log('Workers now: '+(j.result||[]).map(x=>x.id).join(', '))"

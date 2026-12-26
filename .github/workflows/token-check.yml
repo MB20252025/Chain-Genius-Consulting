@@ -22,7 +22,7 @@ jobs:
         run: |
           if [ -z "$T" ]; then echo "TOKEN repo-level: none (the repository-level secret does not exist)"; exit 0; fi
           R=$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify)
-          if ! printf '%s' "$R" | grep -q '"success":true'; then R=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/tokens/verify"); fi
+          if ! printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let ok=false;try{ok=JSON.parse(d).success===true}catch(e){};process.exit(ok?0:1)})"; then R=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/tokens/verify"); fi
           printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}'),r=j.result||{};console.log('TOKEN repo-level: id='+(r.id||'?')+' status='+(r.status||'?')+' success='+j.success)})"
   production:
     runs-on: ubuntu-latest
@@ -34,7 +34,7 @@ jobs:
           A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           R=$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify)
-          if ! printf '%s' "$R" | grep -q '"success":true'; then R=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/tokens/verify"); fi
+          if ! printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let ok=false;try{ok=JSON.parse(d).success===true}catch(e){};process.exit(ok?0:1)})"; then R=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/tokens/verify"); fi
           printf '%s' "$R" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}'),r=j.result||{};console.log('TOKEN production: id='+(r.id||'?')+' status='+(r.status||'?')+' success='+j.success)})"
           W=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts")
           printf '%s' "$W" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d||'{}');console.log('ACCESS workers (read): success='+j.success+' scripts='+((j.result||[]).map(s=>s.id).join(',')||'-'))})"
