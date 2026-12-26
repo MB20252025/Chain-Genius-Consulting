@@ -6,3 +6,6 @@ Last requested: 2026-12-13
 Request: remove old staging worker and database
 
 Request: remove old staging worker
+
+Verification of the old staging Worker removal (26 Dec 2026, 21:08; owner request): deletes nothing if it is already gone.
+Request: remove old staging worker
