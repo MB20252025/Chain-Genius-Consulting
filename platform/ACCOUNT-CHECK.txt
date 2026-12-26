@@ -4,3 +4,5 @@ It lists what the account has and changes nothing.
 Last requested: 2026-12-13
 
 Request: remove old staging worker and database
+
+Request: remove old staging worker
