@@ -147,6 +147,16 @@
       ${(S.price || []).length ? `<h3>Purchase price far from recorded cost</h3><ul>${li(S.price, x => `orders at £${x.medianOrderCost} against a recorded £${x.recordedCost} (${x.ratio}x, ${x.lines} lines): check pack size or unit`)}</ul>` : ''}
       ${(S.spike || []).length ? `<h3>One month distorting the average</h3><ul>${li(S.spike, x => `${x.units} units in one month, ${x.times}x the usual ${x.medianOther}`)}</ul>` : ''}</section>`;
   }
+  // Supplier scorecard PROTOTYPE (28 Dec 2026): what a one-off scorecard product would contain, from this case's latest build
+  function scorecardSection(A) {
+    const S = A && A.scorecard; if (!S || !S.length) return '';
+    const grade = x => x.onTimePct == null || x.orders < 3 ? 'Not enough orders' : x.onTimePct >= 90 && (x.shortPct || 0) <= 5 ? 'Reliable' : x.onTimePct >= 70 ? 'Watch' : 'Unreliable';
+    const trend = x => x.recentMedianLeadDays != null && x.priorMedianLeadDays != null ? (x.recentMedianLeadDays > x.priorMedianLeadDays * 1.2 ? 'slower' : x.recentMedianLeadDays < x.priorMedianLeadDays * 0.8 ? 'faster' : 'steady') : '–';
+    const v = (n, u = '') => n == null ? '–' : n + u;
+    return `<section class="cg-card" id="scorecard"><h2>Supplier scorecard (prototype)</h2><p class="cg-hint">What a one-off Supplier Performance Scorecard would show for this business, from its purchase orders. Not offered to customers; for your review of the product idea. Grades: Reliable = 90%+ on time and 5% or fewer short; Watch = 70%+; fewer than 3 orders = not graded.</p>
+      <table class="cg-table cg-stack"><thead><tr><th>Supplier</th><th>Orders</th><th>On time</th><th>Typical lateness</th><th>Short deliveries</th><th>Lead time (measured / stated)</th><th>Recent lead time</th><th>Grade</th></tr></thead><tbody>
+      ${S.map(x => `<tr><td data-label="Supplier">${esc(x.name || x.id)}</td><td data-label="Orders">${x.orders}</td><td data-label="On time">${v(x.onTimePct, '%')}</td><td data-label="Lateness">${v(x.medianDaysLate, ' days')}</td><td data-label="Short">${v(x.shortPct, '%')}</td><td data-label="Lead time">${v(x.medianLeadDays)} / ${v(x.statedLeadDays)} days</td><td data-label="Recent">${trend(x)}</td><td data-label="Grade">${grade(x)}</td></tr>`).join('')}</tbody></table></section>`;
+  }
   function altSection(A) {
     if (!A || (!(A.candidates || []).length && !Object.keys(A.approved || {}).length)) return '';
     const inForce = (sku, sup) => !!((A.approved || {})[sku] || {})[sup];
@@ -197,6 +207,7 @@
       ${d.payment ? `<section class="cg-card cg-needhelp" id="pay"><h2>Payment</h2><p>${esc(d.payment.name)}: sent ${d.case.submittedAt ? dateTime(d.case.submittedAt) + ' ' : ''}under the earlier invoice terms, before payment became online only, for <strong>${esc(d.payment.price)}</strong>, and not yet paid. The report is not released, automatically or by you, until the payment is recorded.</p>${d.case.submittedAt ? '<button type="button" class="cg-btn" id="paid">Record the payment</button> <span class="cg-hint">If the report is already approved, it is released at the same time.</span>' : ''}<p id="pay-msg" role="status"></p></section>` : ''}
       ${altSection(d.alternatives)}
       ${shadowSection(d.alternatives)}
+      ${scorecardSection(d.alternatives)}
       <section class="cg-card"><h2>Messages</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.createdAt)}<p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p class="cg-hint">None.</p>'}</section>
       <section class="cg-card"><h2>Consultant notes</h2>${d.notes.map(n => `<p><span class="cg-hint">${dateTime(n.created_at)} ${esc(n.author)}</span><br>${esc(n.text)}</p>`).join('')}<form id="note"><textarea name="text" rows="2" required aria-label="Note"></textarea><button class="cg-btn cg-small">Add note</button></form><p class="cg-hint">Never shown to the customer.</p></section>
       <section class="cg-card"><h2>Audit</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(e.action)} ${e.detail ? '<span class="cg-hint">' + esc(e.detail) + '</span>' : ''}</li>`).join('')}</ul></section>
