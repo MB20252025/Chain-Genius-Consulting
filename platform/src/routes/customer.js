@@ -100,6 +100,14 @@ async function exampleReport(ctx, u, c) {
 }
 
 export function customerRoutes(r) {
+  // the business's reports over time (28 Dec 2026): one row per released report, from what each report recorded (counts only, its own business)
+  r.on('GET', '/api/history', async ctx => {
+    const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ reports: [] });
+    const rows = (await ctx.env.DB.prepare("SELECT f.case_id, f.released_at, f.summary_json, c.package, c.title FROM files f JOIN cases c ON c.id=f.case_id WHERE f.org_id=? AND f.kind='report' AND f.released_at IS NOT NULL AND f.deleted_at IS NULL AND c.example IS NULL ORDER BY f.released_at DESC LIMIT 24").bind(orgs[0]).all()).results;
+    return json({ reports: rows.map(f => { let s = null; try { s = JSON.parse(f.summary_json || 'null'); } catch (e) { s = null; } const fd = (s && s.findingsDetail) || null, tierN = t => fd ? fd.filter(x => x.tier === t && x.id !== 'DATA-NOTSUPPLIED').length : null;
+      return { caseId: f.case_id, title: f.title, package: f.package, releasedAt: f.released_at, actNow: tierN('Act now'), thisWeek: tierN('Act this week'), findings: fd ? fd.filter(x => x.id !== 'DATA-NOTSUPPLIED').length : null,
+        change: s && s.sinceLast ? { new: s.sinceLast.new, back: s.sinceLast.back || 0, open: s.sinceLast.continuing, gone: s.sinceLast.gone, unchanged: !!s.sinceLast.unchanged } : null }; }) });
+  });
   r.on('GET', '/api/cases', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ cases: [] });
     const rows = (await ctx.env.DB.prepare(`SELECT * FROM cases WHERE org_id IN (${orgs.map(() => '?').join(',')}) ORDER BY created_at DESC`).bind(...orgs).all()).results;

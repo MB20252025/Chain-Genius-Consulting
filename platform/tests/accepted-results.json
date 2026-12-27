@@ -6,7 +6,7 @@
     "tests/links.test.mjs": 18,
     "tests/api.test.mjs": 163,
     "tests/browser.test.mjs": 53,
-    "tests/report.test.mjs": 54,
+    "tests/report.test.mjs": 55,
     "tests/upgrade.test.mjs": 37,
     "tests/showcase.test.mjs": 26,
     "tests/services.test.mjs": 7,

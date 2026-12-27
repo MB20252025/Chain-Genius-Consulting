@@ -58,15 +58,24 @@
     return `<ol class="cg-steps">${STEPS.map((x, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}">${esc(STATUS[x])}</li>`).join('')}</ol>`;
   }
 
+  // reports over time (28 Dec 2026): shown once there are two released reports to compare
+  function historyCard(h) {
+    const R = (h && h.reports) || []; if (R.length < 2) return '';
+    const dt = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), n = v => v == null ? '–' : v;
+    const ch = c => !c ? '–' : c.unchanged ? 'No change' : [c.new ? c.new + ' new' : '', c.back ? c.back + ' back again' : '', c.gone ? c.gone + ' no longer found' : '', c.open ? c.open + ' still open' : ''].filter(Boolean).join(', ');
+    return `<section class="cg-card" id="history"><h2>Your stock position over time</h2><p class="cg-hint">Each released report, newest first. Changes are worked out by SCIE Monitor against your previous report.</p>
+      <table class="cg-table cg-stack"><thead><tr><th>Report</th><th>Act now</th><th>Act this week</th><th>All findings</th><th>Since the one before</th></tr></thead><tbody>
+      ${R.map(r => `<tr><td data-label="Report"><a href="#/case/${esc(r.caseId)}">${esc(dt(r.releasedAt))}</a> · ${esc(r.title || '')}</td><td data-label="Act now">${n(r.actNow)}</td><td data-label="Act this week">${n(r.thisWeek)}</td><td data-label="All findings">${n(r.findings)}</td><td data-label="Since before">${esc(ch(r.change))}</td></tr>`).join('')}</tbody></table></section>`;
+  }
   async function home() {
-    const { cases } = await api('/api/cases');
+    const { cases } = await api('/api/cases'), hist = await api('/api/history').catch(() => null);
     /* the next step, always at the top (20 Dec 2026, customer-journey audit): a new customer is pointed to the Free Health Check;
        otherwise the one thing waiting for the customer: files not sent, more information needed, or a report ready to read */
     const own = cases.filter(c => !c.example), hcUsed = own.some(c => c.package === 'health-check');
     const pick = own.find(c => c.status === 'more-data') || own.find(c => c.status === 'report-ready' && c.package === 'health-check' && !own.some(x => x.upgradedFrom === c.id)) || own.find(c => c.status === 'draft');
     const next = !own.length ? `<section class="cg-card cg-next"><h2>Start here: your Free Health Check</h2><p>Send the stock, sales and purchasing exports your system already produces. SCIE checks them and sends you a short report: your headline stock position, where the business is exposed, and the five things to look at first. Free, one per business, no obligation.</p><p><button type="button" class="cg-btn" id="starthc">Start my Free Health Check</button> <a href="help.html" target="_blank" rel="noopener">What to send</a></p><p class="cg-msg" id="starthc-msg"></p></section>`
       : pick ? `<section class="cg-card cg-next"><h2>Your next step</h2><p>${pick.status === 'more-data' ? `SCIE needs a little more information for <strong>${esc(pick.title)}</strong>.` : pick.status === 'report-ready' ? `Your Free Health Check is ready. Read it, then see what the full Diagnostic adds: nothing to upload again.` : `<strong>${esc(pick.title)}</strong> has not been sent yet. Finish the matching and send it when you are ready.`}</p><p><a class="cg-btn" href="#/case/${esc(pick.id)}">${pick.status === 'report-ready' ? 'Open my Health Check' : pick.status === 'more-data' ? 'See what is needed' : 'Continue'}</a></p></section>` : '';
-    view.innerHTML = banners() + next + `<h1>Your assessments</h1>
+    view.innerHTML = banners() + next + historyCard(hist) + `<h1>Your assessments</h1>
       ${CAT.monitor && CAT.monitor.refresh && CAT.monitor.refresh.available && !cases.some(c => c.package === 'monitor' && ['draft', 'more-data'].includes(c.status)) ? `<section class="cg-card cg-next"><h2>Your SCIE Monitor refresh is ready</h2><p>This month's refresh is available until ${date(CAT.monitor.refresh.until)}. Upload your updated stock, sales and purchasing exports: your saved matching is reused, so it takes a few minutes. An unused refresh does not carry over.</p><button type="button" class="cg-btn" id="startmon">Start my SCIE Monitor refresh</button> <span class="cg-msg" id="startmon-msg"></span></section>` : ''}
       ${cases.length ? `<div class="cg-list">${cases.map(c => `<a class="cg-item" href="#/case/${esc(c.id)}"><strong>${esc(c.title)}</strong> ${badge(c.status)}<span class="cg-hint">${esc(c.packageName)} · ${esc(c.id)} · started ${date(c.createdAt)}</span></a>`).join('')}</div>` : '<p>You have no assessments yet.</p>'}
       <section class="cg-card"><h2>Start a new assessment</h2><form id="new"><label>Package <select name="package">${Object.entries(PKG()).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
