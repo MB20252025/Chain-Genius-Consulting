@@ -7,3 +7,5 @@ test centre run 1 2026-12-27T01:25:51Z
 Request: test centre
 test centre run 2 (card fields inside Stripe's frames) 2026-12-27T01:46:18Z
 Request: test centre
+test centre run 3 (Pay button by text) 2026-12-27T01:52:59Z
+Request: test centre

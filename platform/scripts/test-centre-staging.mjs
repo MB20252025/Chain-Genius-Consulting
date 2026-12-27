@@ -30,9 +30,9 @@ const con = await owner.post('/api/admin/payments/connect'); ok(con.status === 2
 const pptr = require('puppeteer-core'), br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
 async function pay(url, card = '4242424242424242') { // Stripe's Checkout page; the card fields may sit inside Stripe's own frames (Dec 2026 layout)
   const pg = await br.newPage(); try { await pg.setViewport({ width: 1100, height: 1400 }); await pg.goto(url, { waitUntil: 'networkidle2', timeout: 60e3 });
-    const find = async sels => { for (const f of pg.frames()) for (const sel of sels) { const e = await f.$(sel).catch(() => null); if (e && await e.evaluate(x => !x.disabled && !x.readOnly && x.offsetParent !== null).catch(() => false)) return e; } return null; };
+    const find = async sels => { for (const f of pg.frames()) for (const sel of sels) { const e = await f.$(sel).catch(() => null); if (e && await e.evaluate(x => { const b = x.getBoundingClientRect(); return !x.disabled && !x.readOnly && b.width > 0 && b.height > 0; }).catch(() => false)) return e; } return null; };
     const fill = async (sels, v) => { const e = await find(sels); if (e) { await e.click({ clickCount: 3 }); await e.type(v, { delay: 20 }); } return !!e; };
-    let num = null; for (let k = 0; k < 30 && !num; k++) { num = await find(['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]']); if (!num) { await pg.click('::-p-text(Card)').catch(() => null); await sleep(1000); } }
+    let num = null; for (let k = 0; k < 60 && !num; k++) { num = await find(['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]']); if (!num) { await pg.click('::-p-text(Card)').catch(() => null); await sleep(1000); } }
     if (!num) throw new Error('card number field not found');
     const save = await find(['#enableStripePass', 'input[name="enableStripePass"]']); if (save && await save.evaluate(x => x.checked)) await save.click().catch(() => null); // no Link account, no phone number
     await fill(['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]'], card);
@@ -41,7 +41,10 @@ async function pay(url, card = '4242424242424242') { // Stripe's Checkout page; 
     await fill(['#billingName', 'input[name="name"]', 'input[autocomplete="cc-name"]'], 'Test Buyer');
     for (const f of pg.frames()) { const c = await f.$('#billingCountry, select[name="country"]').catch(() => null); if (c) { await c.select('GB').catch(() => null); break; } } await sleep(800);
     await fill(['#billingPostalCode', 'input[name="postalCode"]', 'input[autocomplete="postal-code"]'], 'SW1A 1AA');
-    await pg.click('button[type=submit], .SubmitButton'); await pg.waitForFunction(b => location.href.startsWith(b), { timeout: 90e3 }, BASE); return true;
+    await sleep(1000); let clicked = false; // the Pay button (not "Apple Pay"), in whichever frame it is
+    for (let k = 0; k < 20 && !clicked; k++) { for (const f of pg.frames()) { const h = await f.evaluateHandle(() => [...document.querySelectorAll('button, [role=button]')].find(b => { const t = (b.innerText || '').trim(), r = b.getBoundingClientRect(); return r.width > 0 && (b.type === 'submit' || /SubmitButton|submit/i.test(b.className + ' ' + (b.getAttribute('data-testid') || '')) || /^(Pay|Subscribe|Start trial)\b/.test(t)) && !/Apple|Google|link/i.test(t); }) || null).catch(() => null);
+        const el = h && h.asElement(); if (el) { await el.click(); clicked = true; break; } } if (!clicked) await sleep(1000); }
+    if (!clicked) throw new Error('Pay button not found'); await pg.waitForFunction(b => location.href.startsWith(b), { timeout: 90e3 }, BASE); return true;
   } catch (e) { log('STEP checkout page: ' + String(e.message).slice(0, 160)); const jpg = await pg.screenshot({ type: 'jpeg', quality: 30 }).catch(() => null); if (jpg) log('IMG checkout-error ' + Buffer.from(jpg).toString('base64')); return false; } finally { await pg.close(); } }
 
 const status = async key => (await owner.get('/api/admin/test-centre')).data.packages.find(k => k.key === key);
