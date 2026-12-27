@@ -14,3 +14,7 @@ Request: deploy chain genius with live payments
 27 Dec 2026 (owner approval of the bundle): Product Test Centre (owner-only £1 live tests and refunds; migration 0015, additive)
 plus search and sharing (robots.txt, sitemap.xml, canonical and social tags). Staging Stripe test mode: runs 52043324812 and 52041709927; platform CI green on b3983f7.
 Request: deploy chain genius with live payments
+
+27 Dec 2026 overnight (owner to approve): Test Centre renewal safeguards, test flag on renewal records, owner sale and failed-renewal emails,
+home page fixes and prices section, SCIE material tiles for businesses without materials. No migrations. Staging Stripe run 52049720503; CI green.
+Request: deploy chain genius with live payments

@@ -17,9 +17,11 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 27 Dec 2026, 03:00)
+## Launch-readiness record (single source; updated 27 Dec 2026, 04:30)
 
 ### Completed and evidenced
+- **Deploy #36 (52044187659, owner-approved 27 Dec 02:39):** commit c3a9a3f, version 5421849a, migration 0015 applied (15 in sequence). Public read-only check (check-site run on SITE-CHECK.txt): 27/27, including Test Centre owner-only, approved prices only, robots/sitemap/sharing tags, online payments "not open". Database-side read-only check (verify run 52046395945) waits for owner approval.
+- **Overnight 27 Dec (development, not deployed):** Monitor test can never renew (resume/switch refused, Stripe manage pages hidden, webhook re-stops); renewal records of the test business marked test; owner emails for each real sale and first failed renewal; home page contrast fix, products-and-prices section, concrete next steps, Health Check closing CTA; SCIE hides material tiles when no materials supplied. Local: test-centre 42/42 and all affected suites; CI green; staging Stripe run 52049720503 28/29 (one checkout-page automation timeout on Monitor annual, which passed in 52043324812). Uptime check prepared as PR #3 to main.
 - **Deploy run #35 (52017898960, owner-approved 26 Dec):** commit **af70c02**, uploaded as version f5f61ea8. Log: "Live payments requested: the live Stripe key will be set." and "STRIPE_SECRET_KEY set." No migrations.
 - **Live check run #51 (52028260640, read-only):**
   - live version **80d053ad** (af70c02 plus the live key: setting a secret creates a new version); commit af70c02; health HTTP 200 (db true, production); all 14 migrations; 7 public pages 200;
