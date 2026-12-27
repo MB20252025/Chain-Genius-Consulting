@@ -28,15 +28,19 @@ if ((await owner.get('/api/admin/overview')).status !== 200) { const row = (d1(`
 ok((await owner.get('/api/admin/overview')).status === 200, 'C0 the staging owner is signed in with two-step sign-in');
 const con = await owner.post('/api/admin/payments/connect'); ok(con.status === 200, 'C1 payment notifications connected on staging (Stripe test mode)', con.data);
 const pptr = require('puppeteer-core'), br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
-async function pay(url, card = '4242424242424242') { const pg = await br.newPage(); try { await pg.setViewport({ width: 1100, height: 1400 }); await pg.goto(url, { waitUntil: 'networkidle2', timeout: 60e3 });
-    const gbp = await pg.$$eval('button, [role=button], [role=radio], label', els => { const e = els.find(x => /£/.test(x.textContent || '') && /currency/i.test((x.closest('[class*=urrency],[id*=urrency],[data-testid*=urrency]') || {}).className + '' + ((x.closest('[class*=urrency],[id*=urrency],[data-testid*=urrency]') || {}).id || ''))); if (e) { e.click(); return true; } return false; }).catch(() => false);
-    const usd = await pg.evaluate(() => /\$\d/.test(document.body.innerText)); log('STEP checkout currency: ' + (usd ? 'a dollar amount is shown' : 'pounds only') + (gbp ? ' (pound option clicked)' : ''));
-    if (!await pg.$('#cardNumber')) { await pg.click('input[type=radio][value=card]').catch(() => pg.click('::-p-text(Card)')).catch(() => null); }
-    const methods = await pg.$$eval('input[type=radio]', els => els.map(e => e.value)).catch(() => []); log('STEP payment methods offered on the checkout page: ' + methods.join(', '));
-    await pg.waitForSelector('#cardNumber', { timeout: 45e3 }); const typeIn = async (sel, v) => { const e = await pg.$(sel); if (e && await e.evaluate(x => !x.disabled && !x.readOnly && x.offsetParent !== null)) { await e.click({ clickCount: 3 }); await e.type(v, { delay: 15 }); } };
-    await typeIn('#email', 'buyer@example.com'); await typeIn('#cardNumber', card); await typeIn('#cardExpiry', '12 / 34'); await typeIn('#cardCvc', '123'); await typeIn('#billingName', 'Test Buyer');
-    const cs = await pg.$('#billingCountry'); if (cs) await cs.select('GB').catch(() => null); await sleep(500); await typeIn('#billingPostalCode', 'SW1A 1AA');
-    const lk = await pg.$('#enableStripePass'); if (lk && await lk.evaluate(x => x.checked)) await lk.click().catch(() => null);
+async function pay(url, card = '4242424242424242') { // Stripe's Checkout page; the card fields may sit inside Stripe's own frames (Dec 2026 layout)
+  const pg = await br.newPage(); try { await pg.setViewport({ width: 1100, height: 1400 }); await pg.goto(url, { waitUntil: 'networkidle2', timeout: 60e3 });
+    const find = async sels => { for (const f of pg.frames()) for (const sel of sels) { const e = await f.$(sel).catch(() => null); if (e && await e.evaluate(x => !x.disabled && !x.readOnly && x.offsetParent !== null).catch(() => false)) return e; } return null; };
+    const fill = async (sels, v) => { const e = await find(sels); if (e) { await e.click({ clickCount: 3 }); await e.type(v, { delay: 20 }); } return !!e; };
+    let num = null; for (let k = 0; k < 30 && !num; k++) { num = await find(['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]']); if (!num) { await pg.click('::-p-text(Card)').catch(() => null); await sleep(1000); } }
+    if (!num) throw new Error('card number field not found');
+    const save = await find(['#enableStripePass', 'input[name="enableStripePass"]']); if (save && await save.evaluate(x => x.checked)) await save.click().catch(() => null); // no Link account, no phone number
+    await fill(['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]'], card);
+    await fill(['#cardExpiry', 'input[name="expiry"]', 'input[autocomplete="cc-exp"]'], '12 / 34');
+    await fill(['#cardCvc', 'input[name="cvc"]', 'input[autocomplete="cc-csc"]'], '123');
+    await fill(['#billingName', 'input[name="name"]', 'input[autocomplete="cc-name"]'], 'Test Buyer');
+    for (const f of pg.frames()) { const c = await f.$('#billingCountry, select[name="country"]').catch(() => null); if (c) { await c.select('GB').catch(() => null); break; } } await sleep(800);
+    await fill(['#billingPostalCode', 'input[name="postalCode"]', 'input[autocomplete="postal-code"]'], 'SW1A 1AA');
     await pg.click('button[type=submit], .SubmitButton'); await pg.waitForFunction(b => location.href.startsWith(b), { timeout: 90e3 }, BASE); return true;
   } catch (e) { log('STEP checkout page: ' + String(e.message).slice(0, 160)); const jpg = await pg.screenshot({ type: 'jpeg', quality: 30 }).catch(() => null); if (jpg) log('IMG checkout-error ' + Buffer.from(jpg).toString('base64')); return false; } finally { await pg.close(); } }
 
@@ -62,16 +66,16 @@ try {
     const li = cs && cs.line_items && cs.line_items.data[0];
     ok(cs && cs.amount_total === 100 && cs.currency === 'gbp' && li && li.price.product.name === 'Chain Genius internal test: ' + (cat.products.find(p => p.key === key) || {}).name && (cs.metadata || {}).test === '1'
       && (!monitor || li.price.recurring.interval === (key === 'monitor-annual' ? 'year' : 'month')), `C6 ${key}: Stripe's checkout is £1.00 GBP under the internal test product${monitor ? ', recurring ' + (key === 'monitor-annual' ? 'yearly' : 'monthly') : ''}`, cs && (cs.e || { total: cs.amount_total, cur: cs.currency, product: li && li.price.product.name, recurring: li && li.price.recurring }));
-    const paidOk = r.data.url && await pay(r.data.url); ok(paidOk, `C7 ${key}: paid on Stripe's real Checkout page with the test card`);
+    const paidOk = r.data.url && await pay(r.data.url); ok(paidOk, `C7 ${key}: paid on Stripe's real Checkout page with the test card`); if (!paidOk) continue;
     let st = await until(async () => { const s = await status(key); return step(s, 'Payment confirmed by Stripe (signed webhook)').done && (monitor ? step(s, 'Monthly refresh granted').done && step(s, 'Subscription created, set not to renew').done : step(s, 'Entitlement granted').done) ? s : null; }, 150e3);
     ok(!!st, `C8 ${key}: Stripe's signed webhook confirmed the £1 payment and the ${monitor ? 'first refresh was granted and the subscription marked not to renew' : 'entitlement was granted'}`, st ? undefined : (await status(key)).steps);
-    if (monitor && st) { const sub = await stripe('GET', '/v1/subscriptions/' + st.order.subscription); ok(sub.cancel_at_period_end === true && sub.status === 'active', `C9 ${key}: in Stripe the subscription is set to end at the period end (it cannot renew)`, { status: sub.status, cancel_at_period_end: sub.cancel_at_period_end }); }
+    if (monitor && st && st.order && st.order.subscription) { const sub = await stripe('GET', '/v1/subscriptions/' + st.order.subscription); ok(sub.cancel_at_period_end === true && sub.status === 'active', `C9 ${key}: in Stripe the subscription is set to end at the period end (it cannot renew)`, { status: sub.status, cancel_at_period_end: sub.cancel_at_period_end }); }
     const again = await owner.post('/api/billing/checkout', monitor ? { product: key, agreeRenewal: true } : { product: key }); ok(again.status === 400, `C10 ${key}: a second test waits until this one is refunded`, again.data.code);
     st = await status(key);
     const rf = monitor ? await owner.post(`/api/admin/subscriptions/${st.order.subscription}/refund`, { mode: 'end', confirm: 'refund and end' }) : await owner.post(`/api/admin/payments/${st.order.id}/refund`, { confirm: 'refund' });
     const done = await until(async () => { const s = await status(key); return step(s, 'Refund confirmed by Stripe').done && (!monitor || step(s, 'Subscription ended').done) ? s : null; }, 150e3);
     ok(rf.status === 200 && !!done, `C11 ${key}: refunded from the Test Centre; Stripe's refund event confirmed it${monitor ? ', and the subscription ended' : ''}`, done ? undefined : [rf.data, (await status(key)).steps]);
-    if (monitor && st) { const sub = await stripe('GET', '/v1/subscriptions/' + st.order.subscription); ok(sub.status === 'canceled', `C12 ${key}: in Stripe the subscription is cancelled (no further payment can be taken)`, sub.status); }
+    if (monitor && st && st.order && st.order.subscription) { const sub = await stripe('GET', '/v1/subscriptions/' + st.order.subscription); ok(sub.status === 'canceled', `C12 ${key}: in Stripe the subscription is cancelled (no further payment can be taken)`, sub.status); }
   }
   // the Free Health Check through the same customer journey (no payment)
   await owner.post('/api/test-centre/return'); await owner.post('/api/admin/test-centre/reset-free'); await owner.post('/api/admin/test-centre/open');
