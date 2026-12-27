@@ -2,6 +2,12 @@
 # so the earlier code keeps working with them; data is not touched.
 name: Roll back Chain Genius
 on:
+  # 27 Dec 2026: GitHub shows "Run workflow" only for files on the default branch (main), and this file lives on
+  # development/v0.7, so a rollback is also started by changing the last request line of platform/ROLLBACK-REQUEST.txt to
+  # exactly "Request: roll back chain genius". Any other text changes nothing. The owner's production approval still applies.
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/ROLLBACK-REQUEST.txt']
   workflow_dispatch:
     inputs:
       confirm:
@@ -20,14 +26,23 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Confirmation
-        if: github.event.inputs.confirm != 'roll back chain genius'
-        run: echo "Not confirmed. Nothing was changed." && exit 1
       - uses: actions/checkout@v4
+      - name: Confirmation
+        id: confirm
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            LAST=$(grep -E '^Request:' ROLLBACK-REQUEST.txt | tail -1 | tr -d '\r')
+            if [ "$LAST" = "Request: roll back chain genius" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; echo "Rollback requested in ROLLBACK-REQUEST.txt."; else echo "go=no" >> "$GITHUB_OUTPUT"; echo "ROLLBACK-REQUEST.txt says '$LAST': no rollback requested. Nothing was changed."; fi
+          elif [ "${{ github.event.inputs.confirm }}" = "roll back chain genius" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"
+          else echo "Not confirmed. Nothing was changed." && exit 1; fi
       - uses: actions/setup-node@v4
+        if: steps.confirm.outputs.go == 'yes'
         with: { node-version: 22 }
       - run: npm ci
+        if: steps.confirm.outputs.go == 'yes'
       - name: Versions before
+        if: steps.confirm.outputs.go == 'yes'
         run: npx wrangler deployments list | tail -20
       - name: Roll back to the previous version
+        if: steps.confirm.outputs.go == 'yes'
         run: npx wrangler rollback --yes --message "Rolled back from GitHub by the owner"

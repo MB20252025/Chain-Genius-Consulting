@@ -1,0 +1,8 @@
+Rollback request for Chain Genius (read by .github/workflows/rollback.yml).
+
+The workflow reads the LAST line below that starts with the word Request and a colon.
+To roll the live Worker back to its previous version, that line must say exactly "roll back chain genius" after the colon;
+any other text changes nothing. The run then waits for the owner's approval in the protected production environment.
+The database is not changed by a rollback (all migrations are additive).
+
+Request: none
