@@ -7,7 +7,7 @@
     "tests/api.test.mjs": 163,
     "tests/browser.test.mjs": 53,
     "tests/report.test.mjs": 43,
-    "tests/upgrade.test.mjs": 36,
+    "tests/upgrade.test.mjs": 37,
     "tests/showcase.test.mjs": 26,
     "tests/services.test.mjs": 7,
     "tests/notifications.test.mjs": 12,

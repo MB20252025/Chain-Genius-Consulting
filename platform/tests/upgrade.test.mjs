@@ -51,6 +51,7 @@ await admin.post('/api/test/queue'); ok(await waitReport(hc), 'U5 the Health Che
 let rep = (await admin.get(`/api/admin/cases/${hc}`)).data.files.find(f => f.kind === 'report');
 const hcText = pdfText((await admin.get(`/api/cases/${hc}/files/${rep.id}/download`)).data);
 if (process.env.SAVE_PDF) fs.writeFileSync(process.env.SAVE_PDF, (await admin.get(`/api/cases/${hc}/files/${rep.id}/download`)).data);
+ok(/For your business: this Health Check found \d+ areas? of exposure/.test(hcText.replace(/\s+/g, ' ')) && /What happens if you upgrade/.test(hcText) && !/£\s?\d/.test((hcText.split('What the full SCIE Diagnostic adds')[1] || '')), 'U6b the closing page names how many areas this Health Check found and what happens on upgrade, with no money figure', hcText.slice(-1500));
 ok(/What the full SCIE Diagnostic adds/.test(hcText) && /without uploading again/.test(hcText), 'U6 the Health Check PDF ends with what the full Diagnostic adds and how to upgrade', hcText.slice(-600));
 ok(/Paws & Claws/.test(hcText) && !/did not leave the device/.test(hcText), 'U7 the Health Check names the customer and describes the portal, not the laptop app', hcText.slice(0, 800));
 ok(!/Reordering products you buy in/.test(hcText) && !/Supply Chain Diagnostic/.test(hcText), 'U8 the Health Check is the short overview, not the full Diagnostic report', hcText.slice(0, 1500));

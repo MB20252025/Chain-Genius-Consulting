@@ -156,9 +156,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
         if (top && top.parentNode === view) view.insertBefore(h.firstElementChild, top); else view.appendChild(h.firstElementChild);
       }
       const up = document.createElement('section'); up.className = 'scie-printonly scie-hc-upgrade';
-      up.innerHTML = '<h2>What the full SCIE Diagnostic adds</h2><p>This Free Health Check is a short overview. The SCIE Diagnostic analyses the same data in full and gives you a written report with:</p><ul>'
+      // 28 Dec 2026: the closing page speaks to THIS business: what its Health Check found, what the Diagnostic would put a value
+      // on, and what happens after buying. Counts only, taken from the exposure summary above; no money figure, no promised saving.
+      const ex = (window.__cgExposure && window.__cgExposure.items) || [], nowN = ex.filter(i => i.tier === 'Act now').length, weekN = ex.filter(i => i.tier === 'Act this week').length;
+      const found = ex.length ? '<p class="scie-hc-found"><strong>For your business:</strong> this Health Check found ' + ex.length + ' area' + (ex.length === 1 ? '' : 's') + ' of exposure'
+        + (nowN || weekN ? ' (' + [nowN ? nowN + ' needing action now' : '', weekN ? weekN + ' this week' : ''].filter(Boolean).join(', ') + ')' : '') + '. It shows where they are, not how much each is worth or which orders are behind them: that is what the Diagnostic works out from the files you have already sent.</p>' : '';
+      const after = '<h3>What happens if you upgrade</h3><ol><li>Choose the Stock or Manufacturing Diagnostic in your customer portal (Billing). The fixed price is shown before you pay.</li><li>SCIE reuses the files and column matching from this Health Check: nothing to upload again.</li><li>Your written Diagnostic report appears in your portal, and we email you when it is ready.</li></ol><p class="scie-note">The figures in a Diagnostic are exposures, purchase values or upper bounds from your own data. They are not promised savings; you decide what to act on.</p>';
+      up.innerHTML = '<h2>What the full SCIE Diagnostic adds</h2>' + found + '<p>This Free Health Check is a short overview. The SCIE Diagnostic analyses the same data in full and gives you a written report with:</p><ul>'
         + ['the value of each area of exposure, and the products and orders behind it', 'every finding, not only the top five, with the evidence behind each one', 'forecast demand for each product and when to reorder, using order-at-safety-stock', 'excess and slow-moving stock with its value', 'supplier lead times and reliability from your purchase orders', 'a data-quality review: what to fix and what it would change', 'a prioritised action plan']
-          .map(t => '<li>' + t + '</li>').join('') + '</ul><p>Your files and matching are kept for ' + days + ' days after this report: you can upgrade in your customer portal without uploading again.</p>';
+          .map(t => '<li>' + t + '</li>').join('') + '</ul>' + after + '<p>Your files and matching are kept for ' + days + ' days after this report: you can upgrade in your customer portal without uploading again.</p>';
       (document.getElementById('scie-view') || document.body).appendChild(up);
       window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-overview');
     }, customerName ? String(customerName).slice(0, 120) : '', 30, !!summary.resale);
