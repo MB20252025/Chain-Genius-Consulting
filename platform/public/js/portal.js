@@ -116,7 +116,7 @@
       ${row('Product list with costs and prices', 'recommended')}${row('Supplier list with lead times', 'recommended')}
       ${row('Purchase orders, open and received', m ? 'recommended: real lead times and supplier reliability' : 'recommended: which products to reorder, overdue orders and how reliably suppliers deliver')}
       ${m ? row('Bills of materials and a materials list', 'needed for material ordering advice') + row('Works orders', 'optional') : ''}</ul>
-      <p class="cg-hint">Missing something? Send what you have: SCIE tells you what each missing file would add, and you can add files later. <a href="help.html#exports" target="_blank" rel="noopener">Where to find these in Shopify, Xero, Sage, QuickBooks, Odoo or Business Central</a> · <a href="resources/data-requirements-guide.html" target="_blank" rel="noopener">Full data guide</a> · <a href="resources/SCIE-data-template.xlsx">Blank template</a></p></details>`;
+      <p class="cg-hint">Missing something? Send what you have: SCIE tells you what each missing file would add, and you can add files later. <a href="help.html#exports" target="_blank" rel="noopener">Where to find these in Shopify, Square, Xero, Sage, QuickBooks, Odoo or Business Central</a> · <a href="export-guides.html" target="_blank" rel="noopener">Export guides (Shopify, Square, Xero, Excel)</a> · <a href="resources/data-requirements-guide.html" target="_blank" rel="noopener">Full data guide</a> · <a href="resources/SCIE-data-template.xlsx">Blank template</a></p></details>`;
   }
   function nextSteps(c, pay) {
     const auto = c.reviewMode !== 'consultant', at = { submitted: 0, checking: 0, analysing: 1 }[c.status] || 0;
