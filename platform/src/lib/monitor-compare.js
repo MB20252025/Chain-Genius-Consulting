@@ -62,5 +62,5 @@ export function sinceLastHtml(diff, prevDate) {
   return `<section class="scie-report-sec scie-since-last"><h2>Since your last report</h2><p>${lead}</p>
     <div class="w"><table class="scie-table"><thead><tr><th>Finding</th><th>Now</th><th>What changed</th></tr></thead><tbody>
     ${diff.rows.map(r => `<tr><td>${esc(r.title)}</td><td>${esc(r.tier || '\u2013')}</td><td>${detail(r)}</td></tr>`).join('')}
-    </tbody></table></div><p class="scie-note">Findings are matched by type between the two reports. "No longer found" means the finding does not appear in this month's data: check it reflects action you took rather than a change in the files sent. Money figures keep their kind (exposure, purchase value or upper bound) and are never savings.</p></section>`;
+    </tbody></table></div><p class="scie-note">Findings are matched by type between the two reports. "No longer found" means the finding does not appear in this month's data: check it reflects action you took rather than a change in the files sent. Products are matched by their code: a product whose code changed between your files shows as one code no longer listed and one newly listed. Money figures keep their kind (exposure, purchase value or upper bound) and are never savings.</p></section>`;
 }
