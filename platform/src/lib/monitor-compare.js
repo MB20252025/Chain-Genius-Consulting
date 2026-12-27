@@ -1,0 +1,51 @@
+// SCIE Monitor: "Since your last report" (28 Dec 2026). Compares this month's findings with the business's previous released report,
+// using only what both reports recorded: SCIE's finding types (stable ids such as FG-CRITICAL, EXCESS, SUP-RELIABILITY), their
+// urgency, their one money measure and the products named. Nothing is estimated and no change is made up: a month with the same
+// findings says so. A finding that no longer appears is "no longer found", not claimed as fixed: the data sent may have changed.
+const RANK = { 'Act now': 0, 'Act this week': 1, 'Verify first': 1, Monitor: 2, 'For information': 3 };
+const INFO = id => /^DATA-NOTSUPPLIED$/.test(id); // the scope of the data supplied, not a business problem
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const gbp = v => '£' + Math.round(v).toLocaleString('en-GB');
+
+export function compareFindings(prev, cur) {
+  const P = new Map((prev || []).filter(f => f && f.id && !INFO(f.id)).map(f => [f.id, f])), C = new Map((cur || []).filter(f => f && f.id && !INFO(f.id)).map(f => [f.id, f]));
+  const rows = [];
+  for (const [id, f] of C) {
+    const p = P.get(id);
+    if (!p) { rows.push({ change: 'new', id, title: f.title, tier: f.tier }); continue; }
+    const r = { change: 'continuing', id, title: f.title, tier: f.tier, wasTier: p.tier };
+    const tp = RANK[f.tier] ?? 9, tq = RANK[p.tier] ?? 9;
+    r.urgency = tp < tq ? 'more urgent' : tp > tq ? 'less urgent' : 'same';
+    if (typeof f.stake === 'number' && typeof p.stake === 'number' && (f.kind || '') === (p.kind || '')) { r.stake = f.stake; r.wasStake = p.stake; }
+    const pp = new Set(p.products || []), cp = new Set(f.products || []);
+    r.productsAdded = [...cp].filter(x => !pp.has(x)); r.productsGone = [...pp].filter(x => !cp.has(x));
+    rows.push(r);
+  }
+  for (const [id, p] of P) if (!C.has(id)) rows.push({ change: 'gone', id, title: p.title, wasTier: p.tier });
+  const order = { new: 0, continuing: 1, gone: 2 };
+  rows.sort((a, b) => order[a.change] - order[b.change] || (RANK[a.tier || a.wasTier] ?? 9) - (RANK[b.tier || b.wasTier] ?? 9));
+  const n = k => rows.filter(r => r.change === k).length;
+  return { rows, newCount: n('new'), continuingCount: n('continuing'), goneCount: n('gone'),
+    unchanged: rows.every(r => r.change === 'continuing' && r.urgency === 'same' && !r.productsAdded.length && !r.productsGone.length && (r.stake === undefined || Math.round(r.stake) === Math.round(r.wasStake))) };
+}
+
+export function sinceLastHtml(diff, prevDate) {
+  if (!diff || !diff.rows.length) return '';
+  const when = prevDate ? new Date(prevDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'your last report';
+  const lead = diff.unchanged ? `The same ${diff.continuingCount} finding${diff.continuingCount === 1 ? '' : 's'} as in your report of ${esc(when)}, with no change in urgency, products or amounts.`
+    : `Compared with your report of ${esc(when)}: ${diff.newCount} new finding${diff.newCount === 1 ? '' : 's'}, ${diff.continuingCount} still open, ${diff.goneCount} no longer found.`;
+  const detail = r => {
+    if (r.change === 'new') return 'New this month';
+    if (r.change === 'gone') return 'No longer found in this month\u2019s data';
+    const bits = [];
+    if (r.urgency !== 'same') bits.push(`${r.urgency} (was ${esc(r.wasTier)})`);
+    if (r.stake !== undefined && Math.round(r.stake) !== Math.round(r.wasStake)) bits.push(`${gbp(r.wasStake)} \u2192 ${gbp(r.stake)}`);
+    if (r.productsAdded.length) bits.push(`now also ${r.productsAdded.slice(0, 4).map(esc).join(', ')}${r.productsAdded.length > 4 ? ` and ${r.productsAdded.length - 4} more` : ''}`);
+    if (r.productsGone.length) bits.push(`no longer ${r.productsGone.slice(0, 4).map(esc).join(', ')}${r.productsGone.length > 4 ? ` and ${r.productsGone.length - 4} more` : ''}`);
+    return bits.length ? 'Still open: ' + bits.join('; ') : 'Still open, unchanged';
+  };
+  return `<section class="scie-report-sec scie-since-last"><h2>Since your last report</h2><p>${lead}</p>
+    <div class="w"><table class="scie-table"><thead><tr><th>Finding</th><th>Now</th><th>What changed</th></tr></thead><tbody>
+    ${diff.rows.map(r => `<tr><td>${esc(r.title)}</td><td>${esc(r.tier || '\u2013')}</td><td>${detail(r)}</td></tr>`).join('')}
+    </tbody></table></div><p class="scie-note">Findings are matched by type between the two reports. "No longer found" means the finding does not appear in this month's data: check it reflects action you took rather than a change in the files sent. Money figures keep their kind (exposure, purchase value or upper bound) and are never savings.</p></section>`;
+}

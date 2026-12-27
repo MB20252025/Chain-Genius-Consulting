@@ -27,6 +27,12 @@ const TOKEN_MINUTES = 15, MAX_ATTEMPTS = 3, BACKOFF = [5, 20, 60];
 const minutesFrom = (iso, m) => new Date(Date.parse(iso) + m * 60000).toISOString();
 const concurrency = env => Math.max(1, Math.min(10, +env.BROWSER_CONCURRENCY || 2));
 
+// SCIE Monitor (28 Dec 2026): the business's previous released report with recorded findings, for "Since your last report"
+async function lastReleasedSummary(env, c) {
+  if (c.example || c.package !== 'monitor') return null;
+  try { const f = await env.DB.prepare("SELECT f.summary_json, f.released_at, f.case_id FROM files f JOIN cases x ON x.id=f.case_id WHERE f.org_id=? AND f.kind='report' AND f.released_at IS NOT NULL AND f.case_id<>? AND x.package IN ('monitor','diagnostic-stock','diagnostic-manufacturing') ORDER BY f.released_at DESC LIMIT 1").bind(c.org_id, c.id).first();
+    const s = f && f.summary_json ? JSON.parse(f.summary_json) : null; return s && Array.isArray(s.findingsDetail) ? { findings: s.findingsDetail, date: f.released_at, caseId: f.case_id } : null; } catch (e) { return null; }
+}
 export async function jobFromToken(env, token) { // the render API's only way in: a running job's token
   if (!token || token.length < 30 || token.length > 100) return null;
   const j = await env.DB.prepare("SELECT * FROM render_jobs WHERE token_hash=? AND status='running'").bind(await sha256Hex(token)).first();
@@ -76,7 +82,7 @@ export async function runJob(env, jid, { launch } = {}) {
   try {
     browser = launch ? await launch() : await puppeteer.launch(env.BROWSER);
     out = await renderReport(browser, { base: knownSite(env), token, customerName: c.example ? null : org && org.name,
-      commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting', alternativesApproved: c.example ? {} : await approvedAlternatives(env, c.org_id) });
+      commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting', alternativesApproved: c.example ? {} : await approvedAlternatives(env, c.org_id), previous: await lastReleasedSummary(env, c) });
   } catch (e) { throw await fail('The report could not be built: ' + String(e && e.message || e).slice(0, 400)); }
   finally { if (browser) try { await browser.close(); } catch (e) { /* already closed */ } }
   // the automatic quality decision

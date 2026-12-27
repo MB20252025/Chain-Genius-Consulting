@@ -8,9 +8,10 @@
 //   - a scope line that is true for the hosted service (the files were uploaded to the portal, not kept on one device);
 // It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
+import { compareFindings, sinceLastHtml } from './monitor-compare.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-export async function renderReport(browser, { base, token, customerName, commentary, consultant, alternativesApproved, timeoutMs = 120000 }) {
+export async function renderReport(browser, { base, token, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
   const hdr = { 'X-CG-Render': token }, errors = [];
   const p1 = await browser.newPage();
   await p1.setExtraHTTPHeaders(hdr);
@@ -19,13 +20,13 @@ export async function renderReport(browser, { base, token, customerName, comment
   const prep = await p1.evaluate(t => window.CGRender.prepare(t).catch(e => ({ error: String(e && e.message || e) })), token);
   await p1.close();
   if (!prep || prep.error) throw new Error('The files could not be prepared for SCIE: ' + (prep && prep.error || 'unknown reason'));
-  return renderPrepared(browser, { base, headers: hdr, prep, customerName, commentary, consultant, alternativesApproved, timeoutMs });
+  return renderPrepared(browser, { base, headers: hdr, prep, customerName, commentary, consultant, alternativesApproved, previous, timeoutMs });
 }
 
 /* The second half: SCIE analyses an already prepared workbook and prints its report. Also used by the read-only checks
    (scripts/verify-report.mjs) to render a report from the same code without creating anything in the portal.
    prep = { b64, name, job: { case: { id, package } }, cost }. */
-export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, alternativesApproved, timeoutMs = 120000 }) {
+export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
   const hdr = headers, errors = [];
   const page = await browser.newPage();
   page.on('pageerror', e => errors.push(String(e && e.message || e).slice(0, 300)));
@@ -55,6 +56,8 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   const summary = await page.evaluate((comment, who, cost, alts) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const rep = document.querySelector('.scie-report'), out = { resale: null, notes: [] };
+    // 28 Dec 2026: SCIE's findings, kept with the report so the next SCIE Monitor refresh can say what changed (types, urgency, amount, products)
+    try { out.findingsDetail = CGShared.findingsModel().rows.slice(0, 60).map(f => ({ id: f.id, tier: f.tier, title: String(f.title || '').slice(0, 200), stake: typeof f.stakeGBP === 'number' && isFinite(f.stakeGBP) ? f.stakeGBP : null, kind: f.stakeKind || '', products: (f.products || []).slice(0, 200).map(String) })); } catch (e) { out.findingsDetail = null; }
     // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
     try {
       const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;
@@ -169,7 +172,13 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-overview');
     }, customerName ? String(customerName).slice(0, 120) : '', 30, !!summary.resale);
     summary.reportKind = 'health-check'; summary.hcExposure = await page.evaluate(() => { const t = document.querySelector('#scie-view .scie-hc-exposure'); return t ? { rows: t.querySelectorAll('tbody tr').length, text: t.innerText.slice(0, 3000) } : null; });
-  } else await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
+  } else if (previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
+    try { const diff = compareFindings(previous.findings, summary.findingsDetail), html = sinceLastHtml(diff, previous.date);
+      if (html) { await page.evaluate(h => { const v = document.querySelector('.scie-report'), ex = v && v.querySelector('.scie-report-exec'), d = document.createElement('div'); d.innerHTML = h;
+        if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
+    } catch (e) { summary.notes = (summary.notes || []).concat(['comparison with the last report left out: ' + String(e && e.message || e).slice(0, 120)]); }
+  }
+  if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are
   const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });

@@ -5,7 +5,7 @@
 // consultant reviews, adds commentary, rebuilds, approves and releases; the customer downloads the finished PDF. The PDF text
 // is read back with pdftotext. Demonstration data only.
 import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-import { createRequire } from 'node:module'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { compareFindings, sinceLastHtml } from '../src/lib/monitor-compare.js'; import { createRequire } from 'node:module'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine';
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 500))); };
 class Client {
@@ -82,6 +82,8 @@ r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/commentary`, { c
 r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/approve`, { confirm: true });
 ok(r.status === 400 && /Rebuild the PDF/.test(r.data.error), 'P19 approval is refused until the PDF includes the latest commentary', r.data);
 ov = (await admin.get('/api/admin/overview')).data; ok(ov.queue.some(q => q.kind === 'review' && /rebuild the PDF/i.test(q.text)), 'P20 the queue says the PDF needs rebuilding');
+{ const fs0 = ((await admin.get(`/api/admin/cases/${cid}`)).data.files || []).find(f => f.kind === 'report'), fnd = fs0 && fs0.summary && fs0.summary.findingsDetail;
+  ok(Array.isArray(fnd) && fnd.some(f => f.id === 'FG-CRITICAL' && f.tier === 'Act now' && (f.products || []).includes('PS-1003')) && fnd.some(f => f.id === 'EXCESS' && typeof f.stake === 'number'), 'P20b each built report keeps SCIE\'s findings (type, urgency, amount, products) for next month\'s comparison', fnd); }
 r = await admin.post(`/api/admin/cases/${cid}/reports/build`); ok(r.status === 200 && r.data.file === rep.id, 'P21 rebuilt in place (the same draft version)', r.data);
 d = (await admin.get(`/api/admin/cases/${cid}`)).data; rep = d.files.find(f => f.kind === 'report' && f.id === rep.id); txt = pdfText((await admin.get(`/api/cases/${cid}/files/${rep.id}/download`)).data);
 ok(/Consultant's commentary/.test(txt) && /chase Brightpaw for the training treats/.test(txt) && d.files.filter(f => f.kind === 'report').length === 1, 'P22 the rebuilt PDF carries the commentary on its own page');
@@ -141,4 +143,13 @@ r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now
   const f3 = (await admin.get(`/api/admin/cases/${c3}`)).data.files.find(f => f.kind === 'report'), t3 = f3 ? pdfText((await admin.get(`/api/cases/${c3}/files/${f3.id}/download`)).data) : '';
   ok(r.data.status === 'analysing' && q.data[0] && q.data[0].ok && /Supply Chain Diagnostic/.test(t3) && /Kestrel Electronics/.test(t3) && !/Reordering products you buy in/.test(t3), `P37 the 2,500-item manufacturer builds automatically (${ms3} ms); material findings present; no reseller section for a manufacturer`, [r.data, q.data, t3.slice(0, 200)]); }
 
+// SCIE Monitor "Since your last report" (28 Dec 2026): matched by finding type; nothing invented
+{ const prev = [{ id: 'FG-CRITICAL', tier: 'Act now', title: '2 finished products at critical risk', stake: 1500, kind: 'sales', products: ['A', 'B'] }, { id: 'EXCESS', tier: 'Monitor', title: '£900 above 90 days', stake: 900, kind: 'excess', products: ['X'] }, { id: 'SUP-RELIABILITY', tier: 'Monitor', title: 'Late supplier', products: [] }, { id: 'DATA-NOTSUPPLIED', tier: 'Monitor', title: 'not supplied' }];
+  const cur = [{ id: 'FG-CRITICAL', tier: 'Act now', title: '1 finished product at critical risk', stake: 800, kind: 'sales', products: ['B', 'C'] }, { id: 'EXCESS', tier: 'Act this week', title: '£1,200 above 90 days', stake: 1200, kind: 'excess', products: ['X'] }, { id: 'POLICY-ROP', tier: 'Monitor', title: 'Reorder points', products: [] }, { id: 'DATA-NOTSUPPLIED', tier: 'Monitor', title: 'not supplied' }];
+  const d = compareFindings(prev, cur), R = id => d.rows.find(r => r.id === id), h = sinceLastHtml(d, '2026-11-28T10:00:00Z');
+  ok(d.newCount === 1 && d.continuingCount === 2 && d.goneCount === 1 && R('POLICY-ROP').change === 'new' && R('SUP-RELIABILITY').change === 'gone' && !R('DATA-NOTSUPPLIED')
+    && R('EXCESS').urgency === 'more urgent' && R('FG-CRITICAL').productsAdded.join() === 'C' && R('FG-CRITICAL').productsGone.join() === 'A' && R('FG-CRITICAL').wasStake === 1500 && !d.unchanged,
+    'M-C1 Monitor comparison: new, still open and no longer found, matched by finding type; urgency, amount and product changes; data-scope note ignored', d.rows);
+  ok(/28 Nov 2026/.test(h) && /1 new finding, 2 still open, 1 no longer found/.test(h) && /No longer found in this month/.test(h) && /£1,500 → £800/.test(h) && /never savings/.test(h) && !/saved|saving of/i.test(h), 'M-C2 the section states counts, the earlier date and amounts as recorded, and never claims savings', h.slice(0, 400));
+  const same = compareFindings(prev, prev); ok(same.unchanged && /The same 3 findings/.test(sinceLastHtml(same, '2026-11-28')) && sinceLastHtml(compareFindings([], []), null) === '', 'M-C3 an unchanged month says so; no findings either time adds no section'); }
 console.log(`\nreport: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
