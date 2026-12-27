@@ -10,3 +10,7 @@ This request (26 Dec 2026, owner-authorised): live Stripe key set (production en
 of separate Stripe products; cookies and browser storage on the data-protection page. Online payment opens only after the owner
 connects Stripe (webhook) and links the four live prices in the owner area. Platform and SCIE tests green on 138093b.
 Request: deploy chain genius with live payments
+
+27 Dec 2026 (owner approval of the bundle): Product Test Centre (owner-only £1 live tests and refunds; migration 0015, additive)
+plus search and sharing (robots.txt, sitemap.xml, canonical and social tags). Staging Stripe test mode: runs 52043324812 and 52041709927; platform CI green on b3983f7.
+Request: deploy chain genius with live payments
