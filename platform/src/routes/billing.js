@@ -4,6 +4,7 @@ import { now, id, bad, forbidden, notFound, HttpError, oneOf } from '../lib/util
 import { requireCustomer, requireAdmin } from '../lib/auth.js';
 import { orgIdsOf, caseFor } from '../lib/access.js';
 import { audit } from '../lib/audit.js';
+import { isTestOrg, TEST_PACKAGES } from './testcentre.js';
 import { sendMail } from '../lib/mail.js';
 import { CATALOG, catalogFor, priceId, paymentsOn, FEATURES, isMonitorPlan, productForPrice, retired, monitorReady, MONITOR_PLANS } from '../lib/catalog.js';
 import { monitorOf, monitorState, reconcile, GRACE_DAYS, graceEnds } from '../lib/monitor.js';
@@ -63,6 +64,9 @@ export function billingRoutes(r) {
       showcase = !!(orgs[0] && await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgs[0]).first());
       if (st && st.active) { monitor = { plan: st.plan, name: st.name, pastDue: st.pastDue, refresh: st.refresh, nextRefreshAt: st.nextRefreshAt, endsAt: st.endsAt };
         products = products.concat([{ key: 'monitor', name: CATALOG.monitor.name, offer: 'standard', kind: 'assessment', review: 'auto', what: CATALOG.monitor.what, free: false, subscription: true, quote: false, includes: null, buy: 'subscription' }]); } }
+    const T = !!(ctx.testMode && ctx.user && await isTestOrg(ctx.env, (await orgIdsOf(ctx.env, ctx.user))[0]));
+    if (T) return json({ payments: paymentsOn(ctx.env) ? 'online' : 'not open', showcase: false, testCentre: true, features: FEATURES, monitor, products: products
+      .map(p => TEST_PACKAGES.includes(p.key) ? { ...p, price: p.free ? 0 : 1, priceNote: p.free ? '' : 'Test Centre: £1 test charge, refunded afterwards', buy: p.free ? p.buy : paymentsOn(ctx.env) ? 'online' : p.buy } : { ...p, price: null, buy: 'ask', priceNote: 'Not part of the Test Centre' }) });
     return json({ payments: paymentsOn(ctx.env) ? 'online' : 'not open', showcase, features: FEATURES, monitor, products: products
       .map(p => ({ ...p, price: p.free || p.key === 'monitor' ? (p.free ? 0 : null) : set[p.key] && set[p.key].amount_pence != null ? set[p.key].amount_pence / 100 : null, priceNote: (set[p.key] || {}).note || '' })) }); });
   r.on('GET', '/api/billing', async ctx => {
@@ -74,14 +78,18 @@ export function billingRoutes(r) {
       orders: (await q('SELECT id,product,mode,status,amount_pence,refunded_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
       entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_from,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
       subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })),
-      monitor: await monitorState(ctx.env, orgs[0]), monitorPlans: monitorReady(ctx.env) ? MONITOR_PLANS : [] });
+      monitor: await monitorState(ctx.env, orgs[0]), monitorPlans: monitorReady(ctx.env) || (ctx.testMode && paymentsOn(ctx.env) && await isTestOrg(ctx.env, orgs[0])) ? MONITOR_PLANS : [], ...(ctx.testMode ? { testCentre: true } : {}) });
   });
   r.on('POST', '/api/billing/checkout', async ctx => {
     const u = requireCustomer(ctx), b = await readJson(ctx.req), key = oneOf(b.product, Object.keys(CATALOG), 'Product'), p = CATALOG[key];
     if (key === 'monitor') throw bad('A SCIE Monitor refresh comes with a SCIE Monitor subscription: choose monthly or annual billing under Billing.', 'subscription_only');
     if (!paymentsOn(ctx.env)) throw bad('Online payment is not open yet. The Free Health Check is available now.', 'payments_off');
     if (retired(ctx.env, key)) throw bad(`${p.name} has been replaced by SCIE Monitor: choose SCIE Monitor under Billing.`, 'replaced');
-    if (!priceId(ctx.env, key) || p.free || p.quote) throw bad(`${p.name} is arranged with us directly: send a message and we will reply.`, 'not_online');
+    // Product Test Centre (27 Dec 2026): the owner, inside the test business, pays £1 instead of the live price. Only then: a
+    // customer's checkout is unchanged and can never reach the £1 price (ctx.testMode needs the owner's own two-step session).
+    const T = !!(ctx.testMode && await isTestOrg(ctx.env, (await orgIdsOf(ctx.env, u))[0]));
+    if (T && (p.free || p.quote || p.kind === 'addon' || !TEST_PACKAGES.includes(key))) throw bad(`${p.name} is not part of the Test Centre.`, 'not_online');
+    if (!T && (!priceId(ctx.env, key) || p.free || p.quote)) throw bad(`${p.name} is arranged with us directly: send a message and we will reply.`, 'not_online');
     if (!u.email_verified_at || u.terms_version !== TERMS_VERSION) throw forbidden('Confirm your email address and accept the engagement terms before buying.');
     const orgs = await orgIdsOf(ctx.env, u), orgId = orgs[0]; if (!orgId) throw notFound('Business not found.');
     if (await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgId).first()) throw bad('This is the showcase account: every service is already included, so nothing is bought or charged.', 'showcase');
@@ -97,19 +105,25 @@ export function billingRoutes(r) {
     const open = await ctx.env.DB.prepare("SELECT id, checkout_url FROM orders WHERE org_id=? AND product=? AND status='pending' AND checkout_url IS NOT NULL AND created_at>? AND COALESCE(case_id,'')=? ORDER BY created_at DESC LIMIT 1")
       .bind(orgId, key, new Date(Date.now() - 30 * 60000).toISOString(), caseId || '').first();
     if (open) return json({ order: open.id, url: open.checkout_url, reused: true });
+    // the Test Centre: one unfinished test per package (a paid test must be refunded before the next one)
+    if (T && await ctx.env.DB.prepare("SELECT 1 FROM orders WHERE org_id=? AND product=? AND test=1 AND status='paid' AND COALESCE(refunded_pence,0)<COALESCE(amount_pence,1)").bind(orgId, key).first())
+      throw bad('The last test of this package has not been refunded yet: refund it in the Test Centre first.', 'test_unfinished');
     if (caseId && p.kind === 'addon' && await ctx.env.DB.prepare("SELECT 1 FROM orders WHERE case_id=? AND product=? AND status='paid'").bind(caseId, key).first()) throw bad('This has already been bought for this assessment.');
     const org = await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgId).first(), oid = id('ord_'), t = now(), url = appUrl(ctx);
-    await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,user_id,product,mode,status,provider,created_at,updated_at,case_id) VALUES (?,?,?,?,?,'pending','stripe',?,?,?)").bind(oid, orgId, u.id, key, p.mode, t, t, caseId).run();
-    const meta = { order: oid, org: orgId, product: key, case: caseId || undefined };
+    await ctx.env.DB.prepare("INSERT INTO orders (id,org_id,user_id,product,mode,status,provider,created_at,updated_at,case_id,test) VALUES (?,?,?,?,?,'pending','stripe',?,?,?,?)").bind(oid, orgId, u.id, key, p.mode, t, t, caseId, T ? 1 : 0).run();
+    const meta = { order: oid, org: orgId, product: key, case: caseId || undefined, ...(T ? { test: '1' } : {}) };
+    // the £1 test line: its own product name, so it can never be mistaken for a sale in Stripe either; never a linked price
+    const line = T ? { price_data: { currency: 'gbp', unit_amount: 100, product_data: { name: 'Chain Genius internal test: ' + p.name }, ...(p.mode === 'subscription' ? { recurring: { interval: p.interval } } : {}) }, quantity: 1 }
+      : { price: priceId(ctx.env, key), quantity: 1 };
     const s = await stripe(ctx.env, 'POST', '/v1/checkout/sessions', {
-      mode: p.mode, client_reference_id: oid, line_items: { 0: { price: priceId(ctx.env, key), quantity: 1 } },
+      mode: p.mode, client_reference_id: oid, line_items: { 0: line },
       success_url: `${url}/dashboard.html#/billing?paid=${oid}`, cancel_url: `${url}/dashboard.html#/billing?cancelled=${oid}`,
       customer: org.provider_customer || undefined, customer_email: org.provider_customer ? undefined : u.email, adaptive_pricing: { enabled: 'false' }, // prices are in pounds (terms): no conversion into the visitor's currency
       payment_method_types: { 0: 'card', 1: 'link' }, // owner's choice (20 Dec 2026): cards, Link, and Apple Pay / Google Pay (which Stripe shows with cards when enabled); nothing else,
       metadata: meta, ...(p.mode === 'subscription' ? { subscription_data: { metadata: meta } } : { payment_intent_data: { metadata: meta } }),
       ...(ctx.env.STRIPE_TAX === 'on' ? { automatic_tax: { enabled: 'true' } } : {}) }, oid);
     await ctx.env.DB.prepare('UPDATE orders SET provider_session=?, checkout_url=? WHERE id=?').bind(s.id, s.url, oid).run();
-    await audit(ctx.env, ctx, 'order.started', { org: orgId, case: caseId, detail: key });
+    await audit(ctx.env, ctx, T ? 'test.checkout_started' : 'order.started', { org: orgId, case: caseId, detail: T ? `${key} at £1 (Test Centre)` : key });
     return json({ order: oid, url: s.url });
   });
   // a payment's receipt and invoice, from the provider (fetched when first asked for, then kept): links to Stripe's own pages
@@ -213,7 +227,12 @@ export function billingRoutes(r) {
       if (o && o.object === 'invoice' && !o.subscription && o.parent && o.parent.subscription_details) { o.subscription = o.parent.subscription_details.subscription; o.subscription_details = o.subscription_details || { metadata: o.parent.subscription_details.metadata || {} }; }
     if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
       const ord = await D.prepare('SELECT * FROM orders WHERE id=? OR provider_session=?').bind(o.client_reference_id || '', o.id || '').first();
-      if (ord && ['paid', 'no_payment_required'].includes(o.payment_status)) { await paidOrder(ctx.env, ord, { amount: o.amount_total, currency: o.currency, payment: o.payment_intent, customer: o.customer, subscription: o.subscription, invoice: o.invoice, caseId: meta.case }); handled = 'paid'; }
+      if (ord && ['paid', 'no_payment_required'].includes(o.payment_status)) { await paidOrder(ctx.env, ord, { amount: o.amount_total, currency: o.currency, payment: o.payment_intent, customer: o.customer, subscription: o.subscription, invoice: o.invoice, caseId: meta.case }); handled = 'paid';
+        // Test Centre: a £1 Monitor test subscription is set to end at its period end straight away, so it can never renew
+        if (ord.test && o.subscription) { try { await stripe(ctx.env, 'POST', '/v1/subscriptions/' + encodeURIComponent(o.subscription), { cancel_at_period_end: 'true' }, 'test-norenew-' + o.subscription);
+            await D.prepare('UPDATE subscriptions SET cancel_at_period_end=1, updated_at=? WHERE id=?').bind(now(), o.subscription).run();
+            await audit(ctx.env, null, 'test.renewal_stopped', { org: ord.org_id, detail: `${ord.product} ${o.subscription}: ends at period end` }); }
+          catch (e) { await audit(ctx.env, null, 'test.renewal_stop_failed', { org: ord.org_id, detail: `${o.subscription}: ${String(e.message).slice(0, 100)}` }); } } }
       else if (ord) handled = 'awaiting payment';
     } else if (ev.type === 'checkout.session.expired' || ev.type === 'checkout.session.async_payment_failed') {
       await D.prepare("UPDATE orders SET status=?, updated_at=? WHERE provider_session=? AND status='pending'").bind(ev.type.endsWith('expired') ? 'cancelled' : 'failed', now(), o.id).run(); handled = 'closed';
@@ -232,6 +251,7 @@ export function billingRoutes(r) {
         await D.prepare("INSERT INTO subscriptions (id,org_id,product,status,current_period_end,provider_customer,updated_at) VALUES (?,?,?,'active',?,?,?) ON CONFLICT(id) DO UPDATE SET status='active', product=excluded.product, current_period_end=excluded.current_period_end, updated_at=excluded.updated_at").bind(o.subscription, org, product, iso(end), o.customer || null, now()).run();
         await D.prepare("UPDATE subscriptions SET paid_from=?, paid_until=?, anchor=COALESCE(anchor,?), past_due_since=NULL, price_id=COALESCE(?,price_id), pending_plan=CASE WHEN pending_plan=? THEN NULL ELSE pending_plan END, pending_from=CASE WHEN pending_plan=? THEN NULL ELSE pending_from END, schedule_id=CASE WHEN pending_plan=? THEN NULL ELSE schedule_id END WHERE id=?")
           .bind(iso(start), iso(end), iso(start), linePrice, product, product, product, o.subscription).run();
+        await D.prepare('UPDATE subscriptions SET cancel_at_period_end=1 WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE provider_subscription=? AND test=1)').bind(o.subscription, o.subscription).run(); // Test Centre, whichever event comes first
         await reconcile(ctx.env, await D.prepare('SELECT * FROM subscriptions WHERE id=?').bind(o.subscription).first());
       } else if (org && product) { await grant(ctx.env, { org, product, uses: (CATALOG[product] || {}).uses || 1, until: iso(end) });
         await D.prepare("INSERT INTO subscriptions (id,org_id,product,status,current_period_end,provider_customer,updated_at) VALUES (?,?,?,'active',?,?,?) ON CONFLICT(id) DO UPDATE SET status='active', current_period_end=excluded.current_period_end, updated_at=excluded.updated_at").bind(o.subscription, org, product, iso(end), o.customer || null, now()).run(); }

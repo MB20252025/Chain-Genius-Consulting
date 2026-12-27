@@ -10,9 +10,9 @@
   const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
   const enc = encodeURIComponent;
   function nav() {
-    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/payments|Payments', '#/prices|Prices', '#/system|System', '#/customers|Customers', '#/showcase|Showcase', '#/headings|Headings', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
+    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/payments|Payments', '#/prices|Prices', '#/system|System', '#/customers|Customers', '#/showcase|Showcase', '#/test-centre|Test Centre', '#/headings|Headings', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
-    document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
+    document.getElementById('out').onclick = async () => { await api('/api/auth/logout?area=owner', { method: 'POST' }); location.href = 'index.html'; };
   }
   // labels on each cell so the table can stack into cards on a phone (20 Dec 2026: the screen check showed it cut off at 390px)
   const caseRow = (c, help) => `<tr><td data-label="Case"><a href="#/case/${esc(c.id)}">${esc(c.id)}</a></td><td data-label="Customer">${esc(c.orgName || '')}</td><td data-label="Assessment">${esc(c.title)}${c.upgradedFrom ? ' <span class="cg-tag">Upgraded from Health Check</span>' : ''}${help && help.has(c.id) ? ' <span class="cg-tag cg-tag-help">May need help</span>' : ''}</td><td data-label="Status">${badge(c.status)}</td><td data-label="Updated">${date(c.updatedAt)}</td></tr>`;
@@ -252,7 +252,7 @@
   async function mfa(el) {
     const s = await api('/api/auth/mfa/setup', { method: 'POST' });
     el.innerHTML = `<ol><li>In your authenticator app, add an account with this key (time-based): <code class="cg-key" id="mfa-secret">${esc(s.secret.replace(/(.{4})/g, '$1 ').trim())}</code></li><li>Enter the code it shows:</li></ol><form id="mfa-en"><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required aria-label="Code"> <button class="cg-btn cg-small">Turn on</button><p class="cg-msg" id="mfa-msg"></p></form>`;
-    document.getElementById('mfa-en').onsubmit = async e => { e.preventDefault(); try { await api('/api/auth/mfa/enable', { method: 'POST', body: form(e.target) }); me = await api('/api/auth/me'); nav(); location.hash = '#/'; route(); } catch (err) { msg(document.getElementById('mfa-msg'), err.message, 'err'); } };
+    document.getElementById('mfa-en').onsubmit = async e => { e.preventDefault(); try { await api('/api/auth/mfa/enable', { method: 'POST', body: form(e.target) }); me = await api('/api/auth/me?area=owner'); nav(); location.hash = '#/'; route(); } catch (err) { msg(document.getElementById('mfa-msg'), err.message, 'err'); } };
   }
 
   // ---- owner control centre (13 Dec 2026): payments, prices, people and activity, showcase account ----------------------
@@ -260,11 +260,11 @@
   async function payments() {
     const st = (location.hash.split('?')[1] || '').replace('status=', ''), d = await api('/api/admin/payments' + (st ? '?status=' + enc(st) : ''));
     const tot = d.totals.map(t => `<li>${esc(t.status)}: ${t.n} · ${gbp(t.pence, t.currency)}${t.refunded ? ' (refunded ' + gbp(t.refunded, t.currency) + ')' : ''}</li>`).join('');
-    view.innerHTML = `<h1>Payments</h1><p class="cg-hint">${d.online ? (d.live ? '<strong>Live payments.</strong>' : 'Stripe <strong>test mode</strong>: no real money moves.') : 'Online payments are not connected yet.'} The showcase account never pays and is not counted.</p>
+    view.innerHTML = `<h1>Payments</h1><p class="cg-hint">${d.online ? (d.live ? '<strong>Live payments.</strong>' : 'Stripe <strong>test mode</strong>: no real money moves.') : 'Online payments are not connected yet.'} The showcase account never pays and is not counted. Test Centre payments are marked Test and kept in the records, but left out of the totals.</p>
       ${d.keySet && !d.online ? '<section class="cg-card cg-banner"><p>Your Stripe key is in place. One step left: let Stripe tell the platform about payments.</p><button type="button" class="cg-btn" id="connect">Connect payment notifications</button> <span class="cg-msg" id="connect-msg"></span><p class="cg-hint">Then, under Prices, link each product to the price you created for it in Stripe (each link is checked: amount, currency, one-off or renewal period).</p></section>' : ''}
       <p>${['', 'paid', 'pending', 'failed', 'refunded', 'cancelled'].map(x => `<a class="cg-btn cg-small ${x === st ? '' : 'cg-ghost'}" href="#/payments${x ? '?status=' + x : ''}">${x || 'All'}</a>`).join(' ')}</p>
       ${tot ? `<section class="cg-card"><h2>Totals (real customers)</h2><ul>${tot}</ul></section>` : ''}
-      <div class="cg-scroll"><table class="cg-table"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Status</th><th>Amount</th><th></th></tr></thead><tbody>${d.payments.map(o => `<tr><td>${date(o.paid_at || o.created_at)}</td><td><a href="#/customer/${esc(o.org_id)}">${esc(o.org_name)}</a><br><span class="cg-hint">${esc(o.email || '')}</span></td><td>${esc(o.name)}</td><td>${esc(o.status)}${o.refunded_pence ? `<br><span class="cg-hint">refunded ${gbp(o.refunded_pence, o.currency)}</span>` : ''}</td><td>${gbp(o.amount_pence, o.currency)}</td>
+      <div class="cg-scroll"><table class="cg-table"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Status</th><th>Amount</th><th></th></tr></thead><tbody>${d.payments.map(o => `<tr><td>${date(o.paid_at || o.created_at)}</td><td><a href="#/customer/${esc(o.org_id)}">${esc(o.org_name)}</a>${o.test ? ' <span class="cg-status cg-s-draft">Test</span>' : ''}<br><span class="cg-hint">${esc(o.email || '')}</span></td><td>${esc(o.name)}</td><td>${esc(o.status)}${o.refunded_pence ? `<br><span class="cg-hint">refunded ${gbp(o.refunded_pence, o.currency)}</span>` : ''}</td><td>${gbp(o.amount_pence, o.currency)}</td>
         <td>${o.receipt_url ? `<a href="${esc(o.receipt_url)}" rel="noopener" target="_blank">Receipt</a> ` : ''}${o.invoice_url ? `<a href="${esc(o.invoice_url)}" rel="noopener" target="_blank">Invoice</a> ` : ''}${o.refundable ? `<button type="button" class="cg-btn cg-small cg-ghost" data-refund="${esc(o.id)}" data-left="${((o.amount_pence - (o.refunded_pence || 0)) / 100).toFixed(2)}">Refund</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">No payments yet.</td></tr>'}</tbody></table></div><p class="cg-msg" id="pay-msg"></p>`;
     try { const sd = await api('/api/admin/subscriptions'); if (sd.subscriptions.length) view.insertAdjacentHTML('beforeend', `<section class="cg-card"><h2>Subscriptions</h2><p class="cg-hint">SCIE Monitor and Quarterly Stock Review. A failed renewal has a 14-day grace period; after it, the subscription ends automatically. Refunds: from the payments table above, at your discretion.</p><div class="cg-scroll"><table class="cg-table"><thead><tr><th>Customer</th><th>Plan</th><th>Status</th><th>Paid to</th><th>Refreshes (this period)</th><th>Notes</th></tr></thead><tbody>${sd.subscriptions.map(x => `<tr><td><a href="#/customer/${esc(x.orgId)}">${esc(x.orgName)}</a>${x.showcase ? ' <span class="cg-tag">Showcase</span>' : ''}</td><td>${esc(x.name)}</td><td>${esc({ active: 'active', past_due: 'payment overdue', cancelled: 'ended', canceled: 'ended', trialing: 'active', unpaid: 'unpaid', incomplete: 'incomplete' }[x.status] || x.status)}</td><td>${x.paidUntil ? date(x.paidUntil) : '—'}</td><td>${/^monitor-/.test(x.product) ? `${x.refreshesUsed} used of ${x.refreshesIssued} issued` : '—'}</td><td>${[x.cancelAtPeriodEnd ? 'cancelled: ends at the end of the paid period' : '', x.pending ? `switching to ${esc(x.pending.name)} on ${date(x.pending.from)}` : '', x.pastDueSince ? `payment failed ${date(x.pastDueSince)}; grace ends ${date(x.graceEnds)}` : ''].filter(Boolean).join('<br>') || '—'}${/^monitor-/.test(x.product) && ['active', 'past_due', 'trialing'].includes(x.status) ? `<br><button type="button" class="cg-link" data-subrefund="end" data-sub="${esc(x.id)}">Refund in full and end</button> · <button type="button" class="cg-link" data-subrefund="partial" data-sub="${esc(x.id)}">Partial refund</button>` : ''}</td></tr>`).join('')}</tbody></table></div><p class="cg-msg" id="subrefund-msg"></p></section>`);
       // SCIE Monitor refunds (owner policy 21 Dec 2026): full = refund the current payment AND end the subscription now (issued
@@ -322,6 +322,29 @@
     const pb = document.getElementById('sc-pw'); if (pb) pb.onclick = async () => { if (!confirm('Give the showcase account a new initial password? It will be signed out everywhere.')) return; show(await api('/api/admin/showcase/password', { method: 'POST' })); };
   }
 
+  // ---- Product Test Centre (27 Dec 2026): owner-only £1 live tests of each package through the real customer journey ----------
+  async function testCentre() {
+    const d = await api('/api/admin/test-centre'), RES = { passed: 'cg-s-released', 'needs attention': 'cg-s-more-data', 'in progress': 'cg-s-analysing', 'not started': 'cg-s-draft' };
+    const step = s => `<li>${s.done ? '&#10003;' : s.attention ? '&#9888;' : '&#9675;'} ${esc(s.name)}${s.detail ? ` <span class="cg-hint">${esc(s.detail)}</span>` : ''}</li>`;
+    const card = k => `<section class="cg-card"><h2>${esc(k.name)} <span class="cg-status ${RES[k.result] || ''}">${esc(k.result)}</span></h2>
+      <p class="cg-hint">${k.free ? 'Free: no payment.' : 'Test charge £1.00' + (k.key.startsWith('monitor') ? (k.key === 'monitor-annual' ? ' a year' : ' a month') + ', set not to renew as soon as it starts' : '') + ', refunded with the button below.'}</p>
+      <ul class="cg-plain">${k.steps.map(step).join('')}</ul>
+      ${k.order && k.order.refundable && !k.key.startsWith('monitor') ? `<button type="button" class="cg-btn cg-small" data-refund="${esc(k.order.id)}">Refund this £1 test</button>` : ''}
+      ${k.order && k.order.subscription && k.steps.some(s => s.name === 'Payment confirmed by Stripe (signed webhook)' && s.done) && !k.steps.some(s => s.name === 'Subscription ended' && s.done) ? `<button type="button" class="cg-btn cg-small" data-end="${esc(k.order.subscription)}">Refund in full and end</button>` : ''}
+      ${k.free ? '<button type="button" class="cg-btn cg-small cg-ghost" id="tc-free">Allow another Free Health Check</button>' : ''}</section>`;
+    view.innerHTML = `<h1>Test Centre</h1><p class="cg-hint">Test each package as a customer would, with a £1 live charge you then refund. Only you can open it (signed in with two-step sign-in); customers never see the £1 prices. Test payments are marked Test under Payments and left out of revenue and customer figures. Stripe keeps its fee (about 21p) on each £1 test.</p>
+      ${!d.business ? `<section class="cg-card"><h2>Set up</h2><p>Creates the permanent test business. It has no password: you open it from here. Its emails go to your address with +cgtest.</p><button type="button" class="cg-btn" id="tc-setup">Create the test business</button></section>`
+      : `<section class="cg-card"><p><strong>${esc(d.business.name)}</strong> · ${esc(d.business.email)} · payments ${esc(d.payments)}</p>${d.payments === 'online' ? '' : '<p class="cg-msg">Connect payment notifications under Payments first: the paid tests need them.</p>'}
+        <button type="button" class="cg-btn" id="tc-open">Open the customer journey</button> <span class="cg-hint">Opens the customer pages as the test business. "Return to owner area" there brings you back.</span></section>
+        ${d.packages.map(card).join('')}`}<p class="cg-msg" id="tc-msg" aria-live="polite"></p>`;
+    const msgEl = document.getElementById('tc-msg'), run = async (fn, okText) => { try { const r = await fn(); msgEl.textContent = okText || (r && r.note) || 'Done.'; setTimeout(testCentre, 1200); } catch (e) { msgEl.textContent = e.message; } };
+    const su = document.getElementById('tc-setup'); if (su) su.onclick = () => run(() => api('/api/admin/test-centre/setup', { method: 'POST' }), 'Test business created.');
+    const op = document.getElementById('tc-open'); if (op) op.onclick = async () => { try { const r = await api('/api/admin/test-centre/open', { method: 'POST' }); location.href = r.url; } catch (e) { msgEl.textContent = e.message; } };
+    const fr = document.getElementById('tc-free'); if (fr) fr.onclick = () => run(() => api('/api/admin/test-centre/reset-free', { method: 'POST' }), 'The test business can send another Free Health Check.');
+    view.querySelectorAll('[data-refund]').forEach(b => b.onclick = () => { if (confirm('Refund this £1 test payment?')) run(() => api(`/api/admin/payments/${enc(b.dataset.refund)}/refund`, { method: 'POST', body: { confirm: 'refund' } })); });
+    view.querySelectorAll('[data-end]').forEach(b => b.onclick = () => { if (confirm('Refund the £1 in full and end this test subscription now?')) run(() => api(`/api/admin/subscriptions/${enc(b.dataset.end)}/refund`, { method: 'POST', body: { mode: 'end', confirm: 'refund and end' } })); });
+  }
+
   // ---- heading intelligence (19 Dec 2026): unused customer headings, matchings waiting, help requests, heading rules ----------
   async function headings() {
     const d = await api('/api/admin/headings'), M = window.CGMap, L = M && M.logic;
@@ -349,11 +372,11 @@
     const h = location.hash || '#/'; let m;
     try {
       if (h.startsWith('#/outbox')) await outbox(); else if (h.startsWith('#/payments')) await payments(); else if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
-      else ({ '#/business': business, '#/payments': payments, '#/prices': prices, '#/showcase': showcase, '#/headings': headings, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
+      else ({ '#/business': business, '#/payments': payments, '#/prices': prices, '#/showcase': showcase, '#/test-centre': testCentre, '#/headings': headings, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; }
   }
   (async () => {
-    try { me = await api('/api/auth/me'); } catch (e) { me = { user: null }; }
+    try { me = await api('/api/auth/me?area=owner'); } catch (e) { me = { user: null }; }
     if (!me.user || me.mfaPending) { location.href = 'index.html'; return; }
     if (me.user.role !== 'admin') { location.href = 'dashboard.html'; return; }
     if (me.user.mustChangePassword) { CG.forcePassword(view, () => location.reload()); return; }

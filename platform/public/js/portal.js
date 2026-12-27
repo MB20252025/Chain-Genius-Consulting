@@ -29,7 +29,16 @@
   }
   function nav() {
     document.getElementById('topnav').innerHTML = `<a href="#/">Assessments</a><a href="#/reports">Reports</a><a href="#/messages">Messages</a><a href="#/billing">Billing</a><a href="help.html">How it works</a><a href="#/account">Account</a><button type="button" class="cg-link" id="out">Sign out</button>`;
-    document.getElementById('out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = 'index.html'; };
+    document.getElementById('out').onclick = async () => { const r = await api('/api/auth/logout', { method: 'POST' }); location.href = r && r.testCentre ? 'admin.html#/test-centre' : 'index.html'; };
+    testBanner();
+  }
+  // Product Test Centre: a clear band while the owner is inside the test business, with the way back to the owner area
+  function testBanner() {
+    if (!me || !me.testCentre || document.getElementById('tc-band')) return;
+    const band = document.createElement('div'); band.id = 'tc-band'; band.className = 'cg-banner cg-card'; band.setAttribute('role', 'status');
+    band.innerHTML = '<strong>Test Centre:</strong> you are the owner, using the test business. Paid packages cost £1 here and are refunded from the Test Centre. <button type="button" class="cg-btn cg-small" id="tc-back">Return to owner area</button>';
+    view.parentNode.insertBefore(band, view);
+    document.getElementById('tc-back').onclick = async () => { const r = await api('/api/test-centre/return', { method: 'POST' }); location.href = r.url; };
   }
   function banners() {
     let h = '';

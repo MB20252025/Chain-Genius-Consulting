@@ -37,6 +37,7 @@
     "tests/monitor-billing.test.mjs": 33,
     "tests/monitor-refunds.test.mjs": 10,
     "tests/capacity.test.mjs": 20,
-    "tests/quotes.test.mjs": 17
+    "tests/quotes.test.mjs": 17,
+    "tests/test-centre.test.mjs": 35
   }
 }

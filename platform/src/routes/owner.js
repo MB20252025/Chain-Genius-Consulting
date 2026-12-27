@@ -60,20 +60,20 @@ export function ownerRoutes(r) {
   r.on('GET', '/api/admin/payments', async ctx => {
     requireAdmin(ctx); const st = new URL(ctx.req.url).searchParams.get('status');
     const where = st && ['pending', 'paid', 'failed', 'refunded', 'cancelled'].includes(st) ? 'WHERE o.status=?' : '';
-    const q = ctx.env.DB.prepare(`SELECT o.id, o.product, o.mode, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at, o.paid_at, o.receipt_url, o.invoice_url, o.provider_payment, o.case_id, g.name org_name, g.id org_id, g.showcase, u.email FROM orders o JOIN orgs g ON g.id=o.org_id LEFT JOIN users u ON u.id=o.user_id ${where} ORDER BY o.created_at DESC LIMIT 500`);
+    const q = ctx.env.DB.prepare(`SELECT o.id, o.product, o.mode, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at, o.paid_at, o.receipt_url, o.invoice_url, o.provider_payment, o.case_id, o.test, g.name org_name, g.id org_id, g.showcase, u.email FROM orders o JOIN orgs g ON g.id=o.org_id LEFT JOIN users u ON u.id=o.user_id ${where} ORDER BY o.created_at DESC LIMIT 500`);
     const rows = (await (where ? q.bind(st) : q).all()).results;
-    const totals = (await ctx.env.DB.prepare("SELECT o.status, o.currency, count(*) n, sum(o.amount_pence) pence, sum(COALESCE(o.refunded_pence,0)) refunded FROM orders o JOIN orgs g ON g.id=o.org_id WHERE g.showcase=0 GROUP BY o.status, o.currency").all()).results;
+    const totals = (await ctx.env.DB.prepare("SELECT o.status, o.currency, count(*) n, sum(o.amount_pence) pence, sum(COALESCE(o.refunded_pence,0)) refunded FROM orders o JOIN orgs g ON g.id=o.org_id WHERE g.showcase=0 AND g.test=0 AND o.test=0 GROUP BY o.status, o.currency").all()).results;
     return json({ payments: rows.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product, refundable: o.status === 'paid' && !!o.provider_payment && (o.refunded_pence || 0) < (o.amount_pence || 0) })), totals, live: paymentsOn(ctx.env) && /^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY || ''), online: paymentsOn(ctx.env), keySet: !!ctx.env.STRIPE_SECRET_KEY });
   });
   // subscriptions at a glance (20 Dec 2026): plan, paid period, renewal or end, a scheduled switch, a failed payment and its
   // grace period, and how many SCIE Monitor refreshes have been issued and used in the current paid period
   r.on('GET', '/api/admin/subscriptions', async ctx => {
     requireAdmin(ctx);
-    const rows = (await ctx.env.DB.prepare(`SELECT s.*, g.name org_name, g.showcase,
+    const rows = (await ctx.env.DB.prepare(`SELECT s.*, g.name org_name, g.showcase, g.test,
       (SELECT count(*) FROM entitlements e WHERE e.org_id=s.org_id AND e.product='monitor' AND s.paid_from IS NOT NULL AND e.valid_from>=s.paid_from AND e.valid_from<s.paid_until) issued,
       (SELECT count(*) FROM entitlements e WHERE e.org_id=s.org_id AND e.product='monitor' AND e.status='used' AND s.paid_from IS NOT NULL AND e.valid_from>=s.paid_from AND e.valid_from<s.paid_until) used
       FROM subscriptions s JOIN orgs g ON g.id=s.org_id ORDER BY (s.status IN ('active','past_due','trialing')) DESC, s.updated_at DESC LIMIT 200`).all()).results;
-    return json({ subscriptions: rows.map(x => ({ id: x.id, orgId: x.org_id, orgName: x.org_name, showcase: !!x.showcase, product: x.product, name: (CATALOG[x.product] || {}).name || x.product, status: x.status,
+    return json({ subscriptions: rows.map(x => ({ id: x.id, orgId: x.org_id, orgName: x.org_name, showcase: !!x.showcase, test: !!x.test, product: x.product, name: (CATALOG[x.product] || {}).name || x.product, status: x.status,
       paidFrom: x.paid_from, paidUntil: x.paid_until || x.current_period_end, cancelAtPeriodEnd: !!x.cancel_at_period_end, pending: x.pending_plan ? { plan: x.pending_plan, name: (CATALOG[x.pending_plan] || {}).name, from: x.pending_from } : null,
       pastDueSince: x.past_due_since, graceEnds: x.past_due_since ? new Date(Date.parse(x.past_due_since) + 14 * 864e5).toISOString() : null, refreshesIssued: x.issued, refreshesUsed: x.used })) });
   });
@@ -216,11 +216,11 @@ export function ownerRoutes(r) {
   // ---- customers: activity at a glance --------------------------------------------------------------------------------
   r.on('GET', '/api/admin/customers', async ctx => {
     requireAdmin(ctx);
-    const rows = (await ctx.env.DB.prepare(`SELECT u.id, u.email, u.name, u.created_at, u.email_verified_at, u.disabled_at, u.totp_enabled, o.id org_id, o.name org_name, o.showcase,
+    const rows = (await ctx.env.DB.prepare(`SELECT u.id, u.email, u.name, u.created_at, u.email_verified_at, u.disabled_at, u.totp_enabled, o.id org_id, o.name org_name, o.showcase, o.test,
       (SELECT max(at) FROM audit a WHERE a.user_id=u.id) last_active, (SELECT count(*) FROM cases c WHERE c.org_id=o.id AND c.example IS NULL) cases,
       (SELECT count(*) FROM orders x WHERE x.org_id=o.id AND x.status='paid' AND NOT (x.provider='manual' AND COALESCE(x.amount_pence,0)=0)) paid_orders
       FROM users u LEFT JOIN memberships m ON m.user_id=u.id LEFT JOIN orgs o ON o.id=m.org_id WHERE u.role='customer' ORDER BY u.created_at DESC LIMIT 1000`).all()).results;
-    return json({ customers: rows, paying: new Set(rows.filter(x => !x.showcase && x.paid_orders > 0).map(x => x.org_id)).size });
+    return json({ customers: rows, paying: new Set(rows.filter(x => !x.showcase && !x.test && x.paid_orders > 0).map(x => x.org_id)).size });
   });
 }
 

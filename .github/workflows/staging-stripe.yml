@@ -1,4 +1,4 @@
-# Stripe TEST MODE against STAGING only (scripts/stripe-staging.mjs): fictional data, both roles, never the live Worker or
+# Stripe TEST MODE against STAGING only (scripts/stripe-staging.mjs, or scripts/test-centre-staging.mjs): fictional data, both roles, never the live Worker or
 # database. Triggered by changing platform/STAGING-RUN.txt on development/v0.7. Prints PASS/FAIL lines, statuses and
 # small screenshots; no credentials.
 name: Staging Stripe test mode
@@ -37,4 +37,5 @@ jobs:
           SK: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
         run: |
           case "$SK" in sk_test_*) ;; *) echo "STRIPE_TEST_SECRET_KEY is missing or not a test key."; exit 1;; esac
-          node scripts/stripe-staging.mjs
+          # 27 Dec 2026: "Request: test centre" as the last line runs the Product Test Centre check instead (scripts/test-centre-staging.mjs)
+          if [ "$(grep -E '^Request:' STAGING-STRIPE.txt | tail -n 1)" = "Request: test centre" ]; then node scripts/test-centre-staging.mjs; else node scripts/stripe-staging.mjs; fi

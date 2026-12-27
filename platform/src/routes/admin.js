@@ -87,7 +87,7 @@ export function adminRoutes(r) {
     const work = (await D.prepare("SELECT c.*, o.name org_name FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status IN ('submitted','checking','more-data','analysing') ORDER BY c.updated_at").all()).results;
     const queue = await workQueue(ctx.env);
     // new customers and follow-up (20 Dec 2026): customers of the last 60 days, how far each has gone, and who is worth a call
-    const recent = (await D.prepare("SELECT o.id, o.name, o.created_at FROM orgs o WHERE COALESCE(o.showcase,0)=0 AND o.created_at>? ORDER BY o.created_at DESC LIMIT 30").bind(new Date(Date.now() - 60 * 864e5).toISOString()).all()).results;
+    const recent = (await D.prepare("SELECT o.id, o.name, o.created_at FROM orgs o WHERE COALESCE(o.showcase,0)=0 AND o.test=0 AND o.created_at>? ORDER BY o.created_at DESC LIMIT 30").bind(new Date(Date.now() - 60 * 864e5).toISOString()).all()).results;
     const pipeline = [];
     for (const o of recent) {
       const cs = (await D.prepare("SELECT id, package, status, submitted_at, released_at, upgraded_from FROM cases WHERE org_id=? AND example IS NULL ORDER BY created_at").bind(o.id).all()).results;
@@ -128,9 +128,9 @@ export function adminRoutes(r) {
     const qc = (await D.prepare("SELECT qc_level, count(*) n FROM files WHERE kind='report' AND built_at>? GROUP BY qc_level").bind(since(30)).all()).results;
     const held = (await D.prepare("SELECT hold_rules FROM cases WHERE hold_rules IS NOT NULL AND status IN ('analysing','more-data')").all()).results.flatMap(r => String(r.hold_rules).split(',')).reduce((a, k) => (a[k] = (a[k] || 0) + 1, a), {});
     const turn = await one("SELECT avg(julianday(released_at)-julianday(submitted_at)) d, count(*) n FROM cases WHERE released_at>? AND submitted_at IS NOT NULL", since(90));
-    const money = (await D.prepare("SELECT substr(o.paid_at,1,7) month, o.currency, sum(o.amount_pence) pence, count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND o.paid_at>? AND g.showcase=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0) GROUP BY month, o.currency ORDER BY month DESC").bind(since(366)).all()).results;
+    const money = (await D.prepare("SELECT substr(o.paid_at,1,7) month, o.currency, sum(o.amount_pence) pence, count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND o.paid_at>? AND g.showcase=0 AND g.test=0 AND o.test=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0) GROUP BY month, o.currency ORDER BY month DESC").bind(since(366)).all()).results;
     // free to paid (19 Dec 2026): Health Checks, paid assessments, upgrades, uploads and payment problems, real customers only
-    const real = "c.example IS NULL AND c.org_id NOT IN (SELECT id FROM orgs WHERE showcase=1)";
+    const real = "c.example IS NULL AND c.org_id NOT IN (SELECT id FROM orgs WHERE showcase=1 OR test=1)";
     const funnel = { healthChecks: (await one(`SELECT count(*) n FROM cases c WHERE package='health-check' AND ${real}`)).n,
       healthChecksReleased: (await one(`SELECT count(*) n FROM cases c WHERE package='health-check' AND released_at IS NOT NULL AND ${real}`)).n,
       paidAssessments: (await one(`SELECT count(*) n FROM cases c WHERE package<>'health-check' AND status<>'draft' AND ${real}`)).n,
@@ -138,8 +138,8 @@ export function adminRoutes(r) {
       upgradesSent: (await one(`SELECT count(*) n FROM cases c WHERE upgraded_from IS NOT NULL AND status<>'draft' AND ${real}`)).n,
       uploads7: (await one("SELECT count(*) n FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='data' AND f.source='upload' AND f.uploaded_at>? AND " + real, since(7))).n };
     const payIssues = (await D.prepare("SELECT o.id, o.org_id, g.name org_name, o.product, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at FROM orders o LEFT JOIN orgs g ON g.id=o.org_id WHERE (o.status IN ('failed','cancelled','refunded') OR o.refunded_pence>0) AND o.created_at>? ORDER BY o.created_at DESC LIMIT 20").bind(since(90)).all()).results;
-    return json({ funnel, payIssues, customers: (await one('SELECT count(*) n FROM orgs WHERE showcase=0')).n, payingCustomers: (await one("SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND g.showcase=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)")).n, users: (await one("SELECT count(*) n FROM users u WHERE u.role='customer' AND u.disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM memberships m JOIN orgs g ON g.id=m.org_id WHERE m.user_id=u.id AND g.showcase=1)")).n,
-      newCustomers30: (await one('SELECT count(*) n FROM orgs WHERE created_at>? AND showcase=0', since(30))).n, assessments30: (await one('SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at>? AND c.example IS NULL AND g.showcase=0', since(30))).n,
+    return json({ funnel, payIssues, customers: (await one('SELECT count(*) n FROM orgs WHERE showcase=0 AND test=0')).n, payingCustomers: (await one("SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND g.showcase=0 AND g.test=0 AND o.test=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)")).n, users: (await one("SELECT count(*) n FROM users u WHERE u.role='customer' AND u.disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM memberships m JOIN orgs g ON g.id=m.org_id WHERE m.user_id=u.id AND (g.showcase=1 OR g.test=1))")).n,
+      newCustomers30: (await one('SELECT count(*) n FROM orgs WHERE created_at>? AND showcase=0 AND test=0', since(30))).n, assessments30: (await one('SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at>? AND c.example IS NULL AND g.showcase=0 AND g.test=0', since(30))).n,
       releases30: rel, quality30: qc, heldNow: held, turnaroundDays90: turn.d == null ? null : Math.round(turn.d * 10) / 10, released90: turn.n,
       buildsFailed30: (await one("SELECT count(*) n FROM render_jobs WHERE status='failed' AND finished_at>?", since(30))).n, buildsWaiting: (await one("SELECT count(*) n FROM render_jobs WHERE status IN ('queued','running')")).n,
       revenue: money, subscriptionsActive: (await one("SELECT count(*) n FROM subscriptions WHERE status='active'")).n, usesUnspent: (await one("SELECT sum(uses_left) n FROM entitlements WHERE status='active'")).n || 0,

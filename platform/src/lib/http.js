@@ -29,6 +29,12 @@ export function sessionCookie(env, token, maxAge) {
   const secure = env.COOKIE_SECURE === 'false' ? '' : '; Secure';
   return `${cookieName(env)}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
 }
+// the Test Centre's customer session (27 Dec 2026): a separate cookie, honoured only alongside the owner's own session
+export function testCookieName(env) { return env.COOKIE_SECURE === 'false' ? 'cg_t' : '__Host-cg_t'; }
+export function testCookie(env, token, maxAge) {
+  const secure = env.COOKIE_SECURE === 'false' ? '' : '; Secure';
+  return `${testCookieName(env)}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+}
 export function readCookie(req, name) {
   const c = req.headers.get('Cookie') || ''; for (const part of c.split(/;\s*/)) { const i = part.indexOf('='); if (i > 0 && part.slice(0, i) === name) return part.slice(i + 1); }
   return null;

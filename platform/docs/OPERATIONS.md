@@ -40,6 +40,15 @@ For one person, on a phone. The owner area's menu: **Work · Business · Payment
   - Visible in **Payments → Subscriptions**.
 - **Never** take payment by bank transfer or invoice: Stripe only (terms).
 
+## Test Centre (testing a package yourself)
+Owner area > **Test Centre**. Only you can open it (password and two-step code). Customers never see it or its prices.
+- First time: **Create the test business** (no password; its emails go to your address with +cgtest).
+- **Open the customer journey**: you are now the test business on the customer pages (a band says so). Buy a package: it costs **£1** (Monitor: £1 a month or a year). Pay on Stripe's page with your own card. **Return to owner area** brings you back without signing in.
+- Each package shows its steps from the records: payment confirmed, entitlement or refresh, assessment sent, report released, refund confirmed, and for Monitor "set not to renew" and "ended". A step is ticked only when its record exists.
+- Refund each test with its button (Monitor: **Refund in full and end**). A new test of the same package waits until the last one is refunded.
+- Test payments are marked **Test** under Payments, kept in the records, and left out of revenue and customer figures. Stripe keeps about 21p per £1 test.
+- **Allow another Free Health Check** starts the test business's free allowance again (customers are not affected).
+
 ## Quoted work (consultancy, Quarterly Stock Review by quotation)
 
 1. **The enquiry:** the customer enquires (contact page or portal). It appears in **Requests**.

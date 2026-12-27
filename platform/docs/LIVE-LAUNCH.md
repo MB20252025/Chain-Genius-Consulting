@@ -17,7 +17,7 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 27 Dec 2026, 01:00)
+## Launch-readiness record (single source; updated 27 Dec 2026, 03:00)
 
 ### Completed and evidenced
 - **Deploy run #35 (52017898960, owner-approved 26 Dec):** commit **af70c02**, uploaded as version f5f61ea8. Log: "Live payments requested: the live Stripe key will be set." and "STRIPE_SECRET_KEY set." No migrations.
@@ -25,6 +25,7 @@ Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and
   - live version **80d053ad** (af70c02 plus the live key: setting a secret creates a new version); commit af70c02; health HTTP 200 (db true, production); all 14 migrations; 7 public pages 200;
   - catalogue: Stock £39.99 and Manufacturing £59.99 shown with "ask"; **no Stripe settings stored**, so checkout stays **closed** (it needs the webhook secret from Payments → Connect, plus linked prices).
 - **Webhook handling (reviewed 27 Dec, already proven in test mode 26/26):** HMAC-SHA256 with constant-time comparison; 5-minute replay window; each Stripe event ID recorded once (duplicates acknowledged, not reprocessed).
+- **Product Test Centre (27 Dec, owner-approved design; built, not deployed):** owner-only £1 live tests of Stock, Manufacturing, Monitor monthly and Monitor annual, plus the Free Health Check, through the real customer journey; refund from the owner area; Monitor tests set not to renew at once; test payments marked and left out of statistics; migration 0015 (additive). Local evidence: new suite `test-centre` 35/35; api 163, monitor-billing 33, monitor-refunds 10, showcase 26, automation 56, browser 53, journey 33 and the other affected suites all passing. Staging evidence: `scripts/test-centre-staging.mjs` (real Stripe test-mode checkout pages, webhooks and refunds), started by `Request: test centre` in platform/STAGING-STRIPE.txt.
 - **Search and sharing (27 Dec, development, ships with the next deploy):**
   - robots.txt (portal and owner pages excluded) and sitemap.xml (18 public pages);
   - canonical and social-preview tags on every public page; clearer home and pricing titles;

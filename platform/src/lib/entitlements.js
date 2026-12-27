@@ -27,7 +27,9 @@ export async function canSend(env, c, paymentsOn) {
   if (c.example) return { ok: true };
   // the owner's showcase business: full-price entitlements without payments, never counted as revenue or a customer
   if (await env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(c.org_id).first()) return { ok: true, showcase: true };
-  if (p.free) { const used = await env.DB.prepare("SELECT count(*) n FROM cases WHERE org_id=? AND package=? AND submitted_at IS NOT NULL AND id<>?").bind(c.org_id, c.package, c.id).first();
+  if (p.free) { // the Test Centre business only: the owner's reset starts its free allowance again (earlier test cases are kept)
+    const reset = (await env.DB.prepare("SELECT s.value FROM settings s JOIN orgs o ON o.id=? AND o.test=1 WHERE s.name='test_free_reset'").bind(c.org_id).first() || {}).value || '0';
+    const used = await env.DB.prepare("SELECT count(*) n FROM cases WHERE org_id=? AND package=? AND submitted_at IS NOT NULL AND submitted_at>? AND id<>?").bind(c.org_id, c.package, reset, c.id).first();
     return used.n < (p.limit || 1) ? { ok: true } : { ok: false, reason: `The ${p.name} is one per business. Choose a full package for another assessment.` }; }
   // a SCIE Monitor refresh needs the subscription's refresh for this monthly period, whether or not other payments are online
   if (c.package === 'monitor') { if (c.entitlement_id) return { ok: true, entitlement: c.entitlement_id };

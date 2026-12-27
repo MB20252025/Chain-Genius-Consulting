@@ -1,7 +1,7 @@
 import { now, addDays, id, randomToken, sha256Hex, str, isEmail, bad, denied, forbidden, HttpError } from '../lib/util.js';
 import { json, readJson } from '../lib/http.js';
 import { hashPassword, newPasswordHash, targetIter, needsRehash, verifyPassword, passwordProblem, newTotpSecret, checkTotp, safeEqual } from '../lib/crypto.js';
-import { createSession, endSession, endAllSessions, requireUser } from '../lib/auth.js';
+import { createSession, endSession, endAllSessions, requireUser, endTestSession } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
 import { hit } from '../lib/rate.js';
 import { sendMail } from '../lib/mail.js';
@@ -48,6 +48,8 @@ export function publicUser(u) {
     termsAccepted: u.terms_version === TERMS_VERSION, termsVersion: TERMS_VERSION, mustChangePassword: !!u.must_change_pw };
 }
 
+// Test Centre: the test business's customer has no password of its own and is opened only from the owner's session
+const isTestUser = (env, uid) => env.DB.prepare('SELECT 1 FROM memberships m JOIN orgs o ON o.id=m.org_id WHERE m.user_id=? AND o.test=1').bind(uid).first().then(x => !!x);
 export function authRoutes(r) {
   r.on('POST', '/api/setup', async ctx => { // first admin only; needs the SETUP_TOKEN secret
     const b = await readJson(ctx.req);
@@ -88,7 +90,7 @@ export function authRoutes(r) {
     const u = email ? await ctx.env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first() : null;
     const fail = () => { throw denied('That email address and password do not match.'); };
     if (!u) { await hashPassword(pw || 'x', null, targetIter(ctx.env), ctx.env.PASSWORD_PEPPER || null); fail(); } // spend the same time as a real check
-    if (u.disabled_at) fail();
+    if (u.disabled_at || await isTestUser(ctx.env, u.id)) fail();
     if (u.locked_until && Date.parse(u.locked_until) > Date.now()) throw new HttpError(429, 'This account is locked for 15 minutes after several failed attempts.', 'locked');
     if (!await verifyPassword(pw, u, ctx.env)) {
       const n = u.failed_logins + 1;
@@ -110,13 +112,14 @@ export function authRoutes(r) {
     await audit(ctx.env, ctx, 'user.mfa.ok'); return json({ ok: true });
   });
 
-  r.on('POST', '/api/auth/logout', async ctx => json({ ok: true }, 200, { 'Set-Cookie': await endSession(ctx) }));
+  // in the Test Centre, signing out of the test business returns to the owner (the owner's own session is kept)
+  r.on('POST', '/api/auth/logout', async ctx => ctx.testMode ? json({ ok: true, testCentre: true }, 200, { 'Set-Cookie': await endTestSession(ctx) }) : (ctx.user && ctx.user.role === 'admin' && await ctx.env.DB.prepare('DELETE FROM sessions WHERE test_of=?').bind(ctx.user.id).run(), json({ ok: true }, 200, { 'Set-Cookie': await endSession(ctx) })));
 
   r.on('GET', '/api/auth/me', async ctx => {
     if (!ctx.user) return json({ user: null });
     const pending = ctx.user.totp_enabled && !ctx.session.mfa_ok;
     const orgs = ctx.user.role === 'customer' && !pending ? (await ctx.env.DB.prepare('SELECT o.id, o.name, m.role FROM orgs o JOIN memberships m ON m.org_id=o.id WHERE m.user_id=?').bind(ctx.user.id).all()).results : [];
-    return json({ user: publicUser(ctx.user), mfaPending: !!pending, orgs });
+    return json({ user: publicUser(ctx.user), mfaPending: !!pending, orgs, ...(ctx.testMode ? { testCentre: true } : {}) });
   });
 
   r.on('POST', '/api/auth/verify', async ctx => {
@@ -135,13 +138,13 @@ export function authRoutes(r) {
     const b = await readJson(ctx.req); const email = String(b.email || '').trim().toLowerCase();
     if (!await hit(ctx.env, 'forgot:' + ctx.ip, 5, 3600)) throw new HttpError(429, 'Too many attempts. Please try again later.', 'rate');
     const u = isEmail(email) ? await ctx.env.DB.prepare('SELECT * FROM users WHERE email=? AND disabled_at IS NULL').bind(email).first() : null;
-    if (u) { const token = await issueToken(ctx.env, 'reset', { user: u.id }, 1);
+    if (u && !await isTestUser(ctx.env, u.id)) { const token = await issueToken(ctx.env, 'reset', { user: u.id }, 1);
       await sendMail(ctx.env, u.email, 'Reset your Chain Genius password', `Hello ${u.name},\n\nUse this link to choose a new password:\n\n${appUrl(ctx)}/reset.html#${token}\n\nIt works once and expires in 24 hours. If you did not ask for this, ignore this email; your password has not changed.\n\nChain Genius Consulting`); }
     return json({ ok: true, message: 'If that email address has an account, we have sent a link to reset the password.' });
   });
   r.on('POST', '/api/auth/reset', async ctx => {
     const b = await readJson(ctx.req); const t = await takeToken(ctx.env, b.token, 'reset');
-    const u = await ctx.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(t.user_id).first(); const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
+    const u = await ctx.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(t.user_id).first(); if (!u || await isTestUser(ctx.env, u.id)) throw bad('This link is not valid.'); const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
     const p = await newPasswordHash(ctx.env, b.password);
     await ctx.env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=?, pw_iter=?, pw_v=?, must_change_pw=0, failed_logins=0, locked_until=NULL, email_verified_at=COALESCE(email_verified_at,?) WHERE id=?').bind(p.hash, p.salt, p.iter, p.v, now(), u.id).run();
     await endAllSessions(ctx.env, u.id); ctx.user = u; await audit(ctx.env, ctx, 'user.password.reset');
@@ -165,6 +168,7 @@ export function authRoutes(r) {
 
   r.on('POST', '/api/auth/password', async ctx => {
     const u = requireUser(ctx), b = await readJson(ctx.req);
+    if (ctx.testMode) throw bad('The Test Centre business has no password of its own.');
     if (!await verifyPassword(String(b.current || ''), u, ctx.env)) throw bad('Your current password is not right.', 'password');
     const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
     if (u.must_change_pw && String(b.password) === String(b.current)) throw bad('Choose a new password, different from the one you were given.', 'password');
@@ -173,6 +177,7 @@ export function authRoutes(r) {
   });
 
   r.on('POST', '/api/auth/mfa/setup', async ctx => {
+    if (ctx.testMode) throw bad('Two-step sign-in is not used for the Test Centre business.');
     const u = requireUser(ctx); if (u.totp_enabled) throw bad('Two-step sign-in is already on.');
     const secret = newTotpSecret(); await ctx.env.DB.prepare('UPDATE users SET totp_secret=? WHERE id=?').bind(secret, u.id).run();
     const label = encodeURIComponent('Chain Genius:' + u.email);
