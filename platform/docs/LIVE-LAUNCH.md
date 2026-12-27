@@ -17,9 +17,20 @@ Open each link, check the target commit, tick "Set as a pre-release" and publish
 
 Then Claude runs the SCIE full tier in CI, which is the Playwright evidence, and confirms both baselines.
 
-## Launch-readiness record (single source; updated 26 Dec 2026, 21:45)
+## Launch-readiness record (single source; updated 27 Dec 2026, 01:00)
 
 ### Completed and evidenced
+- **Deploy run #35 (52017898960, owner-approved 26 Dec):** commit **af70c02**, uploaded as version f5f61ea8. Log: "Live payments requested: the live Stripe key will be set." and "STRIPE_SECRET_KEY set." No migrations.
+- **Live check run #51 (52028260640, read-only):**
+  - live version **80d053ad** (af70c02 plus the live key: setting a secret creates a new version); commit af70c02; health HTTP 200 (db true, production); all 14 migrations; 7 public pages 200;
+  - catalogue: Stock £39.99 and Manufacturing £59.99 shown with "ask"; **no Stripe settings stored**, so checkout stays **closed** (it needs the webhook secret from Payments → Connect, plus linked prices).
+- **Webhook handling (reviewed 27 Dec, already proven in test mode 26/26):** HMAC-SHA256 with constant-time comparison; 5-minute replay window; each Stripe event ID recorded once (duplicates acknowledged, not reprocessed).
+- **Search and sharing (27 Dec, development, ships with the next deploy):**
+  - robots.txt (portal and owner pages excluded) and sitemap.xml (18 public pages);
+  - canonical and social-preview tags on every public page; clearer home and pricing titles;
+  - the Insights title no longer promises case studies. Tests: static 11/11, browser 53/53.
+- **Rollback usable from a phone (27 Dec):** the rollback can now be started by `Request: roll back chain genius` in `platform/ROLLBACK-REQUEST.txt`, still behind the production approval. Before this it needed "Run workflow", which GitHub only shows for files on main. Checked on five cases; the run created by adding the file was cancelled unused.
+- **Owner operations guide:** `platform/docs/OPERATIONS.md` covers the daily routine, submissions and report release, payments, refunds, subscriptions, quotes, complaints, UK GDPR data requests, incidents (including the ICO 72-hour rule) and recovery.
 - **Token rotation, part 1 (26 Dec):**
   - Every job that uses Cloudflare declares its environment at job level: deploy, rollback, the live check (`live`) and the account check use `production`; `backup` uses `backup`.
   - **Backup with restore test, PASS:** run 51991566243, started by Claude from main. 29 tables, 365 rows, 13.56 MB encrypted; decrypted, the SHA-256 matches the manifest; restore test: every table count and total matches.
