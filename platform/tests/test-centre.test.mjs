@@ -162,6 +162,10 @@ ok(h1.status === 200 && h2.status !== 200 && h3.status === 200, 'T27 the Free He
 { const c = (await cust.post('/api/cases', { package: 'health-check' })).data.id; await cust.req('POST', `/api/cases/${c}/files?name=s.csv`, Buffer.from('SKU,On hand\nA,1\n'), true); const a = await cust.post(`/api/cases/${c}/submit`, {});
   const c2 = (await cust.post('/api/cases', { package: 'health-check' })).data.id; await cust.req('POST', `/api/cases/${c2}/files?name=s.csv`, Buffer.from('SKU,On hand\nA,1\n'), true); const b = await cust.post(`/api/cases/${c2}/submit`, {});
   ok(a.status === 200 && b.status !== 200, 'T28 the reset does not touch customers: a customer still has one Free Health Check', [a.status, b.status]); }
+{ const bz = (await owner.get('/api/admin/business?area=owner')).data, F = k => (bz.commercial.funnel.find(f => f.step.startsWith(k)) || {});
+  ok(F('Website visitors').value === null && F('Health Checks started').value === 1 && F('Health Checks sent').value === 1 && F('Bought a Diagnostic').value === 1 && F('SCIE Monitor').value === 0
+    && bz.subscriptionsActive === 0 && !bz.payIssues.some(p => p.org_id === tOrg) && bz.commercial.sales.length === 1 && bz.commercial.sales[0].pence === 3999,
+    'T28b the owner\'s funnel and sales count only the real customer: visitors "not measured", Test Centre subscriptions, refunds and failed payments never counted', { funnel: bz.commercial.funnel, subs: bz.subscriptionsActive, issues: bz.payIssues.map(p => p.org_id === tOrg), sales: bz.commercial.sales }); }
 r = await owner.post('/api/auth/logout'); me = (await owner.get('/api/auth/me')).data; const back = (await owner.get('/api/admin/test-centre')).status;
 ok(r.data.testCentre === true && me.user && me.user.email === 'owner@chain.test' && !me.testCentre && back === 200, 'T29 signing out inside the test business returns to the owner, still signed in', [r.data, me.user]);
 await owner.post('/api/admin/test-centre/open'); r = await owner.post('/api/test-centre/return'); me = (await owner.get('/api/auth/me')).data;

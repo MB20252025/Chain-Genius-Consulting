@@ -122,6 +122,34 @@ export function adminRoutes(r) {
     await audit(ctx.env, ctx, 'report.build_retry_requested', { org: j.org_id, case: j.case_id }); if (ctx.exec) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); return json({ ok: true });
   });
   // business reporting (13 Dec 2026): customers, work, quality, automation and money, from the platform's own records
+  // 28 Dec 2026: the owner's commercial view. Real customers only (never the showcase or Test Centre business); every figure is a
+  // count or sum of records; what the platform cannot measure (website visitors: no analytics, by design) is said, never estimated.
+  async function commercialView(D) {
+    const REAL = 'g.showcase=0 AND g.test=0', one = async (sql, ...b) => (await D.prepare(sql).bind(...b).first()) || {};
+    const PAID = `o.status IN ('paid','refunded') AND o.test=0 AND ${REAL} AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)`;
+    const hcStarted = (await one(`SELECT count(DISTINCT c.org_id) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package='health-check' AND c.example IS NULL AND ${REAL}`)).n || 0;
+    const hcSent = (await one(`SELECT count(DISTINCT c.org_id) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package='health-check' AND c.submitted_at IS NOT NULL AND c.example IS NULL AND ${REAL}`)).n || 0;
+    const hcReleased = (await one(`SELECT count(DISTINCT c.org_id) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package='health-check' AND c.released_at IS NOT NULL AND c.example IS NULL AND ${REAL}`)).n || 0;
+    const diagBuyers = (await one(`SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.product IN ('diagnostic-stock','diagnostic-manufacturing') AND ${PAID}`)).n || 0;
+    const hcToDiag = (await one(`SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.product IN ('diagnostic-stock','diagnostic-manufacturing') AND ${PAID} AND o.org_id IN (SELECT c.org_id FROM cases c WHERE c.package='health-check' AND c.released_at IS NOT NULL AND c.released_at<=o.paid_at)`)).n || 0;
+    const monitorOrgs = (await one(`SELECT count(DISTINCT s.org_id) n FROM subscriptions s JOIN orgs g ON g.id=s.org_id WHERE s.product IN ('monitor-monthly','monitor-annual') AND ${REAL}`)).n || 0;
+    const repeat = (await one(`SELECT count(*) n FROM (SELECT o.org_id FROM orders o JOIN orgs g ON g.id=o.org_id WHERE ${PAID} GROUP BY o.org_id HAVING count(*)>=2)`)).n || 0;
+    const subs = (await D.prepare(`SELECT s.product, s.status, s.cancel_at_period_end c, count(*) n FROM subscriptions s JOIN orgs g ON g.id=s.org_id WHERE ${REAL} GROUP BY s.product, s.status, s.cancel_at_period_end`).all()).results;
+    const sales = (await D.prepare(`SELECT o.product, count(*) n, sum(COALESCE(o.amount_pence,0)) pence, sum(COALESCE(o.refunded_pence,0)) refunded FROM orders o JOIN orgs g ON g.id=o.org_id WHERE ${PAID} GROUP BY o.product ORDER BY pence DESC`).all()).results;
+    const renewals = (await one(`SELECT count(*) n, sum(COALESCE(o.amount_pence,0)) pence FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.mode='subscription' AND o.provider_session IS NULL AND ${PAID}`));
+    const failed90 = (await one(`SELECT count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='failed' AND o.test=0 AND ${REAL} AND o.created_at>?`, new Date(Date.now() - 90 * 864e5).toISOString())).n || 0;
+    const outstanding = (await D.prepare(`SELECT c.id, c.title, g.name org_name, c.package, c.status, c.submitted_at FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at IS NOT NULL AND c.released_at IS NULL AND c.status NOT IN ('closed','draft') AND c.example IS NULL AND ${REAL} ORDER BY c.submitted_at LIMIT 20`).all()).results;
+    const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+    return { funnel: [
+        { step: 'Website visitors', value: null, note: 'Not measured: the site has no analytics or tracking cookies, by design.' },
+        { step: 'Health Checks started (businesses)', value: hcStarted },
+        { step: 'Health Checks sent with data', value: hcSent, rate: pct(hcSent, hcStarted) },
+        { step: 'Health Check reports released', value: hcReleased, rate: pct(hcReleased, hcSent) },
+        { step: 'Bought a Diagnostic (businesses)', value: diagBuyers, note: hcToDiag + ' after a released Health Check', rate: pct(hcToDiag, hcReleased) },
+        { step: 'SCIE Monitor (businesses, ever)', value: monitorOrgs, rate: pct(monitorOrgs, diagBuyers) },
+        { step: 'Repeat customers (2+ payments)', value: repeat } ],
+      sales, renewals: { n: renewals.n || 0, pence: renewals.pence || 0 }, subscriptions: subs, failedPayments90: failed90, outstandingReports: outstanding };
+  }
   r.on('GET', '/api/admin/business', async ctx => {
     requireAdmin(ctx); const D = ctx.env.DB, since = d => new Date(Date.now() - d * 864e5).toISOString(), one = async (sql, ...b) => (await D.prepare(sql).bind(...b).first()) || {};
     const rel = (await D.prepare("SELECT release_mode, count(*) n FROM files WHERE kind='report' AND released_at>? GROUP BY release_mode").bind(since(30)).all()).results;
@@ -137,12 +165,12 @@ export function adminRoutes(r) {
       upgrades: (await one(`SELECT count(*) n FROM cases c WHERE upgraded_from IS NOT NULL AND ${real}`)).n,
       upgradesSent: (await one(`SELECT count(*) n FROM cases c WHERE upgraded_from IS NOT NULL AND status<>'draft' AND ${real}`)).n,
       uploads7: (await one("SELECT count(*) n FROM files f JOIN cases c ON c.id=f.case_id WHERE f.kind='data' AND f.source='upload' AND f.uploaded_at>? AND " + real, since(7))).n };
-    const payIssues = (await D.prepare("SELECT o.id, o.org_id, g.name org_name, o.product, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at FROM orders o LEFT JOIN orgs g ON g.id=o.org_id WHERE (o.status IN ('failed','cancelled','refunded') OR o.refunded_pence>0) AND o.created_at>? ORDER BY o.created_at DESC LIMIT 20").bind(since(90)).all()).results;
+    const payIssues = (await D.prepare("SELECT o.id, o.org_id, g.name org_name, o.product, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at FROM orders o LEFT JOIN orgs g ON g.id=o.org_id WHERE (o.status IN ('failed','cancelled','refunded') OR o.refunded_pence>0) AND o.created_at>? AND o.test=0 AND COALESCE(g.test,0)=0 AND COALESCE(g.showcase,0)=0 ORDER BY o.created_at DESC LIMIT 20").bind(since(90)).all()).results;
     return json({ funnel, payIssues, customers: (await one('SELECT count(*) n FROM orgs WHERE showcase=0 AND test=0')).n, payingCustomers: (await one("SELECT count(DISTINCT o.org_id) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='paid' AND g.showcase=0 AND g.test=0 AND o.test=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)")).n, users: (await one("SELECT count(*) n FROM users u WHERE u.role='customer' AND u.disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM memberships m JOIN orgs g ON g.id=m.org_id WHERE m.user_id=u.id AND (g.showcase=1 OR g.test=1))")).n,
       newCustomers30: (await one('SELECT count(*) n FROM orgs WHERE created_at>? AND showcase=0 AND test=0', since(30))).n, assessments30: (await one('SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at>? AND c.example IS NULL AND g.showcase=0 AND g.test=0', since(30))).n,
       releases30: rel, quality30: qc, heldNow: held, turnaroundDays90: turn.d == null ? null : Math.round(turn.d * 10) / 10, released90: turn.n,
       buildsFailed30: (await one("SELECT count(*) n FROM render_jobs WHERE status='failed' AND finished_at>?", since(30))).n, buildsWaiting: (await one("SELECT count(*) n FROM render_jobs WHERE status IN ('queued','running')")).n,
-      revenue: money, subscriptionsActive: (await one("SELECT count(*) n FROM subscriptions WHERE status='active'")).n, usesUnspent: (await one("SELECT sum(uses_left) n FROM entitlements WHERE status='active'")).n || 0,
+      revenue: money, subscriptionsActive: (await one("SELECT count(*) n FROM subscriptions s JOIN orgs g ON g.id=s.org_id WHERE s.status='active' AND g.test=0 AND g.showcase=0")).n, commercial: await commercialView(D), usesUnspent: (await one("SELECT sum(uses_left) n FROM entitlements WHERE status='active'")).n || 0,
       // validating the release rules before automatic release is switched on: what the consultant decided on reports the rules graded
       validation: (await D.prepare("SELECT qc_level, decision, count(*) n, sum(CASE WHEN commentary IS NOT NULL AND commentary<>'' THEN 1 ELSE 0 END) withCommentary FROM files WHERE kind='report' AND decision IS NOT NULL GROUP BY qc_level, decision").all()).results,
       autoRelease: String(ctx.env.AUTO_RELEASE || 'off'), payments: !!(ctx.env.STRIPE_SECRET_KEY && ctx.env.STRIPE_WEBHOOK_SECRET) });
