@@ -136,6 +136,17 @@
   /* Alternative suppliers (20 Dec 2026): what the latest analysis saw for single-sourced products, the approvals in force for this
      customer, and every change. Approving needs a reason; the customer's own data decides what can never be approved. */
   const ALT_STATUS = { listed: 'Listed, not verified', previous: 'Previous supplier, not verified', verified: 'Verified', approved: 'Approved by you', 'not usable': 'Not usable' };
+  // SHADOW indicators (28 Dec 2026): proposed checks run on the latest build, for the owner's review; never in the customer's report
+  function shadowSection(A) {
+    const S = A && A.shadow; if (!S || S.error) return '';
+    const n = (S.dead || []).length + (S.outrun || []).length + (S.price || []).length + (S.spike || []).length, gbp = v => v == null ? 'no cost recorded' : '£' + v.toLocaleString('en-GB');
+    const li = (arr, f) => arr.slice(0, 8).map(x => `<li>${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: ${f(x)}</li>`).join('');
+    return `<section class="cg-card" id="shadow-checks"><h2>Proposed checks (shadow)</h2><p class="cg-hint">Combined indicators awaiting your approval. They are worked out on each build but never appear in the customer's report.${n ? '' : ' Nothing raised for this case.'}${(S.notes || []).length ? ' ' + S.notes.map(esc).join(' ') : ''}</p>
+      ${(S.dead || []).length ? `<h3>Dead stock still being bought</h3><ul>${li(S.dead, x => `${x.onHand} on hand, no sales for 6 months, ${x.orders} order(s) for ${x.orderedQty} in the last 6 months (${gbp(x.valueGBP)}), latest ${esc(x.lastOrder)}`)}</ul>` : ''}
+      ${(S.outrun || []).length ? `<h3>Demand outrunning cover</h3><ul>${li(S.outrun, x => `sales up ${x.upPct}% (${x.recentMonthly}/month against ${x.monthlyAverage}); stock lasts ${x.daysAtRecent} days at the recent rate (${x.daysAtAverage} at the average), lead time ${x.leadTimeDays} days`)}</ul>` : ''}
+      ${(S.price || []).length ? `<h3>Purchase price far from recorded cost</h3><ul>${li(S.price, x => `orders at £${x.medianOrderCost} against a recorded £${x.recordedCost} (${x.ratio}x, ${x.lines} lines): check pack size or unit`)}</ul>` : ''}
+      ${(S.spike || []).length ? `<h3>One month distorting the average</h3><ul>${li(S.spike, x => `${x.units} units in one month, ${x.times}x the usual ${x.medianOther}`)}</ul>` : ''}</section>`;
+  }
   function altSection(A) {
     if (!A || (!(A.candidates || []).length && !Object.keys(A.approved || {}).length)) return '';
     const inForce = (sku, sup) => !!((A.approved || {})[sku] || {})[sup];
@@ -185,6 +196,7 @@
           ${x.objects.downloads.length ? `<br><strong>Downloaded copies to delete on the computers used:</strong> ${x.objects.downloads.map(dl => `${dateTime(dl.at)} ${esc(JSON.parse(dl.detail || '{}').name || '')}`).join('; ')}` : '<br>No downloads were recorded.'}<br><span class="cg-hint">${esc(x.remaining)}</span></div>`).join('')}</section>
       ${d.payment ? `<section class="cg-card cg-needhelp" id="pay"><h2>Payment</h2><p>${esc(d.payment.name)}: sent ${d.case.submittedAt ? dateTime(d.case.submittedAt) + ' ' : ''}under the earlier invoice terms, before payment became online only, for <strong>${esc(d.payment.price)}</strong>, and not yet paid. The report is not released, automatically or by you, until the payment is recorded.</p>${d.case.submittedAt ? '<button type="button" class="cg-btn" id="paid">Record the payment</button> <span class="cg-hint">If the report is already approved, it is released at the same time.</span>' : ''}<p id="pay-msg" role="status"></p></section>` : ''}
       ${altSection(d.alternatives)}
+      ${shadowSection(d.alternatives)}
       <section class="cg-card"><h2>Messages</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.createdAt)}<p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p class="cg-hint">None.</p>'}</section>
       <section class="cg-card"><h2>Consultant notes</h2>${d.notes.map(n => `<p><span class="cg-hint">${dateTime(n.created_at)} ${esc(n.author)}</span><br>${esc(n.text)}</p>`).join('')}<form id="note"><textarea name="text" rows="2" required aria-label="Note"></textarea><button class="cg-btn cg-small">Add note</button></form><p class="cg-hint">Never shown to the customer.</p></section>
       <section class="cg-card"><h2>Audit</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(e.action)} ${e.detail ? '<span class="cg-hint">' + esc(e.detail) + '</span>' : ''}</li>`).join('')}</ul></section>

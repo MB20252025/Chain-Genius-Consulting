@@ -51,7 +51,8 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   if (customerName) await page.evaluate(n => { const el = document.querySelector('input[data-report-for]'); if (el) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); } }, String(customerName).slice(0, 120));
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
-  await page.addScriptTag({ url: base + '/vendor/exposure.js' }); // the exposure summary at the start of the report (20 Dec 2026)
+  await page.addScriptTag({ url: base + '/vendor/exposure.js' });
+  await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost, alts) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -63,6 +64,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;
       if (wb && RS && (wb.Sheets[RS.SHEET] || (RS.SUPPLIER_SHEET && wb.Sheets[RS.SUPPLIER_SHEET]))) {
         const rows = wb.Sheets[RS.SHEET] ? XLSX.utils.sheet_to_json(wb.Sheets[RS.SHEET], { defval: null }) : [];
+        try { const res0 = CGEngine.current().result; if (window.SCIE_SHADOW && SCIE_SHADOW.insightsShadow) out.shadowInsights = SCIE_SHADOW.insightsShadow(res0.fg, rows, { snapshot: +res0.snap > 0 ? +res0.snap : undefined }); } catch (e) { out.shadowInsights = { error: String(e && e.message || e).slice(0, 120) }; }
         const a = RS.analyse(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
         // the consultant's case page lists the alternative suppliers seen for single-sourced products, to review and approve
         const supName = id => ((a.suppliers || []).find(x => x.id === id) || {}).name || null;
