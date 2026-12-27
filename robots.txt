@@ -1,0 +1,14 @@
+# Chain Genius Consulting
+User-agent: *
+Allow: /
+# customer portal and owner area: private, not for search
+Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /invite
+Disallow: /render
+Disallow: /reset
+Disallow: /setup
+Disallow: /verify
+Disallow: /scie/
+Sitemap: https://chain-genius.mckinlay-benn.workers.dev/sitemap.xml

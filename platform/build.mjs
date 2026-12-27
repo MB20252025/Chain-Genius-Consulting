@@ -54,6 +54,6 @@ if (!existsSync(join(dist, 'examples', 'manifest.json'))) throw new Error('examp
     writeFileSync(join(dist, f), h); }
   for (const [st, c] of classes) css += `.${c}{${st.split(';').map(x => x.trim()).filter(Boolean).map(x => x + ' !important').join(';')}}\n`;
   writeFileSync(join(dist, 'site-inline.css'), css);
-  for (const f of ['script.js', 'styles.css', 'prices.js']) cpSync(join(root, f), join(dist, f));
+  for (const f of ['script.js', 'styles.css', 'prices.js', 'robots.txt', 'sitemap.xml']) cpSync(join(root, f), join(dist, f));
   cpSync(join(root, 'resources'), join(dist, 'resources'), { recursive: true, force: false, errorOnExist: false }); }
 console.log('built', dist);
