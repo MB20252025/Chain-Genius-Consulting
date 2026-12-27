@@ -32,10 +32,12 @@ async function pay(url, card = '4242424242424242') { // Stripe's Checkout page; 
   const pg = await br.newPage(); try { await pg.setViewport({ width: 1100, height: 1400 }); await pg.goto(url, { waitUntil: 'networkidle2', timeout: 60e3 });
     const find = async sels => { for (const f of pg.frames()) for (const sel of sels) { const e = await f.$(sel).catch(() => null); if (e && await e.evaluate(x => { const b = x.getBoundingClientRect(); return !x.disabled && !x.readOnly && b.width > 0 && b.height > 0; }).catch(() => false)) return e; } return null; };
     const fill = async (sels, v) => { const e = await find(sels); if (e) { await e.click({ clickCount: 3 }); await e.type(v, { delay: 20 }); } return !!e; };
-    let num = null; for (let k = 0; k < 60 && !num; k++) { num = await find(['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]']); if (!num) { await pg.click('::-p-text(Card)').catch(() => null); await sleep(1000); } }
-    if (!num) throw new Error('card number field not found');
+    const CARD = ['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]', 'input[name="cardnumber"]', 'input[placeholder="Card number"]', 'input[aria-label*="Card number"]'];
+    let num = null; for (let k = 0; k < 45 && !num; k++) { num = await find(CARD); if (!num && k === 5) await pg.click('input[type=radio][value=card]').catch(() => null); if (!num) await sleep(1000); }
+    if (!num) { const seen = []; for (const f of pg.frames()) seen.push(...await f.$$eval('input', els => els.map(e => [e.id, e.name, e.autocomplete, e.placeholder, e.disabled ? 'disabled' : '', e.readOnly ? 'readonly' : '', Math.round(e.getBoundingClientRect().width)].filter(Boolean).join('/'))).catch(() => []));
+      log('STEP inputs seen: ' + seen.slice(0, 25).join(' | ')); throw new Error('card number field not found'); }
     const save = await find(['#enableStripePass', 'input[name="enableStripePass"]']); if (save && await save.evaluate(x => x.checked)) await save.click().catch(() => null); // no Link account, no phone number
-    await fill(['#cardNumber', 'input[name="number"]', 'input[autocomplete="cc-number"]'], card);
+    await num.click({ clickCount: 3 }); await num.type(card, { delay: 20 });
     await fill(['#cardExpiry', 'input[name="expiry"]', 'input[autocomplete="cc-exp"]'], '12 / 34');
     await fill(['#cardCvc', 'input[name="cvc"]', 'input[autocomplete="cc-csc"]'], '123');
     await fill(['#billingName', 'input[name="name"]', 'input[autocomplete="cc-name"]'], 'Test Buyer');

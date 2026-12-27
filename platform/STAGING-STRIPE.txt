@@ -11,3 +11,5 @@ test centre run 3 (Pay button by text) 2026-12-27T01:52:59Z
 Request: test centre
 test centre run 4 (Pay button exact) 2026-12-27T02:02:42Z
 Request: test centre
+test centre run 5 (Monitor card field) 2026-12-27T02:09:57Z
+Request: test centre
