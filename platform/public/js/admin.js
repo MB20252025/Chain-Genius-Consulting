@@ -140,7 +140,7 @@
   function shadowSection(A) {
     const S = A && A.shadow; if (!S || S.error) return '';
     const n = (S.dead || []).length + (S.outrun || []).length + (S.price || []).length + (S.spike || []).length, gbp = v => v == null ? 'no cost recorded' : '£' + v.toLocaleString('en-GB');
-    const li = (arr, f) => arr.slice(0, 8).map(x => `<li>${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: ${f(x)}</li>`).join('');
+    const li = (arr, f) => arr.slice(0, 8).map(x => `<li>${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: ${f(x)}${x.why ? `<br><span class="cg-hint">Why: ${esc(x.why)}</span>` : ''}</li>`).join('');
     return `<section class="cg-card" id="shadow-checks"><h2>Proposed checks (shadow)</h2><p class="cg-hint">Combined indicators awaiting your approval. They are worked out on each build but never appear in the customer's report.${n ? '' : ' Nothing raised for this case.'}${(S.notes || []).length ? ' ' + S.notes.map(esc).join(' ') : ''}</p>
       ${(S.dead || []).length ? `<h3>Dead stock still being bought</h3><ul>${li(S.dead, x => `${x.onHand} on hand, no sales for 6 months, ${x.orders} order(s) for ${x.orderedQty} in the last 6 months (${gbp(x.valueGBP)}), latest ${esc(x.lastOrder)}`)}</ul>` : ''}
       ${(S.outrun || []).length ? `<h3>Demand outrunning cover</h3><ul>${li(S.outrun, x => `sales up ${x.upPct}% (${x.recentMonthly}/month against ${x.monthlyAverage}); stock lasts ${x.daysAtRecent} days at the recent rate (${x.daysAtAverage} at the average), lead time ${x.leadTimeDays} days`)}</ul>` : ''}
@@ -150,10 +150,10 @@
   // Supplier scorecard PROTOTYPE (28 Dec 2026): what a one-off scorecard product would contain, from this case's latest build
   function scorecardSection(A) {
     const S = A && A.scorecard; if (!S || !S.length) return '';
-    const grade = x => x.onTimePct == null || x.orders < 3 ? 'Not enough orders' : x.onTimePct >= 90 && (x.shortPct || 0) <= 5 ? 'Reliable' : x.onTimePct >= 70 ? 'Watch' : 'Unreliable';
+    const grade = x => (x.onTimePct == null || x.orders < 3 ? 'Not enough orders' : x.onTimePct >= 90 && (x.shortPct || 0) <= 5 ? 'Reliable' : x.onTimePct >= 70 ? 'Watch' : 'Unreliable') + (x.orders >= 3 && x.orders < 10 ? ' (limited evidence: ' + x.orders + ' orders)' : '');
     const trend = x => x.recentMedianLeadDays != null && x.priorMedianLeadDays != null ? (x.recentMedianLeadDays > x.priorMedianLeadDays * 1.2 ? 'slower' : x.recentMedianLeadDays < x.priorMedianLeadDays * 0.8 ? 'faster' : 'steady') : '–';
     const v = (n, u = '') => n == null ? '–' : n + u;
-    return `<section class="cg-card" id="scorecard"><h2>Supplier scorecard (prototype)</h2><p class="cg-hint">What a one-off Supplier Performance Scorecard would show for this business, from its purchase orders. Not offered to customers; for your review of the product idea. Grades: Reliable = 90%+ on time and 5% or fewer short; Watch = 70%+; fewer than 3 orders = not graded.</p>
+    return `<section class="cg-card" id="scorecard"><h2>Supplier scorecard (prototype)</h2><p class="cg-hint">What a one-off Supplier Performance Scorecard would show for this business, from its purchase orders. Not offered to customers; for your review of the product idea. Grades: Reliable = 90%+ on time and 5% or fewer short; Watch = 70%+; fewer than 3 orders = not graded; 3 to 9 orders = graded with limited evidence.</p>
       <table class="cg-table cg-stack"><thead><tr><th>Supplier</th><th>Orders</th><th>On time</th><th>Typical lateness</th><th>Short deliveries</th><th>Lead time (measured / stated)</th><th>Recent lead time</th><th>Grade</th></tr></thead><tbody>
       ${S.map(x => `<tr><td data-label="Supplier">${esc(x.name || x.id)}</td><td data-label="Orders">${x.orders}</td><td data-label="On time">${v(x.onTimePct, '%')}</td><td data-label="Lateness">${v(x.medianDaysLate, ' days')}</td><td data-label="Short">${v(x.shortPct, '%')}</td><td data-label="Lead time">${v(x.medianLeadDays)} / ${v(x.statedLeadDays)} days</td><td data-label="Recent">${trend(x)}</td><td data-label="Grade">${grade(x)}</td></tr>`).join('')}</tbody></table></section>`;
   }

@@ -33,12 +33,15 @@ const P = (o) => Object.assign({ id: 'P', name: 'Product', h: [10, 10, 10, 10, 1
 // dead stock still bought
 let o = SH([P({ id: 'D1', h: [8, 6, 0, 0, 0, 0, 0, 0], m: 2, av: 40, cost: 3 })], [{ SKU: 'D1', Order_Date: iso(40), Ordered_Qty: 20, Unit_Cost_GBP: 2.5 }, { SKU: 'D1', Order_Date: iso(300), Ordered_Qty: 50 }], { snapshot: t0 });
 ok(o.dead.length === 1 && o.dead[0].orders === 1 && o.dead[0].orderedQty === 20 && o.dead[0].valueGBP === 50 && o.dead[0].lastOrder === iso(40), 'IS3 dead stock still bought: 6 months without sales, stock on hand, one order in the last 182 days valued at its own unit cost (20 x £2.50)');
-o = SH([P({ id: 'D2', h: [0, 0, 0, 0, 0, 0], av: 5, cost: null })], [{ SKU: 'D2', Order_Date: iso(10), Ordered_Qty: 4 }], { snapshot: t0 });
+o = SH([P({ id: 'D2', h: [3, 0, 0, 0, 0, 0, 0], av: 5, cost: null })], [{ SKU: 'D2', Order_Date: iso(10), Ordered_Qty: 4 }], { snapshot: t0 });
 ok(o.dead.length === 1 && o.dead[0].valueGBP === null, 'IS4 no unit cost anywhere: listed with no amount (never £0)');
-o = SH([P({ id: 'D3', h: [0, 0, 0, 0, 0, 0], av: 5 })], [{ SKU: 'D3', Order_Date: iso(10), Ordered_Qty: 4, PO_Status: 'Cancelled' }], { snapshot: t0 });
-const o2 = SH([P({ id: 'D4', h: [0, 0, 0, 0, 0], av: 5 })], [{ SKU: 'D4', Order_Date: iso(10), Ordered_Qty: 4 }], { snapshot: t0 }), o3 = SH([P({ id: 'D5', h: [0, 0, 0, 0, 0, 0], av: 0 })], [{ SKU: 'D5', Order_Date: iso(10), Ordered_Qty: 4 }], { snapshot: t0 });
+o = SH([P({ id: 'D3', h: [3, 0, 0, 0, 0, 0, 0], av: 5 })], [{ SKU: 'D3', Order_Date: iso(10), Ordered_Qty: 4, PO_Status: 'Cancelled' }], { snapshot: t0 });
+const o2 = SH([P({ id: 'D4', h: [0, 0, 0, 0, 0], av: 5 })], [{ SKU: 'D4', Order_Date: iso(10), Ordered_Qty: 4 }], { snapshot: t0 }), o3 = SH([P({ id: 'D5', h: [3, 0, 0, 0, 0, 0, 0], av: 0 })], [{ SKU: 'D5', Order_Date: iso(10), Ordered_Qty: 4 }], { snapshot: t0 });
 ok(!o.dead.length && !o2.dead.length && !o3.dead.length, 'IS5 silent for a cancelled order, under 6 months of history, or no stock on hand');
 ok(SH([P({ id: 'D6', h: [0, 0, 0, 0, 0, 0] })], [], { snapshot: t0 }).notes.some(n => /were not run/.test(n)), 'IS6 without purchase-order lines it says the purchase checks were not run');
+ok(!SH([P({ id: 'D7', h: [0, 0, 0, 0, 0, 0, 0, 0], av: 30 })], [{ SKU: 'D7', Order_Date: iso(20), Ordered_Qty: 30 }], { snapshot: t0 }).dead.length, 'IS6b a product that has never sold (newly listed, being stocked) is not called dead stock');
+ok(/no sales in any of the last 6 months; 40 still in stock; 1 order/.test(SH([P({ id: 'D1', h: [8, 6, 0, 0, 0, 0, 0, 0], m: 2, av: 40, cost: 3 })], [{ SKU: 'D1', Order_Date: iso(40), Ordered_Qty: 20, Unit_Cost_GBP: 2.5 }], { snapshot: t0 }).dead[0].why)
+  && /latest month, so it may be a real change/.test(SH([P({ id: 'S4', h: [4, 5, 4, 6, 5, 4, 5, 60] })], [], { snapshot: t0 }).spike[0].why), 'IS6c each item explains why it was raised; a spike in the latest month is flagged as possibly a real change');
 // demand outrunning cover: average 10/month, last 3 months 15, 15, 16 (+53%), 18 units on hand, lead time 14 days
 o = SH([P({ id: 'O1', h: [10, 10, 10, 10, 10, 10, 15, 15, 16], m: 10, av: 18, lt: 14 })], [], { snapshot: t0 });
 ok(o.outrun.length === 1 && o.outrun[0].upPct === 53 && o.outrun[0].daysAtRecent === 36 && o.outrun[0].daysAtAverage === 55 && o.outrun[0].leadTimeDays === 14,
