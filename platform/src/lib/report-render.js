@@ -8,7 +8,7 @@
 //   - a scope line that is true for the hosted service (the files were uploaded to the portal, not kept on one device);
 // It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
-import { compareFindings, sinceLastHtml } from './monitor-compare.js';
+import { compareFindings, withHistory, sinceLastHtml } from './monitor-compare.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function renderReport(browser, { base, token, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
@@ -175,9 +175,9 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     }, customerName ? String(customerName).slice(0, 120) : '', 30, !!summary.resale);
     summary.reportKind = 'health-check'; summary.hcExposure = await page.evaluate(() => { const t = document.querySelector('#scie-view .scie-hc-exposure'); return t ? { rows: t.querySelectorAll('tbody tr').length, text: t.innerText.slice(0, 3000) } : null; });
   } else if (previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
-    try { const diff = compareFindings(previous.findings, summary.findingsDetail), html = sinceLastHtml(diff, previous.date);
+    try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date);
       if (html) { await page.evaluate(h => { const v = document.querySelector('.scie-report'), ex = v && v.querySelector('.scie-report-exec'), d = document.createElement('div'); d.innerHTML = h;
-        if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
+        if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
     } catch (e) { summary.notes = (summary.notes || []).concat(['comparison with the last report left out: ' + String(e && e.message || e).slice(0, 120)]); }
   }
   if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });

@@ -5,7 +5,7 @@
 // consultant reviews, adds commentary, rebuilds, approves and releases; the customer downloads the finished PDF. The PDF text
 // is read back with pdftotext. Demonstration data only.
 import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-import { compareFindings, sinceLastHtml } from '../src/lib/monitor-compare.js'; import { createRequire } from 'node:module'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { compareFindings, withHistory, sinceLastHtml } from '../src/lib/monitor-compare.js'; import { createRequire } from 'node:module'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine';
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 500))); };
 class Client {
@@ -107,6 +107,21 @@ await admin.post(`/api/admin/cases/${cid}/reports/${r.data.file}/withdraw`);
 r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/release`); ok(r.status === 200, 'P26 released by the consultant (paid before sending: no payment step)', r.data);
 r = await cust.get(`/api/cases/${cid}`); const shown = r.data.files.filter(f => f.kind === 'report');
 ok(r.data.case.status === 'report-ready' && shown.length === 1 && shown[0].id === rep.id, 'P27 the customer sees only the released version');
+// --- SCIE Monitor end to end (28 Dec 2026): the next refresh is built with "Since your last report" from the released report above.
+// The refresh is issued by the owner's existing goodwill grant (the same entitlement a Monitor subscription issues); same files.
+{ const oc = (await cust.get(`/api/cases/${cid}`)).data.case.orgId;
+  let g = await admin.post(`/api/admin/orgs/${oc}/entitlements`, { product: 'monitor', uses: 1, until: new Date(Date.now() + 30 * 864e5).toISOString() });
+  const mr = await cust.post('/api/cases', { package: 'monitor', title: 'Monitor refresh' }), mc = mr.data.id;
+  for (const f of files) await cust.req('POST', `/api/cases/${mc}/files?name=${encodeURIComponent(f.name)}`, f.buf, { raw: true });
+  await cust.put(`/api/cases/${mc}/mapping`, { plan: IN.forSave ? IN.forSave(P) : P, result: res, signatures: IN.signatures(wb, P) });
+  const sm = await cust.post(`/api/cases/${mc}/submit`, { message: 'Monthly refresh.' }); await admin.post('/api/test/queue'); const mb = await waitReport(mc);
+  const md = (await admin.get(`/api/admin/cases/${mc}`)).data, mrep = (md.files || []).find(f => f.kind === 'report'), msum = mrep && mrep.summary;
+  const mpdf = mrep ? (await admin.get(`/api/cases/${mc}/files/${mrep.id}/download`)).data : null, mtxt = mpdf ? pdfText(mpdf).replace(/\s+/g, ' ') : '';
+  if (process.env.SAVE_MONITOR_PDF && mpdf) fs.writeFileSync(process.env.SAVE_MONITOR_PDF, mpdf);
+  ok(g.status === 201 && mr.status === 201 && sm.status === 200 && mb, 'M-E1 a Monitor refresh for the same business is sent and built (refresh issued by the owner grant)', { g: g.data, mr: mr.data, sm: sm.data });
+  ok(msum && msum.sinceLast && msum.sinceLast.from === cid && msum.sinceLast.unchanged === true && msum.sinceLast.new === 0 && msum.sinceLast.gone === 0, 'M-E2 the build compared it with the released Diagnostic: same files, so the same findings, said as unchanged (nothing invented)', msum && msum.sinceLast);
+  ok(/Since your last report/.test(mtxt) && /The same \d+ findings? as in your report of/.test(mtxt) && /never savings/.test(mtxt), 'M-E3 the Monitor PDF carries the "Since your last report" section after the executive summary', mtxt.slice(0, 1200));
+  const dpdf = pdfText((await admin.get(`/api/cases/${cid}/files/${rep.id}/download`)).data); ok(!/Since your last report/.test(dpdf), 'M-E4 the Diagnostic itself has no comparison section (Monitor only)'); }
 const got = (await cust.get(`/api/cases/${cid}/files/${rep.id}/download`)).data; if (process.env.SAVE_PDF) fs.writeFileSync(process.env.SAVE_PDF, got); ok(crypto.createHash('sha256').update(got).digest('hex') === rep.sha256, 'P28 the customer downloads exactly the approved PDF');
 ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => m.to_email === 'pat@paws.test' && /Your report is ready/.test(m.subject)), 'P29 the customer is emailed when the report is released');
 ov = (await admin.get('/api/admin/overview')).data; ok(!ov.queue.some(q => q.caseId === cid), 'P30 nothing left in the consultant\'s queue for this assessment', ov.queue.filter(q => q.caseId === cid));
@@ -154,5 +169,9 @@ r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now
     && R('EXCESS').urgency === 'more urgent' && R('FG-CRITICAL').productsAdded.join() === 'C' && R('FG-CRITICAL').productsGone.join() === 'A' && R('FG-CRITICAL').wasStake === 1500 && !d.unchanged,
     'M-C1 Monitor comparison: new, still open and no longer found, matched by finding type; urgency, amount and product changes; data-scope note ignored', d.rows);
   ok(/28 Nov 2026/.test(h) && /1 new finding, 2 still open, 1 no longer found/.test(h) && /No longer found in this month/.test(h) && /£1,500 → £800/.test(h) && /never savings/.test(h) && !/saved|saving of/i.test(h), 'M-C2 the section states counts, the earlier date and amounts as recorded, and never claims savings', h.slice(0, 400));
+  { const older = [{ id: 'POLICY-ROP', tier: 'Monitor', title: 'x' }, { id: 'EXCESS', tier: 'Monitor', title: 'x' }, { id: 'FG-CRITICAL', tier: 'Act now', title: 'x' }];
+    const hd = withHistory(compareFindings(prev, cur), [{ findings: prev, date: '2026-11-28' }, { findings: older, date: '2026-10-28' }, { findings: [{ id: 'FG-CRITICAL' }], date: '2026-09-28' }]), H = id => hd.rows.find(r => r.id === id), hh = sinceLastHtml(hd, '2026-11-28');
+    ok(H('POLICY-ROP').change === 'back' && H('POLICY-ROP').lastSeen === '2026-10-28' && hd.backCount === 1 && hd.newCount === 0 && H('FG-CRITICAL').streak === 4 && H('FG-CRITICAL').since === '2026-09-28' && H('EXCESS').streak === 3 && H('EXCESS').since === '2026-10-28'
+      && /1 back again/.test(hh) && /Back again \(last seen 28 Oct 2026/.test(hh) && /open in 4 reports in a row, since 28 Sept? 2026/.test(hh), 'M-C4 history: a finding missing last time but seen before is "back again"; open findings show how many reports in a row and since when', [hd.rows, hh.slice(0, 900)]); }
   const same = compareFindings(prev, prev); ok(same.unchanged && /The same 3 findings/.test(sinceLastHtml(same, '2026-11-28')) && sinceLastHtml(compareFindings([], []), null) === '', 'M-C3 an unchanged month says so; no findings either time adds no section'); }
 console.log(`\nreport: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
