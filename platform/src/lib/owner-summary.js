@@ -27,6 +27,19 @@ export async function ownerSummary(env, at = new Date(), { force = false } = {})
   const beat = await D.prepare("SELECT at FROM heartbeats WHERE name='reports'").first();
   const stale = !beat || at.getTime() - Date.parse(beat.at) > 60 * 60000;
   const age = s => Math.max(0, Math.round((at.getTime() - Date.parse(s)) / 864e5));
+  // week-on-week (28 Dec 2026): the same counts for the 7 days before, report turnaround, Monitor starts and cancellations
+  const prevSince = new Date(at.getTime() - 14 * 864e5).toISOString();
+  const cnt = async (sql, a1, a2) => ((await D.prepare(sql).bind(a1, a2).first()) || {}).n || 0;
+  const prev = {
+    newOrgs: await cnt("SELECT count(*) n FROM orgs g WHERE g.created_at>? AND g.created_at<=? AND g.showcase=0 AND g.test=0", prevSince, since),
+    hcSent: await cnt("SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package='health-check' AND c.submitted_at>? AND c.submitted_at<=? AND c.example IS NULL AND g.showcase=0 AND g.test=0", prevSince, since),
+    sales: await cnt("SELECT count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.paid_at>? AND o.paid_at<=? AND o.status IN ('paid','refunded') AND o.test=0 AND g.showcase=0 AND g.test=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)", prevSince, since) };
+  const tt = (await D.prepare("SELECT c.submitted_at s, f.released_at r FROM files f JOIN cases c ON c.id=f.case_id JOIN orgs g ON g.id=c.org_id WHERE f.kind='report' AND f.released_at>? AND c.submitted_at IS NOT NULL AND c.example IS NULL AND g.showcase=0 AND g.test=0").bind(since).all()).results
+    .map(x => (Date.parse(x.r) - Date.parse(x.s)) / 36e5).filter(h => h >= 0).sort((a, b) => a - b);
+  const medH = tt.length ? tt[Math.floor((tt.length - 1) / 2)] : null;
+  const monStart = ((await D.prepare("SELECT count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.product IN ('monitor-monthly','monitor-annual') AND o.provider_session IS NOT NULL AND o.paid_at>? AND o.test=0 AND g.showcase=0 AND g.test=0").bind(since).first()) || {}).n || 0;
+  const monEnd = ((await D.prepare("SELECT count(*) n FROM subscriptions s JOIN orgs g ON g.id=s.org_id WHERE s.product IN ('monitor-monthly','monitor-annual') AND s.status IN ('canceled','cancelled') AND s.updated_at>? AND g.showcase=0 AND g.test=0").bind(since).first()) || {}).n || 0;
+  const vs = (now, before) => ` (week before: ${before})`;
   const attention = [
     outstanding.length ? `${outstanding.length} report(s) sent but not released; oldest ${age(outstanding[0].submitted_at)} day(s): ${outstanding.slice(0, 5).map(c => `${c.id} (${c.name})`).join(', ')}` : '',
     failed ? `${failed} failed payment(s) this week` : '',
@@ -37,15 +50,15 @@ export async function ownerSummary(env, at = new Date(), { force = false } = {})
   const body = `Weekly summary for the 7 days to ${day}. Real customers only: the showcase and Test Centre businesses are not counted.
 
 Customers
-- New businesses: ${newOrgs}
-- Free Health Checks sent: ${hcSent}
+- New businesses: ${newOrgs}${vs(newOrgs, prev.newOrgs)}
+- Free Health Checks sent: ${hcSent}${vs(hcSent, prev.hcSent)}
 - Paid assessments sent: ${paidSent}
-- Reports released: ${released}
+- Reports released: ${released}${medH != null ? ` (median ${medH < 48 ? Math.round(medH) + ' hours' : Math.round(medH / 24) + ' days'} from sending to release)` : ''}
 
 Money
-- Payments taken: ${sales.n || 0} (${gbp(sales.pence)})
+- Payments taken: ${sales.n || 0} (${gbp(sales.pence)})${vs(sales.n || 0, prev.sales)}
 - Refunds: ${refunds.n || 0} (${gbp(refunds.pence)})
-- Active SCIE Monitor subscriptions: ${monitor}
+- Active SCIE Monitor subscriptions: ${monitor} (${monStart} started, ${monEnd} ended this week)
 
 ${attention.length ? 'Needs your attention\n' + attention.map(a => '- ' + a).join('\n') : 'Nothing needs your attention.'}
 
