@@ -83,6 +83,9 @@ ok(P('diagnostic-stock').price === 39.99 && P('diagnostic-manufacturing').price 
 r = await cust.post('/api/billing/checkout', { product: 'diagnostic-stock' }); let ck = lastCheckout();
 ok(r.status === 200 && ck.f['line_items[0][price]'] === 'price_ds' && !('line_items[0][price_data][unit_amount]' in ck.f) && !ck.f['metadata[test]'],
   'T8 a customer\'s checkout uses the linked live price, never the £1 test line', ck && ck.f);
+{ const cOrd = r.data.order; await paid(cOrd, { payment_intent: 'pi_cust', amount_total: 3999 });
+  const sale = ((await owner.get('/api/admin/outbox')).data.outbox || []).filter(m => m.to_email === 'owner@chain.test' && /^New sale: SCIE Diagnostic: Stock/.test(m.subject));
+  ok(sale.length === 1 && /Alder Garden Ltd \(fictional\)/.test(sale[0].body) && /£39\.99/.test(sale[0].body), 'T8b a real customer payment emails the owner "New sale" with the business and amount', sale.map(m => m.subject)); }
 r = await cust.post('/api/billing/checkout', { product: 'diagnostic-manufacturing' }); ok(r.status === 400 && r.data.code === 'not_online', 'T9 a package without a linked price still cannot be bought by a customer', r.data);
 { const thief = new C(); thief.jar = { ...cust.jar }; // a customer who somehow has a Test Centre cookie: it does nothing without the owner's session
   const o2 = new C(); o2.jar = { ...owner.jar }; await o2.post('/api/admin/test-centre/open'); const tcName = Object.keys(o2.jar).find(k => /cg_t$/.test(k));
@@ -138,12 +141,17 @@ for (const [plan, interval, sub] of [['monitor-monthly', 'month', 'sub_tm'], ['m
   ok(r.status === 200 && rr.f.amount === '100' && del && sd('Subscription ended').done && sd('Refund confirmed by Stripe').done, `T23 ${plan}: "refund in full and end" refunds £1.00 and ends it in Stripe`, [r.data, st.steps]);
 }
 
+{ const sales = ((await owner.get('/api/admin/outbox')).data.outbox || []).filter(m => /^New sale/.test(m.subject));
+  ok(sales.length === 1, 'T23b Test Centre purchases never email the owner as sales (only the one real customer sale)', sales.map(m => m.subject));
+  await hook({ id: 'evt_' + (++ev), type: 'invoice.payment_failed', data: { object: { id: 'in_fail1', subscription: 'sub_real1', customer: 'cus_r', amount_due: 2999, currency: 'gbp', attempt_count: 1, subscription_details: { metadata: { org: tOrg, product: 'monitor-monthly' } }, lines: { data: [] } } } });
+  const fails = ((await owner.get('/api/admin/outbox')).data.outbox || []).filter(m => m.to_email === 'owner@chain.test' && /^Renewal payment failed/.test(m.subject));
+  ok(fails.length === 1 && /£29\.99/.test(fails[0].body), 'T23c a failed renewal payment emails the owner once (first attempt)', fails.map(m => m.subject)); }
 // ---- 7. records and statistics ---------------------------------------------------------------------------------------------
 const pay = (await owner.get('/api/admin/payments')).data, biz = (await owner.get('/api/admin/business')).data, cs = (await owner.get('/api/admin/customers')).data;
 const tests = pay.payments.filter(p => p.org_id === tOrg);
 ok(tests.length >= 3 && tests.every(p => p.test === 1 || p.test === true), 'T24 test payments are kept in the payment records and marked Test', tests.map(p => [p.product, p.status, p.test]));
-ok(!(pay.totals || []).some(t => (t.pence || 0) > 0) && biz.payingCustomers === 0 && cs.paying === 0 && biz.customers === 1,
-  'T25 test payments are left out of the totals, revenue and paying customers; the test business is not counted as a customer', [pay.totals, biz.payingCustomers, biz.customers, cs.paying]);
+ok((pay.totals || []).reduce((x, t) => x + (t.pence || 0), 0) === 3999 && biz.payingCustomers === 1 && cs.paying === 1 && biz.customers === 1,
+  'T25 only the real customer\'s £39.99 counts in totals, revenue and paying customers; test payments and renewal records of the test business do not, and it is not a customer', [pay.totals, biz.payingCustomers, biz.customers, cs.paying]);
 const aud = ((await owner.get('/api/admin/audit')).data.audit || (await owner.get('/api/admin/audit')).data.entries || []).map(a => a.action);
 ok(['test.business_created', 'test.journey_opened', 'test.checkout_started', 'test.renewal_stopped'].every(a => aud.includes(a)), 'T26 the audit records each Test Centre action (test.*)', aud.filter(a => /^test\./.test(a)));
 
