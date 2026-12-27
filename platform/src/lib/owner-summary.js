@@ -3,7 +3,6 @@
 // system lines say what needs looking at. Sent once per Monday (settings: owner_summary_last); nothing goes to customers.
 import { sendMail } from './mail.js';
 
-const REAL = 'g.showcase=0 AND g.test=0';
 const gbp = p => '£' + ((p || 0) / 100).toFixed(2);
 
 export async function ownerSummary(env, at = new Date(), { force = false } = {}) {
@@ -13,15 +12,15 @@ export async function ownerSummary(env, at = new Date(), { force = false } = {})
   const last = await D.prepare("SELECT value FROM settings WHERE name='owner_summary_last'").first();
   if (last && last.value === day) return { sent: false, reason: 'already sent today' };
   const since = new Date(at.getTime() - 7 * 864e5).toISOString(), one = async (sql, ...b) => (await D.prepare(sql).bind(...b).first()) || {};
-  const newOrgs = (await one(`SELECT count(*) n FROM orgs g WHERE g.created_at>? AND ${REAL}`, since)).n || 0;
-  const hcSent = (await one(`SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package='health-check' AND c.submitted_at>? AND c.example IS NULL AND ${REAL}`, since)).n || 0;
-  const paidSent = (await one(`SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package<>'health-check' AND c.submitted_at>? AND c.example IS NULL AND ${REAL}`, since)).n || 0;
-  const released = (await one(`SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.released_at>? AND c.example IS NULL AND ${REAL}`, since)).n || 0;
-  const sales = await one(`SELECT count(*) n, sum(COALESCE(o.amount_pence,0)) pence FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.paid_at>? AND o.status IN ('paid','refunded') AND o.test=0 AND ${REAL} AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)`, since);
-  const refunds = await one(`SELECT count(*) n, sum(COALESCE(o.refunded_pence,0)) pence FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.refunded_pence>0 AND o.updated_at>? AND o.test=0 AND ${REAL}`, since);
-  const failed = (await one(`SELECT count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='failed' AND o.created_at>? AND o.test=0 AND ${REAL}`, since)).n || 0;
-  const monitor = (await one(`SELECT count(*) n FROM subscriptions s JOIN orgs g ON g.id=s.org_id WHERE s.status='active' AND s.product IN ('monitor-monthly','monitor-annual') AND ${REAL}`)).n || 0;
-  const outstanding = (await D.prepare(`SELECT c.id, g.name, c.submitted_at FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at IS NOT NULL AND c.released_at IS NULL AND c.status NOT IN ('closed','draft') AND c.example IS NULL AND ${REAL} ORDER BY c.submitted_at LIMIT 10`).all()).results;
+  const newOrgs = (await one("SELECT count(*) n FROM orgs g WHERE g.created_at>? AND g.showcase=0 AND g.test=0", since)).n || 0;
+  const hcSent = (await one("SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package='health-check' AND c.submitted_at>? AND c.example IS NULL AND g.showcase=0 AND g.test=0", since)).n || 0;
+  const paidSent = (await one("SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.package<>'health-check' AND c.submitted_at>? AND c.example IS NULL AND g.showcase=0 AND g.test=0", since)).n || 0;
+  const released = (await one("SELECT count(*) n FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.released_at>? AND c.example IS NULL AND g.showcase=0 AND g.test=0", since)).n || 0;
+  const sales = await one("SELECT count(*) n, sum(COALESCE(o.amount_pence,0)) pence FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.paid_at>? AND o.status IN ('paid','refunded') AND o.test=0 AND g.showcase=0 AND g.test=0 AND NOT (o.provider='manual' AND COALESCE(o.amount_pence,0)=0)", since);
+  const refunds = await one("SELECT count(*) n, sum(COALESCE(o.refunded_pence,0)) pence FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.refunded_pence>0 AND o.updated_at>? AND o.test=0 AND g.showcase=0 AND g.test=0", since);
+  const failed = (await one("SELECT count(*) n FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.status='failed' AND o.created_at>? AND o.test=0 AND g.showcase=0 AND g.test=0", since)).n || 0;
+  const monitor = (await one("SELECT count(*) n FROM subscriptions s JOIN orgs g ON g.id=s.org_id WHERE s.status='active' AND s.product IN ('monitor-monthly','monitor-annual') AND g.showcase=0 AND g.test=0")).n || 0;
+  const outstanding = (await D.prepare("SELECT c.id, g.name, c.submitted_at FROM cases c JOIN orgs g ON g.id=c.org_id WHERE c.submitted_at IS NOT NULL AND c.released_at IS NULL AND c.status NOT IN ('closed','draft') AND c.example IS NULL AND g.showcase=0 AND g.test=0 ORDER BY c.submitted_at LIMIT 10").all()).results;
   const errors = (await D.prepare('SELECT route, count(*) n FROM errors WHERE at>? GROUP BY route ORDER BY n DESC LIMIT 3').bind(since).all()).results;
   const builds = (await one("SELECT count(*) n FROM render_jobs WHERE status='failed' AND finished_at>?", since)).n || 0;
   const mailFail = (await one('SELECT count(*) n FROM outbox WHERE sent_at IS NULL AND error IS NOT NULL AND created_at>?', since)).n || 0;
