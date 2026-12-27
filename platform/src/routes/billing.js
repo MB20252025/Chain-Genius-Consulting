@@ -74,7 +74,7 @@ export function billingRoutes(r) {
     const q = sql => ctx.env.DB.prepare(sql.replace('?ORGS', orgs.map(() => '?').join(','))).bind(...orgs).all();
     const org = await ctx.env.DB.prepare('SELECT provider_customer FROM orgs WHERE id=?').bind(orgs[0]).first();
     const sc = await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgs[0]).first();
-    return json({ payments: paymentsOn(ctx.env), showcase: !!sc, manage: !!(org && org.provider_customer && paymentsOn(ctx.env)),
+    return json({ payments: paymentsOn(ctx.env), showcase: !!sc, manage: !!(org && org.provider_customer && paymentsOn(ctx.env) && !ctx.testMode),
       orders: (await q('SELECT id,product,mode,status,amount_pence,refunded_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
       entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_from,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
       subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })),
@@ -165,7 +165,9 @@ export function billingRoutes(r) {
     return { u, orgId, sub };
   }
   r.on('POST', '/api/billing/monitor/switch', async ctx => {
-    const { orgId, sub } = await myMonitor(ctx), b = await readJson(ctx.req), to = oneOf(b.to, MONITOR_PLANS, 'Plan'), E = ctx.env;
+    const { orgId, sub } = await myMonitor(ctx);
+    if (await isTestOrg(ctx.env, orgId)) throw bad('A Test Centre subscription is set not to renew and cannot be switched or kept: refund and end it in the Test Centre.', 'test_no_renewal');
+    const b = await readJson(ctx.req), to = oneOf(b.to, MONITOR_PLANS, 'Plan'), E = ctx.env;
     if (sub.product === to) throw bad(`You are already on ${CATALOG[to].name}.`);
     if (sub.status !== 'active') throw bad('You can switch once your subscription payments are up to date.');
     if (sub.cancel_at_period_end) throw bad(`Your subscription is set to end on ${longDate(sub.paid_until)}. Choose "Keep my subscription" first, then switch.`);
@@ -204,7 +206,9 @@ export function billingRoutes(r) {
     return json({ ok: true, endsAt: ends });
   });
   r.on('POST', '/api/billing/monitor/resume', async ctx => {
-    const { orgId, sub } = await myMonitor(ctx), E = ctx.env;
+    const { orgId, sub } = await myMonitor(ctx);
+    if (await isTestOrg(ctx.env, orgId)) throw bad('A Test Centre subscription is set not to renew and cannot be switched or kept: refund and end it in the Test Centre.', 'test_no_renewal');
+    const E = ctx.env;
     if (!sub.cancel_at_period_end) throw bad('Your subscription is not set to end.');
     await releaseAttached(E, sub);
     await stripe(E, 'POST', '/v1/subscriptions/' + encodeURIComponent(sub.id), { cancel_at_period_end: 'false' });
@@ -298,6 +302,10 @@ export function billingRoutes(r) {
       const cpe = o.current_period_end || (o.items && o.items.data && o.items.data[0] && o.items.data[0].current_period_end), pi = o.items && o.items.data && o.items.data[0] && o.items.data[0].price && o.items.data[0].price.id;
       await D.prepare('UPDATE subscriptions SET status=?, current_period_end=COALESCE(?,current_period_end), cancel_at_period_end=?, schedule_id=CASE WHEN ? THEN schedule_id ELSE NULL END, updated_at=? WHERE id=?').bind(ev.type.endsWith('deleted') ? 'cancelled' : o.status, iso(cpe), o.cancel_at_period_end ? 1 : 0, o.schedule ? 1 : 0, now(), o.id).run();
       if (!o.schedule && ev.type.endsWith('updated')) await D.prepare('UPDATE subscriptions SET pending_plan=NULL, pending_from=NULL WHERE id=? AND pending_plan IS NOT NULL AND (pending_from IS NULL OR pending_from>?)').bind(o.id, now()).run(); // a switch released before it took effect
+      // Test Centre: a test subscription set to renew again (for example from Stripe's own pages) is set back to end at once
+      if (ev.type.endsWith('updated') && !o.cancel_at_period_end && ['active', 'trialing', 'past_due'].includes(o.status) && await D.prepare('SELECT 1 FROM orders WHERE provider_subscription=? AND test=1').bind(o.id).first()) {
+        try { await stripe(ctx.env, 'POST', '/v1/subscriptions/' + encodeURIComponent(o.id), { cancel_at_period_end: 'true' }); await D.prepare('UPDATE subscriptions SET cancel_at_period_end=1 WHERE id=?').bind(o.id).run(); await audit(ctx.env, null, 'test.renewal_stopped', { detail: o.id + ': set to renew again; stopped' }); }
+        catch (e) { await audit(ctx.env, null, 'test.renewal_stop_failed', { detail: `${o.id}: ${String(e.message).slice(0, 100)}` }); } }
       if (pi) await D.prepare('UPDATE subscriptions SET price_id=? WHERE id=?').bind(pi, o.id).run(); handled = 'subscription ' + (ev.type.endsWith('deleted') ? 'cancelled' : o.status);
     } else if (ev.type === 'charge.refunded' && o.payment_intent) { // in full: the order is refunded and unused uses end; in part: recorded
       const ord = await D.prepare('SELECT * FROM orders WHERE provider_payment=?').bind(o.payment_intent).first();

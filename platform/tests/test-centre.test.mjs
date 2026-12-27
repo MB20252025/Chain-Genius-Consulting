@@ -126,7 +126,12 @@ for (const [plan, interval, sub] of [['monitor-monthly', 'month', 'sub_tm'], ['m
   st = (await owner.get('/api/admin/test-centre')).data.packages.find(k => k.key === plan);
   ok(stop && stop.f.cancel_at_period_end === 'true' && sd('Subscription created, set not to renew').done && sd('Monthly refresh granted').done,
     `T21 ${plan}: straight after payment Stripe is told to end it at the period end (no renewal); the first refresh is granted`, [stop && stop.f, st.steps]);
+  { const k = await owner.post('/api/billing/monitor/resume'), w = await owner.post('/api/billing/monitor/switch', { to: plan === 'monitor-monthly' ? 'monitor-annual' : 'monitor-monthly' });
+    ok(k.status === 400 && k.data.code === 'test_no_renewal' && w.status === 400 && w.data.code === 'test_no_renewal', `T22b ${plan}: a Test Centre subscription cannot be set to renew again or switched`, [k.data, w.data]); }
   const bill = (await owner.get('/api/billing')).data; ok(bill.subscriptions.some(s => s.id === sub && s.cancel_at_period_end), `T22 ${plan}: the subscription record says it ends at the period end`, bill.subscriptions);
+  { const n0 = S.calls.length; await hook({ id: 'evt_' + (++ev), type: 'customer.subscription.updated', data: { object: { id: sub, status: 'active', cancel_at_period_end: false, items: { data: [] } } } });
+    const again = S.calls.slice(n0).find(c => c.path === '/v1/subscriptions/' + sub && c.method === 'POST' && c.f.cancel_at_period_end === 'true'), b2 = (await owner.get('/api/billing')).data;
+    ok(again && b2.subscriptions.some(s => s.id === sub && s.cancel_at_period_end) && !b2.manage, `T22c ${plan}: if Stripe reports it set to renew again, it is set back to end; Stripe's manage pages are not offered`, [!!again, b2.manage]); }
   r = await owner.post(`/api/admin/subscriptions/${sub}/refund`, { mode: 'end', confirm: 'refund and end' });
   const del = S.calls.find(c => c.path === '/v1/subscriptions/' + sub && c.method === 'DELETE'), rr = S.calls.filter(c => c.path === '/v1/refunds').slice(-1)[0];
   await refunded('pi_' + sub); st = (await owner.get('/api/admin/test-centre')).data.packages.find(k => k.key === plan);
