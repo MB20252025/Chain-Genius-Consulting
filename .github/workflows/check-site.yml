@@ -2,6 +2,10 @@
 # customer separation, the report renderer refusing strangers, every page and resource served, test routes absent.
 name: Check Chain Genius
 on:
+  # 27 Dec 2026: also on a change to platform/SITE-CHECK.txt (development only; no secrets, read-only, the live address)
+  push:
+    branches: ['development/v0.7']
+    paths: ['platform/SITE-CHECK.txt']
   workflow_dispatch:
     inputs:
       url:
@@ -19,5 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Hosted checks (read-only)
-        env: { PORTAL_URL: '${{ github.event.inputs.url }}' }
+        env: { PORTAL_URL: "${{ github.event.inputs.url || 'https://chain-genius.mckinlay-benn.workers.dev' }}" }
         run: node tests/hosted-smoke.mjs

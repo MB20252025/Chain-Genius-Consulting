@@ -25,6 +25,14 @@ r = await fetch(BASE + '/scie/', { redirect: 'manual' }); ok(r.status === 302, '
 r = await fetch(BASE + '/api/render/job', { headers: { 'X-CG-Render': crypto.randomBytes(32).toString('base64url') } }); ok(r.status === 401, 'HS8 the report renderer\'s API refuses an unknown token');
 for (const p of ['/', '/packages.html', '/signin.html', '/site-inline.css', '/prices.js', '/dashboard.html', '/help.html', '/resources/data-requirements-guide.html', '/resources/SCIE-data-template.xlsx', '/examples/manifest.json', '/vendor/resale-ordering.js']) { const x = await fetch(BASE + p); ok(x.status === 200, `HS9 ${p} served`, x.status); }
 r = await anon.get('/api/prices'); ok(r.status === 200 && Array.isArray(r.data.prices), 'HS11 the website reads prices from the platform');
+// 27 Dec 2026: Product Test Centre (owner-only) and search and sharing; customers keep the real catalogue
+r = await anon.get('/api/admin/test-centre'); ok(r.status === 401, 'HS12 the Test Centre exists and needs the signed-in owner');
+r = await anon.post('/api/test-centre/return'); ok(r.status === 200 && r.data.wasTest === false, 'HS13 without the owner\'s session the Test Centre opens nothing', r.data);
+r = await anon.get('/api/catalog'); { const P = k => (r.data.products || []).find(x => x.key === k); ok(!r.data.testCentre && P('diagnostic-stock') && P('diagnostic-stock').price === 39.99 && P('diagnostic-manufacturing').price === 59.99, 'HS14 visitors see the approved prices (Stock £39.99, Manufacturing £59.99), never a test price', (r.data.products || []).map(x => [x.key, x.price, x.buy])); console.log('INFO: online payments ' + r.data.payments + '; buy buttons: ' + (r.data.products || []).map(x => x.key + '=' + x.buy).join(', ')); }
+{ const rb = await fetch(BASE + '/robots.txt'), rt = await rb.text(), sm = await fetch(BASE + '/sitemap.xml'), st = await sm.text(), hm = await (await fetch(BASE + '/', { redirect: 'follow' })).text();
+  ok(rb.status === 200 && /Disallow: \/api\//.test(rt) && /Sitemap: https:\/\//.test(rt), 'HS15 robots.txt keeps the portal and API out of search and names the sitemap');
+  ok(sm.status === 200 && (st.match(/<loc>/g) || []).length >= 15, 'HS16 sitemap.xml lists the public pages', (st.match(/<loc>/g) || []).length);
+  ok(/rel="canonical"/.test(hm) && /property="og:title"/.test(hm) && /name="twitter:card"/.test(hm), 'HS17 the home page has canonical and sharing tags'); }
 if (!LOCAL) { r = await fetch(BASE + '/api/test/sweep', { method: 'POST', headers: { 'X-CG-Request': '1' } }); ok(r.status === 404, 'HS10 test-only routes do not exist on the hosted portal'); }
 
 if (process.env.SMOKE_WRITE === '1') {

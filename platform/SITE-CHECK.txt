@@ -1,0 +1,2 @@
+# Changing this file runs the read-only public site check (.github/workflows/check-site.yml) against the live address.
+site check after deploy #36 2026-12-27T02:47:48Z
