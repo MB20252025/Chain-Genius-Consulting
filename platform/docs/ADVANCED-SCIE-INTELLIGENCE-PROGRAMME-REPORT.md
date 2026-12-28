@@ -9,6 +9,31 @@ Updated 28 December 2026 (second phase). Production was not touched.
   - **designed only:** not built;
   - **unavailable:** the data is not collected.
 
+## Latest update: baselines 22 and 7 approved and verified (28 Dec 2026, 19:10)
+
+### Tags
+
+Both published by the owner as pre-releases (verified with `git ls-remote` and the GitHub releases API).
+
+| Tag | Points to | Target | Contents |
+| --- | --- | --- | --- |
+| `v0.7-tests-approved-22` | `9f77612` | `development/v0.7` | Names itself; 118 registry entries |
+| `platform-tests-approved-7` | `9f77612` | `development/v0.7` | 37 suites, 912 checks |
+
+### Final CI on `9f77612`
+
+The runs were re-run after the tags were published.
+
+| Workflow | Run | Result |
+| --- | --- | --- |
+| SCIE | 52340577896 | Guard 12/12 against tag 22, "no weakening"; fast tier PASS 85, FAIL 0, ERROR 0, BLOCKED 0, REDUCED 0; nothing pending |
+| Platform | 52340577712 | Baseline 7; 37 suites, 912 checks, every one at its approved count; 0 failed, 0 pending |
+
+- **Warnings, none from the tests:** GitHub's Node 20 → 24 notice for its own actions; Node deprecation notices from third-party test libraries.
+- **Not run in development CI:** the SCIE full tier, which runs only on schedule from `main`. Its registry records 0 BLOCKED and 0 REDUCED.
+
+**Branches:** `development/v0.7` = `development/v0.7-next` = `9f77612`, plus this record. `main` = `e9c4acb`. Production: deploy #37, unchanged.
+
 ## Latest update: baselines proposed for approval (28 Dec 2026, 16:40)
 
 ### Final verified evidence

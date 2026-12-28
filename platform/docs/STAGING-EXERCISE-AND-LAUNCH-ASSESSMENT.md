@@ -152,3 +152,12 @@ There is no essential engineering work left before a reviewed first customer. In
 - **Staging:** 27/27 on the final code.
 - **Branches:** `development/v0.7` and `development/v0.7-next` are identical.
 - **Production:** unchanged (deploy #37). Live payments inactive.
+
+## Baselines approved (28 Dec 2026, 19:10)
+
+`v0.7-tests-approved-22` and `platform-tests-approved-7` are on `9f77612`. Final CI is green with nothing pending: SCIE 85/85 with guard 12/12; platform 37 suites, 912 checks. The test-baseline gate is closed.
+
+**Remaining before the first paying customer:**
+
+1. Approve and run the production deployment of `development/v0.7`.
+2. Approve live Stripe activation.
