@@ -2262,3 +2262,28 @@ Evidence: CI on 543cf8e: guard check-control 12/12 with 2 PENDING warnings; fast
 ## Tag-19 switching (28 Dec 2026)
 
 This commit changes only the guard references to `v0.7-tests-approved-19`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default `--tag` of `check-control.js`. Until the tag exists, the guard fails with "couldn't find remote ref". That is expected. The tag is created on this commit (annotated). Existing tags 1–18 are not moved.
+
+## Tags 19 and 20 published in place of tag 19; Tag-21 switching (28 Dec 2026)
+
+**What happened:**
+
+- `v0.7-tests-approved-19` and `platform-tests-approved-5` were published against `main` (`e9c4acb`), not against the switching commit `4a0a387`. GitHub Releases targets `main` unless another target is chosen.
+- GitHub would not let the owner delete those tags. The owner then published `v0.7-tests-approved-20` and `platform-tests-approved-6` on `4a0a387` (target `development/v0.7`). This was verified on 28 Dec at 14:15 with `git ls-remote`.
+
+**Why tag 20 cannot serve as the SCIE baseline:**
+
+- `check-control.js` requires `check-control.js` and `.github/workflows/v07-tests.yml` to be byte-identical to the copies in the approved tag.
+- In tag 20 (commit `4a0a387`), both still name `v0.7-tests-approved-19`. A commit that names `-20` therefore differs from tag 20, and a commit that names `-19` uses the tag on `main`.
+- A SCIE baseline tag has to sit on a commit that already names it.
+
+**The platform guard is different.** `platform/tests/check-baseline.mjs` compares suite counts only, so `platform-tests-approved-6` on `4a0a387` serves as platform baseline 6 as it stands. Its contents are those recorded in `platform/docs/BASELINE-APPROVAL-5.md`: 37 suites, 898 checks.
+
+**This commit:**
+
+- changes the SCIE guard references to `v0.7-tests-approved-21`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default in `check-control.js`;
+- changes the platform `approvedTag` to `platform-tests-approved-6`;
+- changes no test, count or checksum. Tag 21 approves exactly what tags 19 and 20 were meant to approve (section "Protected reference: main moved for the approved uptime check; Tag-19 contents").
+
+**Tags kept, unused, for the record:** 19 and 5 (on `main`), and 20 (on `4a0a387`, names 19).
+
+**Until tag 21 exists**, the SCIE guard fails with "couldn't find remote ref". That is expected.
