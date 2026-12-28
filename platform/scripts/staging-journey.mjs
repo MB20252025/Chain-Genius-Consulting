@@ -150,7 +150,7 @@ let br; try { const pptr = require('puppeteer-core'); br = await pptr.launch({ e
   const shot = async (who, name, path, w, h, web) => { const pg = await br.newPage(); if (web) await pg.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await pg.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 }); await pg.setCookie({ name: who.cookie.split('=')[0], value: who.cookie.slice(who.cookie.indexOf('=') + 1), url: BASE + '/', secure: true, path: '/' });
     const errs = []; pg.on('pageerror', e => errs.push(String(e.message).slice(0, 120))); await pg.goto(BASE + path, { waitUntil: 'networkidle0' }); await sleep(1500);
     const hgt = await pg.evaluate(() => document.documentElement.scrollHeight), side = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    const jpg = await pg.screenshot({ type: 'jpeg', quality: web ? 62 : 35, clip: { x: 0, y: 0, width: w, height: Math.min(hgt, web ? (w < 500 ? 9000 : 6400) : (w < 500 ? 4200 : 2600)), scale: w < 500 ? 0.7 : 0.5 } });
+    const jpg = await pg.screenshot({ type: 'jpeg', quality: 35, clip: { x: 0, y: 0, width: w, height: Math.min(hgt, web ? (w < 500 ? 5200 : 3600) : (w < 500 ? 4200 : 2600)), scale: web ? (w < 500 ? 0.5 : 0.4) : (w < 500 ? 0.7 : 0.5) } });
     log(`IMG ${name} ${Buffer.from(jpg).toString('base64')}`); await pg.close(); return { side, errs }; };
   const res = {};
   for (const [nm, p] of [['dashboard', '/dashboard.html'], ['hc', '/dashboard.html#/case/' + hc], ['dg', '/dashboard.html#/case/' + dg], ['billing', '/dashboard.html#/billing']]) { res['phone-' + nm] = await shot(cu, 'phone-' + nm, p, 390, 844); res['desk-' + nm] = await shot(cu, 'desk-' + nm, p, 1280, 900); }

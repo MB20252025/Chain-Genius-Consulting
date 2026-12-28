@@ -10,3 +10,4 @@ staging journey run 10 (seasonal class, I1 as owner, I4 detail) 2026-12-28T15:21
 staging journey run 11 (Monitor with no findings; I1 link rewrite) 2026-12-28T15:32:44Z
 staging journey run 12 (final integrated code 2a9bbdf) 2026-12-28T15:51:45Z
 Run: journey (29 Dec 2026, redesign on staging, 3cb6a77)
+Run: journey (29 Dec 2026, smaller website screenshots)
