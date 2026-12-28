@@ -292,7 +292,7 @@ export function adminRoutes(r) {
   const supplierHistory = async (env, orgId) => { try {
     const rows = (await env.DB.prepare("SELECT f.case_id, f.summary_json, f.built_at FROM files f WHERE f.org_id=? AND f.kind='report' AND f.summary_json IS NOT NULL AND f.deleted_at IS NULL ORDER BY f.built_at DESC LIMIT 40").bind(orgId).all()).results || [];
     const seen = new Set(), reps = [];
-    for (const f of rows) { if (seen.has(f.case_id) || reps.length >= 12) continue; seen.add(f.case_id); let s = null; try { s = JSON.parse(f.summary_json); } catch (e) { s = null; } if (s && Array.isArray(s.supplierScorecard)) reps.push({ date: f.built_at, scorecard: s.supplierScorecard }); }
+    for (const f of rows) { if (seen.has(f.case_id) || reps.length >= 12) continue; seen.add(f.case_id); let s = null; try { s = JSON.parse(f.summary_json); } catch (e) { s = null; } if (s && Array.isArray(s.supplierScorecard)) reps.push({ date: f.built_at, snap: s.metrics && s.metrics.snap || null, scorecard: s.supplierScorecard }); }
     return supplierTrends(reps.reverse()); } catch (e) { return []; } };
   // alternative suppliers (20 Dec 2026): what the latest analysis saw, what is approved for this customer, and every change
   const latestAlternatives = async (env, caseId) => { const f = await env.DB.prepare("SELECT summary_json, built_at FROM files WHERE case_id=? AND kind='report' AND summary_json IS NOT NULL AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(caseId).first();

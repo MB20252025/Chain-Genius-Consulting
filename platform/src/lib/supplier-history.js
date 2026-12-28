@@ -6,8 +6,11 @@
 //   steady         otherwise
 //   not enough reports  fewer than 3 reports where the supplier had 3+ orders
 // and "repeated problem" when it was below 70% on time in 3 or more of those reports. The windows overlap (each covers a year), so a
-// trend moves slowly and lags real change: the owner page says so.
+// trend moves slowly and lags real change: the owner page says so. Reports with the same stock date count once.
 export function supplierTrends(reports) {
+  // one point per stock date (28 Dec 2026, found on staging): reports built again from the same data (a Health Check, the Diagnostic and a
+  // Monitor refresh of the same files) are one piece of evidence, not three; the latest report for each stock date is kept
+  const seen = new Map(); for (const r of reports || []) { const k = r && r.snap ? 'snap:' + r.snap : 'rep:' + seen.size; seen.set(k, r); } reports = [...seen.values()];
   const by = {};
   for (const r of reports || []) for (const x of (r && r.scorecard) || []) {
     if (!x || x.id == null || typeof x.onTimePct !== 'number' || !(x.orders >= 3)) continue;
