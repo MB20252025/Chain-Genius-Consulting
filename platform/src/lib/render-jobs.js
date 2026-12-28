@@ -31,7 +31,7 @@ const concurrency = env => Math.max(1, Math.min(10, +env.BROWSER_CONCURRENCY || 
 async function lastReleasedSummary(env, c) {
   if (c.example || c.package !== 'monitor') return null;
   try { const rows = (await env.DB.prepare("SELECT f.summary_json, f.released_at, f.case_id FROM files f JOIN cases x ON x.id=f.case_id WHERE f.org_id=? AND f.kind='report' AND f.released_at IS NOT NULL AND f.deleted_at IS NULL AND f.case_id<>? AND x.package IN ('monitor','diagnostic-stock','diagnostic-manufacturing') ORDER BY f.released_at DESC LIMIT 12").bind(c.org_id, c.id).all()).results;
-    const hist = rows.map(f => { try { const s = JSON.parse(f.summary_json || 'null'); return s && Array.isArray(s.findingsDetail) ? { findings: s.findingsDetail, date: f.released_at, caseId: f.case_id } : null; } catch (e) { return null; } }).filter(Boolean);
+    const hist = rows.map(f => { try { const s = JSON.parse(f.summary_json || 'null'); return s && Array.isArray(s.findingsDetail) ? { findings: s.findingsDetail, date: f.released_at, caseId: f.case_id, metrics: s.metrics || null } : null; } catch (e) { return null; } }).filter(Boolean);
     return hist.length ? Object.assign({}, hist[0], { history: hist }) : null; } catch (e) { return null; }
 }
 export async function jobFromToken(env, token) { // the render API's only way in: a running job's token

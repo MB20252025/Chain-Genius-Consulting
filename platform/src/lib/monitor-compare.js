@@ -41,8 +41,40 @@ export function compareFindings(prev, cur) {
     unchanged: rows.every(r => r.change === 'continuing' && r.urgency === 'same' && !r.productsAdded.length && !r.productsGone.length && (r.stake === undefined || Math.round(r.stake) === Math.round(r.wasStake))) };
 }
 
-export function sinceLastHtml(diff, prevDate) {
+/* 28 Dec 2026: how the stock position moved between two reports, from figures SCIE already calculates. A figure is compared only when
+   both reports have it on the same basis (the same number of items valued); otherwise it is shown as not comparable. Stock value and
+   demand are reported as higher or lower (neither is good or bad in itself); excess stock and products at critical risk falling is
+   "improving". Nothing is estimated. */
+export function stockPosition(prev, cur) {
+  if (!prev || !cur) return null;
+  const sameBasis = prev.valued != null && cur.valued != null && prev.items === prev.valued && cur.items === cur.valued;
+  const row = (label, p, c, goodWhenDown, money, comparable = true) => {
+    if (p == null || c == null || !comparable) return { label, prev: p, cur: c, change: null, direction: 'not comparable', money };
+    const d = c - p, small = money ? Math.abs(d) < Math.max(50, Math.abs(p) * 0.02) : Math.abs(d) < Math.max(1, Math.abs(p) * 0.02);
+    return { label, prev: p, cur: c, change: d, money, direction: small ? 'steady' : goodWhenDown == null ? (d > 0 ? 'higher' : 'lower') : (d < 0) === goodWhenDown ? 'improving' : 'getting worse' };
+  };
+  const dm = x => x.demandLast3 != null ? x.demandLast3 : null;
+  return [row('Stock value', prev.stockValue, cur.stockValue, null, true, sameBasis), row('Excess stock value', prev.excessValue, cur.excessValue, true, true, sameBasis),
+    row('Products at critical risk of running out', prev.criticalProducts, cur.criticalProducts, true, false), row('Units sold in the last 3 months', dm(prev), dm(cur), null, false)];
+}
+export function attentionNext(diff) {
+  const rows = (diff && diff.rows) || [], act = r => r.tier === 'Act now';
+  const pick = rows.find(r => r.change === 'back' && act(r)) || rows.find(r => r.change === 'new' && act(r)) || rows.find(r => r.urgency === 'more urgent')
+    || rows.filter(r => r.change === 'continuing' && act(r)).sort((a, b) => (b.streak || 1) - (a.streak || 1))[0];
+  if (!pick) return null;
+  const why = pick.change === 'back' ? 'it has come back after being resolved' : pick.change === 'new' ? 'it is new and needs action now' : pick.urgency === 'more urgent' ? 'it has become more urgent' : `it is still open${pick.streak > 1 ? ` after ${pick.streak} reports in a row` : ''}`;
+  return { id: pick.id, title: pick.title, why };
+}
+function positionHtml(P) {
+  if (!P) return '';
+  const v = (x, m) => x == null ? '\u2013' : m ? gbp(x) : Number(x).toLocaleString('en-GB'), ch = r => r.change == null ? '\u2013' : (r.change > 0 ? '+' : r.change < 0 ? '\u2212' : '') + v(Math.abs(r.change), r.money);
+  return `<h3>Your stock position</h3><div class="w"><table class="scie-table"><thead><tr><th></th><th>Last report</th><th>This report</th><th>Change</th><th></th></tr></thead><tbody>
+    ${P.map(r => `<tr><td>${esc(r.label)}</td><td>${v(r.prev, r.money)}</td><td>${v(r.cur, r.money)}</td><td>${ch(r)}</td><td>${esc(r.direction)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="scie-note">Money values are only compared when both reports value the same items. Stock value and sales are shown as higher or lower: neither is good or bad on its own.</p>`;
+}
+export function sinceLastHtml(diff, prevDate, prevMetrics, curMetrics) {
   if (!diff || !diff.rows.length) return '';
+  const P = stockPosition(prevMetrics, curMetrics), A = attentionNext(diff);
   const when = prevDate ? new Date(prevDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'your last report';
   const lead = diff.unchanged ? `The same ${diff.continuingCount} finding${diff.continuingCount === 1 ? '' : 's'} as in your report of ${esc(when)}, with no change in urgency, products or amounts.`
     : `Compared with your report of ${esc(when)}: ${diff.newCount} new finding${diff.newCount === 1 ? '' : 's'}${diff.backCount ? `, ${diff.backCount} back again` : ''}, ${diff.continuingCount} still open, ${diff.goneCount} no longer found.`;
@@ -59,7 +91,7 @@ export function sinceLastHtml(diff, prevDate) {
     const run = r.streak > 2 && r.since ? ` (open in ${r.streak} reports in a row, since ${esc(fmt(r.since))})` : '';
     return (bits.length ? 'Still open: ' + bits.join('; ') : 'Still open, unchanged') + run;
   };
-  return `<section class="scie-report-sec scie-since-last"><h2>Since your last report</h2><p>${lead}</p>
+  return `<section class="scie-report-sec scie-since-last"><h2>Since your last report</h2><p>${lead}</p>${A ? `<p><strong>Needs attention next:</strong> ${esc(A.title)}, because ${esc(A.why)}.</p>` : ''}${positionHtml(P)}
     <div class="w"><table class="scie-table"><thead><tr><th>Finding</th><th>Now</th><th>What changed</th></tr></thead><tbody>
     ${diff.rows.map(r => `<tr><td>${esc(r.title)}</td><td>${esc(r.tier || '\u2013')}</td><td>${detail(r)}</td></tr>`).join('')}
     </tbody></table></div><p class="scie-note">Findings are matched by type between the two reports. "No longer found" means the finding does not appear in this month's data: check it reflects action you took rather than a change in the files sent. Products are matched by their code: a product whose code changed between your files shows as one code no longer listed and one newly listed. Money figures keep their kind (exposure, purchase value or upper bound) and are never savings.</p></section>`;

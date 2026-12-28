@@ -60,6 +60,12 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     const rep = document.querySelector('.scie-report'), out = { resale: null, notes: [] };
     // 28 Dec 2026: SCIE's findings, kept with the report so the next SCIE Monitor refresh can say what changed (types, urgency, amount, products)
     try { out.findingsDetail = CGShared.findingsModel().rows.slice(0, 60).map(f => ({ id: f.id, tier: f.tier, title: String(f.title || '').slice(0, 200), stake: typeof f.stakeGBP === 'number' && isFinite(f.stakeGBP) ? f.stakeGBP : null, kind: f.stakeKind || '', products: (f.products || []).slice(0, 200).map(String) })); } catch (e) { out.findingsDetail = null; }
+    // 28 Dec 2026: the stock position in figures SCIE already calculates, kept so SCIE Monitor can show how it moves between reports
+    try { const r = CGEngine.current().result, fg = r.fg || [], cv = r.cov || {}, rnd = v => typeof v === 'number' && isFinite(v) ? Math.round(v) : null;
+      const months = fg.reduce((m, x) => Math.max(m, (x.h || []).length), 0), dem = (a, b) => fg.reduce((t, x) => { const h = x.h || []; if (h.length < months) return t; return t + h.slice(a, b).reduce((u, v) => u + (typeof v === 'number' && isFinite(v) ? v : 0), 0); }, 0);
+      const crit = (out.findingsDetail || []).filter(f => /CRITICAL/.test(f.id)).reduce((a, f) => a.concat(f.products || []), []);
+      out.metrics = { snap: +r.snap > 0 ? new Date(+r.snap).toISOString().slice(0, 10) : null, items: cv.n ?? null, valued: cv.valued ?? null, stockValue: rnd((r.fgV || 0) + (r.rmV || 0)), excessValue: rnd(r.exV),
+        criticalProducts: new Set(crit).size, demandLast3: months >= 6 ? rnd(dem(-3)) : null, demandPrev3: months >= 6 ? rnd(dem(-6, -3)) : null, months }; } catch (e) { out.metrics = null; }
     // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
     try {
       const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;
@@ -193,7 +199,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     } catch (e) { summary.notes = (summary.notes || []).concat(['dead-stock section left out: ' + String(e && e.message || e).slice(0, 120)]); }
   }
   if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
-    try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date);
+    try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date, previous.metrics, summary.metrics);
       if (html) { await page.evaluate(h => { const v = document.querySelector('.scie-report'), ex = v && v.querySelector('.scie-report-exec'), d = document.createElement('div'); d.innerHTML = h;
         if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
     } catch (e) { summary.notes = (summary.notes || []).concat(['comparison with the last report left out: ' + String(e && e.message || e).slice(0, 120)]); }

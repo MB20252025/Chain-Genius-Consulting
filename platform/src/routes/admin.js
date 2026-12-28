@@ -1,3 +1,4 @@
+import { supplierTrends } from '../lib/supplier-history.js';
 import { measure } from '../lib/capacity.js';
 import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, sha256Hex, PACKAGES, STATUSES, HttpError } from '../lib/util.js';
 import { commentaryStale, sameCommentary } from '../lib/commentary.js';
@@ -224,7 +225,7 @@ export function adminRoutes(r) {
     d.notes = (await ctx.env.DB.prepare('SELECT * FROM notes WHERE case_id=? ORDER BY created_at').bind(c.id).all()).results;
     d.deletions = (await ctx.env.DB.prepare('SELECT * FROM deletions WHERE case_id=? ORDER BY at').bind(c.id).all()).results.map(x => ({ ...x, objects: JSON.parse(x.objects_json) }));
     d.holdReason = c.hold_reason; d.members = await membersOf(ctx.env, c.org_id); d.help = ((await helpList(ctx.env, c.id))[0] || {}).signals || [];
-    { const la = await latestAlternatives(ctx.env, c.id); d.alternatives = { builtAt: la.builtAt, shadow: la.shadow, scorecard: la.scorecard, behaviour: la.behaviour, arrival: la.arrival, candidates: la.candidates, approved: await approvedAlternatives(ctx.env, c.org_id), history: (await alternativeEvents(ctx.env, c.org_id)).slice(-50).reverse() }; }
+    { const la = await latestAlternatives(ctx.env, c.id); d.alternatives = { builtAt: la.builtAt, shadow: la.shadow, scorecard: la.scorecard, behaviour: la.behaviour, arrival: la.arrival, supplierTrends: await supplierHistory(ctx.env, c.org_id), candidates: la.candidates, approved: await approvedAlternatives(ctx.env, c.org_id), history: (await alternativeEvents(ctx.env, c.org_id)).slice(-50).reverse() }; }
     return json(d);
   });
   r.on('POST', '/api/admin/cases/:id/status', async (ctx, p) => {
@@ -287,6 +288,12 @@ export function adminRoutes(r) {
     const u = requireAdmin(ctx), c = await caseFor(ctx.env, u, p.id), f = await reportOf(ctx, c, p.fid);
     await releaseReport(ctx.env, ctx, c, f, { mode: 'consultant' }); return json({ ok: true });
   });
+  // supplier performance across the business's last 12 reports, one per case, oldest first (28 Dec 2026, owner only)
+  const supplierHistory = async (env, orgId) => { try {
+    const rows = (await env.DB.prepare("SELECT f.case_id, f.summary_json, f.built_at FROM files f WHERE f.org_id=? AND f.kind='report' AND f.summary_json IS NOT NULL AND f.deleted_at IS NULL ORDER BY f.built_at DESC LIMIT 40").bind(orgId).all()).results || [];
+    const seen = new Set(), reps = [];
+    for (const f of rows) { if (seen.has(f.case_id) || reps.length >= 12) continue; seen.add(f.case_id); let s = null; try { s = JSON.parse(f.summary_json); } catch (e) { s = null; } if (s && Array.isArray(s.supplierScorecard)) reps.push({ date: f.built_at, scorecard: s.supplierScorecard }); }
+    return supplierTrends(reps.reverse()); } catch (e) { return []; } };
   // alternative suppliers (20 Dec 2026): what the latest analysis saw, what is approved for this customer, and every change
   const latestAlternatives = async (env, caseId) => { const f = await env.DB.prepare("SELECT summary_json, built_at FROM files WHERE case_id=? AND kind='report' AND summary_json IS NOT NULL AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(caseId).first();
     let s = null; try { s = f ? JSON.parse(f.summary_json) : null; } catch (e) { s = null; } return { builtAt: f ? f.built_at : null, shadow: (s && s.shadowInsights) || null, scorecard: (s && s.supplierScorecard) || null, behaviour: (s && s.supplierBehaviour) || null, arrival: (s && s.arrivalRisk) || null, candidates: (s && s.alternatives) || null }; };
