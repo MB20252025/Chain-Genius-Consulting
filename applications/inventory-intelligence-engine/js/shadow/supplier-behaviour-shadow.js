@@ -17,7 +17,8 @@
  *                     first 3 (6+ priced lines over 120+ days); "sudden" when one step between consecutive lines is 20%+ and
  *                     the price stays up, else "gradual". Medians of 3 ignore a one-off price.
  *  SB-PRICE-FALL      the same, 10%+ lower: informational
- *  SB-PRODUCT-LATE    one product late on 50%+ of 4+ lines while the supplier's other lines are late 20% or less (6+ others)
+ *  SB-PRODUCT-LATE    one product late on 50%+ of 4+ lines, and on at least 3 of them (28 Dec 2026: two small slips are a one-off), while
+ *                     the supplier's other lines are late 20% or less (6+ others)
  *  SB-ORDERING-CHANGED (a safeguard, attached to SB-ONTIME-DROP): order-to-receipt days and order size both rose sharply
  *                     (median lead time 1.3x and median quantity 2x): the change may come from the business's own ordering.
  * Suppliers with fewer lines than a rule needs are listed as insufficient evidence, never judged.
@@ -55,7 +56,7 @@
         // product-specific lateness
         const bySku = {}; withP.forEach(l => (bySku[l.sku] = bySku[l.sku] || []).push(l));
         for (const [sku, pl] of Object.entries(bySku)) { const others = withP.filter(l => l.sku !== sku);
-          if (pl.length >= 4 && others.length >= 6 && share(pl, late) >= 0.5 && share(others, late) <= 0.2)
+          if (pl.length >= 4 && others.length >= 6 && pl.filter(late).length >= 3 && share(pl, late) >= 0.5 && share(others, late) <= 0.2)
             add({ code: 'SB-PRODUCT-LATE', supplier: sup, name, product: sku, productLatePct: pct(share(pl, late)), otherLatePct: pct(share(others, late)), lines: pl.length, confidence: pl.length >= 8 ? 'High' : 'Medium',
               why: `${sku} arrived late on ${pct(share(pl, late))}% of ${pl.length} deliveries, while this supplier's other products were late on ${pct(share(others, late))}%: a problem with this product rather than the supplier generally.` }, pl); }
       }

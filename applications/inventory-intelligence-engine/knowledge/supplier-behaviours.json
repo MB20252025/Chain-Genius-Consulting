@@ -166,7 +166,7 @@
    "whyItMatters": "Directs action at the right product and avoids blaming the whole supplier.",
    "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
    "detectionMethod": "Late share for the product against the supplier's other lines.",
-   "calculation": "product late >= 50% (4+ lines) and others <= 20% (6+ lines)",
+   "calculation": "product late >= 50% of 4+ lines and on at least 3 of them; others <= 20% (6+ lines)",
    "minimumEvidence": "10+ lines in total",
    "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
    "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
@@ -180,6 +180,11 @@
      "version": "1.0",
      "date": "2026-12-28",
      "change": "First entry"
+    },
+    {
+     "version": "1.1",
+     "date": "2026-12-28",
+     "change": "At least 3 late deliveries of the product now required: two small slips were raised as a pattern in the connected-chain test (false positive), now suppressed."
     }
    ]
   },
