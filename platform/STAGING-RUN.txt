@@ -7,3 +7,4 @@ journey run on new staging account 2026-12-23T13:49:00Z
 staging journey run 8 (new account, prices linked) 2026-12-23T14:21:51Z
 staging journey run 9 (integrated v0.7: stock date, Monitor history, owner-only intelligence I1-I5) 2026-12-28T15:13:18Z
 staging journey run 10 (seasonal class, I1 as owner, I4 detail) 2026-12-28T15:21:51Z
+staging journey run 11 (Monitor with no findings; I1 link rewrite) 2026-12-28T15:32:44Z
