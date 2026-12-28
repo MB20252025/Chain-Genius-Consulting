@@ -1,0 +1,38 @@
+# Free downtime alert (27 Dec 2026): every 30 minutes GitHub checks the live site's health endpoint and home page. If either
+# fails twice in a row (two tries, 2 minutes apart), it opens one GitHub issue labelled "site-down"; GitHub emails the repository
+# owner about new issues. When the site answers again, it comments and closes the issue. Read-only towards the site: no secrets,
+# no sign-in, nothing changed there. Scheduled workflows run only from the default branch, which is why this file lives on main.
+name: Uptime check
+on:
+  schedule: [{ cron: '7,37 * * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: { group: uptime, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SITE: https://chain-genius.mckinlay-benn.workers.dev
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the site (two tries)
+        id: probe
+        run: |
+          probe() { h=$(curl -s -o /tmp/h.json -w '%{http_code}' --max-time 20 "$SITE/api/health"); p=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 20 "$SITE/");
+            ok=$(node -e "let j={};try{j=JSON.parse(require('fs').readFileSync('/tmp/h.json','utf8'))}catch(e){};process.stdout.write(j.ok&&j.db?'yes':'no')"); echo "health HTTP $h (ok+db: $ok), home HTTP $p"; [ "$h" = 200 ] && [ "$ok" = yes ] && [ "$p" = 200 ]; }
+          if probe; then echo "up=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          sleep 120
+          if probe; then echo "up=yes" >> "$GITHUB_OUTPUT"; else echo "up=no" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or close the alert
+        run: |
+          gh label create site-down --color B60205 --description "Live site not answering (uptime check)" 2>/dev/null || true
+          OPEN=$(gh issue list --label site-down --state open --json number -q '.[0].number')
+          if [ "${{ steps.probe.outputs.up }}" = "no" ] && [ -z "$OPEN" ]; then
+            gh issue create --label site-down --title "Live site not answering ($(date -u +'%d %b %H:%M') UTC)" --body "The uptime check could not reach $SITE (health endpoint or home page) on two tries 2 minutes apart. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. This issue closes itself when the site answers again."
+          elif [ "${{ steps.probe.outputs.up }}" = "yes" ] && [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --body "The site is answering again ($(date -u +'%d %b %H:%M') UTC)." && gh issue close "$OPEN"
+          else echo "No change (up=${{ steps.probe.outputs.up }}, open issue: ${OPEN:-none})."; fi
