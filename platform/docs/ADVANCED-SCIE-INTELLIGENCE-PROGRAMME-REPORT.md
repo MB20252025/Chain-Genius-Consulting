@@ -30,7 +30,7 @@ The only remaining references to tags 19, 5 and 20 are in the written records.
 | Platform CI before integration | `2bc92b5` (run 52312833485) | Baseline 6; 0 failed, 0 pending |
 | Integration | `development/v0.7` `2bc92b5` → `9b9b1a7` | Plain fast-forward push, 19 commits, nothing rewritten or force-pushed |
 | CI after integration | `9b9b1a7` | SCIE 85 passed (7 PENDING); platform 0 failed, 2 pending |
-| CI on final code | `da5997f` (runs 52328250989 and 52328251063) | Details below |
+| CI on final code | `da5997f` (runs 52328250989 and 52328251063); also green on `402e039` (staging request files only) | Details below |
 
 **CI on the final code:**
 
@@ -44,7 +44,7 @@ The only remaining references to tags 19, 5 and 20 are in the written records.
 
 Recorded in full in `STAGING-EXERCISE-AND-LAUNCH-ASSESSMENT.md`.
 
-- **Journey run 11** (deploy 1828a35) passed 27/27. It covers the customer journey J1–J19, plus I1–I5 for deployed code, dead stock, owner-only separation and Monitor.
+- **Journey run 12**, on the final code (deploy 2a9bbdf, version 754be60c), passed 27/27 (run 52330335197). Run 11, before the last fix, also passed 27/27. It covers the customer journey J1–J19, plus I1–I5 for deployed code, dead stock, owner-only separation and Monitor.
 - **Defects found by staging, all fixed:**
   1. A Monitor refresh for a business with no findings showed no comparison (customer-facing; M-C3 changed, M-P4 added).
   2. Seasonal dips were counted as "declining" (internal; DT17).

@@ -69,7 +69,8 @@ Once integration and staging pass, the product is ready for a first customer on 
 | --- | --- | --- |
 | 9 | f4bf63d (version 6ead474e) | 24 of 26 passed: I1 and I4 failed; I3 showed 16 "declining" products |
 | 10 | 8cc3096 (version d74e917f) | I1 failed (`/js/admin.js`); I4 failed with detail |
-| **11** | **1828a35 (version 9b560fb0)** | **27 passed, 0 failed** (run 52326932148) |
+| 11 | 1828a35 (version 9b560fb0) | 27 passed, 0 failed (run 52326932148) |
+| **12 (final code)** | **2a9bbdf (version 754be60c)** | **27 passed, 0 failed** (run 52330335197); report quality 100/100; demand: 16 seasonal, 24 steady |
 
 ### Defects that staging found, all fixed
 
@@ -84,7 +85,7 @@ Once integration and staging pass, the product is ready for a first customer on 
    - Tests: DT17, and staging I3 ("seasonal 16").
 3. **Repeated evidence (internal).**
    - Reports built from the same stock date (Health Check, Diagnostic and Monitor of the same files) counted as three points in the owner's supplier trend, and could create a "repeated problem".
-   - Each stock date now counts once (M-P3b). This fix is in commit da5997f, after run 11. It is covered by local tests; its CI run and a redeploy are recorded in the programme report.
+   - Each stock date now counts once (M-P3b). This fix is in commit da5997f: CI is green and it was deployed in run 12.
 
 ### Not defects
 
