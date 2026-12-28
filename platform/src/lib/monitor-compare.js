@@ -73,9 +73,12 @@ function positionHtml(P) {
     <p class="scie-note">Money values are only compared when both reports value the same items. Stock value and sales are shown as higher or lower: neither is good or bad on its own.</p>`;
 }
 export function sinceLastHtml(diff, prevDate, prevMetrics, curMetrics) {
-  if (!diff || !diff.rows.length) return '';
+  if (!diff) return '';
   const P = stockPosition(prevMetrics, curMetrics), A = attentionNext(diff);
   const when = prevDate ? new Date(prevDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'your last report';
+  // 28 Dec 2026 (found on staging): with no findings in either report the section used to be left out entirely, so a healthy business
+  // got no comparison at all; it now says so plainly and still shows the stock position
+  if (!diff.rows.length) return `<section class="scie-report-sec scie-since-last"><h2>Since your last report</h2><p>No findings in this report or in ${prevDate ? 'your report of ' + esc(when) : 'your last report'}: nothing new needs your attention.</p>${positionHtml(P)}</section>`;
   const lead = diff.unchanged ? `The same ${diff.continuingCount} finding${diff.continuingCount === 1 ? '' : 's'} as in your report of ${esc(when)}, with no change in urgency, products or amounts.`
     : `Compared with your report of ${esc(when)}: ${diff.newCount} new finding${diff.newCount === 1 ? '' : 's'}${diff.backCount ? `, ${diff.backCount} back again` : ''}, ${diff.continuingCount} still open, ${diff.goneCount} no longer found.`;
   const detail = r => {
