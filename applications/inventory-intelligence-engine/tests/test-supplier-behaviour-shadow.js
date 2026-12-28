@@ -47,6 +47,10 @@ const codes = o => o.behaviours.map(b => b.code).sort().join();
 { const o = run(lines('H', 10, i => ({ cost: i < 5 ? 5 : 4 }))); ok(o.behaviours.some(b => b.code === 'SB-PRICE-FALL' && b.changePct === -20), 'SB12 a 20% lower price is recorded as a fall'); }
 { const o = run(lines('I', 10, i => ({ cost: i === 8 ? 9 : 5 }))); ok(!o.behaviours.some(b => /PRICE/.test(b.code)), 'SB13 NEGATIVE: a one-off high price on a single order is not a supplier price change'); }
 { const o = run(lines('J', 6, i => ({ cost: i < 3 ? 5 : 6.5 })).map((r, i) => Object.assign(r, { Order_Date: iso(add(new Date('2025-01-01'), i * 10)) }))); ok(!o.behaviours.some(b => /PRICE/.test(b.code)), 'SB14 a price change inside 60 days of history is not judged (needs 120+ days)'); }
+{ const rows = lines('G', 10, i => ({ cost: i < 5 ? 5 : 6.5 })).concat(lines('G2', 10, i => ({ sku: 'NP', cost: i < 5 ? 5 : 6.5 })));
+  const o = run(rows, { products: [{ id: 'P1', price: 10, d: 2 }, { id: 'NP', price: null, d: 2 }] }), b = o.behaviours.find(x => x.code === 'SB-PRICE-RISE' && x.product === 'P1'), n = o.behaviours.find(x => x.code === 'SB-PRICE-RISE' && x.product === 'NP');
+  ok(b && b.margin && b.margin.beforePct === 50 && b.margin.afterPct === 35 && b.margin.extraCostPerYearGBP === 1095 && /margin moves from 50% to 35%/.test(b.why) && n && n.margin === null && !/margin/.test(n.why),
+    'SB11b price rise to margin: £5 to £6.50 on a £10 product selling 2 a day moves margin 50% to 35%, about £1,095 more a year if it holds; nothing estimated without a selling price', { b, n }); }
 // product-specific lateness
 { const o = run(lines('K', 14, i => ({ sku: i % 3 === 0 ? 'SLOW' : 'P' + i, late: i % 3 === 0 && i !== 9 ? 7 : 0 }))), b = o.behaviours.find(x => x.code === 'SB-PRODUCT-LATE');
   ok(b && b.product === 'SLOW' && b.otherLatePct === 0 && !o.behaviours.some(x => x.code === 'SB-ONTIME-DROP'), 'SB15 one product usually late while the rest arrive on time is a product problem, not the supplier generally'); }

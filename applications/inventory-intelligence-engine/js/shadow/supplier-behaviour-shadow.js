@@ -71,6 +71,14 @@
         add({ code: ch > 0 ? 'SB-PRICE-RISE' : 'SB-PRICE-FALL', supplier: sup, name, product: sku, from: m0, to: m1, changePct: pct(ch), pattern: ch > 0 ? (step != null ? 'sudden' : 'gradual') : null, lines: pl.length, confidence: pl.length >= 10 ? 'High' : 'Medium',
           why: `${sku}: typical unit cost moved from £${m0} (first 3 orders) to £${m1} (latest 3), ${ch > 0 ? '+' : ''}${pct(ch)}%` + (ch > 0 ? (step != null ? ', in one step that has held.' : ', gradually.') : '.') }, pl); }
     }
+    // price rise -> margin (28 Dec 2026): only where the product has a recorded selling price (opts.products: id, price, d = daily demand);
+    // once per product; the extra cost is at current sales if the new price holds, not a forecast; never estimated without a price
+    const fgBy = new Map((opts.products || []).map(x => [String(x.id), x])), seenP = new Set();
+    out.behaviours.filter(b => b.code === 'SB-PRICE-RISE' && b.product).forEach(b => { const x = fgBy.get(String(b.product));
+      if (seenP.has(b.product) || !x || !(fin(x.price) && x.price > 0) || !(fin(x.d) && x.d >= 0)) { b.margin = null; return; } seenP.add(b.product);
+      const m0 = (x.price - b.from) / x.price, m1 = (x.price - b.to) / x.price;
+      b.margin = { sellingPrice: x.price, beforePct: Math.round(m0 * 100), afterPct: Math.round(m1 * 100), extraCostPerYearGBP: Math.round((b.to - b.from) * x.d * 365) };
+      b.why += ` At the selling price of £${x.price}, the margin moves from ${b.margin.beforePct}% to ${b.margin.afterPct}%; about £${b.margin.extraCostPerYearGBP.toLocaleString('en-GB')} more a year at current sales if the new price holds.`; });
     return out;
   }
   G.SCIE_SHADOW = Object.freeze(Object.assign({}, G.SCIE_SHADOW || {}, { supplierBehaviourShadow }));

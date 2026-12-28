@@ -1,6 +1,6 @@
 {
  "title": "Supplier Behaviour Knowledge Library",
- "version": "1.0",
+ "version": "1.1",
  "created": "2026-12-28",
  "basis": "General library knowledge describing behaviours and how they can be detected. Customer-specific evidence comes only from the customer's own purchase-order lines and is never mixed with this library. No industry benchmarks are used. Detections tested on fictional data only: not real-world validation.",
  "statusMeanings": {
@@ -63,6 +63,11 @@
      "version": "1.0",
      "date": "2026-12-28",
      "change": "First entry"
+    },
+    {
+     "version": "1.1",
+     "date": "2026-12-28",
+     "change": "Shown on the owner case page with products at risk and the supplier's on-time delivery across successive reports."
     }
    ]
   },
@@ -679,6 +684,11 @@
      "version": "1.0",
      "date": "2026-12-28",
      "change": "First entry"
+    },
+    {
+     "version": "1.1",
+     "date": "2026-12-28",
+     "change": "Internal link to margin where a selling price exists: margin before and after, extra cost a year at current sales (once per product)."
     }
    ]
   },
@@ -707,6 +717,11 @@
      "version": "1.0",
      "date": "2026-12-28",
      "change": "First entry"
+    },
+    {
+     "version": "1.1",
+     "date": "2026-12-28",
+     "change": "Internal link to margin where a selling price exists (as SB-024)."
     }
    ]
   },
@@ -1127,6 +1142,11 @@
      "version": "1.0",
      "date": "2026-12-28",
      "change": "First entry"
+    },
+    {
+     "version": "1.1",
+     "date": "2026-12-28",
+     "change": "Arrival risk (js/shadow/arrival-risk-shadow.js, owner only): for each open order, how many of the supplier's last 10 deliveries (latest 5 when clearly worse) would have arrived before stock runs out; overdue orders judged against comparably late deliveries."
     }
    ]
   },
@@ -1155,6 +1175,11 @@
      "version": "1.0",
      "date": "2026-12-28",
      "change": "First entry"
+    },
+    {
+     "version": "1.1",
+     "date": "2026-12-28",
+     "change": "Internal complement (owner only): the customer finding expects arrival at promised date + 182-day median slip; arrival risk adds recent behaviour and an evidence count. The customer finding is unchanged."
     }
    ]
   },
