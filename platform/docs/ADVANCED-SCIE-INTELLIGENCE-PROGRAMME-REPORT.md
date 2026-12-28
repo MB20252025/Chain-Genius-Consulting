@@ -9,6 +9,60 @@ Updated 28 December 2026 (second phase). Production was not touched.
   - **designed only:** not built;
   - **unavailable:** the data is not collected.
 
+## Latest update: integration and staging complete (28 Dec 2026, 15:00–16:30)
+
+### Baselines
+
+| Tag | Commit | Notes |
+| --- | --- | --- |
+| `v0.7-tests-approved-21` | `2bc92b5` | Its own files name it, so it is self-consistent. This is the SCIE baseline. |
+| `platform-tests-approved-6` | `4a0a387` | Platform baseline. |
+| 19, 5 | `main` | Superseded and unused. |
+| 20 | `4a0a387` | Superseded and unused. |
+
+The only remaining references to tags 19, 5 and 20 are in the written records.
+
+### CI and integration
+
+| Step | Commit | Result |
+| --- | --- | --- |
+| SCIE CI before integration | `2bc92b5` (run 52312833498, re-run) | Guard 12/12 against tag 21; fast tier 80 passed, 0 failed, 0 errors |
+| Platform CI before integration | `2bc92b5` (run 52312833485) | Baseline 6; 0 failed, 0 pending |
+| Integration | `development/v0.7` `2bc92b5` → `9b9b1a7` | Plain fast-forward push, 19 commits, nothing rewritten or force-pushed |
+| CI after integration | `9b9b1a7` | SCIE 85 passed (7 PENDING); platform 0 failed, 2 pending |
+| CI on final code | `da5997f` (runs 52328250989 and 52328251063) | Details below |
+
+**CI on the final code:**
+
+- **SCIE:** guard 12/12 against tag 21; PASS 85, FAIL 0, ERROR 0.
+- **SCIE PENDING:**
+  - new: arrival-risk 21, connected 6, demand-trend 17, stock-date 20, supplier-behaviour 21;
+  - raised: insights 25 → 29, static 47 → 50.
+- **Platform:** checked against baseline 6; 0 failed. Pending: report 71 (approved 58) and upgrade 38 (approved 37).
+
+### Staging
+
+Recorded in full in `STAGING-EXERCISE-AND-LAUNCH-ASSESSMENT.md`.
+
+- **Journey run 11** (deploy 1828a35) passed 27/27. It covers the customer journey J1–J19, plus I1–I5 for deployed code, dead stock, owner-only separation and Monitor.
+- **Defects found by staging, all fixed:**
+  1. A Monitor refresh for a business with no findings showed no comparison (customer-facing; M-C3 changed, M-P4 added).
+  2. Seasonal dips were counted as "declining" (internal; DT17).
+  3. Repeated reports of the same data were counted as repeated evidence in supplier trends (internal; M-P3b).
+
+### Customer-facing versus internal: unchanged
+
+- **Customer-facing:**
+  - stock-date correction;
+  - Monitor stock position, including businesses with no findings;
+  - "Needs attention next";
+  - dead stock (Diagnostic and Monitor only).
+- **Internal:** everything else.
+
+### First customer
+
+Ready for a first customer on consultant review. The remaining gates are yours: next baselines, production deployment, live payments. See the assessment document.
+
 ## Latest update: baseline tags (28 Dec 2026, 14:15–14:45)
 
 ### Tags verified

@@ -20,3 +20,5 @@ staging deploy: seasonal demand class 2026-12-28T15:20:36Z
 Request: deploy staging
 staging deploy: Monitor comparison for businesses with no findings 2026-12-28T15:31:53Z
 Request: deploy staging
+staging deploy: final integrated code (supplier trend counts each stock date once) 2026-12-28T15:50:51Z
+Request: deploy staging

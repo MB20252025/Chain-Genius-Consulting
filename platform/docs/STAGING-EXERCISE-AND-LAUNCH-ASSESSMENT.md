@@ -56,3 +56,91 @@ Checks 1–8 are already covered by automated tests on the side branch (stock-da
 ### Recommendation
 
 Once integration and staging pass, the product is ready for a first customer on consultant review: you approve each report before it is released. The live-payment and production decisions remain yours.
+
+## Staging results (28 Dec 2026)
+
+**Environment:** staging only (Worker `chain-genius-staging`, separate Cloudflare account, Stripe test mode, fictional data). Production was not touched and live payments remain inactive.
+
+**How it was run:** `deploy-staging.yml`, then `staging-run.yml`, which runs `scripts/staging-journey.mjs`. The journey was extended with checks I1–I5.
+
+### Runs
+
+| Run | Deployed | Journey result |
+| --- | --- | --- |
+| 9 | f4bf63d (version 6ead474e) | 24 of 26 passed: I1 and I4 failed; I3 showed 16 "declining" products |
+| 10 | 8cc3096 (version d74e917f) | I1 failed (`/js/admin.js`); I4 failed with detail |
+| **11** | **1828a35 (version 9b560fb0)** | **27 passed, 0 failed** (run 52326932148) |
+
+### Defects that staging found, all fixed
+
+1. **Monitor with no findings (customer-facing).**
+   - A healthy business with no findings in either report got no "Since your last report" section and no stock position.
+   - Now it says "No findings in this report or in your report of …: nothing new needs your attention", with the stock position.
+   - Approved check M-C3 was changed to match; the count is unchanged.
+   - New tests: M-P4, and staging I4.
+2. **Seasonal dips counted as declines (internal).**
+   - A garden centre's autumn dip, which also happened a year earlier, showed as 16 "declining" products.
+   - Seasonal moves are now their own class, never counted as a rise or decline.
+   - Tests: DT17, and staging I3 ("seasonal 16").
+3. **Repeated evidence (internal).**
+   - Reports built from the same stock date (Health Check, Diagnostic and Monitor of the same files) counted as three points in the owner's supplier trend, and could create a "repeated problem".
+   - Each stock date now counts once (M-P3b). This fix is in commit da5997f, after run 11. It is covered by local tests; its CI run and a redeploy are recorded in the programme report.
+
+### Not defects
+
+- **I1, first failure:** `/scie/` correctly requires the owner's two-step sign-in. The check now reads it as the owner, and confirms that visitors and customers are redirected.
+- **I1, second failure:** the build rewrites portal script links (`index.html` → `signin.html`), and the check now applies the same rewrite.
+
+### What staging verified (run 11)
+
+- **Customer journey:**
+  - registration and email confirmation;
+  - upload, matching, Free Health Check and owner release;
+  - question and answer;
+  - upgrade to the Diagnostic without re-uploading;
+  - Stripe test payment, build, approval and release;
+  - billing, audit trail and emails;
+  - another business cannot see this one's data;
+  - every customer page fits a phone and a desktop with no script errors (J1–J19).
+- **Deployed code (I1):** staging serves exactly the tested engine, matching, internal checks, portal and owner pages. The engine is closed to visitors and customers.
+- **Dead stock (I2):** shown in the Diagnostic only when the build found qualifying products (none for this garden centre); never in the Health Check.
+- **Internal checks (I3):** demand trends, arrival risk, supplier behaviour and report quality (100/100) ran on the staging build. None appear in the customer's case data or PDF.
+- **Monitor (I4, I5):** the refresh is built and compared with the released Diagnostic, including the stock position. Demand trends with the same files claim no change.
+
+### Not exercised on staging
+
+- **The stock-date question on the matching screen.** It runs in the customer's browser. Staging confirms the deployed matching code is the tested code (I1), and the behaviour is covered by stock-date tests SD6–SD16 and browser test B18.
+- **Manufacturer materials.** The staging journey uses a retailer. They are covered by local test P37b on the 2,500-item manufacturer.
+
+**Synthetic, not real-world:** all of the above used fictional businesses. It shows that the software behaves as designed. It does not show that the findings are right for real customers.
+
+## First-customer assessment (final, 28 Dec 2026)
+
+### Is SCIE reliable enough for a first customer whose every report you review before release?
+
+**Yes.** The evidence:
+
+- Integrated CI is green: SCIE fast tier 85/85 against tag 21; platform against baseline 6.
+- The staging journey passes 27/27 on the real Workers runtime.
+- The stock-date defect is fixed.
+- Owner-only and customer content are verified as separate.
+- Consultant review mode means no report reaches a customer without your approval, which covers the remaining risk of unvalidated findings.
+
+### Genuine blockers to accepting payment (all yours to decide)
+
+1. **Production deployment** of the integrated `development/v0.7` (production runs deploy #37). Needs your explicit approval.
+2. **Live Stripe activation.** Your separate decision. Until then a first customer can still use the Free Health Check.
+3. **Approval of the pending test counts** in a new tag pair, so CI stays at "0 pending":
+   - SCIE: 7 items;
+   - platform: report 71, upgrade 38.
+
+   Not strictly a launch blocker, but it keeps the guard meaningful.
+
+### Essential work remaining
+
+There is no essential engineering work left before a reviewed first customer. In priority order:
+
+1. Approve the next baselines.
+2. Deploy to production (your gate).
+3. Activate live payments (your gate).
+4. Review the first real customer's report, including the owner-only sections, and decide whether any internal check (for example demand trends) should become customer-facing.
