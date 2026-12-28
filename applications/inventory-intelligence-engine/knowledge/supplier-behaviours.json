@@ -1,0 +1,1414 @@
+{
+ "title": "Supplier Behaviour Knowledge Library",
+ "version": "1.0",
+ "created": "2026-12-28",
+ "basis": "General library knowledge describing behaviours and how they can be detected. Customer-specific evidence comes only from the customer's own purchase-order lines and is never mixed with this library. No industry benchmarks are used. Detections tested on fictional data only: not real-world validation.",
+ "statusMeanings": {
+  "existing": "A customer-facing SCIE finding already covers it",
+  "shadow": "Detected internally (owner case page only); not in customer reports",
+  "restricted": "Could be detected but not built or not to be shown without more evidence or owner approval",
+  "unavailable": "Needs data SCIE does not collect today"
+ },
+ "behaviours": [
+  {
+   "id": "SB-001",
+   "name": "Persistently late deliveries",
+   "category": "Delivery timing",
+   "status": "existing",
+   "implementedBy": "RS-SUPPLIER-LATE",
+   "explanation": "The supplier delivers after the promised date on a large share of orders.",
+   "meaning": "Planned arrival dates for this supplier cannot be relied on.",
+   "whyItMatters": "Late stock causes stockouts or forces extra safety stock.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Share of received lines arriving after the promised date; median days late.",
+   "calculation": "late = Received_Date > Promised_Date; onTimePct = 1 - late/lines",
+   "minimumEvidence": "3+ received lines with promised dates (graded at 10+)",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Late stock causes stockouts or forces extra safety stock.",
+   "recommendedAction": "Discuss with the supplier; add buffer days to its lead time until performance recovers.",
+   "syntheticTests": "test-resale-ordering.js (late supplier fixtures)",
+   "limitations": "Promised dates may have been changed after ordering without the change being recorded.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-002",
+   "name": "Deteriorating on-time performance",
+   "category": "Delivery timing",
+   "status": "shadow",
+   "implementedBy": "SB-ONTIME-DROP",
+   "explanation": "On-time delivery was good earlier and has become poor recently.",
+   "meaning": "Something has changed at the supplier, or in how it is being ordered from.",
+   "whyItMatters": "An early warning before lateness becomes a stockout.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Compare on-time share of the first half of received lines with the second half.",
+   "calculation": "earlier >= 80% and recent <= 50%",
+   "minimumEvidence": "8+ received lines with promised dates; High at 16+",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "An early warning before lateness becomes a stockout.",
+   "recommendedAction": "Ask the supplier what has changed; check stock cover on its products.",
+   "syntheticTests": "SB4, SB5, SB19 (test-supplier-behaviour-shadow.js)",
+   "limitations": "Halves are by line count, not calendar time; a long gap between orders blurs when the change happened.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-003",
+   "name": "Recovery after a poor spell",
+   "category": "Delivery timing",
+   "status": "shadow",
+   "implementedBy": "SB-RECOVERY",
+   "explanation": "A supplier that was often late is now on time.",
+   "meaning": "Earlier concerns may no longer apply.",
+   "whyItMatters": "Avoids keeping unnecessary buffers or switching away from a supplier that has fixed its problems.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Compare halves as SB-002.",
+   "calculation": "earlier <= 60% and recent >= 80%",
+   "minimumEvidence": "8+ received lines",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Avoids keeping unnecessary buffers or switching away from a supplier that has fixed its problems.",
+   "recommendedAction": "Review whether extra buffer days can be reduced.",
+   "syntheticTests": "SB7",
+   "limitations": "Recent improvement may be short-lived; confirm over the next few orders.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-004",
+   "name": "Isolated late delivery",
+   "category": "Delivery timing",
+   "status": "shadow",
+   "implementedBy": "safeguard in SB-ONTIME-DROP and SB-001 grading",
+   "explanation": "One late delivery among otherwise punctual ones.",
+   "meaning": "Normal variation, not a pattern.",
+   "whyItMatters": "Prevents unfair judgement of a reliable supplier.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Not raised: rules need a share of late lines, not a single event.",
+   "calculation": "n/a (suppression rule)",
+   "minimumEvidence": "n/a",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Prevents unfair judgement of a reliable supplier.",
+   "recommendedAction": "No action.",
+   "syntheticTests": "SB2, SB3",
+   "limitations": "None.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-005",
+   "name": "Early deliveries",
+   "category": "Delivery timing",
+   "status": "shadow",
+   "implementedBy": "SB-EARLY",
+   "explanation": "Deliveries regularly arrive a week or more before the promised date.",
+   "meaning": "Stock and the invoice arrive earlier than planned.",
+   "whyItMatters": "Ties up cash and storage; can hide true lead time.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Share of lines received 7+ days before the promised date.",
+   "calculation": "early >= 30% of lines",
+   "minimumEvidence": "6+ received lines",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Ties up cash and storage; can hide true lead time.",
+   "recommendedAction": "Agree delivery windows; check whether promised dates are padded.",
+   "syntheticTests": "SB9",
+   "limitations": "Some businesses welcome early stock; this is informational, not a fault.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-006",
+   "name": "Late deliveries concentrated on one product",
+   "category": "Delivery timing",
+   "status": "shadow",
+   "implementedBy": "SB-PRODUCT-LATE",
+   "explanation": "One product is usually late while the supplier's other products arrive on time.",
+   "meaning": "A product-specific problem (component shortage, made to order) rather than the supplier generally.",
+   "whyItMatters": "Directs action at the right product and avoids blaming the whole supplier.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Late share for the product against the supplier's other lines.",
+   "calculation": "product late >= 50% (4+ lines) and others <= 20% (6+ lines)",
+   "minimumEvidence": "10+ lines in total",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Directs action at the right product and avoids blaming the whole supplier.",
+   "recommendedAction": "Set a longer lead time for that product only.",
+   "syntheticTests": "SB15",
+   "limitations": "Small numbers per product; confirm with the supplier.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-007",
+   "name": "Seasonal lateness",
+   "category": "Delivery timing",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "Lateness recurs at the same time each year (holidays, peak season).",
+   "meaning": "Plan longer lead times for those months.",
+   "whyItMatters": "Stockouts in peak months are the most expensive.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty covering 2+ years",
+   "detectionMethod": "Late share by calendar month compared year on year.",
+   "calculation": "late share in month M high in both years",
+   "minimumEvidence": "24+ months of order history with 3+ lines in the months compared",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Stockouts in peak months are the most expensive.",
+   "recommendedAction": "Order earlier ahead of the affected months.",
+   "syntheticTests": "Not yet built: needs multi-year order data, which few customers supply.",
+   "limitations": "Rarely enough history in an upload.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-008",
+   "name": "Late at period end",
+   "category": "Delivery timing",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Deliveries slip around month or quarter ends.",
+   "meaning": "Supplier capacity or invoicing practices affect dispatch.",
+   "whyItMatters": "Helps time orders.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Late share for orders due in the last 5 days of a month vs others.",
+   "calculation": "difference >= 25 points",
+   "minimumEvidence": "20+ lines with 6+ in each group",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Helps time orders.",
+   "recommendedAction": "Avoid due dates at period ends.",
+   "syntheticTests": "Not built: weak evidence in small datasets; kept as a library entry only.",
+   "limitations": "High false-positive risk with few lines.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-009",
+   "name": "Promised dates repeatedly moved",
+   "category": "Delivery timing",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "The supplier changes its promised date after the order is placed.",
+   "meaning": "Original commitments are unreliable even if the final date is met.",
+   "whyItMatters": "Hidden unreliability that on-time measures miss.",
+   "requiredData": "Original and revised promised dates per line",
+   "detectionMethod": "Count of revisions per line.",
+   "calculation": "revisions per line",
+   "minimumEvidence": "Revision history (not collected)",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Hidden unreliability that on-time measures miss.",
+   "recommendedAction": "Measure against the original date.",
+   "syntheticTests": "Not built: SCIE receives only one promised date.",
+   "limitations": "Data not collected.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-010",
+   "name": "Lateness after a change of order day",
+   "category": "Delivery timing",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Lateness begins when the business changes when it orders.",
+   "meaning": "Possibly the business's own process rather than the supplier.",
+   "whyItMatters": "Avoids misattribution.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Day-of-week of orders before and after a lateness change.",
+   "calculation": "weekday distribution shift",
+   "minimumEvidence": "16+ lines",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Avoids misattribution.",
+   "recommendedAction": "Review ordering routine.",
+   "syntheticTests": "Covered in part by SB-ORDERING-CHANGED; not separately built.",
+   "limitations": "Weekday patterns are noisy.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-011",
+   "name": "Frequent short deliveries",
+   "category": "Quantity and fulfilment",
+   "status": "existing",
+   "implementedBy": "RS-SUPPLIER-SHORT",
+   "explanation": "Received quantity is often less than ordered.",
+   "meaning": "Orders do not arrive complete.",
+   "whyItMatters": "Short deliveries leave gaps that look like stock is on its way.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Share of lines with Received_Qty < Ordered_Qty.",
+   "calculation": "shortPct",
+   "minimumEvidence": "3+ received lines",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Short deliveries leave gaps that look like stock is on its way.",
+   "recommendedAction": "Chase balances; order slightly earlier.",
+   "syntheticTests": "test-resale-ordering.js",
+   "limitations": "Partial deliveries completed later may be recorded as separate lines.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-012",
+   "name": "Rising short deliveries",
+   "category": "Quantity and fulfilment",
+   "status": "shadow",
+   "implementedBy": "SB-SHORT-RISING",
+   "explanation": "Short deliveries are becoming more common.",
+   "meaning": "Supplier capacity or stock may be under strain.",
+   "whyItMatters": "Early warning of supply difficulty.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Short share in first vs second half of lines.",
+   "calculation": "rise >= 20 points and recent >= 25%",
+   "minimumEvidence": "8+ received lines",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Early warning of supply difficulty.",
+   "recommendedAction": "Ask about stock availability; consider a second source for critical items.",
+   "syntheticTests": "SB8",
+   "limitations": "As SB-011.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-013",
+   "name": "Over-delivery",
+   "category": "Quantity and fulfilment",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Received quantity regularly exceeds what was ordered.",
+   "meaning": "Extra stock arrives unasked.",
+   "whyItMatters": "Adds excess stock and cost.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Share of lines with Received_Qty > Ordered_Qty by more than 5%.",
+   "calculation": ">= 25% of lines",
+   "minimumEvidence": "8+ lines",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Adds excess stock and cost.",
+   "recommendedAction": "Agree that over-deliveries are refused or returned.",
+   "syntheticTests": "Not yet built as a rule; often explained by pack rounding.",
+   "limitations": "Pack-size rounding causes false positives.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-014",
+   "name": "Short shipments concentrated on one product",
+   "category": "Quantity and fulfilment",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "One product is usually short.",
+   "meaning": "Likely allocation of a constrained product.",
+   "whyItMatters": "Target action.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "As SB-006 using short share.",
+   "calculation": "product short >= 50%",
+   "minimumEvidence": "4+ lines for product",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Target action.",
+   "recommendedAction": "Increase cover for that product.",
+   "syntheticTests": "Possible extension of SB-006; not built.",
+   "limitations": "Small samples.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-015",
+   "name": "Orders never received",
+   "category": "Quantity and fulfilment",
+   "status": "existing",
+   "implementedBy": "RS-ONORDER-RECON",
+   "explanation": "Old order lines remain open with nothing received.",
+   "meaning": "Stock counted as on its way may never arrive.",
+   "whyItMatters": "Overstates incoming stock and hides real shortages.",
+   "requiredData": "Open PO lines with order and promised dates",
+   "detectionMethod": "Open lines well past their promised date.",
+   "calculation": "days overdue",
+   "minimumEvidence": "1+ open line",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Overstates incoming stock and hides real shortages.",
+   "recommendedAction": "Confirm with the supplier or close the line.",
+   "syntheticTests": "existing open-order reconciliation tests",
+   "limitations": "Lines may be fulfilled but not booked in.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-016",
+   "name": "Minimum order quantities far above need",
+   "category": "Quantity and fulfilment",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "The supplier's minimum order forces buying far more than is used.",
+   "meaning": "Structural excess.",
+   "whyItMatters": "A common cause of dead stock.",
+   "requiredData": "Supplier minimum order quantity per product",
+   "detectionMethod": "MOQ vs monthly demand.",
+   "calculation": "MOQ / monthly demand",
+   "minimumEvidence": "MOQ data (not collected)",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "A common cause of dead stock.",
+   "recommendedAction": "Negotiate smaller minimums or share orders.",
+   "syntheticTests": "Not built: MOQ not in upload format.",
+   "limitations": "Data not collected.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-017",
+   "name": "Substituted products",
+   "category": "Quantity and fulfilment",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "Supplier sends a different product code instead.",
+   "meaning": "Hidden availability problems.",
+   "whyItMatters": "Affects product quality and records.",
+   "requiredData": "Ordered vs received product code per line",
+   "detectionMethod": "Mismatch count.",
+   "calculation": "n/a",
+   "minimumEvidence": "Line-level received code (not collected)",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Affects product quality and records.",
+   "recommendedAction": "Agree substitution rules.",
+   "syntheticTests": "Not built.",
+   "limitations": "Data not collected.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-018",
+   "name": "Gradually rising lead time",
+   "category": "Lead time",
+   "status": "existing",
+   "implementedBy": "RS-LEADTIME-RISING",
+   "explanation": "Order-to-receipt time is creeping up.",
+   "meaning": "Reorder points based on the old lead time are now too low.",
+   "whyItMatters": "Leads to stockouts if not adjusted.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Recent vs prior median lead days.",
+   "calculation": "recentMedian / priorMedian",
+   "minimumEvidence": "6+ received lines",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Leads to stockouts if not adjusted.",
+   "recommendedAction": "Update the lead time used for reordering.",
+   "syntheticTests": "test-resale-ordering.js",
+   "limitations": "Order size changes can lengthen lead time (see SB-021).",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-019",
+   "name": "Highly variable lead time",
+   "category": "Lead time",
+   "status": "existing",
+   "implementedBy": "RS-LEADTIME-VARIABLE",
+   "explanation": "Lead time swings widely between orders.",
+   "meaning": "Arrival is unpredictable.",
+   "whyItMatters": "Needs more safety stock than average lead time implies.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Spread of lead days.",
+   "calculation": "variation measure",
+   "minimumEvidence": "5+ received lines",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Needs more safety stock than average lead time implies.",
+   "recommendedAction": "Hold extra safety stock or agree firmer dates.",
+   "syntheticTests": "test-resale-ordering.js",
+   "limitations": "Mixed products with different lead times inflate variation.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-020",
+   "name": "Stated lead time far from actual",
+   "category": "Lead time",
+   "status": "existing",
+   "implementedBy": "resale statedLeadDays vs medianLeadDays",
+   "explanation": "The supplier's stated lead time differs from what actually happens.",
+   "meaning": "Planning uses the wrong figure.",
+   "whyItMatters": "Directly mis-sets reorder points.",
+   "requiredData": "PO lines plus Standard_Lead_Time_Days",
+   "detectionMethod": "Median actual vs stated.",
+   "calculation": "median - stated",
+   "minimumEvidence": "3+ received lines",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Directly mis-sets reorder points.",
+   "recommendedAction": "Use actual lead time in planning.",
+   "syntheticTests": "test-resale-ordering.js",
+   "limitations": "Stated figure may be out of date in the customer's records rather than the supplier's.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-021",
+   "name": "Apparent deterioration caused by the business's own ordering",
+   "category": "Lead time",
+   "status": "shadow",
+   "implementedBy": "SB-ORDERING-CHANGED (attached to SB-ONTIME-DROP)",
+   "explanation": "Lateness began when order sizes grew sharply.",
+   "meaning": "The change may be the business's own, not the supplier's.",
+   "whyItMatters": "Prevents blaming a supplier unfairly.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Median quantity and lead days before and after.",
+   "calculation": "recent qty >= 2x earlier and recent lead >= 1.3x earlier",
+   "minimumEvidence": "8+ lines",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Prevents blaming a supplier unfairly.",
+   "recommendedAction": "Review order sizes and agree lead times for larger orders.",
+   "syntheticTests": "SB6, SB19 (W5)",
+   "limitations": "Other own-side changes (new products, rush orders) are not detected.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-022",
+   "name": "Lead time longer on large orders",
+   "category": "Lead time",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Bigger orders take longer.",
+   "meaning": "Supplier capacity limits.",
+   "whyItMatters": "Split orders or order earlier.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Correlation of quantity with lead days.",
+   "calculation": "rank correlation >= 0.5",
+   "minimumEvidence": "10+ lines",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Split orders or order earlier.",
+   "recommendedAction": "Split large orders.",
+   "syntheticTests": "Not built as a standalone rule.",
+   "limitations": "Correlation unreliable with few lines.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-023",
+   "name": "Lead time shortening",
+   "category": "Lead time",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Lead time has fallen.",
+   "meaning": "Reorder points may be too high.",
+   "whyItMatters": "Reduces excess.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "As SB-018 reversed.",
+   "calculation": "recent / prior <= 0.75",
+   "minimumEvidence": "6+ lines",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Reduces excess.",
+   "recommendedAction": "Lower the lead time used.",
+   "syntheticTests": "Not built separately.",
+   "limitations": "As SB-018.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-024",
+   "name": "Gradual price increase",
+   "category": "Price and cost",
+   "status": "shadow",
+   "implementedBy": "SB-PRICE-RISE (gradual)",
+   "explanation": "Unit cost for a product rises a little each order.",
+   "meaning": "Costs creep without a clear announcement.",
+   "whyItMatters": "Erodes margin unnoticed.",
+   "requiredData": "PO lines with Unit_Cost_GBP",
+   "detectionMethod": "Median of last 3 priced lines vs first 3, no single step of 20%+.",
+   "calculation": "change >= 10%",
+   "minimumEvidence": "6+ priced lines over 120+ days; High at 10+",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Erodes margin unnoticed.",
+   "recommendedAction": "Check selling prices; ask the supplier about pricing.",
+   "syntheticTests": "SB10",
+   "limitations": "Pack-size changes alter unit cost; check the unit.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-025",
+   "name": "Sudden price increase that holds",
+   "category": "Price and cost",
+   "status": "shadow",
+   "implementedBy": "SB-PRICE-RISE (sudden)",
+   "explanation": "A step change in price that stays.",
+   "meaning": "A price-list change.",
+   "whyItMatters": "Margin impact on all future orders.",
+   "requiredData": "As SB-024",
+   "detectionMethod": "A consecutive step of 20%+ with later prices staying within 5%.",
+   "calculation": "change >= 10%, step >= 20%",
+   "minimumEvidence": "As SB-024",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Margin impact on all future orders.",
+   "recommendedAction": "Confirm the new price; review selling price.",
+   "syntheticTests": "SB11",
+   "limitations": "As SB-024.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-026",
+   "name": "Price decrease",
+   "category": "Price and cost",
+   "status": "shadow",
+   "implementedBy": "SB-PRICE-FALL",
+   "explanation": "Unit cost has fallen.",
+   "meaning": "Opportunity to review stock value and pricing.",
+   "whyItMatters": "Informational.",
+   "requiredData": "As SB-024",
+   "detectionMethod": "As SB-024, negative.",
+   "calculation": "change <= -10%",
+   "minimumEvidence": "As SB-024",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Informational.",
+   "recommendedAction": "Update cost records.",
+   "syntheticTests": "SB12",
+   "limitations": "As SB-024.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-027",
+   "name": "One-off price difference",
+   "category": "Price and cost",
+   "status": "shadow",
+   "implementedBy": "safeguard: medians of 3 in SB-024/025",
+   "explanation": "A single order at an unusual price.",
+   "meaning": "Not a supplier price change; often a data-entry or pack issue.",
+   "whyItMatters": "Prevents false accusations.",
+   "requiredData": "As SB-024",
+   "detectionMethod": "Medians of 3 ignore a single outlier.",
+   "calculation": "n/a (suppression)",
+   "minimumEvidence": "n/a",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Prevents false accusations.",
+   "recommendedAction": "No action unless it recurs.",
+   "syntheticTests": "SB13, SB19 (W6)",
+   "limitations": "None.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-028",
+   "name": "Order cost far from recorded cost",
+   "category": "Price and cost",
+   "status": "shadow",
+   "implementedBy": "IN-PRICE-CHECK (internal data-quality check)",
+   "explanation": "Recent order cost is 3x or a third of the cost in the product records.",
+   "meaning": "Usually pack size, unit of measure or code mismatch; occasionally a real change.",
+   "whyItMatters": "Wrong costs distort every value in the report.",
+   "requiredData": "PO costs and product cost",
+   "detectionMethod": "Median order cost (365 days) / recorded cost.",
+   "calculation": "ratio >= 3 or <= 1/3",
+   "minimumEvidence": "2+ lines",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Wrong costs distort every value in the report.",
+   "recommendedAction": "Check units and pack sizes. Never presented as supplier misconduct.",
+   "syntheticTests": "test-insights-shadow.js",
+   "limitations": "Kept internal by owner decision 28 Dec 2026.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-029",
+   "name": "Price differs between suppliers for the same product",
+   "category": "Price and cost",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "The same product costs notably more from one supplier.",
+   "meaning": "Buying from the dearer source.",
+   "whyItMatters": "Direct saving opportunity.",
+   "requiredData": "Multi-supplier POs for the same product with comparable units",
+   "detectionMethod": "Median cost by supplier per product.",
+   "calculation": "difference >= 10%",
+   "minimumEvidence": "3+ lines per supplier",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Direct saving opportunity.",
+   "recommendedAction": "Review sourcing.",
+   "syntheticTests": "Not built: comparable multi-source data rarely present.",
+   "limitations": "Different pack sizes and terms.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-030",
+   "name": "Surcharges and extra charges",
+   "category": "Price and cost",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "Carriage, small-order or fuel surcharges added.",
+   "meaning": "True cost higher than unit price.",
+   "whyItMatters": "Affects margin.",
+   "requiredData": "Invoice line charges",
+   "detectionMethod": "Share of charges in invoice totals.",
+   "calculation": "n/a",
+   "minimumEvidence": "Invoice data (not collected)",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Affects margin.",
+   "recommendedAction": "Consolidate orders.",
+   "syntheticTests": "Not built.",
+   "limitations": "Data not collected.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-031",
+   "name": "Price rises ahead of busy periods",
+   "category": "Price and cost",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Prices rise before peak season.",
+   "meaning": "Buy earlier.",
+   "whyItMatters": "Saves cost.",
+   "requiredData": "2+ years of priced lines",
+   "detectionMethod": "Month-of-year pattern.",
+   "calculation": "n/a",
+   "minimumEvidence": "24+ months",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Saves cost.",
+   "recommendedAction": "Order before the rise.",
+   "syntheticTests": "Not built.",
+   "limitations": "Rarely enough history.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-032",
+   "name": "Ordering into excess from a supplier",
+   "category": "Ordering relationship",
+   "status": "existing",
+   "implementedBy": "RS-ORDER-INTO-EXCESS",
+   "explanation": "Orders continue while stock is already high.",
+   "meaning": "Ordering habits not matched to demand.",
+   "whyItMatters": "Cash tied up in stock.",
+   "requiredData": "PO lines, stock, demand",
+   "detectionMethod": "Open/recent orders while cover exceeds target.",
+   "calculation": "cover days",
+   "minimumEvidence": "1+ recent order",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Cash tied up in stock.",
+   "recommendedAction": "Pause or reduce orders.",
+   "syntheticTests": "existing tests",
+   "limitations": "Planned build-ups for seasons look similar.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-033",
+   "name": "Dead stock still being purchased",
+   "category": "Ordering relationship",
+   "status": "existing",
+   "implementedBy": "IN-DEAD-BOUGHT (customer reports from 28 Dec 2026, High/Medium only)",
+   "explanation": "Products with no sales in 6 months are still being ordered.",
+   "meaning": "A standing order or habit nobody has reviewed.",
+   "whyItMatters": "Spending continues on stock that is not selling.",
+   "requiredData": "Monthly sales history, stock, PO lines",
+   "detectionMethod": "Last 6 months zero sales, earlier sales, stock held, order in last 182 days.",
+   "calculation": "value of recent orders (spent or committed, not recoverable)",
+   "minimumEvidence": "7+ months of history; High at 12+ months and 2+ recent orders",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Spending continues on stock that is not selling.",
+   "recommendedAction": "Check whether orders are still needed.",
+   "syntheticTests": "IS tests, SC1-SC9, report DS1-DS2",
+   "limitations": "Seasonal products are excluded when last year's same months were also quiet.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-034",
+   "name": "Standing order not adjusted to falling demand",
+   "category": "Ordering relationship",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Regular orders of the same size while sales fall.",
+   "meaning": "Order sizes lag demand.",
+   "whyItMatters": "Builds excess.",
+   "requiredData": "PO lines and sales history",
+   "detectionMethod": "Constant order size vs falling demand.",
+   "calculation": "n/a",
+   "minimumEvidence": "6+ orders",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Builds excess.",
+   "recommendedAction": "Resize standing orders.",
+   "syntheticTests": "Partly covered by SB-032 and SB-033.",
+   "limitations": "Overlap with existing findings.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-035",
+   "name": "Rush orders",
+   "category": "Ordering relationship",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Orders placed with very short promised lead times.",
+   "meaning": "Reactive purchasing.",
+   "whyItMatters": "Costly and unreliable.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Promised lead much shorter than median.",
+   "calculation": "promised lead <= 50% median",
+   "minimumEvidence": "8+ lines",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Costly and unreliable.",
+   "recommendedAction": "Review reorder points.",
+   "syntheticTests": "Not built.",
+   "limitations": "Some suppliers offer express service legitimately.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-036",
+   "name": "Order frequency rising",
+   "category": "Ordering relationship",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Orders placed more often in smaller amounts.",
+   "meaning": "Higher admin and carriage cost.",
+   "whyItMatters": "Cost.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Orders per month trend.",
+   "calculation": "n/a",
+   "minimumEvidence": "12+ months",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Cost.",
+   "recommendedAction": "Consolidate.",
+   "syntheticTests": "Not built.",
+   "limitations": "Growth also raises frequency.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-037",
+   "name": "Order cancellations by the supplier",
+   "category": "Ordering relationship",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "The supplier cancels orders.",
+   "meaning": "Availability problem.",
+   "whyItMatters": "Supply risk.",
+   "requiredData": "Cancellation reason per line",
+   "detectionMethod": "Share cancelled by supplier.",
+   "calculation": "n/a",
+   "minimumEvidence": "Reason data (not collected)",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Supply risk.",
+   "recommendedAction": "Second source.",
+   "syntheticTests": "Not built: cancellations are ignored, reason not recorded.",
+   "limitations": "Cannot tell who cancelled.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-038",
+   "name": "Heavy dependence on one supplier",
+   "category": "Dependency",
+   "status": "existing",
+   "implementedBy": "RS-DEPENDENCY-RISK",
+   "explanation": "A large share of products or spend comes from one supplier.",
+   "meaning": "Concentration risk.",
+   "whyItMatters": "A single failure affects many products.",
+   "requiredData": "PO lines",
+   "detectionMethod": "Share of products or spend.",
+   "calculation": "share",
+   "minimumEvidence": "PO data",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "A single failure affects many products.",
+   "recommendedAction": "Identify alternatives for critical products.",
+   "syntheticTests": "existing tests",
+   "limitations": "Some dependence is deliberate.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-039",
+   "name": "Single-source critical products",
+   "category": "Dependency",
+   "status": "existing",
+   "implementedBy": "RS-DEPENDENCY-RISK (product level), Alternatives column",
+   "explanation": "Critical products with only one supplier.",
+   "meaning": "No fallback.",
+   "whyItMatters": "Stockout risk.",
+   "requiredData": "PO lines; Alternatives",
+   "detectionMethod": "Products with one supplier.",
+   "calculation": "n/a",
+   "minimumEvidence": "PO data",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Stockout risk.",
+   "recommendedAction": "Find a second source.",
+   "syntheticTests": "existing tests",
+   "limitations": "Alternatives may exist but not be recorded.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-040",
+   "name": "Deteriorating supplier serving at-risk products",
+   "category": "Dependency",
+   "status": "shadow",
+   "implementedBy": "productsAtRisk on every SB behaviour",
+   "explanation": "A supplier showing a negative behaviour supplies products already at critical stock risk.",
+   "meaning": "The risks compound.",
+   "whyItMatters": "Prioritises which supplier problem matters most.",
+   "requiredData": "SB output plus critical-risk product list",
+   "detectionMethod": "Intersect supplier's products with the at-risk list.",
+   "calculation": "productsAtRisk",
+   "minimumEvidence": "As the underlying behaviour",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Prioritises which supplier problem matters most.",
+   "recommendedAction": "Act on these products first.",
+   "syntheticTests": "SB4",
+   "limitations": "Only as good as the at-risk list passed in.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-041",
+   "name": "Stockout gap linked to supplier slip",
+   "category": "Dependency",
+   "status": "existing",
+   "implementedBy": "RS-STOCKOUT-GAP",
+   "explanation": "Expected arrival is after stock runs out.",
+   "meaning": "A gap will occur.",
+   "whyItMatters": "Lost sales.",
+   "requiredData": "PO, stock, demand",
+   "detectionMethod": "Days of cover vs expected arrival (with supplier slip).",
+   "calculation": "gap days",
+   "minimumEvidence": "1 open order",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Lost sales.",
+   "recommendedAction": "Expedite or find stock.",
+   "syntheticTests": "existing tests",
+   "limitations": "Depends on demand forecast.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-042",
+   "name": "Supplier financial distress",
+   "category": "Dependency",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "Signs a supplier may fail.",
+   "meaning": "Sudden supply loss.",
+   "whyItMatters": "Severe.",
+   "requiredData": "External credit data",
+   "detectionMethod": "n/a",
+   "calculation": "n/a",
+   "minimumEvidence": "External data (not used: no paid services; customer data not sent out)",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Severe.",
+   "recommendedAction": "Monitor key suppliers.",
+   "syntheticTests": "Not built.",
+   "limitations": "Needs external services.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-043",
+   "name": "New supplier with no track record",
+   "category": "Data and evidence",
+   "status": "shadow",
+   "implementedBy": "insufficient list",
+   "explanation": "A supplier with too few deliveries to judge.",
+   "meaning": "No conclusion can be drawn.",
+   "whyItMatters": "Prevents false confidence.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Received lines with promised dates < 8.",
+   "calculation": "count",
+   "minimumEvidence": "n/a",
+   "confidence": "High with 16+ lines for that rule (10+ priced lines for price rules), otherwise Medium; Low when a safeguard applies (e.g. own ordering change).",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Prevents false confidence.",
+   "recommendedAction": "Review after more orders.",
+   "syntheticTests": "SB16, SB19 (W4)",
+   "limitations": "None.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-044",
+   "name": "Missing promised dates",
+   "category": "Data and evidence",
+   "status": "existing",
+   "implementedBy": "resale module (not graded without dates)",
+   "explanation": "Lines lack promised dates.",
+   "meaning": "On-time cannot be measured.",
+   "whyItMatters": "Honest reporting.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Count lines without Promised_Date.",
+   "calculation": "n/a",
+   "minimumEvidence": "n/a",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Honest reporting.",
+   "recommendedAction": "Record promised dates.",
+   "syntheticTests": "existing tests",
+   "limitations": "None.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-045",
+   "name": "Received quantity not recorded",
+   "category": "Data and evidence",
+   "status": "existing",
+   "implementedBy": "DATA-NOTSUPPLIED",
+   "explanation": "Received quantity blank.",
+   "meaning": "Shortages cannot be measured.",
+   "whyItMatters": "Honest reporting.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Blank Received_Qty.",
+   "calculation": "n/a",
+   "minimumEvidence": "n/a",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Honest reporting.",
+   "recommendedAction": "Record receipts.",
+   "syntheticTests": "existing tests",
+   "limitations": "Blank may mean zero or not entered.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-046",
+   "name": "Supplier name inconsistencies",
+   "category": "Data and evidence",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "The same supplier under several names or codes.",
+   "meaning": "Behaviour split across records.",
+   "whyItMatters": "Weakens every supplier measure.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Near-duplicate names.",
+   "calculation": "string similarity",
+   "minimumEvidence": "2+ names",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Weakens every supplier measure.",
+   "recommendedAction": "Standardise supplier records.",
+   "syntheticTests": "Not built: risk of merging genuinely different suppliers.",
+   "limitations": "False merges.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-047",
+   "name": "Receipt dates booked in batches",
+   "category": "Data and evidence",
+   "status": "restricted",
+   "implementedBy": null,
+   "explanation": "Many lines received on the same date, often month end.",
+   "meaning": "Receipt dates reflect booking, not arrival.",
+   "whyItMatters": "Distorts lead and on-time measures.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Share of receipts on the same date.",
+   "calculation": ">= 40% on 3 or fewer dates",
+   "minimumEvidence": "10+ lines",
+   "confidence": "Not calculated: rule not built.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Distorts lead and on-time measures.",
+   "recommendedAction": "Book receipts on arrival.",
+   "syntheticTests": "Not built.",
+   "limitations": "Some suppliers deliver weekly in one drop.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-048",
+   "name": "Quality rejections",
+   "category": "Data and evidence",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "Goods returned for quality reasons.",
+   "meaning": "Quality problem.",
+   "whyItMatters": "Cost and stock gaps.",
+   "requiredData": "Returns/rejections data",
+   "detectionMethod": "Rejection share.",
+   "calculation": "n/a",
+   "minimumEvidence": "Returns data (not collected)",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Cost and stock gaps.",
+   "recommendedAction": "Quality review.",
+   "syntheticTests": "Not built.",
+   "limitations": "Data not collected.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-049",
+   "name": "Supplier responsiveness to queries",
+   "category": "Ordering relationship",
+   "status": "unavailable",
+   "implementedBy": null,
+   "explanation": "How quickly the supplier responds.",
+   "meaning": "Relationship quality.",
+   "whyItMatters": "Hard to act on in a stock report.",
+   "requiredData": "Communication records",
+   "detectionMethod": "n/a",
+   "calculation": "n/a",
+   "minimumEvidence": "Not collected",
+   "confidence": "Not calculated: data not available.",
+   "falsePositiveSafeguards": "n/a until built",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Hard to act on in a stock report.",
+   "recommendedAction": "n/a",
+   "syntheticTests": "Not built.",
+   "limitations": "Outside SCIE scope.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  },
+  {
+   "id": "SB-050",
+   "name": "Consistently reliable supplier",
+   "category": "Delivery timing",
+   "status": "existing",
+   "implementedBy": "supplier scorecard 'Reliable' grade",
+   "explanation": "90%+ on time and 5% or fewer short over 10+ orders.",
+   "meaning": "A dependable source.",
+   "whyItMatters": "Supports consolidation and lower buffers.",
+   "requiredData": "Purchase-order lines: Supplier, SKU, Order_Date, Promised_Date, Received_Date, Ordered_Qty, Received_Qty",
+   "detectionMethod": "Scorecard grading.",
+   "calculation": "onTime >= 90%, short <= 5%",
+   "minimumEvidence": "10+ orders (3-9 = limited evidence)",
+   "confidence": "As the existing finding's own confidence rules.",
+   "falsePositiveSafeguards": "Compares the supplier with its own earlier record; minimum line counts; cancelled lines ignored; medians resist one-off values.",
+   "falseNegativeConsiderations": "Small datasets and missing dates suppress detections; a supplier judged insufficient may still have a problem.",
+   "impact": "Supports consolidation and lower buffers.",
+   "recommendedAction": "Consider consolidating volume.",
+   "syntheticTests": "admin scorecard tests; SB2",
+   "limitations": "Past reliability does not guarantee future performance.",
+   "versionHistory": [
+    {
+     "version": "1.0",
+     "date": "2026-12-28",
+     "change": "First entry"
+    }
+   ]
+  }
+ ]
+}
