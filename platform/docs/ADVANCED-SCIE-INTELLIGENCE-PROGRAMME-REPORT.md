@@ -1,327 +1,322 @@
 # Advanced SCIE Intelligence, Supplier Behaviour & Business Excellence Programme: report
 
-28 December 2026. Branches: `development/v0.7` (tag-ready) and `development/v0.7-next` (work after the tag point). Production was not touched.
+Updated 28 December 2026 (second phase). Production was not touched.
+
+- **Branches:** `development/v0.7` is at the tag-ready switching commit 4a0a387. `development/v0.7-next` holds everything after it.
+- **Status words used throughout:**
+  - **customer-facing:** shown in reports customers receive;
+  - **internal:** owner case page only;
+  - **designed only:** not built;
+  - **unavailable:** the data is not collected.
 
 ## 1. Executive summary
 
-- **Dead stock still being bought is now in customer reports (Diagnostic and Monitor), with the safeguards you set:**
-  - only High and Medium confidence findings are shown;
-  - products that may be seasonal are never shown;
-  - the value is stated as money already spent or committed, never as money that can be recovered.
+- **Stock-date defect fixed (approved).**
+  - SCIE never uses 1 Jan 1970 as a stock date again. If there is no readable stock date, the analysis is refused, and the matching screen says why: no date column, an empty column, or dates written as text that need a date setting.
+  - The customer can enter "Stock figures dated" instead. That date is recorded as theirs, and no other date is substituted.
+  - Three of the six example businesses and the pet-shop browser journey had been silently analysed "as at 1970". All are corrected.
+- **Supplier lateness is now connected to incoming stock (internal).** For each open order, the arrival-risk check asks how many of the supplier's last 10 deliveries would have arrived before the stock runs out:
+  - a supplier that has started slipping is judged on its latest 5;
+  - an overdue order is judged against comparably late deliveries;
+  - stock plus reliable incoming orders that already give enough cover are marked "covered", so no further order is suggested.
+- **Owner case page: Supplier intelligence beside the scorecard.** It shows:
+  - what to investigate first;
+  - each behaviour with its evidence and confidence;
+  - products affected and products at critical risk;
+  - incoming-order verdicts and sales at risk (once per product, only where a selling price exists);
+  - suppliers with too little history;
+  - on-time delivery across the business's last 12 reports.
+- **Monitor (customer-facing, stock only).** "Since your last report" now shows the stock position against the last report:
+  - stock value, excess, products at critical risk, and units sold;
+  - figures are compared only on the same basis, never estimated;
+  - it adds one "Needs attention next" line.
+- **Internal report-quality score**, separate from business health and from the release gate. The real pet-shop build scores 95/100 ("strong"); its weakest part is the confidence of its findings.
+- **Connected-chain test.** A fictional wholesaler is analysed at three monthly stock dates while one supplier deteriorates. Result: no false positives, all 5 expected products found, and the two checks name the same products.
+- **The approved dead-stock release is now tested on all three report types:** in the Diagnostic, in the Monitor refresh, and never in the Health Check.
+- **Waiting for you:** the two baseline tags on 4a0a387. Nothing has been merged into `development/v0.7` since, as the tag procedure requires.
 
-  In the real pet-shop data it raises one product: PS-1023, with £117 of recent orders.
-- **Supplier Behaviour Knowledge Library v1.0:** 50 behaviours, each with every field you asked for and an honest status:
-  - 14 are already covered by customer-facing findings;
-  - 14 are now detected internally (shadow);
-  - 12 are restricted;
-  - 10 are unavailable for lack of data.
-- **New supplier detections (shadow, owner-only):** on-time deterioration, recovery, rising short deliveries, early deliveries, gradual or sudden price rises, price falls, and lateness on one product only. They include a safeguard for changes in your own ordering, and a link to products already at risk. 19 tests, all on fictional data.
-- **Demand outrunning cover** stays internal. It now counts incoming stock on open orders, and has scenario tests for growth, incoming stock, one-month spikes, irregular demand and short history.
-- **PR #3 (uptime check) is merged.** It ran once and passed against the live site.
-- **Baseline tags are prepared but not yet created.** This session cannot push tags; every attempt was refused. Previous tags were created by you through GitHub Releases, and the switching commit is ready for that (section 16).
-- **One defect found, not fixed (it needs your approval):** with no stock date, the engine falls back to 1 Jan 1970. See section 21.
+## 2. Starting technical position (this phase)
 
-## 2. Starting technical position
+- **Production:** deploy #37 (298221f). Payments are not active.
+- **Branches:** `development/v0.7` at 4a0a387 (switching commit, awaiting tags); `development/v0.7-next` at 07b0c55, with supplier behaviour, the library, incoming stock for demand-outrunning-cover, and the first report.
 
-- **Production:** deploy #37 (298221f). Payments are not open, and the database check passed.
-- **Development:** head 6545563. Both CI suites were green on 77b3b39.
-- **Shadow checks:** four internal checks were already shown on the owner case page (IN-DEAD-BOUGHT, IN-OUTRUN, IN-PRICE-CHECK, IN-SPIKE). The supplier scorecard prototype and the Monitor comparison with 12-report history were also in place.
-- **PENDING baseline items:** insights-shadow 25, static 47, and platform report, upgrade and test-centre.
+## 3. Work completed across all five programmes
 
-## 3. Work completed across the five programmes
+| Programme | This phase | Status |
+| --- | --- | --- |
+| 1. Stock and reorder | Stock-date correction. Arrival risk for incoming orders. "Covered" status. Overdue orders. | Correction: customer-facing. Arrival risk: internal. |
+| 2. Supplier intelligence | Owner page integration. Price rise → margin. "One product usually late" safeguard. Library v1.1. | internal |
+| 3. Historical monitoring | Stock position and "Needs attention next" in Monitor. Supplier on-time trend across 12 reports. | Monitor: customer-facing. Supplier trend: internal. |
+| 4. Report reliability | Report-quality score. Stock-date refusals. Dead-stock release covered on all three report types. | internal score; tests |
+| 5. Connected intelligence | Behaviour ↔ arrival risk ↔ products at risk ↔ exposure ↔ trend. Connected-chain test. | internal |
 
-| Programme | Completed |
-| --- | --- |
-| 1. Stock and reorder | Dead-stock release. Demand-outrunning-cover now counts incoming stock, with 4 new scenarios. |
-| 2. Supplier behaviour | Library of 50 behaviours. 8 new shadow detections plus 2 safeguards. Products-at-risk link. 19 tests. |
-| 3. Historical monitoring | No new code. The existing 12-report history was reviewed. Gaps are recorded in section 10. |
-| 4. Report reliability | Presentation changes verified. One CI-fragile check made diagnosable. One date defect found. The report-quality score was not built (section 11). |
-| 5. Connected intelligence | Every supplier behaviour lists the critical-risk products it supplies (SB-040). |
+## 4. Existing capabilities reused
 
-## 4. Existing capabilities reused (not duplicated)
-
-These are reused rather than rebuilt; the library points to them:
-
-- RS-SUPPLIER-LATE, RS-SUPPLIER-SHORT, RS-LEADTIME-RISING, RS-LEADTIME-VARIABLE;
-- RS-DEPENDENCY-RISK, RS-STOCKOUT-GAP, RS-ONORDER-RECON, RS-ORDER-INTO-EXCESS;
-- DATA-NOTSUPPLIED;
-- the resale supplier statistics and the supplier scorecard grades.
-
-The new detector only covers behaviours no existing finding covers. Every new detection compares a supplier with its own earlier record, so no benchmark is assumed.
+- **Arrival risk** complements the customer finding RS-STOCKOUT-GAP rather than replacing it. That finding still expects an order at the promised date plus the supplier's 182-day median slip.
+- **The report-quality score** reads the same facts as the existing automatic quality check (`qc.js`). It does not change release decisions.
+- **Monitor stock position** uses totals the engine already calculates: stock value, excess value, valuation coverage, and the findings' products.
+- **Supplier trends** read the scorecard each build already stores.
 
 ## 5. New capabilities implemented
 
-- `platform/src/lib/dead-stock-section.js`: customer section, with `releasable()` as the single gate for what may be shown.
-- `js/shadow/supplier-behaviour-shadow.js`: owner-only. It is not loaded by the app.
-- `knowledge/supplier-behaviours.json`: the version-controlled library.
-- `js/shadow/insights-shadow.js`: incoming stock for IN-OUTRUN. Items covered by stock on order are kept, but marked Low and "covered".
+| Capability | Where | Status | Tests |
+| --- | --- | --- | --- |
+| Stock-date correction | `js/calculations.js`, `js/import/customer-matching.js`, `platform/public/js/intake.js`, examples | customer-facing | stock-date 20 |
+| Arrival risk | `js/shadow/arrival-risk-shadow.js` | internal | arrival-risk 18 |
+| Supplier intelligence on the owner page | `platform/public/js/admin.js`, `src/routes/admin.js` | internal | report SI1 |
+| Price rise → margin | `js/shadow/supplier-behaviour-shadow.js` | internal | SB11b |
+| Supplier trend across reports | `platform/src/lib/supplier-history.js` | internal | M-P3 |
+| Monitor stock position, Needs attention next | `platform/src/lib/monitor-compare.js` | customer-facing (Monitor) | M-P1, M-P2, M-E6 |
+| Report-quality score | `platform/src/lib/report-quality.js` | internal | RQ1, RQ2 |
+| Connected-chain test | `tests/test-connected-shadow.js` | test | 6 |
 
-## 6. Supplier Behaviour Knowledge Library contents
+## 6. Supplier Behaviour Knowledge Library
 
-Categories:
-
-- Delivery timing: 11 behaviours.
-- Quantity and fulfilment: 7.
-- Lead time: 6.
-- Price and cost: 8.
-- Ordering relationship: 7.
-- Dependency: 5.
-- Data and evidence: 6.
-
-Every entry has the following fields:
-
-- id, name, category, status, implementedBy;
-- explanation, meaning, why it matters;
-- required data, detection method, calculation, minimum evidence;
-- confidence, false-positive safeguards, false-negative considerations;
-- impact, recommended action, synthetic tests, limitations, version history.
-
-The file states that it is general knowledge, that customer evidence comes only from the customer's own order lines, and that no benchmarks are used.
+- **Version 1.1.** The classification is unchanged: 14 existing customer-facing, 14 internal, 12 restricted, 10 unavailable.
+- **Version-history entries added:**
+  - SB-002: owner page and trend;
+  - SB-006: stricter rule;
+  - SB-024 and SB-025: margin link;
+  - SB-040 and SB-041: arrival risk.
 
 ## 7. Behaviours implemented and tested
 
-| Status | Count | Meaning |
-| --- | --- | --- |
-| Existing finding | 14 | already customer-facing (incl. SB-033 dead stock, released today) |
-| Shadow | 14 | detected internally, with tests |
-| Restricted | 12 | detectable in principle, but not built: evidence is too weak or the false-positive risk is too high |
-| Unavailable | 10 | needs data SCIE does not collect (revised promise dates, MOQs, returns, invoices, external credit data) |
+- Library: 28 behaviours detectable (14 customer-facing, 14 internal).
+- New tests this phase:
+  - supplier behaviour: 19 → 20;
+  - arrival risk: 18;
+  - connected chain: 6.
 
-## 8. Supplier behavioural profile improvements
+## 8. Supplier profiles
 
-Per supplier, the shadow output now gives:
+Per supplier, the owner page now shows:
 
-- behaviours, with "why" text and confidence;
-- the products affected that are already at critical risk;
-- a list of suppliers with too little evidence to judge (fewer than 8 dated deliveries). These are listed, not judged.
+- scorecard grade;
+- behaviours with "why" and confidence;
+- products at risk;
+- incoming-order verdicts;
+- on-time delivery across reports (getting worse, recovering, repeated problem).
 
-The scorecard prototype is unchanged. Merging the two on the owner case page is a next step (section 26).
+Suppliers with too little history are listed rather than judged.
 
-## 9. Stock and reorder improvements
+**Real pet shop:** two items to investigate first.
 
-- **Dead stock:** released to customers with safeguards. Regression evidence:
-  - the 9 fictional scenarios;
-  - the pet-shop example;
-  - report tests DS1 (PDF content, "not recoverable" wording, no "saving" language) and DS2 (Low and seasonal excluded; no £0 total when a cost is missing).
-- **Demand outrunning cover:** incoming stock now counts towards cover. Negative cases are covered:
-  - a one-month spike;
-  - irregular on-off demand;
-  - fewer than 6 months of history.
+- PS-1010: an order from Brightpaw is already 23 days late. None of Brightpaw's last 10 deliveries were ever that late, so the advice is to check it is still coming.
+- PS-1003: about 6 days of stock, inside the 7-day lead time, with nothing on order.
 
-  Still not covered: supplier delays on the incoming order. A late supplier makes incoming stock less certain, and combining it with SB-002 is the next improvement.
+No supplier behaviour is raised. Brightpaw is consistently poor, not deteriorating, and the existing late-supplier finding already covers it.
 
-## 10. Historical monitoring improvements
+## 9. Stock and reorder
 
-No new code in this programme. The existing Monitor history already covers:
+- **Stock date:** see section 1.
+- **Incoming orders:** see the arrival-risk notes in section 1. The "covered" verdict applies only when the cover is beyond the lead time plus a month and the first order is likely in time.
+- **Demand outrunning cover** (internal) counts open orders since the first phase. A sensible next step is to combine it with arrival risk.
 
-- up to 12 released reports;
-- findings that come back again;
-- how long a finding has stayed open.
+## 10. Historical monitoring
 
-Gaps:
+- **Monitor (customer-facing, stock only):** stock position table and "Needs attention next". Priority order:
+  1. a risk that came back;
+  2. a new Act-now risk;
+  3. one that has become more urgent;
+  4. the longest open.
+- **Owner:** supplier on-time trend across the last 12 reports. Each report covers the year before it, so trends move slowly; the page says so.
+- **Not built:** demand trend per product across reports, and "improvement following a recommendation" beyond "no longer found".
 
-- supplier behaviour is not yet tracked across reports, so a supplier getting worse over successive Monitor reports is not shown;
-- a changed product code still appears as one code dropped and one added (this is stated in the report).
+## 11. Report reliability
 
-## 11. Report reliability improvements
+- **Report-quality score** (0–100):
+  - completeness 20; history and dates 15; valuation 10; lead times 10; confidence 20; data problems 15; calculations 10;
+  - parts without data are left out and named;
+  - safeguard-held findings are counted but not scored.
+- **No fabricated values:** no 1970 date, no £0 totals when a cost is missing, and no sales figures without a selling price.
 
-- **Presentation changes verified:**
-  - the retail Diagnostic has no materials section or tile, only "not supplied" notes;
-  - the 2,500-item manufacturer report keeps its materials content (2,180 materials, material ordering findings and tables);
-  - table rows are set not to split across pages;
-  - the report is still 11 pages, and no section was lost.
-- **CI robustness:** DS1 failed once in CI with no detail, because CI lays the PDF out differently from local runs. It now names the failing part, and has passed in CI.
-- **Report-quality score (distinct from business health): designed, not built.**
-  - Proposed inputs: share of findings at High confidence; data parts supplied; date coverage; suppressed findings; data-quality checks raised.
-  - It should be internal first.
+## 12. Connected intelligence
 
-## 12. Connected intelligence improvements
+The chain is now implemented internally:
 
-- SB-040 links supplier behaviour to stock risk: every supplier behaviour carries `productsAtRisk`.
-- SB-021 stops apparent supplier deterioration from being blamed on the supplier when the business's own order sizes changed.
-- Not yet connected: supplier price rises against product margin. This needs selling prices, which are not always supplied.
+supplier behaviour → delivery reliability → incoming stock → stock availability → exposure → history
 
-## 13. Synthetic businesses and scenarios created
+- Supplier behaviours list the products at risk that the arrival check found.
+- Exposure is counted once per product.
+- Price rises link to margin where a selling price exists.
 
-All fictional:
+The connected-chain test proves the links on fictional data.
 
-- **Supplier tests:** 19 checks. They include a fictional 6-supplier wholesaler with known answers:
-  - W2 deteriorating;
-  - W3 price rise;
-  - W5 caused by its own ordering;
-  - W4 too little evidence;
-  - W1 and W6 reliable, each with one-off noise.
-- **Demand-outrunning-cover scenarios:** 4 checks.
-- **Earlier scenarios:** 9 business scenarios and a healthy 50-product business.
+## 13. Synthetic businesses and scenarios
 
-These are checks of the rules, not real-world validation.
+- Six example businesses (retail, wholesale, manufacturing); three now enter their stock date.
+- Stock-date cases:
+  - missing, blank, 1970, invalid, conflicting, and text dates;
+  - engine and matching routes.
+- Arrival-risk scenarios:
+  - reliable, deteriorating, recovering, mixed and new suppliers;
+  - overdue orders, nothing on order, a healthy 30-product retailer.
+- The connected wholesaler at three dates.
+- Supplier-behaviour scenarios from the first phase.
 
-## 14. False-positive and negative-test results
+## 14. False-positive and negative results
 
-On the fictional wholesaler:
+| Test | True positives | False positives | Correctly suppressed |
+| --- | --- | --- | --- |
+| Arrival risk, fictional wholesaler | 2/2 | 0 | 2 (new supplier; one late delivery) |
+| Arrival risk, healthy retailer, 30 products | – | 0 | 30 covered |
+| Connected chain, 3 dates | 5/5 | 0 (after the fix below) | reliable suppliers quiet at every date |
+| Supplier behaviour, fictional wholesaler | 2/2 | 0 | 3 |
 
-| Measure | Result |
+**False positive found and fixed.** "One product usually late" fired on two 1-day slips for one product at each of three reliable suppliers. It now needs at least 3 late deliveries.
+
+**Confidence calibration** still cannot be measured without real outcomes.
+
+## 15. CI and test results
+
+**CI:** does not run on `development/v0.7-next`. It runs after integration (section 16).
+
+**Local, on the side-branch head:**
+
+| Suite | Result |
 | --- | --- |
-| True positives | 2 of 2 |
-| False positives | 0 |
-| False negatives | 0 |
-| Correctly suppressed | 3: W1, W4 and W6 |
-| Correctly re-attributed | 1: W5, flagged as possibly its own ordering, Low |
+| SCIE fast tier (throwaway copy) | PASS 83, FAIL 0, ERROR 1. The error is check-control: tag 19 does not exist yet. |
+| Platform: combined run | 36 suites, 863 checks, 0 failed |
+| Platform: test-centre (run separately) | 44/44 |
+| stock-date | 20/20 |
+| arrival-risk | 18/18 |
+| supplier-behaviour | 20/20 |
+| connected | 6/6 |
+| insights | 29/29 |
+| static | 49/49 |
+| examples | 53/53 |
+| report | 66/66 |
+| upgrade | 38/38 |
+| browser | 53/53 |
 
-Negative tests, all passing:
+**New PENDING counts (for the next tag, not yet approved):**
 
-- a single late delivery (SB3);
-- an order-size change (SB6);
-- a one-off price (SB13);
-- a price change over too short a period (SB14);
-- 5 deliveries only (SB16);
-- cancelled lines (SB17);
-- missing data (SB18);
-- a reliable supplier (SB2);
-- a one-month spike, irregular demand and short history (SC13).
-
-Confidence calibration cannot be measured without real outcomes. The confidence levels are rule-based, not calibrated.
-
-## 15. CI results
-
-| Commit | Platform | SCIE |
-| --- | --- | --- |
-| 371501e | failed: DS1, no detail | passed |
-| 543cf8e | **passed** (run 52283005528). PENDING only report 58, test-centre 44, upgrade 37. | Fast tier 79 passed. The 1 FAIL was check-protection, because PR #3 moved main (run 52283005553). |
-| 1488929 (main pin) | passed | The guard stopped on the changed pin line, as designed. It needs Tag-19. |
-| 4a0a387 (switching) | Fails until the tags exist ("couldn't find remote ref"). This is expected. | Same. |
-
-Local runs on `development/v0.7-next`:
-
-- supplier-behaviour-shadow 19/19;
-- insights-shadow 29/29;
-- test-a1-static 48/48;
-- report 58/58.
-
-CI does not run on the next branch.
+- SCIE:
+  - insights-shadow 29;
+  - supplier-behaviour-shadow 20;
+  - arrival-risk-shadow 18;
+  - connected-shadow 6;
+  - stock-date 20;
+  - test-a1-static 49.
+- Platform:
+  - report 66;
+  - upgrade 38;
+  - browser 53 (unchanged count; one step added).
 
 ## 16. Baseline tags
 
-**Not created.** Tag pushes from this session were refused three times. Branch pushes work. I did not try another route.
+**Not yet present** at the time of writing.
 
-Prepared:
+- When you publish `v0.7-tests-approved-19` and `platform-tests-approved-5` on 4a0a387, I will:
+  1. verify the targets;
+  2. re-run CI on 4a0a387;
+  3. fast-forward `development/v0.7` to `development/v0.7-next`, with no force-push and every commit kept;
+  4. run CI again.
+- The side-branch work shows as PENDING for a later tag.
 
-- **Switching commit:** `4a0a3875fa4483b1e04214cd93f9c6da4f8874d2` on `development/v0.7`. Five references changed, nothing else.
-- **`v0.7-tests-approved-19`:**
-  - insights-shadow 25 (new);
-  - test-a1-static 47;
-  - main pin e9c4acb.
-  - Recorded in `tests/V07-TEST-RECORD.md`.
-- **`platform-tests-approved-5`:**
-  - 37 suites, 898 checks: report +15, upgrade +1, test-centre new at 44.
-  - Recorded in `platform/docs/BASELINE-APPROVAL-5.md`.
+## 17. PR #3
 
-The later supplier work (supplier tests 19, insights-shadow 29, static 48) is on the next branch. It is deliberately **not** in these tags.
+Merged earlier (e9c4acb). The uptime check passed.
 
-**To create the tags:** in GitHub Releases, draft a new release, enter the tag name, set the target to commit 4a0a387, and publish. Do this once for each tag. Existing tags are untouched.
+## 18. Customer-facing versus internal
 
-After that, I will re-run CI on 4a0a387 as post-tag evidence, then fast-forward `development/v0.7` to the next branch.
-
-## 17. PR #3 status
-
-- **Merged** (squash, e9c4acb on main), as approved.
-- Before merging: state clean, no conflict, its check passed. It adds only `uptime.yml`, with no secrets and no paid services.
-- Manual run 52281234665 passed: health 200 (database ok), home 200, no issue opened.
-
-## 18. Customer-facing findings: approved or still internal
-
-| Finding | Status |
+| Capability | Status |
 | --- | --- |
-| Dead stock still being bought (High/Medium, not seasonal) | **Customer-facing from this release** (development only; not yet in production) |
-| Dead stock, Low or possibly seasonal | internal |
-| Demand outrunning cover | internal |
-| Price far from cost | internal data-quality check, never presented as supplier misconduct |
-| One-month spikes | internal |
-| All new supplier behaviours | internal |
+| Dead stock still being bought (High/Medium, not seasonal; Diagnostic and Monitor, never the Health Check) | customer-facing, approved |
+| Stock-date correction | customer-facing behaviour fix, approved |
+| Monitor stock position and "Needs attention next" | customer-facing (Monitor, stock only) |
+| Demand outrunning cover, price far from cost, one-month spikes | internal |
+| Supplier behaviours, arrival risk, supplier trends, margin link | internal (experimental) |
+| Report-quality score | internal |
+| Demand trend per product across reports | designed only |
+| MOQs, revised promise dates, returns, invoices | unavailable |
 
 ## 19. Commercial value
 
-- **Dead stock:** gives customers a concrete, checkable spending point, worded carefully so the figure cannot be misread as a promised saving.
-- **Supplier behaviour:** is the basis for a credible "supplier review" in Monitor. Only stock is in Monitor's scope, so any change to what Monitor offers needs your decision.
-- **The library:** documents expertise and makes each finding's reasoning reviewable.
+- **The stock-date fix removes a credibility failure.** A report "from 1 Jan 1970" would have undermined a first paying customer instantly.
+- **Monitor now explains movement** (stock position, what needs attention next), which supports recurring value.
+- **Arrival risk and supplier intelligence** are the basis for a future customer-facing supplier section. They are kept internal until reviewed on real data.
 
-Value to customers has not been tested with customers.
+## 20. Technical maturity
 
-## 20. Technical maturity scores
+Scored as in the first phase: five criteria, each 0–5. Real-world validation is scored separately.
 
-Each area is scored out of 5 on each of these criteria: coverage of the important behaviours; safeguards against false positives; tests (including negative tests); explanation and evidence shown; integration into what the customer receives. The percentage is the total as a share of the maximum. Real-world validation is scored separately, because none of these figures reflects it.
-
-| Area | Coverage | Safeguards | Tests | Explanation | Integration | Technical | Real-world validation |
+| Area | Coverage | Safeguards | Tests | Explanation | Integration | Technical (was) | Real-world validation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Stock and reorder | 4 | 4 | 4 | 4 | 4 | **80%** | low: one real dataset |
-| Supplier behaviour | 3 | 4 | 4 | 3 | 1 | **60%** | none |
-| Historical monitoring | 3 | 3 | 3 | 3 | 3 | **60%** | none (no Monitor customer yet) |
-| Report reliability | 3 | 3 | 4 | 3 | 3 | **64%** | low |
-| Connected intelligence | 2 | 3 | 2 | 2 | 1 | **40%** | none |
+| Stock and reorder | 4 | 5 | 5 | 4 | 4 | **88%** (80%) | low |
+| Supplier intelligence | 4 | 4 | 4 | 4 | 2 | **72%** (60%) | none |
+| Historical monitoring | 4 | 4 | 4 | 4 | 3 | **76%** (60%) | none |
+| Report reliability | 4 | 4 | 4 | 4 | 3 | **76%** (64%) | low |
+| Connected intelligence | 4 | 4 | 3 | 3 | 2 | **64%** (40%) | none |
 
-None reaches the 95% target. The biggest gaps are integration (supplier behaviour is all internal) and connected intelligence. Real-world validation needs real customer data over time. No amount of synthetic testing replaces it.
+**Why these scores:**
+
+- Integration stays low wherever the work is internal by design.
+- 95% is not reached anywhere. The remaining gap is mostly customer integration, which waits on your decisions and on real data, plus real-world validation, which only real customers can provide.
 
 ## 21. Remaining gaps and limitations
 
-- **Engine falls back to 1 Jan 1970 when no stock date exists** (`js/calculations.js` line 135, `new Date(0)`).
-  - The 2,500-item test manufacturer's report says "stock figures from 1 Jan 1970", and act-by dates count from that date.
-  - Real uploads probably always have a date, because the import treats it as required. This is unverified for every path.
-  - Fixing it is a production calculation change, so it needs your approval.
-- The report-quality score is not built.
-- Supplier behaviour is not yet tracked across Monitor reports.
-- Demand outrunning cover ignores supplier lateness on incoming orders.
-- Rule thresholds are set from judgement, not from real outcomes.
-- Exec summary wording for retailers still says "products or materials" and "stock or materials". This is minor.
+- Thresholds are set by judgement, not calibrated on outcomes.
+- Arrival risk only covers businesses that buy products in. Manufacturers' materials use the engine's own lead-time and slip logic, without the recent-window refinement.
+- Demand-outrunning-cover is not yet combined with arrival risk.
+- Demand trend per product across Monitor reports is not built.
+- Supplier trends lag because each scorecard covers a year.
+- Stock-date wording on the matching screen is unreviewed by a real customer.
 
 ## 22. Owner decisions genuinely required
 
-1. **Create the two tags** in GitHub Releases on 4a0a387 (section 16).
-2. **Approve or decline fixing the 1970 date fallback.** My recommendation: if no stock date exists, use the latest order or receipt date in the data, say so in the report, and mark confidence down. Otherwise stop and show "stock date needed".
+1. Publish the two tags on 4a0a387. This is already your stated plan.
+2. **Later, not now:** whether any internal supplier intelligence should become a customer-facing section, once it has been reviewed on real customer data.
 
-## 23. Exact commits and branch status
+## 23. Commits and branch status
 
-- `development/v0.7`: 371501e (dead-stock release) → 543cf8e (DS1 diagnosable) → 1488929 (main pin and records) → **4a0a387 (switching, head)**.
-- `development/v0.7-next`: 4a0a387 → a90d2d6 (supplier detections and library) → 57f9248 (incoming stock and scenarios) → this report.
-- `main`: e9c4acb (PR #3).
+**`development/v0.7-next` this phase:**
+
+| Commit | Change |
+| --- | --- |
+| 2a51e0c | stock date |
+| 13436fa | arrival risk |
+| 61db3da | owner page, overdue orders |
+| 9c265c2 | Monitor history, supplier trend |
+| 3ddc754 | report-quality score |
+| d24cfd9 | margin link, library v1.1 |
+| 83ad957 | connected test, product-late safeguard |
+| 71dafca | dead-stock coverage |
+| (this commit) | this report |
+
+**Other branches:** `development/v0.7` at 4a0a387; `main` at e9c4acb.
 
 ## 24. Staging readiness
 
-The dead-stock release can go to staging once the tags exist and CI is green. A staging deploy would then show it on a real build. Nothing else on the next branch affects customer output.
+After integration and green CI, a staging deploy would exercise the stock-date question, the Monitor stock position and the owner page on a real build. No customer-facing change needs anything beyond what is approved.
 
-## 25. Production status and deployment restrictions
+## 25. Production
 
-- Production is still deploy #37 (298221f). It was not changed.
-- Payments not activated. No secrets changed. No paid services added.
-- The dead-stock release reaches customers only through a separate production deployment, which needs your approval.
+- Production is unchanged (deploy #37). Live payments are inactive. No secrets changed. No paid services.
+- Everything here reaches customers only through a production deployment you approve.
 
 ## 26. Recommended next priorities
 
 - **High:**
-  - create the tags;
-  - fix the stock-date fallback (with approval);
-  - show supplier behaviours beside the scorecard on the owner case page.
+  1. integrate after your tags, then CI;
+  2. a staging run to see the stock-date question and the Monitor section on a real build;
+  3. combine demand-outrunning-cover with arrival risk.
 - **Medium:**
-  - internal report-quality score;
-  - supplier behaviour across Monitor history;
-  - combine supplier lateness with incoming stock in demand-outrunning-cover.
-- **Future:**
-  - a customer-facing supplier review, once 2–3 real datasets have been reviewed by you;
-  - a margin link for price rises.
+  4. demand trend per product in Monitor;
+  5. arrival risk for manufacturers' materials (internal);
+  6. review the internal supplier intelligence on the first real customer's data.
+- **Future:** a customer-facing supplier section once it is validated.
 
 ## Proactive Engineering Findings
 
-1. **Stock-date fallback to 1970** (`js/calculations.js:135`).
-   - Evidence: the 2,500-item manufacturer test PDF.
-   - Status: confirmed behaviour; real-customer reach is unverified.
-   - Priority: **HIGH**. Act-by dates and the report's stated date would be wrong.
-   - Commercial impact: an obviously wrong date damages credibility.
-   - Action: see decision 2. Test with an upload that has no stock date.
-   - Dependency: owner approval (production calculation).
-2. **Tag creation is blocked from this session.**
-   - Status: confirmed.
-   - Priority: MEDIUM. It delays CI on new work, because nothing can be committed on top of the switching commit until the tags exist.
-   - Action: you create the tags. Alternatively, record tag creation as an owner step in `tests/README.md`, which already matches practice.
-3. **CI PDF text differs from local.**
-   - Status: confirmed once.
+1. **The 1970 fallback had two customer routes**, not one: a missing date column, and text dates with no date setting.
+   - Evidence: test-stock-date SD2/SD6/SD16 and browser B18.
+   - Status: confirmed and fixed.
+   - Priority: HIGH (credibility).
+2. **Cross-realm date checks in the engine** (`isD` uses `instanceof Date`).
+   - Status: confirmed behaviour in tests that read workbooks outside the engine's sandbox. Not seen in the browser.
    - Priority: LOW.
-   - Action: keep failing checks self-describing (done for DS1). Consider the same for other PDF checks.
+   - Recommendation: when the engine is next changed, use the realm-safe check, with golden comparisons as protection.
+3. **The resale module's old "no stock date" fallback** (end of the latest sales month) can no longer be reached, because the engine refuses first.
+   - Priority: LOW.
+   - Recommendation: remove it in a later clean-up, with RS8 retired through the normal test approval.
