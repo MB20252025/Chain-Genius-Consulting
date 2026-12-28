@@ -60,6 +60,37 @@ ok(o.spike.length === 1 && o.spike[0].units === 60 && o.spike[0].medianOther ===
 ok(!SH([P({ id: 'S2', h: [4, 5, 4, 6, 60, 5] })], [], { snapshot: t0 }).spike.length && !SH([P({ id: 'S3', h: [1, 1, 1, 1, 1, 1, 8] })], [], { snapshot: t0 }).spike.length,
   'IS12 silent with fewer than 6 other months with sales, or a spike under 10 units');
 
+// 2b. fictional business scenarios (28 Dec 2026), including ones where the right answer is no warning
+{ const rep = (pat, n) => Array.from({ length: n }, (_, i) => pat[i % pat.length]);
+  // months run oldest to newest and the latest month is September: a Christmas range sells Oct-Dec only
+  const xmas = rep([0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 60, 90], 21).slice(0, 21); // Jan Y1 .. Sep Y2 (21 months): last 6 (Apr-Sep) quiet; a year earlier (Apr-Sep Y1) quiet too
+  let o = SH([P({ id: 'X1', name: 'Christmas lights', h: xmas, av: 40, cost: 4 })], [{ SKU: 'X1', Order_Date: iso(30), Ordered_Qty: 120 }, { SKU: 'X1', Order_Date: iso(60), Ordered_Qty: 60 }], { snapshot: t0 });
+  ok(o.dead.length === 1 && o.dead[0].possiblySeasonal && o.dead[0].confidence === 'Low' && /ahead of a season/.test(o.dead[0].why), 'SC1 Christmas range bought in late summer: raised only as possibly seasonal, Low confidence');
+  const gone = [...rep([22, 25, 20, 24], 16), 0, 0, 0, 0, 0, 0, 0, 0];
+  o = SH([P({ id: 'X2', name: 'Discontinued line', h: gone, av: 60, cost: 5 })], [{ SKU: 'X2', Order_Date: iso(20), Ordered_Qty: 30 }, { SKU: 'X2', Order_Date: iso(80), Ordered_Qty: 30 }], { snapshot: t0 });
+  ok(o.dead.length === 1 && !o.dead[0].possiblySeasonal && o.dead[0].confidence === 'High' && o.dead[0].valueGBP === 300, 'SC2 a line that stopped selling 8 months ago and is still bought: High confidence, £300 of orders');
+  const flat = rep([20, 21, 19, 20, 22, 18], 18);
+  o = SH([P({ id: 'X3', h: flat, m: 20, av: 20, lt: 14, cost: 3 })], [{ SKU: 'X3', Order_Date: iso(25), Ordered_Qty: 40, Unit_Cost_GBP: 3.1 }, { SKU: 'X3', Order_Date: iso(55), Ordered_Qty: 40, Unit_Cost_GBP: 2.9 }], { snapshot: t0 });
+  ok(!o.dead.length && !o.outrun.length && !o.price.length && !o.spike.length, 'SC3 a steady, normally stocked product: no warning of any kind');
+  const garden = [5, 5, 6, 20, 24, 26, 8, 6, 5, 5, 5, 6, 5, 6, 5, 21, 25, 27]; // Apr-Jun peaks both years; latest month is June Y2
+  o = SH([P({ id: 'X4', name: 'Garden hose', h: garden, m: 10.8, av: 20, lt: 21 })], [], { snapshot: t0 });
+  ok(o.outrun.length === 1 && o.outrun[0].possiblySeasonal && o.outrun[0].confidence === 'Low', 'SC4 a summer peak seen last year too: possibly seasonal, Low confidence');
+  const growth = [10, 10, 11, 10, 9, 10, 10, 11, 10, 10, 10, 10, 10, 11, 10, 16, 17, 18];
+  o = SH([P({ id: 'X5', h: growth, m: 11.3, av: 25, lt: 21 })], [], { snapshot: t0 });
+  ok(o.outrun.length === 1 && !o.outrun[0].possiblySeasonal && o.outrun[0].confidence === 'High', 'SC5 genuine new growth not seen last year: High confidence');
+  ok(!SH([P({ id: 'X6', h: [0, 0, 0, 0, 0, 0, 0, 0], av: 0 })], [{ SKU: 'X6', Order_Date: iso(10), Ordered_Qty: 5 }], { snapshot: t0 }).dead.length, 'SC6 a sold-out discontinued product (no stock): no warning');
+  const promo = SH([P({ id: 'X7', h: [8, 9, 8, 10, 9, 70, 8, 9, 10] })], [], { snapshot: t0 }).spike[0];
+  ok(promo && promo.confidence === 'Medium' && !promo.latest, 'SC7 a past promotion month: raised as a data check (Medium), not a demand finding');
+  ok(SH([P({ id: 'X8', cost: 2 })], [{ SKU: 'X8', Order_Date: iso(30), Unit_Cost_GBP: 24 }, { SKU: 'X8', Order_Date: iso(60), Unit_Cost_GBP: 24 }]).price[0].confidence === 'Low'
+    && SH([P({ id: 'X8', cost: 2 })], [1, 2, 3].map(k => ({ SKU: 'X8', Order_Date: iso(30 * k), Unit_Cost_GBP: 24 })), { snapshot: t0 }).price[0].confidence === 'Medium', 'SC8 price check: Low confidence on 2 order lines, Medium on 3 or more');
+  // a healthy 50-product business with ordinary month-to-month noise: the right answer is silence
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const shop = Array.from({ length: 50 }, (_, i) => { const base = 5 + Math.floor(rnd() * 40), h = Array.from({ length: 18 }, () => Math.max(0, Math.round(base * (0.8 + rnd() * 0.4))));
+    return P({ id: 'H' + i, h, m: h.reduce((a, v) => a + v, 0) / h.length, av: Math.round(base * 1.5), lt: 14, cost: 2 + (i % 7) }); });
+  const lines = shop.flatMap(x => [1, 2, 3].map(k => ({ SKU: x.id, Order_Date: iso(30 * k), Ordered_Qty: 20, Unit_Cost_GBP: x.cost * (0.9 + rnd() * 0.2) })));
+  o = SH(shop, lines, { snapshot: t0 });
+  ok(!o.dead.length && !o.outrun.length && !o.price.length && !o.spike.length, `SC9 a healthy 50-product business with normal noise raises nothing (false positives: ${o.dead.length + o.outrun.length + o.price.length + o.spike.length})`); }
+
 // 3. real engine results
 ok(Array.isArray(nsOut.dead) && !nsOut.dead.length && !nsOut.price.length && nsOut.notes.length === 1, 'IS13 Northstar (no purchase orders for products): the purchase checks are not run and say so');
 ok(nsOut.outrun.every(x => x.daysAtRecent < x.leadTimeDays + 30 && x.daysAtAverage >= x.leadTimeDays + 30 && x.upPct >= 30) && nsOut.spike.every(x => x.times >= 5 && x.units >= 10),

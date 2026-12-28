@@ -140,7 +140,7 @@
   function shadowSection(A) {
     const S = A && A.shadow; if (!S || S.error) return '';
     const n = (S.dead || []).length + (S.outrun || []).length + (S.price || []).length + (S.spike || []).length, gbp = v => v == null ? 'no cost recorded' : '£' + v.toLocaleString('en-GB');
-    const li = (arr, f) => arr.slice(0, 8).map(x => `<li>${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: ${f(x)}${x.why ? `<br><span class="cg-hint">Why: ${esc(x.why)}</span>` : ''}</li>`).join('');
+    const li = (arr, f) => arr.slice(0, 8).map(x => `<li>${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: ${f(x)}${x.why ? `<br><span class="cg-hint">Why: ${esc(x.why)}</span>` : ''}${x.confidence ? `<br><span class="cg-hint">Confidence: ${esc(x.confidence)}${x.possiblySeasonal ? ' (possibly seasonal)' : ''}</span>` : ''}</li>`).join('');
     return `<section class="cg-card" id="shadow-checks"><h2>Proposed checks (shadow)</h2><p class="cg-hint">Combined indicators awaiting your approval. They are worked out on each build but never appear in the customer's report.${n ? '' : ' Nothing raised for this case.'}${(S.notes || []).length ? ' ' + S.notes.map(esc).join(' ') : ''}</p>
       ${(S.dead || []).length ? `<h3>Dead stock still being bought</h3><ul>${li(S.dead, x => `${x.onHand} on hand, no sales for 6 months, ${x.orders} order(s) for ${x.orderedQty} in the last 6 months (${gbp(x.valueGBP)}), latest ${esc(x.lastOrder)}`)}</ul>` : ''}
       ${(S.outrun || []).length ? `<h3>Demand outrunning cover</h3><ul>${li(S.outrun, x => `sales up ${x.upPct}% (${x.recentMonthly}/month against ${x.monthlyAverage}); stock lasts ${x.daysAtRecent} days at the recent rate (${x.daysAtAverage} at the average), lead time ${x.leadTimeDays} days`)}</ul>` : ''}
