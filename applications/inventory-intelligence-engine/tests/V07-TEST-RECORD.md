@@ -2262,3 +2262,30 @@ Evidence: CI on 543cf8e: guard check-control 12/12 with 2 PENDING warnings; fast
 ## Tag-19 switching (28 Dec 2026)
 
 This commit changes only the guard references to `v0.7-tests-approved-19`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default `--tag` of `check-control.js`. Until the tag exists, the guard fails with "couldn't find remote ref". That is expected. The tag is created on this commit (annotated). Existing tags 1–18 are not moved.
+
+## Stock-date correction (28 Dec 2026, owner approval "STOCK-DATE DEFECT — APPROVED TO FIX"); on development/v0.7-next, PENDING the next tag
+
+**Defect.** With no readable stock date, `js/calculations.js` used `new Date(0)`, which is 1 Jan 1970.
+
+- Act-by dates, outstanding orders and supplier performance were then counted from 1970.
+- The report said "stock figures from 1 Jan 1970".
+- Customers could reach it by two routes:
+  - a stock report with no date column (three of the six example businesses);
+  - stock dates written as text with no date setting chosen (the browser journey for the pet shop).
+
+**Correction:**
+
+- **Engine:** the snapshot is the latest readable stock date from 2000 onwards. If there is none, the analysis is refused with "Stock date required". The date test works across JavaScript realms.
+- **Matching** (`js/import/customer-matching.js`, `platform/public/js/intake.js`):
+  - When no readable stock date exists, the check stops and explains why: no column, an empty column, or text dates needing a date setting.
+  - The customer can enter "Stock figures dated" instead. That date is recorded as theirs, and a readable column always takes precedence.
+  - No other date is substituted. Order and sales dates are not stock dates.
+- **Examples:** builders-merchant, manufacturer and messy-pet-shop now enter 30 Nov 2026, as a customer would. The false text "the export date is used" is corrected.
+- **Browser test B18:** now clicks "Read them day first" for the pet shop's text dates before saving. Previously saving completed with an unread stock date.
+
+**Evidence (local):**
+
+- `test-stock-date` 20/20 (new).
+- Fast tier in a throwaway copy: every suite passed, except check-control, which cannot find tag 19 because it does not exist yet. That includes the golden comparisons, so expected results with valid dates are unchanged.
+- examples 53/53; resale-ordering 26/26; test-a1-state 10/10.
+- Platform: 35 suites with 801 checks passed; browser 53/53 after the B18 step; test-centre 44/44.

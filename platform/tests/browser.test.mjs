@@ -108,6 +108,9 @@ const skip = await cu.$('[data-skip-rest]'); if (skip) await skip.click();
 for (let i = 0; i < 20; i++) { const b = await cu.$('#match [data-acc], #match [data-acc-sheet]'); if (!b) break; await b.click(); }
 await cu.evaluate(() => { for (let k = 0; k < 10; k++) { const b = [...document.querySelectorAll('#match [data-expand]')].find(x => /Show/.test(x.textContent)); if (!b) break; b.click(); } }); // recognised matches are hidden by default (19 Dec 2026)
 ok(await cu.$eval('#match select[aria-label="Purchase Orders: Purchase order number"]', s => s.value === 'PO number') && !/SCIE reads purchase orders for materials only/.test(await cu.$eval('#match', e => e.innerText)), 'B18j a reseller\'s purchase orders are matched for the reseller reordering analysis (13 Dec 2026; previously set aside)');
+// stock-date correction (28 Dec 2026): the pet shop's count dates are text (30/11/2026); the customer accepts the day-first reading SCIE
+// offers, as the stock date can no longer be left unread (it used to fall back to 1 Jan 1970 without a word)
+{ const d = await cu.$('[data-dord="dmy"]'); if (d) { await d.click(); await sleep(500); } }
 await cu.click('#save'); ok(await waitText(cu, /Saved \(complete/, 20000), 'B18k the example\'s matching completes');
 await cu.reload({ waitUntil: 'networkidle0' }); await cu.waitForSelector('#exrep:not([disabled])');
 await cu.click('#exrep'); ok(await waitText(cu, /Quality check: AMBER/, 120000), 'B18l the customer prepares the example report: SCIE analyses it automatically and shows the quality decision (AMBER, with why a real report would be held)');

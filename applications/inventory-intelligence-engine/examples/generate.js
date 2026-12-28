@@ -117,7 +117,7 @@ function builders() {
   return { id: 'builders-merchant', name: 'Ridgeway Building Supplies', sector: 'Building supplies wholesaler and trade counter', package: 'diagnostic-stock', size: '250 products, 10 suppliers, 2 branches, 24 months of sales lines, 12 months of purchase orders',
     description: 'A builders\' merchant selling to trades from a yard and a trade counter. Seasonal ranges, lead times from 3 to 45 days, and stock held at two branches.',
     contains: ['Product list with categories, suppliers, costs and prices', 'Stock at 30 Nov 2026 for each branch (one row per product per branch)', 'Sales invoice lines for 24 months (SCIE adds them up by month)', 'Supplier list with lead times', 'Purchase orders'],
-    missing: ['No stock date on the stock report (the export date is used)', 'No bills of materials (it buys and sells finished products)'],
+    missing: ['No stock date on the stock report (the customer enters 30 Nov 2026 as the stock date when matching columns)', 'No bills of materials (it buys and sells finished products)'],
     expect: ['Stock at the two branches is added up per product, not double counted', 'Imported hand tools hold several months of stock (excess)', 'General purpose cement at critical risk of running out', 'Three paint lines stopped selling in January 2026', 'Reordering for products bought in: general purpose cement to reorder now; an order for hand tools adds to stock already in excess; supplier delivery measured from 12 months of purchase orders'],
     files: [
       { name: 'Products.csv', rows: [['Product code', 'Description', 'Category', 'Supplier code', 'Cost price', 'Trade price'], ...P.map(p => [p.code, p.name, p.cat, p.sup, p.cost, p.price])] },
@@ -125,7 +125,7 @@ function builders() {
       { name: 'Sales invoice lines.csv', rows: [['Invoice date', 'Invoice no', 'Product code', 'Qty', 'Net value'], ...lines] },
       { name: 'Suppliers.xlsx', sheets: { Vendors: [['Vendor code', 'Vendor name', 'Lead time (days)', 'Payment terms'], ...Object.entries(S).map(([k, s]) => [k, s.name, s.lead, '30 days'])] } },
       { name: 'Purchase orders.csv', rows: [['PO no', 'Vendor code', 'Product code', 'Order date', 'Due date', 'Receipt date', 'Order qty', 'Qty received', 'Unit cost', 'Line status'], ...po.map(x => [x.po, x.supplier, x.code, x.od, x.due, x.rec, x.qty, x.recQty, x.cost, x.status])] }],
-    matching: { productOnly: true, salesLines: true, sumLocations: true, itemPolicy: true, dates: 'ymd' } };
+    matching: { productOnly: true, salesLines: true, sumLocations: true, itemPolicy: true, dates: 'ymd', stockDate: '2026-11-30' } };
 }
 
 /* ---------- 3. Larger manufacturer: Calder Precision Engineering (about 2,500 items) ---------- */
@@ -165,7 +165,7 @@ function manufacturer() {
   return { id: 'manufacturer', name: 'Calder Precision Engineering', sector: 'Engineering manufacturer (made-to-stock assemblies)', package: 'diagnostic-manufacturing', size: `${FG.length + MAT.length} items (${FG.length} finished products, ${MAT.length} components), ${BOM.length} bill-of-materials lines, 20 suppliers, ${po.length} purchase-order lines, ${prod.length} works orders`,
     description: 'A manufacturer of hydraulic and control assemblies, with a few bought-in accessory kits. Bills of materials, works orders and purchase orders from an ERP export.',
     contains: ['Item master: finished items and purchased components (with make or buy)', 'Bills of materials', 'Stock at 30 Nov 2026 for every item', 'Monthly sales for 24 months', 'Vendors with lead times', 'Purchase orders and works orders'],
-    missing: ['No product families', 'No production line or capacity data'],
+    missing: ['No product families', 'No production line or capacity data', 'No stock date on the stock report (the customer enters 30 Nov 2026 as the stock date when matching columns)'],
     expect: ['Material ordering advice from the bills of materials; the 24 bought-in accessory kits need no bill of materials, so nothing is withheld', `A long-lead PCB assembly (${pcb.code}) is short for the coming months`, 'Eight coupling lines have slowed sharply since April 2026 and hold excess stock', 'About 90 components are used by no product and have no recorded use', 'Kestrel Electronics delivers late most often'],
     files: [
       { name: 'Item master.xlsx', sheets: {
@@ -177,7 +177,7 @@ function manufacturer() {
       { name: 'Vendors.csv', rows: [['Vendor No.', 'Name', 'Lead Time (days)', 'Country'], ...Object.entries(S).map(([k, s]) => [k, s.name, s.lead, 'United Kingdom'])] },
       { name: 'Purchase lines.csv', rows: [['Document No.', 'Vendor No.', 'Item No.', 'Order Date', 'Promised Receipt Date', 'Receipt Date', 'Quantity', 'Quantity Received', 'Direct Unit Cost', 'Status'], ...po.map(x => [x.po, x.supplier, x.code, x.od, x.due, x.rec, x.qty, x.recQty, x.cost, x.status])] },
       { name: 'Works orders.csv', rows: [['Order No.', 'Item No.', 'Planned Start', 'Due Date', 'Actual Start', 'Actual Finish', 'Quantity', 'Finished Quantity', 'Status'], ...prod] }],
-    matching: { dates: 'ymd' } };
+    matching: { dates: 'ymd', stockDate: '2026-11-30' } };
 }
 
 /* ---------- 4. Messy-data pet shop: Whiskers Corner (25 products, deliberately untidy) ---------- */
@@ -198,13 +198,13 @@ function messyShop() {
   return { id: 'messy-pet-shop', name: 'Whiskers Corner', sector: 'Independent pet shop with untidy records', package: 'health-check', size: '25 products, 9 months of sales, three spreadsheets',
     description: 'A small pet shop whose records were kept by hand in spreadsheets. The data has the problems real files often have, to show how SCIE finds and explains them.',
     contains: ['Stock list with costs (some missing)', 'Sales lines for 9 months, dates written three different ways', 'A supplier list with gaps'],
-    missing: ['Four products have no cost', 'Three products have no sales recorded', 'Only 9 months of sales', 'No purchase orders', 'Supplier names and lead times are incomplete'],
+    missing: ['No stock date on the stock report (the customer enters 30 Nov 2026 as the stock date when matching columns)', 'Four products have no cost', 'Three products have no sales recorded', 'Only 9 months of sales', 'No purchase orders', 'Supplier names and lead times are incomplete'],
     expect: ['Product codes written differently in the stock and sales files (capitals, spaces, missing dash) are found', 'A repeated stock row and a conflicting row for the same product are found', 'Dates written three ways (03/04/2026, 2026-04-03, 03-04-2026) are flagged; once "day first" is chosen, all are read', 'Missing costs: money figures are "at least" amounts', 'Short sales history: forecasts with lower confidence', 'A negative stock figure and a TOTAL row are found and left out'],
     files: [
       { name: 'stock.xlsx', sheets: { Sheet1: [['Item', 'desc', 'qty', 'cost'], ...stockRows] } },
       { name: 'sales.csv', rows: [['date', 'item', 'description', 'qty'], ...sales] },
       { name: 'suppliers.xlsx', sheets: { Sheet1: [['supplier', 'name', 'lead time'], ['SUP1', 'Northfield Pet Foods', 7], ['SUP2', null, null], ['SUP3', 'Coastal Pet Accessories', null], ['SUP2', null, null]] } }],
-    matching: { productOnly: true, salesLines: true, caseFold: true, dates: 'dmy' } };
+    matching: { productOnly: true, salesLines: true, caseFold: true, dates: 'dmy', stockDate: '2026-11-30' } };
 }
 
 /* ---------- 5. A well-run garden centre: clean, complete data (expected quality GREEN) ---------- */

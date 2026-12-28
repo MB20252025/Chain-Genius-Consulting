@@ -210,6 +210,11 @@
   // with a time or time zone (Shopify: "2026-03-14 10:02:11 +0000", where the zone can move the day), still need the person's choice.
   const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/, isoDay = v => typeof v === 'string' && ISO_DAY.test(v.trim()) ? textDate(v, 'ymd') : null;
   const anyDate = (v, mode) => textDate(v, mode) || isoDay(v);
+  /* Stock date (owner approval 28 Dec 2026): a stock date is readable when it is a real date from 2000 onwards (1 Jan 1970 is what a blank
+     becomes in many systems). With none on the stock report the customer may state the date the figures were taken (opts.stockDate,
+     YYYY-MM-DD); that is a genuine stock date and is reported as theirs. Nothing else is substituted: order or sales dates are not stock dates. */
+  const readableStock = (v, mode) => { const d = Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v) ? v : typeof v === 'string' && v.trim() ? anyDate(v.trim(), mode) : null; return d && d.getFullYear() >= 2000 ? d : null; };
+  const statedDate = v => typeof v === 'string' && ISO_DAY.test(v) && textDate(v, 'ymd') && +v.slice(0, 4) >= 2000 ? v : null;
   /* Stock held at several locations (19 Dec 2026). Read with "one row per product", a warehouse-by-warehouse stock list makes each
      location a separate product with the full sales of that product, so demand is counted once per location. When the stock list
      itself shows it is held at several locations (a matched location column, products at 2 or more locations, and never two rows
@@ -268,6 +273,9 @@
       /* code columns: spaces trimmed; capitals ignored if the consultant ticks it (customer simulation, 11 Dec 2026) */
       const codes = mapped.filter(c => /(^SKU$|_ID$)/.test(c.name)).map(c => c.name);
       if (codes.length) data.forEach(r => { for (const k of codes) if (typeof r[k] === 'string') { r[k] = r[k].trim(); if (o.caseFold) r[k] = r[k].toUpperCase(); } });
+      if (s.sheet === 'Inventory') { const st = statedDate(o.stockDate), dc = mapped.find(c => c.name === 'Snapshot_Date' && c.src !== ZERO), has = !!dc && data.some(r => readableStock(r.Snapshot_Date, o.dates));
+        if (st && !has) { const d = new Date(+st.slice(0, 4), +st.slice(5, 7) - 1, +st.slice(8, 10)); data.forEach(r => { r.Snapshot_Date = d; }); if (!header.includes('Snapshot_Date')) header = [...header, 'Snapshot_Date'];
+          notes.push(`Inventory: stock date ${st}, as entered by the customer (the stock report has no stock date).`); } }
       /* old open orders the customer confirmed are not coming (19 Dec 2026): treated as cancelled in the copy SCIE analyses only */
       // three answers (20 Dec 2026): not coming = cancelled; still coming and unsure stay open, marked so the report can tell them apart
       if (s.sheet === 'Purchase Orders' && o.oldLines && header.includes('PO_Status')) {
@@ -379,6 +387,13 @@
     plan.filter(p => p.src && p.src !== SKIP).forEach(p => { const c = p.cols.find(x => x.name === 'Active_YN' && x.src && x.src !== ZERO); if (!c) return;
       if (/discontinu|obsolete|inactive|blocked|deleted|withdrawn|dead/i.test(c.src)) warnings.push(`${p.sheet}: your column "${c.src}" is matched to "Active (Y/N)", but its name suggests the opposite meaning (Y would mean discontinued). Leave it unmatched, or convert it so that Y means the item is still sold.`);
       info.push(p.sheet === 'Products' ? 'Products: products marked N (or No) in "Active (Y/N)" are treated as discontinued: they are left out of the critical-risk findings and listed separately. A blank or any other value counts as still sold.' : `${p.sheet}: "Active (Y/N)" is recorded but not used in the findings.`); });
+    { const inv = plan.find(p => p.sheet === 'Inventory');
+      if (inv && inv.src && inv.src !== SKIP && wb.Sheets[inv.src]) { const dc = inv.cols.find(c => c.name === 'Snapshot_Date' && c.src && c.src !== ZERO), st = statedDate(o.stockDate);
+        const has = !!dc && gather(wb, inv).rows.some(r => readableStock(r[dc.src], o.dates));
+        if (has) { if (st) info.push(`Stock date: taken from your column "${dc.src}"; the date you entered is not used.`); }
+        else if (st) info.push(`Stock date: ${st}, as you entered it. ${dc ? `Your column "${dc.src}" has no readable date` : 'Your stock report has no stock date column'}, so act-by dates and outstanding orders are counted from the date you entered.`);
+        else if (dc && !o.dates && gather(wb, inv).rows.some(r => typeof r[dc.src] === 'string' && anyDate(r[dc.src].trim(), 'dmy') || typeof r[dc.src] === 'string' && anyDate(r[dc.src].trim(), 'ymd'))) errors.push(`Inventory: your column "${dc.src}" holds stock dates written as text (for example "${esc(String(gather(wb, inv).rows.map(r => r[dc.src]).find(v => typeof v === 'string' && v.trim())).slice(0, 20))}"). Choose how your dates are written in "Dates written as text" above, so the stock date can be read. SCIE counts act-by dates, outstanding orders and supplier performance from it, and does not guess it.`);
+        else errors.push(`Inventory: a stock date is required, the date your stock figures were taken. ${dc ? `Your column "${dc.src}" has no readable date (from 2000 onwards).` : 'Your stock report has no stock date column.'} Enter it in "Stock figures dated" above. SCIE counts act-by dates, outstanding orders and supplier performance from it, and does not guess it.`); } }
     /* customer simulation (11 Dec 2026): what the preparation will do, and codes that only match when capitals are ignored */
     if (!errors.length) { try { const pr = prepare(wb, plan, o), sh = pr.sheets; pr.notes.filter(n => /left out|taken from the sales/.test(n)).forEach(n => info.push(n));
       if (!o.caseFold) { const known = new Set(((sh.Products || {}).rows || []).map(r => String(r.SKU))), up = new Map([...known].map(c => [c.toUpperCase(), c])), odd = new Set();
@@ -439,6 +454,7 @@
         <div class="scie-mbar">${anySuggest() ? '<button type="button" class="scie-btn scie-ghost" data-m="suggest">Use all suggestions</button>' : ''}${saved ? '<button type="button" class="scie-btn scie-ghost" data-m="saved">Use the matches saved for this layout</button>' : ''}</div>
         <section class="scie-msheet scie-mabout"><h3>About your data</h3>
           <label class="scie-mopt"><input type="checkbox" data-o="gbp"${opts.gbp ? ' checked' : ''}> Money values in this workbook are in pounds sterling (GBP) <span class="scie-mneed recommended">please confirm</span></label>
+          <label class="scie-mopt">Stock figures dated <input type="date" data-o="stockDate" value="${esc(opts.stockDate || '')}"> (only needed if your stock report has no date)</label>
           <label class="scie-mopt"><input type="checkbox" data-o="productOnly"${opts.productOnly ? ' checked' : ''}> We buy and sell finished products only: no raw materials or bill of materials (retail, wholesale, distribution)</label>
           <label class="scie-mopt"><input type="checkbox" data-o="caseFold"${opts.caseFold ? ' checked' : ''}> Treat codes as the same whatever the capitals (for example fg001 and FG001)</label>
           <div class="scie-mrow"><label><span class="scie-mlabel">Dates typed as text are written</span></label><select data-o="dates" aria-label="How text dates are written">${opt('', 'Not applicable: dates are Excel dates', !opts.dates)}${opt('dmy', 'Day first, as in the UK (31/12/2026)', opts.dates === 'dmy')}${opt('ymd', 'Year first (2026-12-31)', opts.dates === 'ymd')}</select></div></section>
