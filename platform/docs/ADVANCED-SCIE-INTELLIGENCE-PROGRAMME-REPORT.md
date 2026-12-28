@@ -9,6 +9,103 @@ Updated 28 December 2026 (second phase). Production was not touched.
   - **designed only:** not built;
   - **unavailable:** the data is not collected.
 
+## Latest update: third phase (28 Dec 2026, afternoon)
+
+### Baseline tags: published on the wrong commit; not integrated
+
+Both tags point to `e9c4acb`, the head of `main` (the PR #3 merge), not the switching commit `4a0a387`:
+
+- `v0.7-tests-approved-19` → `e9c4acb`
+- `platform-tests-approved-5` → `e9c4acb`
+
+Checked with `git ls-remote --tags origin` at 13:20 and again at 13:55.
+
+- `main` does not contain the SCIE test framework. The fast tier's check-control confirms it: "path 'applications/…' does not exist in v0.7-tests-approved-19".
+- As instructed, I have not integrated, moved or recreated the tags.
+- I sent you the fix: delete both releases and both tags, then recreate each with the target set to branch `development/v0.7`, whose head is still exactly `4a0a387`.
+- `development/v0.7` remains at `4a0a387`.
+
+### Implemented this phase
+
+All on `development/v0.7-next`, all internal (owner case page only) unless marked otherwise.
+
+| Commit | What | Status | Tests |
+| --- | --- | --- | --- |
+| fae684e | Per-product demand trends (details below) | internal | demand-trend 16; report M-E8 |
+| fae684e | Build summary trimmed safely instead of cut (details below) | fix | report SF1 |
+| cee33f8 | Arrival risk uses the recent daily rate where demand clearly rose or fell (High or Medium confidence); the basis is stated | internal | AR17 |
+| 4173cb2 (2nd phase) | Demand outrunning cover no longer counts an order as cover when arrival risk finds it unlikely, overdue or uncertain | internal | AR16 |
+| 6f279c3 | Materials arrival risk for manufacturers (details below) | internal | AR18; report P37b |
+| 6f279c3 | Negative test: a consistently poor supplier is not called deteriorating | test | SB5b |
+
+**Per-product demand trends (fae684e):**
+
+- Compares the latest 3 complete months with the 3 before. A month still incomplete at the stock date is left out.
+- Spikes, irregular sales, short histories and small products are never called trends. Possibly seasonal changes are marked.
+- Between Monitor reports, trends are compared only when the months are newer and the same length.
+
+**Build summary fix (fae684e):** the summary was stored with a 60,000-character cut. That cut could store invalid JSON and silently drop a report from Monitor history. It is now trimmed safely: owner-only lists are shortened first, and the stored summary is always valid JSON.
+
+**Materials arrival risk (6f279c3):**
+
+- Judges each material's run-out date, at its usage rate, against its first open order and the supplier's recent deliveries.
+- Names the products whose production could stop, from the bill of materials.
+- Gives no money figures.
+
+### Evidence on real example builds (fictional data)
+
+- **Pet shop:** demand trends 24 steady, 1 not selling, nothing raised.
+- **Monitor refresh on the same files:** "not compared: same months", so no invented changes.
+- **2,500-item manufacturer:** of the 60 materials judged, 47 orders are likely in time, 10 are overdue (check they are still coming), and 3 materials have none in stock and nothing on order.
+- **Summary sizes:** pet shop 11.5k characters, manufacturer 12k (limit 60k).
+
+### False positives found and corrected this phase
+
+- **Arrival-risk wording:** "lasts about 0 days" now reads "none in stock at the stock date", and small usage rates are no longer shown as 0.
+- **Demand trends:** no false positives on a healthy 60-product business with ±15% noise (DT11). Customer release waits for evidence on real data.
+
+### Exact test results, side-branch head 6f279c3 (throwaway copy)
+
+| Run | Command | Result |
+| --- | --- | --- |
+| SCIE fast tier | `bash tests/run-all.sh --fast` | PASS 84, FAIL 0, BLOCKED 0, REDUCED 0, ERROR 1. The error is check-control: the tag is on `main`. |
+| Platform, combined | `node tests/run.mjs` (36 suites; test-centre is not in the combined list) | 36 suites, 866 checks, 0 failed |
+| Platform, test-centre | `node tests/run.mjs tests/test-centre.test.mjs` | 44/44 |
+
+**PENDING for the next tags (new or changed since tag 19's contents):**
+
+- SCIE:
+  - insights-shadow 29;
+  - supplier-behaviour-shadow 21;
+  - arrival-risk-shadow 21;
+  - connected-shadow 6;
+  - demand-trend-shadow 16;
+  - stock-date 20;
+  - test-a1-static 50.
+- Platform:
+  - report 69;
+  - upgrade 38;
+  - browser 53 (step added, count unchanged).
+
+### Customer-facing versus internal: unchanged by this phase
+
+- **Customer-facing (approved):** stock-date correction, Monitor stock position, "Needs attention next", and dead stock (Diagnostic and Monitor, never the Health Check).
+- **Internal:** demand trends, materials arrival, arrival risk, supplier behaviours, supplier trends, margin link, report-quality score.
+
+### Maturity (technical; real-world validation still none or low)
+
+| Area | Score | Change |
+| --- | --- | --- |
+| Stock and reorder | 88% | unchanged |
+| Supplier intelligence | 72% | unchanged |
+| Historical monitoring | 80% | from 76%: product trends added, internal |
+| Report reliability | 80% | from 76%: summary trimming fix; quality score on real builds |
+| Connected intelligence | 72% | from 64%: demand → arrival → cover, and manufacturing materials |
+
+### Staging and launch
+
+Prepared in `platform/docs/STAGING-EXERCISE-AND-LAUNCH-ASSESSMENT.md`. It runs after integration and green CI.
+
 ## 1. Executive summary
 
 - **Stock-date defect fixed (approved).**
