@@ -15,6 +15,8 @@
  *   increasing / declining  recent at least 30% above / below before, every recent month above / below the before average, and at
  *                       least 2 units a month different; "possibly seasonal" when the same months a year earlier moved the same way
  *                       by at least half as much (needs 18+ months)
+ *   seasonal            a rise or fall that the same months a year earlier also showed (28 Dec 2026: counted apart, never as a
+ *                       rise or decline; found on staging, where a garden centre's autumn dip was 16 'declining' products)
  *   steady              anything else
  * Confidence: High with 18+ months and the change in all three recent months; otherwise Medium; possibly seasonal is Low.
  * Nothing is estimated: no forecast is made and no sales are filled in. */
@@ -39,7 +41,7 @@
       // the same 3 months a year earlier against the 3 before them (needs 18 months)
       let seasonal = false; if (n >= 18) { const r0 = avg(h.slice(-15, -12)), b0 = avg(h.slice(-18, -15)), ch = ba > 0 ? ra / ba - 1 : 1, ch0 = b0 > 0 ? r0 / b0 - 1 : 0;
         seasonal = b0 > 0 && ch0 !== 0 && Math.sign(ch0) === Math.sign(ch) && Math.abs(ch0) >= Math.abs(ch) / 2; }
-      return { cls: up ? 'increasing' : 'declining', ra, ba, seasonal };
+      return { cls: seasonal ? 'seasonal' : up ? 'increasing' : 'declining', ra, ba, seasonal, dir: up ? 'up' : 'down' };
     }
     return { cls: 'steady', ra, ba };
   }
@@ -57,7 +59,9 @@
       if (/not selling|too small|steady/.test(c.cls)) continue;
       const it = { id: x.id, name: x.name || null, trend: c.cls, recentMonthly: r1(c.ra), beforeMonthly: r1(c.ba), changePct: c.ba > 0 ? Math.round((c.ra / c.ba - 1) * 100) : null };
       const val = fin(x.price) && x.price > 0 ? x.price : fin(x.cost) && x.cost > 0 ? x.cost : null; it.monthlyValueChange = val != null ? Math.round((c.ra - c.ba) * val) : null; it.valueBasis = val == null ? null : fin(x.price) && x.price > 0 ? 'selling price' : 'cost';
-      if (c.cls === 'increasing' || c.cls === 'declining') {
+      if (c.cls === 'seasonal') { it.direction = c.dir; it.possiblySeasonal = true; it.confidence = 'Low';
+        it.why = `Sold about ${r1(c.ra)} a month over the latest 3 months, against ${r1(c.ba)} in the 3 before (${it.changePct > 0 ? '+' : ''}${it.changePct}%), but the same months a year earlier moved the same way: a seasonal ${c.dir === 'up' ? 'rise' : 'dip'}, not a trend.`; }
+      else if (c.cls === 'increasing' || c.cls === 'declining') {
         it.possiblySeasonal = !!c.seasonal; it.confidence = c.seasonal ? 'Low' : h.length >= 18 ? 'High' : 'Medium';
         it.why = `Sold about ${r1(c.ra)} a month over the latest 3 months, against ${r1(c.ba)} in the 3 before (${it.changePct > 0 ? '+' : ''}${it.changePct}%), ${c.cls === 'increasing' ? 'higher' : 'lower'} in each of the 3 months.` + (c.seasonal ? ' The same months a year earlier moved the same way: this may be seasonal.' : '');
       } else if (c.cls === 'one-off spike') { it.confidence = 'Medium'; it.why = `One month (${c.spikeMonth ? mname(c.spikeMonth) : 'recent'}) sold ${c.spike}, about ${r1(c.spike / c.typical)} times a typical month; without it sales are much as before. Treat it as a one-off unless it repeats.`; }
@@ -65,7 +69,7 @@
       else { it.confidence = null; it.why = `Fewer than 9 complete months of sales, or a new product: too early to judge a trend.`; }
       out.items.push(it);
     }
-    const rank = { declining: 0, increasing: 1, 'one-off spike': 2, irregular: 3, 'not enough history': 4 };
+    const rank = { declining: 0, increasing: 1, seasonal: 2, 'one-off spike': 3, irregular: 4, 'not enough history': 5 };
     out.items.sort((a, b) => rank[a.trend] - rank[b.trend] || Math.abs(b.monthlyValueChange || 0) - Math.abs(a.monthlyValueChange || 0));
     return out;
   }

@@ -24,7 +24,7 @@ const flat = (n, v) => Array(n).fill(v);
 { const { it } = one([...flat(15, 20), 20, 75, 21]); ok(it && it.trend === 'one-off spike' && /one-off/.test(it.why), 'DT5 NEGATIVE: one month of 75 among months of 20 is a one-off spike, not growth', it); }
 { const { it } = one([0, 30, 0, 0, 25, 0, 0, 28, 0, 0, 40, 0, 0, 35, 0]); ok(it && it.trend === 'irregular' && it.confidence === null && /no trend is claimed/.test(it.why), 'DT6 NEGATIVE: sales that come and go are irregular: no trend claimed', it); }
 { const a = one([20, 20, 20, 20, 20, 30, 35, 40]).it, b = one([0, 0, 0, 0, 0, 0, 0, 0, 10, 20, 30, 40]).it; ok(a && a.trend === 'not enough history' && b && b.trend === 'not enough history', 'DT7 NEGATIVE: 8 months of history, or a product that only started selling recently, is too early to judge', [a, b]); }
-{ const h = [20, 20, 20, 30, 32, 34, 20, 20, 20, 20, 20, 20, 20, 20, 20, 30, 32, 34], { it } = one(h); ok(it && it.trend === 'increasing' && it.possiblySeasonal && it.confidence === 'Low' && /seasonal/.test(it.why), 'DT8 the same rise in the same months a year earlier: possibly seasonal, Low confidence', it); }
+{ const h = [20, 20, 20, 30, 32, 34, 20, 20, 20, 20, 20, 20, 20, 20, 20, 30, 32, 34], { it } = one(h); ok(it && it.trend === 'seasonal' && it.direction === 'up' && it.possiblySeasonal && it.confidence === 'Low' && /seasonal rise, not a trend/.test(it.why), 'DT8 the same rise in the same months a year earlier: counted as seasonal, never as increasing', it); }
 { const h = [...flat(15, 30), 30, 30, 4], part = one(h, {}, Date.UTC(2026, 10, 9)), full = one(h, {}, SNAP);
   ok(!part.it && /Nov 2026 is left out/.test(part.r.notes[0]) && part.r.monthsUsed.to === 'Oct 2026' && full.r.monthsUsed.to === 'Nov 2026' && !full.r.notes.length, 'DT9 a stock date on 9 Nov: November is a part month and is left out, so its 4 sales cannot look like a fall; with a stock date of 30 Nov it is used', part.r); }
 { const { it, r } = one([...flat(15, 1), 1, 0, 1]); ok(!it && r.counts['too small to judge'] === 1, 'DT10 NEGATIVE: a product selling about 1 a month is too small to message about', r.counts); }
@@ -41,4 +41,6 @@ const flat = (n, v) => Array(n).fill(v);
 { const { it } = one([...flat(15, 20), 22, 24, 25]); ok(!it, 'DT15 NEGATIVE: a 18% rise is under the 30% threshold: steady, not listed'); }
 { const { it } = one([...flat(15, 20), 30, 19, 40]); ok(!it || it.trend !== 'increasing', 'DT16 NEGATIVE: a higher average that is not higher in every recent month is not called a trend', it); }
 
+{ const gc = [[23,23,35,40,59,50,39,38,34,29,21,16,26,25,31,41,58,49,48,49,36,20,24,23],[22,31,28,39,42,54,53,53,44,33,24,19,21,25,44,42,56,65,51,47,37,26,18,24],[19,20,33,33,50,38,49,44,35,21,18,16,22,27,31,42,47,34,43,44,29,19,14,15]];
+  const r = run(gc.map((h, i) => P('G' + i, h)), 24); ok(!r.items.some(x => /declining|increasing/.test(x.trend)) && r.counts.seasonal === 3 && !r.counts.declining, 'DT17 NEGATIVE (found on staging): a garden centre\'s autumn dip, also seen a year earlier, is seasonal, not declining', r.counts); }
 console.log(`\ndemand-trend-shadow: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
