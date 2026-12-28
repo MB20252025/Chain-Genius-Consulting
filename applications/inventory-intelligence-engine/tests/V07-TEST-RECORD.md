@@ -2313,3 +2313,37 @@ This commit changes only the guard references to `v0.7-tests-approved-19`, in `v
 **Tags kept, unused, for the record:** 19 and 5 (on `main`), and 20 (on `4a0a387`, names 19).
 
 **Until tag 21 exists**, the SCIE guard fails with "couldn't find remote ref". That is expected.
+
+## Tag-22 contents: proposed for the owner's approval (28 Dec 2026)
+
+**Evidence:**
+
+- CI on `8bdace1`:
+  - SCIE run 52331992419: guard 12/12 against tag 21, including "accepted-results.json: no weakening against the approved baseline"; fast tier PASS 85, FAIL 0, ERROR 0.
+  - Platform run 52331992356: green.
+- Staging journey: 27/27 on the final code.
+- Nothing is removed and no count is lowered: the registry goes from 113 to 118 entries.
+- No byte-guarded file has changed since tag 21: `run-all.sh`, `check-control.js`, `check-protection.js`, `checksums.txt` and `v07-tests.yml` are identical.
+
+**PENDING items Tag-22 accepts (7):**
+
+| Suite | Count | What it tests |
+| --- | --- | --- |
+| `stock-date` | new, 20 | The approved stock-date correction: engine refusal without a readable stock date (from 2000 onwards); matching asks for the date or uses the one the customer enters; missing, blank, 1970, invalid, conflicting and text dates; retailer, wholesaler and manufacturer routes. |
+| `arrival-risk-shadow` | new, 21 | Owner-only. Incoming orders against run-out dates, judged on the supplier's last 10 deliveries (latest 5 when clearly worse); overdue orders; "covered"; recent demand rate; materials mode; demand-outrunning-cover reconciliation; a healthy 30-product retailer with no false alarms. |
+| `supplier-behaviour-shadow` | new, 21 | Owner-only. 8 detections and the ordering-change safeguard. Negative cases: one late delivery, one-off price, too little history, a consistently poor supplier not called deteriorating, and two small slips not a pattern. Price → margin only with a selling price. |
+| `connected-shadow` | new, 6 | Owner-only. Behaviour → arrival → products at risk → exposure over three monthly stock dates; known answers: 0 false positives, 5 of 5 found. |
+| `demand-trend-shadow` | new, 17 | Owner-only. Per-product trends; part month left out; spikes, irregular sales, short history and small products are not trends; seasonal counted apart (DT17, found on staging); comparison between reports. |
+| `insights-shadow` | 25 → 29 | SC10–SC13 added: incoming stock counts towards cover; spike, irregular and short-history negatives. No existing check changed. |
+| `test-a1-static` | 47 → 50 | One per-file check each for the new files `js/shadow/supplier-behaviour-shadow.js`, `arrival-risk-shadow.js` and `demand-trend-shadow.js`. All pass. |
+
+**Production code these tests protect:**
+
+- `js/calculations.js`: the stock-date refusal, approved by the owner.
+- `js/import/customer-matching.js`: the stock-date question.
+- `examples/generate.js`: three examples now enter their stock date; the false "export date is used" text is corrected.
+- The new `js/shadow/*.js` files, which are not loaded by the app.
+
+Every approved suite passes at its approved count, including the golden comparisons, examples 53 and resale-ordering 26. Expected results with valid dates are unchanged.
+
+**Fictional data only:** none of this is real-world validation.
