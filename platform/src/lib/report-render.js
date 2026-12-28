@@ -9,6 +9,7 @@
 // It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
 import { compareFindings, withHistory, sinceLastHtml } from './monitor-compare.js';
+import { deadStockHtml, releasable } from './dead-stock-section.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function renderReport(browser, { base, token, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
@@ -177,7 +178,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-overview');
     }, customerName ? String(customerName).slice(0, 120) : '', 30, !!summary.resale);
     summary.reportKind = 'health-check'; summary.hcExposure = await page.evaluate(() => { const t = document.querySelector('#scie-view .scie-hc-exposure'); return t ? { rows: t.querySelectorAll('tbody tr').length, text: t.innerText.slice(0, 3000) } : null; });
-  } else if (previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
+  }
+  // approved 28 Dec 2026: products still being bought without recent sales (High/Medium confidence, not possibly seasonal)
+  if (!health && summary.shadowInsights && Array.isArray(summary.shadowInsights.dead)) {
+    try { const html = deadStockHtml(summary.shadowInsights.dead);
+      if (html) { await page.evaluate(h => { const v = document.querySelector('.scie-report'), ex = v && v.querySelector('.scie-report-exec'), d = document.createElement('div'); d.innerHTML = h;
+        if (ex) ex.after(d.firstElementChild); else if (v) v.append(d.firstElementChild); }, html); summary.deadBoughtShown = releasable(summary.shadowInsights.dead).map(x => x.id); }
+    } catch (e) { summary.notes = (summary.notes || []).concat(['dead-stock section left out: ' + String(e && e.message || e).slice(0, 120)]); }
+  }
+  if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
     try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date);
       if (html) { await page.evaluate(h => { const v = document.querySelector('.scie-report'), ex = v && v.querySelector('.scie-report-exec'), d = document.createElement('div'); d.innerHTML = h;
         if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
