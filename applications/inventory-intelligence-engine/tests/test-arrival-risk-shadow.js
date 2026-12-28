@@ -75,4 +75,9 @@ const find = (o, id) => o.items.find(x => x.id === id);
   const r = ctx.SCIE_SHADOW.reconcileOutrun(outrun, [{ id: 'X', verdict: 'unlikely in time', inTimeOf: '0 of 5' }, { id: 'Y', verdict: 'likely in time', inTimeOf: '10 of 10' }, { id: 'Z', verdict: 'unlikely in time' }]);
   ok(!r[0].coveredByIncoming && r[0].confidence === 'Medium' && r[0].incomingDoubtful === 'unlikely in time' && /not counted as cover/.test(r[0].why) && r[1].coveredByIncoming && r[1].confidence === 'Low' && r[2] === outrun[2] && outrun[0].coveredByIncoming,
     'AR16 demand outrunning cover: an order unlikely to arrive in time is no longer counted as cover; a reliable one still is; the input is not changed', r); }
+// changing demand
+{ const po = [...hist('S1', 'P', [0, 2, 1, 2, 0, 3, 2, 1, 2, 3]), openPO('S1', 'P', 6, 30)], base = run([P({ av: 20, d: 1.5 })], po), up = run([P({ av: 20, d: 1.5 })], po, { recentRate: { P: { daily: 3, trend: 'increasing' } } });
+  const a = find(base, 'P'), b = find(up, 'P');
+  ok(a.verdict === 'likely in time' && a.demandBasis === 'average' && b.verdict === 'unlikely in time' && b.demandBasis === 'recent 3 months (increasing)' && b.dailyDemand === 3 && b.salesAtRiskGBP > 0,
+    'AR17 growing demand: at the average rate the order arrives in time, but at the recent (doubled) rate stock runs out first: unlikely in time, and the basis is stated', [a, b]); }
 console.log(`\narrival-risk-shadow: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

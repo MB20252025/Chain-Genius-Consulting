@@ -20,6 +20,7 @@
  *                   product; sales at risk if nothing is done, not a loss. Never estimated without a price.
  * An open order already past its promised date is judged only against past deliveries at least that late; with fewer than 3 of those
  * it is 'overdue, check' (ask whether it is still coming) and never counted as cover.
+ * Daily demand is SCIE's average, or the recent rate where the demand-trend check found a clear rise or fall (opts.recentRate).
  * Products running out within the lead time with nothing on order are listed as "nothing on order" (no supplier judgement). */
 (function (G) {
   const DAY = 864e5, fin = v => typeof v === 'number' && isFinite(v), VOID = /cancel|void|reject/i, DONE = /receiv|closed|complete/i;
@@ -41,11 +42,13 @@
     if (!L.length) out.notes.push('No purchase-order lines: arrival risk not assessed.');
     for (const x of fg || []) {
       if (!fin(x.d) || x.d <= 0 || !fin(x.av)) continue;
-      const runOut = t0 + Math.max(0, x.av) / x.d * DAY, daysLeft = Math.max(0, x.av) / x.d, lt = fin(x.lt) ? x.lt : null, ol = (open[x.id] || []).filter(l => fin(l.pd)).sort((a, b) => a.pd - b.pd);
-      const base = { id: x.id, name: x.name || null, available: x.av, dailyDemand: r1(x.d), runsOut: iso(runOut), daysLeft: Math.round(daysLeft), leadTimeDays: lt == null ? null : Math.round(lt) };
+      // changing demand (28 Dec 2026): a clear recent rise or fall (demand-trend check, High or Medium confidence) sets the daily rate
+      const rr = opts.recentRate && opts.recentRate[x.id], d = rr && fin(rr.daily) && rr.daily > 0 ? rr.daily : x.d;
+      const runOut = t0 + Math.max(0, x.av) / d * DAY, daysLeft = Math.max(0, x.av) / d, lt = fin(x.lt) ? x.lt : null, ol = (open[x.id] || []).filter(l => fin(l.pd)).sort((a, b) => a.pd - b.pd);
+      const base = { id: x.id, name: x.name || null, available: x.av, dailyDemand: r1(d), demandBasis: d === x.d ? 'average' : `recent 3 months (${rr.trend})`, runsOut: iso(runOut), daysLeft: Math.round(daysLeft), leadTimeDays: lt == null ? null : Math.round(lt) };
       if (!ol.length) { if (lt != null && daysLeft < lt) out.items.push(Object.assign(base, { verdict: 'nothing on order', why: `Stock lasts about ${Math.round(daysLeft)} days, less than the ${Math.round(lt)}-day lead time, and nothing is on order.` })); continue; }
       const first = ol[0], h = (hist[first.sup] || []).slice(0, 10), slips = h.map(l => (l.rd - l.pd) / DAY), slack = (runOut - first.pd) / DAY;
-      const incoming = ol.reduce((a, l) => a + l.q - (fin(l.rq) ? l.rq : 0), 0), coverDays = (Math.max(0, x.av) + incoming) / x.d;
+      const incoming = ol.reduce((a, l) => a + l.q - (fin(l.rq) ? l.rq : 0), 0), coverDays = (Math.max(0, x.av) + incoming) / d;
       const it = Object.assign(base, { supplier: first.sup, firstPromised: iso(first.pd), incoming, slackDays: Math.round(slack), deliveriesJudged: h.length });
       if (daysLeft <= 0) { it.verdict = 'already out'; it.why = 'No stock available at the stock date.'; }
       else if (h.length < 5) { it.verdict = 'insufficient history'; it.why = `Only ${h.length} dated deliveries from ${first.sup}: too few to judge whether the order on ${iso(first.pd)} arrives before ${iso(runOut)}.`; }
@@ -65,7 +68,7 @@
         it.why += ` In ${k} of ${first.sup}'s last ${n} ${it.overdueDays ? 'comparably late ' : ''}deliveries, an order that late would still have arrived in time.` + (worse ? ` Judged on the latest 5: they are clearly worse than the 5 before (${kAll} of ${slips.length} over all 10).` : '') + (it.overdueDays ? ` The order is already ${it.overdueDays} days late, so only deliveries that were at least that late are counted.` : '');
         if (it.verdict === 'unlikely in time') { const exp = first.pd + recentLate * DAY, gap = Math.max(0, (exp - runOut) / DAY);
           it.expectedArrival = iso(exp); it.gapDays = Math.round(gap);
-          it.salesAtRiskGBP = fin(x.price) && x.price > 0 && gap > 0 ? Math.round(gap * x.d * x.price) : null;
+          it.salesAtRiskGBP = fin(x.price) && x.price > 0 && gap > 0 ? Math.round(gap * d * x.price) : null;
           if (it.salesAtRiskGBP != null) it.why += ` At its recent lateness (${r1(recentLate)} days) it would arrive about ${Math.round(gap)} days after stock runs out: about £${it.salesAtRiskGBP.toLocaleString('en-GB')} of sales at risk if nothing is done (not a loss).`;
           else if (gap > 0) it.why += ` At its recent lateness it would arrive about ${Math.round(gap)} days after stock runs out (no selling price recorded, so no sales figure).`; }
       }
