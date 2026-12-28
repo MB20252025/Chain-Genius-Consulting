@@ -11,3 +11,4 @@ staging journey run 11 (Monitor with no findings; I1 link rewrite) 2026-12-28T15
 staging journey run 12 (final integrated code 2a9bbdf) 2026-12-28T15:51:45Z
 Run: journey (29 Dec 2026, redesign on staging, 3cb6a77)
 Run: journey (29 Dec 2026, smaller website screenshots)
+Run: journey (29 Dec 2026, redesign deployed 906b5f8)
