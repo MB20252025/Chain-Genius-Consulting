@@ -9,6 +9,32 @@ Updated 28 December 2026 (second phase). Production was not touched.
   - **designed only:** not built;
   - **unavailable:** the data is not collected.
 
+## Latest update: baselines proposed for approval (28 Dec 2026, 16:40)
+
+### Final verified evidence
+
+| | Run | Result |
+| --- | --- | --- |
+| SCIE CI on `8bdace1` | 52331992419 | Guard 12/12 against tag 21 ("no weakening against the approved baseline"); fast tier 85 passed, 0 failed, 0 errors |
+| Platform CI on `8bdace1` | 52331992356 | Checked against baseline 6: 35 suites at their approved counts, report and upgrade pending, 0 failed |
+| Staging journey, final code | 52330335197 | 27/27 |
+| Branches | – | `development/v0.7` = `development/v0.7-next`; working tree clean; byte-guarded files unchanged since tag 21 |
+
+### Proposed baselines
+
+The exact tag names, commit and counts are in the owner's approval request.
+
+- **SCIE, Tag-22:**
+  - new: stock-date 20, arrival-risk 21, supplier-behaviour 21, connected 6, demand-trend 17;
+  - raised: insights 25 → 29, static 47 → 50;
+  - registry: 113 → 118 entries.
+  - Details: `tests/V07-TEST-RECORD.md`, "Tag-22 contents".
+- **Platform baseline 7:** 898 → 912 checks.
+  - report +13, upgrade +1;
+  - one changed check (M-C3) and one added browser step (B18).
+  - Details: `BASELINE-APPROVAL-7.md`.
+- **Nothing removed or lowered.** Every check was compared against tags 21 and 6.
+
 ## Latest update: integration and staging complete (28 Dec 2026, 15:00–16:30)
 
 ### Baselines

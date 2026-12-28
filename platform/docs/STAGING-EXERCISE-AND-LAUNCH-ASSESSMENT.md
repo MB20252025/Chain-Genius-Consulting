@@ -131,7 +131,7 @@ Once integration and staging pass, the product is ready for a first customer on 
 
 1. **Production deployment** of the integrated `development/v0.7` (production runs deploy #37). Needs your explicit approval.
 2. **Live Stripe activation.** Your separate decision. Until then a first customer can still use the Free Health Check.
-3. **Approval of the pending test counts** in a new tag pair, so CI stays at "0 pending":
+3. **Approval of the pending test counts.** The proposal is prepared: `v0.7-tests-approved-22` and `platform-tests-approved-7` (see `BASELINE-APPROVAL-7.md` and V07-TEST-RECORD "Tag-22 contents"). The pending items are:
    - SCIE: 7 items;
    - platform: report 71, upgrade 38.
 
@@ -145,3 +145,10 @@ There is no essential engineering work left before a reviewed first customer. In
 2. Deploy to production (your gate).
 3. Activate live payments (your gate).
 4. Review the first real customer's report, including the owner-only sections, and decide whether any internal check (for example demand trends) should become customer-facing.
+
+## Final verification (28 Dec 2026, 16:40)
+
+- **CI on `8bdace1`:** SCIE 85/85 against tag 21; platform green against baseline 6. Pending only the items proposed for the next baselines.
+- **Staging:** 27/27 on the final code.
+- **Branches:** `development/v0.7` and `development/v0.7-next` are identical.
+- **Production:** unchanged (deploy #37). Live payments inactive.
