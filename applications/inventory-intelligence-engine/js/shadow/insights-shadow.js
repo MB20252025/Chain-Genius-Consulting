@@ -37,7 +37,7 @@
 
   function insightsShadow(fg, poRows, opts) {
     opts = opts || {}; const t0 = fin(opts.snapshot) ? opts.snapshot : Date.now();
-    const lines = (poRows || []).map(r => ({ sku: String(r.SKU != null ? r.SKU : r.Material_ID != null ? r.Material_ID : '').trim(), od: toTime(r.Order_Date), q: num(r.Ordered_Qty), cost: num(r.Unit_Cost_GBP), st: r.PO_Status == null ? '' : String(r.PO_Status) }))
+    const lines = (poRows || []).map(r => ({ sku: String(r.SKU != null ? r.SKU : r.Material_ID != null ? r.Material_ID : '').trim(), od: toTime(r.Order_Date), q: num(r.Ordered_Qty), cost: num(r.Unit_Cost_GBP), st: r.PO_Status == null ? '' : String(r.PO_Status), rd: toTime(r.Received_Date), rq: num(r.Received_Qty) }))
       .filter(l => l.sku && !VOID.test(l.st));
     const by = {}; lines.forEach(l => (by[l.sku] = by[l.sku] || []).push(l));
     const out = { dead: [], outrun: [], price: [], spike: [], notes: [] };
@@ -63,8 +63,13 @@
             upPct: Math.round((r / x.m - 1) * 100), daysAtRecent: Math.round(daysRecent), daysAtAverage: Math.round(daysAvg), leadTimeDays: Math.round(x.lt),
             why: `Each of the last 3 months sold above the ${Math.round(x.m * 10) / 10}/month average; at the recent rate stock lasts ${Math.round(daysRecent)} days, less than the ${Math.round(x.lt)}-day lead time plus a month, though the average says ${Math.round(daysAvg)}.` });
           const it = out.outrun[out.outrun.length - 1], seas = h.length >= 15 && h.slice(-15, -12).every(v => v > x.m);
-          it.possiblySeasonal = seas; it.confidence = seas ? 'Low' : h.length >= 12 ? 'High' : 'Medium';
-          if (seas) it.why += ' The same 3 months a year earlier were also above average: this may be a normal seasonal peak.'; } }
+          // incoming stock (28 Dec 2026): open order lines not yet received count towards cover; if they close the gap the item is kept
+          // for the record but marked covered and Low, so it can never be mistaken for a shortfall
+          const inc = pl.filter(l => !fin(l.rd) && !/receiv|closed|complete/i.test(l.st) && fin(l.q) && l.q > 0).reduce((a, l) => a + l.q - (fin(l.rq) ? l.rq : 0), 0);
+          it.incoming = inc; it.coveredByIncoming = inc > 0 && (x.av + inc) / (r / 30.4) >= need;
+          it.possiblySeasonal = seas; it.confidence = seas || it.coveredByIncoming ? 'Low' : h.length >= 12 ? 'High' : 'Medium';
+          if (seas) it.why += ' The same 3 months a year earlier were also above average: this may be a normal seasonal peak.';
+          if (inc > 0) it.why += it.coveredByIncoming ? ` ${inc} on order and not yet received would cover the recent rate.` : ` ${inc} on order is not enough to cover the recent rate.`; } }
       }
       // IN-PRICE-CHECK
       if (fin(x.cost) && x.cost > 0) { const c = pl.filter(l => fin(l.cost) && l.cost > 0 && fin(l.od) && l.od >= t0 - 365 * DAY).map(l => l.cost);

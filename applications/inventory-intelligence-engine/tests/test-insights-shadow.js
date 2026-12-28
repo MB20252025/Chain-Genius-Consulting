@@ -91,6 +91,19 @@ ok(!SH([P({ id: 'S2', h: [4, 5, 4, 6, 60, 5] })], [], { snapshot: t0 }).spike.le
   o = SH(shop, lines, { snapshot: t0 });
   ok(!o.dead.length && !o.outrun.length && !o.price.length && !o.spike.length, `SC9 a healthy 50-product business with normal noise raises nothing (false positives: ${o.dead.length + o.outrun.length + o.price.length + o.spike.length})`); }
 
+// demand outrunning cover: further scenarios (28 Dec 2026, owner: keep internal, keep improving)
+{ const T = Date.UTC(2026, 11, 1), grow = P({ id: 'G', h: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 15, 16, 17], m: 10, av: 20, lt: 14 });
+  const o1 = SH([grow], [], { snapshot: T }), it = o1.outrun[0];
+  ok(it && it.confidence === 'High' && !it.coveredByIncoming && it.incoming === 0, 'SC10 sustained growth with too little stock: raised, High, nothing on order');
+  const o2 = SH([grow], [{ SKU: 'G', Order_Date: '2026-11-20', Ordered_Qty: 40, PO_Status: 'Open' }], { snapshot: T });
+  ok(o2.outrun[0] && o2.outrun[0].coveredByIncoming && o2.outrun[0].confidence === 'Low' && /would cover/.test(o2.outrun[0].why), 'SC11 the same product with 40 on order: incoming stock closes the gap, marked covered and Low');
+  const o3 = SH([grow], [{ SKU: 'G', Order_Date: '2026-11-20', Ordered_Qty: 2, PO_Status: 'Open' }, { SKU: 'G', Order_Date: '2026-10-01', Ordered_Qty: 50, Received_Date: '2026-10-15', Received_Qty: 50, PO_Status: 'Received' }], { snapshot: T });
+  ok(o3.outrun[0] && !o3.outrun[0].coveredByIncoming && o3.outrun[0].incoming === 2 && o3.outrun[0].confidence === 'High', 'SC12 only 2 on order (received orders not counted): still a shortfall, High');
+  const spike = SH([P({ id: 'T', h: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 9, 40], m: 12, av: 20 })], [], { snapshot: T });
+  const irregular = SH([P({ id: 'I', h: [0, 30, 0, 25, 0, 30, 0, 28, 0, 30, 0, 32], m: 15, av: 20 })], [], { snapshot: T });
+  const short = SH([P({ id: 'S', h: [10, 20, 22, 25, 30], m: 21, av: 10 })], [], { snapshot: T });
+  ok(!spike.outrun.length && !irregular.outrun.length && !short.outrun.length, 'SC13 NEGATIVE: a one-month spike, irregular on-off demand and 5 months of history are not raised as demand outrunning cover'); }
+
 // 3. real engine results
 ok(Array.isArray(nsOut.dead) && !nsOut.dead.length && !nsOut.price.length && nsOut.notes.length === 1, 'IS13 Northstar (no purchase orders for products): the purchase checks are not run and say so');
 ok(nsOut.outrun.every(x => x.daysAtRecent < x.leadTimeDays + 30 && x.daysAtAverage >= x.leadTimeDays + 30 && x.upPct >= 30) && nsOut.spike.every(x => x.times >= 5 && x.units >= 10),
