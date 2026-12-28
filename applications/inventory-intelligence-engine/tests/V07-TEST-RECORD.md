@@ -2238,3 +2238,27 @@ Change commit: 453814e (summary script only). This commit changes only the guard
 - **Decision:** tag 17 is left in place, unused and recorded here. Deleting and re-creating it would need several owner steps on GitHub; a new tag needs one.
 - **This commit:** changes only the guard references to `v0.7-tests-approved-18`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default in `check-control.js`.
 - **Contents:** the change is still 453814e (summary script reads the RETIRED count). No test, count or checksum changed.
+
+## Protected reference: main moved for the approved uptime check; Tag-19 contents (28 Dec 2026)
+
+**Main pin.** `tests/checksums.txt` pins `refs/heads/main`. Main changed once, with the owner's approval of 28 Dec 2026 ("PR #3 … merge it if its CI checks pass … no paid services, no unnecessary production risk and no conflict"):
+
+- PR #3 squash-merged as `e9c4acb2e58834777b9186a7fc8e6c9796e9a40c`. It adds only `.github/workflows/uptime.yml`: a free, read-only check of the live site every 30 minutes that opens a GitHub issue when the site is down. It uses no secret and no paid service.
+- Before merging: PR state clean, no conflict, and its only check passed.
+- After merging: run 52281234665 (manual run on main) passed, with health HTTP 200 (database ok) and home HTTP 200.
+- CI on 543cf8e reported exactly this and nothing else: `FAIL check-protection: ref refs/heads/main = e9c4acb… (expected a682036…)`. In that run the other 79 fast tests passed.
+
+The pin now names `e9c4acb2e58834777b9186a7fc8e6c9796e9a40c`. Every other protected line is unchanged.
+
+**PENDING items Tag-19 accepts.** These are owner-approved on 28 Dec 2026 ("insights-shadow 25, test-a1-static 47"):
+
+- `insights-shadow`: a new suite, accepted at 25. It tests the four shadow indicators (`js/shadow/insights-shadow.js`) and 9 fictional business scenarios.
+- `test-a1-static`: 46 → 47. One more per-file check, for `js/shadow/insights-shadow.js`, which passes.
+
+**What Tag-19 does not contain.** The supplier behaviour shadow (`js/shadow/supplier-behaviour-shadow.js`, `test-supplier-behaviour-shadow.js`, static 48) is committed after the tag. It shows as PENDING until a later owner-approved tag.
+
+Evidence: CI on 543cf8e: guard check-control 12/12 with 2 PENDING warnings; fast tier PASS 79, FAIL 1 (the main pin above), ERROR 0.
+
+## Tag-19 switching (28 Dec 2026)
+
+This commit changes only the guard references to `v0.7-tests-approved-19`, in `v07-tests.yml`, `v07-full-weekly.yml`, `accepted-results.json` ("tag") and the default `--tag` of `check-control.js`. Until the tag exists, the guard fails with "couldn't find remote ref". That is expected. The tag is created on this commit (annotated). Existing tags 1–18 are not moved.
