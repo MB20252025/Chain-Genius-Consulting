@@ -9,6 +9,39 @@ Updated 28 December 2026 (second phase). Production was not touched.
   - **designed only:** not built;
   - **unavailable:** the data is not collected.
 
+## Latest update: baseline tags (28 Dec 2026, 14:15–14:45)
+
+### Tags verified
+
+Checked with `git ls-remote` and the GitHub releases API.
+
+| Tag | Points to | Release target | Pre-release |
+| --- | --- | --- | --- |
+| `v0.7-tests-approved-20` | `4a0a387` | `development/v0.7` | yes |
+| `platform-tests-approved-6` | `4a0a387` | `development/v0.7` | yes |
+
+Tags 19 and 5 remain on `e9c4acb` (`main`), unused. GitHub would not let them be deleted.
+
+### Platform: done
+
+- `platform/tests/accepted-results.json` now names `platform-tests-approved-6`.
+- Platform CI on `2bc92b5` (run 52312833485) passed: "Approved baseline: tag platform-tests-approved-6", 0 failed, 0 pending.
+
+### SCIE: one more tag needed
+
+- The SCIE guard (`check-control.js`) requires its own files and `v07-tests.yml` to be byte-identical to the approved tag's copies. Inside tag 20 those files still name tag 19, so tag 20 cannot be the SCIE baseline whichever name the guard uses.
+- **Switching commit `2bc92b5`** on `development/v0.7` names `v0.7-tests-approved-21`. It changes no test, count or checksum.
+- SCIE CI on `2bc92b5` (run 52312833498) stopped at the guard: "couldn't find remote ref refs/tags/v0.7-tests-approved-21". This is expected until the tag exists.
+
+### Integration prepared, not done
+
+- `development/v0.7-next` has merged `2bc92b5` (merge `ae6a1ec`). Every earlier commit is kept and nothing was force-pushed.
+- The one conflict was in the test record, where both sections were kept.
+- The byte-guarded files at `ae6a1ec` are identical to `2bc92b5`.
+- Once tag 21 exists on `2bc92b5`, `development/v0.7` can fast-forward to `ae6a1ec`.
+
+**Owner step:** publish `v0.7-tests-approved-21` with the target set to `development/v0.7` (head `2bc92b5`).
+
 ## Latest update: third phase (28 Dec 2026, afternoon)
 
 ### Baseline tags: published on the wrong commit; not integrated
