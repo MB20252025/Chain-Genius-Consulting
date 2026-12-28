@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci > /dev/null && npm i --no-save puppeteer-core@24 > /dev/null
+      - run: sudo apt-get install -y -qq poppler-utils > /dev/null   # pdftotext, to read the staging PDFs (28 Dec 2026)
       - name: Staging configuration (staging database only)
         run: |
           ID=$(npx wrangler d1 list --json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const x=JSON.parse(d).find(b=>b.name==='chain-genius-staging');process.stdout.write(x?x.uuid:'')}catch(e){}})")

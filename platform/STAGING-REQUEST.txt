@@ -14,3 +14,5 @@ staging deploy for the Product Test Centre 2026-12-27T01:25:00Z
 Request: deploy staging
 staging deploy: overnight changes 27 Dec 2026-12-27T03:18:07Z
 Request: deploy staging
+staging deploy: integrated development/v0.7 (stock date, Monitor history, internal intelligence) 2026-12-28T15:12:24Z
+Request: deploy staging

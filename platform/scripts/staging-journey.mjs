@@ -118,6 +118,29 @@ const other = new Client(), OE2 = `other-${stamp}@chain-genius-staging.internal`
 const sep = [await other.get(`/api/cases/${dg}`), crep ? await other.get(`/api/cases/${hc}/files/${crep.id}/download`) : { status: 404 }, await other.get('/api/billing')];
 ok(sep[0].status === 404 && sep[1].status === 404 && !(sep[2].data.orders || []).length, 'J18 another business cannot open this business\'s assessments, reports or payments', sep.map(x => x.status));
 
+// ---- 6b. SCIE intelligence on staging (28 Dec 2026): deployed code, approved customer findings, owner-only checks, Monitor ------
+const pdfTxt = buf => { const f = '/tmp/stg-' + Date.now() + '.pdf'; try { fs.writeFileSync(f, buf); return execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' '); } catch { return null; } };
+{ const files = ['/scie/js/calculations.js', '/scie/js/import/customer-matching.js', '/scie/js/shadow/arrival-risk-shadow.js', '/scie/js/shadow/demand-trend-shadow.js', '/scie/js/shadow/supplier-behaviour-shadow.js', '/scie/js/shadow/insights-shadow.js', '/js/intake.js', '/js/admin.js'];
+  files.push('/vendor/customer-matching.js'); const localOf = f => f === '/vendor/customer-matching.js' ? APP + '/js/import/customer-matching.js' : f.startsWith('/scie/') ? APP + f.slice(5) : new URL('../public' + f, import.meta.url).pathname;
+  const diff = []; for (const f of files) { const r0 = await fetch(BASE + f), live = r0.status === 200 ? await r0.text() : null; if (live !== fs.readFileSync(localOf(f), 'utf8')) diff.push(f + ' (' + r0.status + ')'); }
+  ok(!diff.length, 'I1 staging serves exactly the tested code: engine (stock-date refusal), matching (stock date asked for), internal checks, portal and owner pages', diff); }
+{ const hcRep = ((await cu.get(`/api/cases/${hc}`)).data.files || []).find(f => f.kind === 'report'), hcT = hcRep ? pdfTxt((await cu.get(`/api/cases/${hc}/files/${hcRep.id}/download`)).data) : null;
+  const da = (await owner.get(`/api/admin/cases/${dg}`)).data, drep = (da.files || []).filter(f => f.kind === 'report').at(-1), sum = (drep && drep.summary) || {}, shown = sum.deadBoughtShown || [];
+  const dRep = ((await cu.get(`/api/cases/${dg}`)).data.files || []).find(f => f.kind === 'report'), dT = dRep ? pdfTxt((await cu.get(`/api/cases/${dg}/files/${dRep.id}/download`)).data) : null;
+  ok(hcT && dT && !/Products still being bought/.test(hcT) && (shown.length ? /Products still being bought without recent sales/.test(dT) && /not money that can be recovered/.test(dT) && shown.every(id => dT.includes(id)) : !/Products still being bought/.test(dT)),
+    `I2 dead stock: in the Diagnostic exactly when the build found qualifying products (${shown.length}: ${shown.join(', ') || 'none'}), never in the Health Check`, { shown, hc: !!hcT, dg: !!dT });
+  const A = da.alternatives || {}, cuJ = JSON.stringify((await cu.get(`/api/cases/${dg}`)).data), rq = sum.reportQuality;
+  ok(A.demand && A.demand.counts && A.arrival && Array.isArray(A.arrival.items) && A.behaviour && rq && typeof rq.score === 'number' && !/demandTrends|arrivalRisk|supplierBehaviour|reportQuality|materialArrival|shadowInsights/.test(cuJ) && dT && !/Investigate first|unlikely in time|Demand trends|Report quality|no trend claimed/i.test(dT),
+    `I3 owner-only checks ran on the staging build (report quality ${rq && rq.score}/100; demand ${JSON.stringify(A.demand && A.demand.counts)}; arrival ${A.arrival && A.arrival.items.length} item(s)); none reach the customer's case data or PDF`); }
+{ const oc = (await cu.get(`/api/cases/${dg}`)).data.case.orgId, g = await owner.post(`/api/admin/orgs/${oc}/entitlements`, { product: 'monitor', uses: 1, until: new Date(Date.now() + 30 * 864e5).toISOString() });
+  const mc = (await cu.post('/api/cases', { package: 'monitor', title: 'Monitor refresh (staging)' })).data.id; let n = 0;
+  for (const f of af) n += (await cu.req('POST', `/api/cases/${mc}/files?name=${encodeURIComponent(f.name)}`, f.buf, true)).status === 201 ? 1 : 0;
+  const mm = await match(mc, 'monitor', af), sm = await cu.post(`/api/cases/${mc}/submit`, { message: 'Staging Monitor refresh, fictional data.' });
+  const md = await waitReport(mc), mrep = (md.files || []).filter(f => f.kind === 'report').at(-1), mT = mrep ? pdfTxt((await owner.get(`/api/cases/${mc}/files/${mrep.id}/download`)).data) : null, MA = md.alternatives || {};
+  ok(g.status === 201 && n === af.length && mm.data.status === 'complete' && sm.status === 200 && mT && /Since your last report/.test(mT) && /Your stock position/.test(mT) && /Excess stock value/.test(mT),
+    'I4 a Monitor refresh is built on staging and compares itself with the released Diagnostic, including the stock position', { g: g.status, n, m: mm.data.status, s: sm.status, built: !!mrep });
+  ok(MA.demandChanges && MA.demandChanges.comparable === false && /same months/.test(MA.demandChanges.reason) && mT && !/Demand trends|no trend claimed/.test(mT), 'I5 Monitor demand trends are compared internally only, and with the same files claim no change ("same months")', MA.demandChanges); }
+
 // ---- 7. screens: phone and desktop ------------------------------------------------------------------------------------------
 let br; try { const pptr = require('puppeteer-core'); br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
   const shot = async (who, name, path, w, h) => { const pg = await br.newPage(); await pg.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 }); await pg.setCookie({ name: who.cookie.split('=')[0], value: who.cookie.slice(who.cookie.indexOf('=') + 1), url: BASE + '/', secure: true, path: '/' });
