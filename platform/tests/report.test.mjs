@@ -186,6 +186,10 @@ r = await admin.post(`/api/test/remind?at=${encodeURIComponent(new Date(Date.now
   r = await cust.post(`/api/cases/${c3}/submit`, {}); const t1 = Date.now(); await admin.post('/api/test/queue'); const q = { data: [{ ok: await waitReport(c3) }] }; const ms3 = Date.now() - t1;
   const f3 = (await admin.get(`/api/admin/cases/${c3}`)).data.files.find(f => f.kind === 'report'), t3 = f3 ? pdfText((await admin.get(`/api/cases/${c3}/files/${f3.id}/download`)).data) : '';
   if (process.env.SHADOW_REPORT) { const sm = f3 && (await admin.get(`/api/admin/cases/${c3}`)).data.files.find(f => f.kind === 'report'); console.log('SUMMARY SIZE manufacturer ' + JSON.stringify(sm && sm.summary || null).length + ' parsed=' + !!(sm && sm.summary)); }
+  { const al = (await admin.get(`/api/admin/cases/${c3}`)).data.alternatives || {}, M = al.material, V = ['already out', 'unlikely in time', 'nothing on order', 'overdue, check', 'uncertain', 'insufficient history', 'likely in time'];
+    if (process.env.SHADOW_REPORT) console.log('MATERIALS ' + JSON.stringify(M && { n: M.items.length, verdicts: M.items.reduce((a, x) => (a[x.verdict] = (a[x.verdict] || 0) + 1, a), {}), sample: M.items.slice(0, 2) }).slice(0, 1500));
+    ok(M && Array.isArray(M.items) && M.items.length > 0 && M.items.every(x => V.includes(x.verdict) && !('salesAtRiskGBP' in x) && Array.isArray(x.usedIn)) && !/production using it could stop|Materials: will deliveries/.test(t3),
+      'P37b materials arrival risk runs on the real 2,500-item manufacturer build: verdicts per material with the products using it, no money figure, owner only (not in the PDF)', M && M.items.slice(0, 2)); }
   ok(r.data.status === 'analysing' && q.data[0] && q.data[0].ok && /Supply Chain Diagnostic/.test(t3) && /Kestrel Electronics/.test(t3) && !/Reordering products you buy in/.test(t3), `P37 the 2,500-item manufacturer builds automatically (${ms3} ms); material findings present; no reseller section for a manufacturer`, [r.data, q.data, t3.slice(0, 200)]); }
 
 // SCIE Monitor "Since your last report" (28 Dec 2026): matched by finding type; nothing invented

@@ -34,6 +34,7 @@ const codes = o => o.behaviours.map(b => b.code).sort().join();
 // the business's own ordering changed
 { const o = run(lines('B', 16, i => i < 8 ? {} : { q: 400, lead: 18, late: i % 4 ? 5 : 0 })), b = o.behaviours.find(x => x.code === 'SB-ONTIME-DROP');
   ok(b && b.orderingChanged && b.confidence === 'Low' && /size of orders/.test(b.why), 'SB6 NEGATIVE: lateness that began when orders became 4x larger is flagged as possibly the business\'s own ordering, Low confidence'); }
+{ const o = run(lines('Q', 20, i => ({ late: i % 5 < 3 ? 6 : 0 }))); ok(!o.behaviours.some(b => /ONTIME-DROP|RECOVERY/.test(b.code)), 'SB5b NEGATIVE: a consistently poor supplier (late on 60% of deliveries throughout) is not described as deteriorating or recovering; the existing late-supplier finding covers it'); }
 // recovery
 { const o = run(lines('C', 12, i => ({ late: i < 6 && i % 2 === 0 ? 5 : i < 6 && i === 1 ? 5 : 0 }))); ok(o.behaviours.some(b => b.code === 'SB-RECOVERY' && b.recentOnTimePct === 100), 'SB7 a supplier back to on time after a poor spell is recorded as improving'); }
 // rising shortages

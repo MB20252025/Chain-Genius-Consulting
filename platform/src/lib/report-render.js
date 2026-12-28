@@ -69,6 +69,11 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     // owner-only (28 Dec 2026): how demand for each product is moving, from SCIE's own monthly history; kept for Monitor comparisons
     try { const r = CGEngine.current().result, S = window.SCIE_SHADOW || {}; if (S.demandTrendShadow) { const dt = S.demandTrendShadow(r.fg, r.months, { snapshot: +r.snap > 0 ? +r.snap : undefined });
       out.demandTrends = { items: dt.items.slice(0, 80), counts: dt.counts, notes: dt.notes, monthsUsed: dt.monthsUsed }; } } catch (e) { out.demandTrends = { error: String(e && e.message || e).slice(0, 120) }; }
+    // owner-only (28 Dec 2026): will material deliveries arrive before materials run out (manufacturers; from the engine's purchase orders)
+    try { const r = CGEngine.current().result, S = window.SCIE_SHADOW || {}, wb0 = typeof WB !== 'undefined' ? WB : null;
+      if (S.materialArrivalRisk && (r.rm || []).length && wb0 && wb0.Sheets['Purchase Orders']) { const po = XLSX.utils.sheet_to_json(wb0.Sheets['Purchase Orders'], { defval: null });
+        if (po.length) { const ma = S.materialArrivalRisk(r.rm, po, r.bomS, { snapshot: +r.snap > 0 ? +r.snap : undefined }); out.materialArrival = { items: ma.items.slice(0, 60), notes: ma.notes }; } } }
+    catch (e) { out.materialArrival = { error: String(e && e.message || e).slice(0, 120) }; }
     // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
     try {
       const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;

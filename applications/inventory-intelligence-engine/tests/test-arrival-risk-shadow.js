@@ -80,4 +80,10 @@ const find = (o, id) => o.items.find(x => x.id === id);
   const a = find(base, 'P'), b = find(up, 'P');
   ok(a.verdict === 'likely in time' && a.demandBasis === 'average' && b.verdict === 'unlikely in time' && b.demandBasis === 'recent 3 months (increasing)' && b.dailyDemand === 3 && b.salesAtRiskGBP > 0,
     'AR17 growing demand: at the average rate the order arrives in time, but at the recent (doubled) rate stock runs out first: unlikely in time, and the basis is stated', [a, b]); }
+// manufacturing materials
+{ const rm = [{ id: 'M1', name: 'Steel', d: 2, av: 20, lt: 14, cost: 3 }, { id: 'M2', name: 'Paint', d: 1, av: 200, lt: 14 }, { id: 'M3', name: 'Bolts', d: 5, av: 10, lt: 21 }];
+  const po = [...hist('S2', 'M1', [0, 0, 1, 0, 0, 9, 10, 12, 11, 10]).map(r => Object.assign({}, r, { SKU: undefined, Material_ID: 'M1' })), Object.assign(openPO('S2', 'M1', 5, 30), { SKU: undefined, Material_ID: 'M1' })];
+  const o = ctx.SCIE_SHADOW.materialArrivalRisk(rm, po, { FG1: [{ Material_ID: 'M1' }, { Material_ID: 'M3' }], FG2: [{ Material_ID: 'M1' }] }, { snapshot: T0 }), m1 = find(o, 'M1'), m3 = find(o, 'M3');
+  ok(m1 && m1.verdict === 'unlikely in time' && m1.usedInCount === 2 && /production using it could stop/.test(m1.why) && /Used in 2 products: FG1, FG2/.test(m1.why) && !('salesAtRiskGBP' in m1) && !/£/.test(m1.why) && m3 && m3.verdict === 'nothing on order' && /The material lasts/.test(m3.why) && !find(o, 'M2'),
+    'AR18 materials: a deteriorating supplier\'s order is unlikely before steel runs out, naming the 2 products whose production could stop; no money figure; bolts with nothing on order listed; well-stocked paint not', o.items); }
 console.log(`\narrival-risk-shadow: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

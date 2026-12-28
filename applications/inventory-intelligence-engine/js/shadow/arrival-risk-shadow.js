@@ -45,8 +45,8 @@
       // changing demand (28 Dec 2026): a clear recent rise or fall (demand-trend check, High or Medium confidence) sets the daily rate
       const rr = opts.recentRate && opts.recentRate[x.id], d = rr && fin(rr.daily) && rr.daily > 0 ? rr.daily : x.d;
       const runOut = t0 + Math.max(0, x.av) / d * DAY, daysLeft = Math.max(0, x.av) / d, lt = fin(x.lt) ? x.lt : null, ol = (open[x.id] || []).filter(l => fin(l.pd)).sort((a, b) => a.pd - b.pd);
-      const base = { id: x.id, name: x.name || null, available: x.av, dailyDemand: r1(d), demandBasis: d === x.d ? 'average' : `recent 3 months (${rr.trend})`, runsOut: iso(runOut), daysLeft: Math.round(daysLeft), leadTimeDays: lt == null ? null : Math.round(lt) };
-      if (!ol.length) { if (lt != null && daysLeft < lt) out.items.push(Object.assign(base, { verdict: 'nothing on order', why: `Stock lasts about ${Math.round(daysLeft)} days, less than the ${Math.round(lt)}-day lead time, and nothing is on order.` })); continue; }
+      const base = { id: x.id, name: x.name || null, available: x.av, dailyDemand: d < 1 ? Math.round(d * 100) / 100 : r1(d), demandBasis: d === x.d ? 'average' : `recent 3 months (${rr.trend})`, runsOut: iso(runOut), daysLeft: Math.round(daysLeft), leadTimeDays: lt == null ? null : Math.round(lt) };
+      if (!ol.length) { if (lt != null && daysLeft < lt) out.items.push(Object.assign(base, { verdict: 'nothing on order', why: x.av <= 0 ? `None in stock at the stock date, and nothing is on order (lead time ${Math.round(lt)} days).` : `Stock lasts about ${Math.round(daysLeft)} days, less than the ${Math.round(lt)}-day lead time, and nothing is on order.` })); continue; }
       const first = ol[0], h = (hist[first.sup] || []).slice(0, 10), slips = h.map(l => (l.rd - l.pd) / DAY), slack = (runOut - first.pd) / DAY;
       const incoming = ol.reduce((a, l) => a + l.q - (fin(l.rq) ? l.rq : 0), 0), coverDays = (Math.max(0, x.av) + incoming) / d;
       const it = Object.assign(base, { supplier: first.sup, firstPromised: iso(first.pd), incoming, slackDays: Math.round(slack), deliveriesJudged: h.length });
@@ -70,7 +70,7 @@
           it.expectedArrival = iso(exp); it.gapDays = Math.round(gap);
           it.salesAtRiskGBP = fin(x.price) && x.price > 0 && gap > 0 ? Math.round(gap * d * x.price) : null;
           if (it.salesAtRiskGBP != null) it.why += ` At its recent lateness (${r1(recentLate)} days) it would arrive about ${Math.round(gap)} days after stock runs out: about £${it.salesAtRiskGBP.toLocaleString('en-GB')} of sales at risk if nothing is done (not a loss).`;
-          else if (gap > 0) it.why += ` At its recent lateness it would arrive about ${Math.round(gap)} days after stock runs out (no selling price recorded, so no sales figure).`; }
+          else if (gap > 0) it.why += opts.kind === 'material' ? ` At its recent lateness it would arrive about ${Math.round(gap)} days after the material runs out: production using it could stop for that time.` : ` At its recent lateness it would arrive about ${Math.round(gap)} days after stock runs out (no selling price recorded, so no sales figure).`; }
       }
       it.covered = it.verdict === 'likely in time' && lt != null && coverDays >= lt + 30;
       if (it.covered) it.why += ' Stock plus the orders already placed cover beyond the lead time plus a month: no further order is needed for now.';
@@ -81,6 +81,19 @@
     out.items.sort((a, b) => rank[a.verdict] - rank[b.verdict] || a.daysLeft - b.daysLeft);
     return out;
   }
+  // Manufacturing materials (28 Dec 2026): the same judgement for materials, as their own case. A material runs out at its usage rate
+  // (rm[].d, from production), and a late delivery stops production of the products that use it (bomS: product -> material lines).
+  // No money figure: finished-goods stock may cushion a shortage and several materials can feed one product, so any figure would be
+  // unsupported or double counted. Materials and their products are named instead.
+  function materialArrivalRisk(rm, poRows, bomS, opts) {
+    const usedIn = {}; Object.entries(bomS || {}).forEach(([sku, lines]) => (lines || []).forEach(l => { const m = String(l.Material_ID); (usedIn[m] = usedIn[m] || new Set()).add(String(sku)); }));
+    const items = (rm || []).map(m => ({ id: m.id, name: m.name, d: m.d, av: m.av, lt: m.lt, price: null }));
+    const out = arrivalRiskShadow(items, poRows, Object.assign({}, opts, { kind: 'material', recentRate: null }));
+    out.items.forEach(it => { const u = [...(usedIn[String(it.id)] || [])]; it.usedIn = u.slice(0, 20); it.usedInCount = u.length; delete it.salesAtRiskGBP;
+      if (it.verdict === 'nothing on order') it.why = it.why.replace('Stock lasts', 'The material lasts');
+      if (u.length && /unlikely|nothing|already|overdue/.test(it.verdict)) it.why += ` Used in ${u.length} product${u.length === 1 ? '' : 's'}: ${u.slice(0, 5).join(', ')}${u.length > 5 ? ' and more' : ''}.`; });
+    return out;
+  }
   // Demand outrunning cover (insights-shadow IN-OUTRUN) counts open orders as cover. Incoming stock is not guaranteed: where arrival risk
   // finds the order unlikely to arrive in time, overdue or uncertain, the item is no longer treated as covered (28 Dec 2026).
   function reconcileOutrun(outrun, arrivalItems) {
@@ -89,5 +102,5 @@
       return Object.assign({}, o, { coveredByIncoming: false, incomingDoubtful: a.verdict, confidence: o.possiblySeasonal ? 'Low' : 'Medium',
         why: o.why + ` But the order on its way is ${a.verdict} (${a.inTimeOf ? a.inTimeOf + ' of the supplier\'s recent deliveries would have arrived in time' : 'see arrival risk'}), so it is not counted as cover.` }); });
   }
-  G.SCIE_SHADOW = Object.freeze(Object.assign({}, G.SCIE_SHADOW || {}, { arrivalRiskShadow, reconcileOutrun }));
+  G.SCIE_SHADOW = Object.freeze(Object.assign({}, G.SCIE_SHADOW || {}, { arrivalRiskShadow, reconcileOutrun, materialArrivalRisk }));
 })(typeof globalThis !== 'undefined' ? globalThis : this);

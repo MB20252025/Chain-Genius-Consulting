@@ -8,10 +8,11 @@ export function fitSummary(summary, limit = 60000) {
   const steps = [
     () => { if (o.demandTrends && Array.isArray(o.demandTrends.items) && o.demandTrends.items.length > 20) { o.demandTrends.items = o.demandTrends.items.slice(0, 20); return 'demand trends to 20'; } },
     () => { if (o.arrivalRisk && Array.isArray(o.arrivalRisk.items) && o.arrivalRisk.items.length > 20) { o.arrivalRisk.items = o.arrivalRisk.items.slice(0, 20); return 'arrival risk to 20'; } },
+    () => { if (o.materialArrival && Array.isArray(o.materialArrival.items) && o.materialArrival.items.length > 20) { o.materialArrival.items = o.materialArrival.items.slice(0, 20); return 'material arrival to 20'; } },
     () => { if (o.supplierBehaviour && Array.isArray(o.supplierBehaviour.behaviours) && o.supplierBehaviour.behaviours.length > 20) { o.supplierBehaviour.behaviours = o.supplierBehaviour.behaviours.slice(0, 20); return 'supplier behaviours to 20'; } },
     () => { if (Array.isArray(o.alternatives) && o.alternatives.length > 30) { o.alternatives = o.alternatives.slice(0, 30); return 'alternative suppliers to 30'; } },
     () => { if (Array.isArray(o.findingsDetail) && o.findingsDetail.some(f => (f.products || []).length > 50)) { o.findingsDetail.forEach(f => { if ((f.products || []).length > 50) f.products = f.products.slice(0, 50); }); return 'products per finding to 50'; } },
-    () => { let n = 0; for (const k of ['demandTrends', 'arrivalRisk', 'supplierBehaviour', 'shadowInsights', 'alternatives']) if (o[k] != null) { o[k] = null; n++; } return n ? 'owner-only checks left out' : undefined; },
+    () => { let n = 0; for (const k of ['demandTrends', 'arrivalRisk', 'materialArrival', 'supplierBehaviour', 'shadowInsights', 'alternatives']) if (o[k] != null) { o[k] = null; n++; } return n ? 'owner-only checks left out' : undefined; },
     () => { if (Array.isArray(o.findings) && o.findings.length > 40) { o.findings = o.findings.slice(0, 40); return 'findings list to 40'; } },
   ];
   for (const step of steps) { const t = step(); if (t) trimmed.push(t); o.trimmed = trimmed; s = JSON.stringify(o); if (s.length <= limit) return s; }

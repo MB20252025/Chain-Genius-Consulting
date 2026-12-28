@@ -202,6 +202,14 @@
       ${other.length ? `<details><summary>${other.length} spike, irregular or too-new product(s): no trend claimed</summary><ul>${other.slice(0, 30).map(x => `<li>${esc(x.id)}: ${esc(x.trend)}. ${esc(x.why)}</li>`).join('')}</ul></details>` : ''}
       ${C ? (C.comparable ? (C.rows.length ? `<h3>Since the previous report</h3><ul>${C.rows.map(r => `<li>${esc(r.id)}${r.name ? ' ' + esc(r.name) : ''}: ${r.change === 'continuing' ? 'still ' + esc(r.now) : r.change === 'new' ? 'now ' + esc(r.now) + ' (was ' + esc(r.was) + ')' : esc(r.was) + ' trend ended'}</li>`).join('')}</ul>` : '<p class="cg-hint">No change in product trends since the previous report.</p>') : `<p class="cg-hint">Not compared with the previous report: ${esc(C.reason)}.</p>`) : ''}</section>`;
   }
+  // Materials arrival (28 Dec 2026, owner only): manufacturers' material orders against material run-out; products whose production could stop
+  function materialSection(A) {
+    const M = A && A.material; if (!M || M.error || !(M.items || []).length) return '';
+    const bad = M.items.filter(x => /unlikely|already|nothing|overdue|uncertain/.test(x.verdict));
+    return `<section class="cg-card" id="material-arrival"><h2>Materials: will deliveries arrive in time? (owner only)</h2><p class="cg-hint">Internal check, not in customer reports. Each material's run-out date at its usage rate, against its first open order and the supplier's last 10 deliveries. No money figures: finished stock may cushion a shortage and materials share products.</p>
+      ${bad.length ? `<table class="cg-table cg-stack"><thead><tr><th>Material</th><th>Runs out</th><th>Verdict</th><th>Products using it</th><th>Why</th></tr></thead><tbody>${bad.slice(0, 30).map(x => `<tr><td data-label="Material">${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}</td><td data-label="Runs out">${esc(x.runsOut)} (${x.daysLeft} days)</td><td data-label="Verdict">${esc(x.verdict)}${x.inTimeOf ? ' (' + esc(x.inTimeOf) + ')' : ''}</td><td data-label="Products">${x.usedInCount ? esc(x.usedIn.slice(0, 6).join(', ')) + (x.usedInCount > 6 ? ' and ' + (x.usedInCount - 6) + ' more' : '') : '–'}</td><td data-label="Why">${esc(x.why)}</td></tr>`).join('')}</tbody></table>` : '<p>Every material with an open order is likely to arrive in time.</p>'}
+      <p class="cg-hint">${M.items.filter(x => x.verdict === 'likely in time').length} material order(s) likely in time${M.items.filter(x => x.covered).length ? `, ${M.items.filter(x => x.covered).length} covered beyond the lead time` : ''}.</p></section>`;
+  }
   function altSection(A) {
     if (!A || (!(A.candidates || []).length && !Object.keys(A.approved || {}).length)) return '';
     const inForce = (sku, sup) => !!((A.approved || {})[sku] || {})[sup];
@@ -255,6 +263,7 @@
       ${scorecardSection(d.alternatives)}
       ${supplierIntelSection(d.alternatives)}
       ${demandSection(d.alternatives)}
+      ${materialSection(d.alternatives)}
       <section class="cg-card"><h2>Messages</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.createdAt)}<p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p class="cg-hint">None.</p>'}</section>
       <section class="cg-card"><h2>Consultant notes</h2>${d.notes.map(n => `<p><span class="cg-hint">${dateTime(n.created_at)} ${esc(n.author)}</span><br>${esc(n.text)}</p>`).join('')}<form id="note"><textarea name="text" rows="2" required aria-label="Note"></textarea><button class="cg-btn cg-small">Add note</button></form><p class="cg-hint">Never shown to the customer.</p></section>
       <section class="cg-card"><h2>Audit</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(e.action)} ${e.detail ? '<span class="cg-hint">' + esc(e.detail) + '</span>' : ''}</li>`).join('')}</ul></section>

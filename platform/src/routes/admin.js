@@ -225,7 +225,7 @@ export function adminRoutes(r) {
     d.notes = (await ctx.env.DB.prepare('SELECT * FROM notes WHERE case_id=? ORDER BY created_at').bind(c.id).all()).results;
     d.deletions = (await ctx.env.DB.prepare('SELECT * FROM deletions WHERE case_id=? ORDER BY at').bind(c.id).all()).results.map(x => ({ ...x, objects: JSON.parse(x.objects_json) }));
     d.holdReason = c.hold_reason; d.members = await membersOf(ctx.env, c.org_id); d.help = ((await helpList(ctx.env, c.id))[0] || {}).signals || [];
-    { const la = await latestAlternatives(ctx.env, c.id); d.alternatives = { builtAt: la.builtAt, shadow: la.shadow, scorecard: la.scorecard, behaviour: la.behaviour, arrival: la.arrival, demand: la.demand, demandChanges: la.demandChanges, supplierTrends: await supplierHistory(ctx.env, c.org_id), candidates: la.candidates, approved: await approvedAlternatives(ctx.env, c.org_id), history: (await alternativeEvents(ctx.env, c.org_id)).slice(-50).reverse() }; }
+    { const la = await latestAlternatives(ctx.env, c.id); d.alternatives = { builtAt: la.builtAt, shadow: la.shadow, scorecard: la.scorecard, behaviour: la.behaviour, arrival: la.arrival, demand: la.demand, material: la.material, demandChanges: la.demandChanges, supplierTrends: await supplierHistory(ctx.env, c.org_id), candidates: la.candidates, approved: await approvedAlternatives(ctx.env, c.org_id), history: (await alternativeEvents(ctx.env, c.org_id)).slice(-50).reverse() }; }
     return json(d);
   });
   r.on('POST', '/api/admin/cases/:id/status', async (ctx, p) => {
@@ -296,7 +296,7 @@ export function adminRoutes(r) {
     return supplierTrends(reps.reverse()); } catch (e) { return []; } };
   // alternative suppliers (20 Dec 2026): what the latest analysis saw, what is approved for this customer, and every change
   const latestAlternatives = async (env, caseId) => { const f = await env.DB.prepare("SELECT summary_json, built_at FROM files WHERE case_id=? AND kind='report' AND summary_json IS NOT NULL AND deleted_at IS NULL ORDER BY built_at DESC LIMIT 1").bind(caseId).first();
-    let s = null; try { s = f ? JSON.parse(f.summary_json) : null; } catch (e) { s = null; } return { builtAt: f ? f.built_at : null, shadow: (s && s.shadowInsights) || null, scorecard: (s && s.supplierScorecard) || null, behaviour: (s && s.supplierBehaviour) || null, arrival: (s && s.arrivalRisk) || null, demand: (s && s.demandTrends) || null, demandChanges: (s && s.demandTrendChanges) || null, candidates: (s && s.alternatives) || null }; };
+    let s = null; try { s = f ? JSON.parse(f.summary_json) : null; } catch (e) { s = null; } return { builtAt: f ? f.built_at : null, shadow: (s && s.shadowInsights) || null, scorecard: (s && s.supplierScorecard) || null, behaviour: (s && s.supplierBehaviour) || null, arrival: (s && s.arrivalRisk) || null, demand: (s && s.demandTrends) || null, material: (s && s.materialArrival) || null, demandChanges: (s && s.demandTrendChanges) || null, candidates: (s && s.alternatives) || null }; };
   // an assessment sent unpaid under the earlier invoice terms (20-22 Dec 2026; Stripe only since): the owner records the
   // payment; an approved report waiting only for it is then released
   r.on('POST', '/api/admin/cases/:id/payment-received', async (ctx, p) => {
