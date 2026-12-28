@@ -78,5 +78,13 @@
     out.items.sort((a, b) => rank[a.verdict] - rank[b.verdict] || a.daysLeft - b.daysLeft);
     return out;
   }
-  G.SCIE_SHADOW = Object.freeze(Object.assign({}, G.SCIE_SHADOW || {}, { arrivalRiskShadow }));
+  // Demand outrunning cover (insights-shadow IN-OUTRUN) counts open orders as cover. Incoming stock is not guaranteed: where arrival risk
+  // finds the order unlikely to arrive in time, overdue or uncertain, the item is no longer treated as covered (28 Dec 2026).
+  function reconcileOutrun(outrun, arrivalItems) {
+    const by = new Map((arrivalItems || []).map(x => [String(x.id), x]));
+    return (outrun || []).map(o => { const a = by.get(String(o.id)); if (!o || !o.coveredByIncoming || !a || !/unlikely|overdue|uncertain/.test(a.verdict)) return o;
+      return Object.assign({}, o, { coveredByIncoming: false, incomingDoubtful: a.verdict, confidence: o.possiblySeasonal ? 'Low' : 'Medium',
+        why: o.why + ` But the order on its way is ${a.verdict} (${a.inTimeOf ? a.inTimeOf + ' of the supplier\'s recent deliveries would have arrived in time' : 'see arrival risk'}), so it is not counted as cover.` }); });
+  }
+  G.SCIE_SHADOW = Object.freeze(Object.assign({}, G.SCIE_SHADOW || {}, { arrivalRiskShadow, reconcileOutrun }));
 })(typeof globalThis !== 'undefined' ? globalThis : this);

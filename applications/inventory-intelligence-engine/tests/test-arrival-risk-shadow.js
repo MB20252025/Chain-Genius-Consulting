@@ -70,4 +70,9 @@ const find = (o, id) => o.items.find(x => x.id === id);
   const want = 'W-OK:likely in time W-SLIP:unlikely in time W-NEW:insufficient history W-NONE:nothing on order W-ONEOFF:likely in time';
   ok(got === want, `AR15 fictional wholesaler: 5 of 5 classified as expected (true positives 2: W-SLIP, W-NONE; false positives 0; W-NEW suppressed for evidence; W-ONEOFF not condemned for one late delivery) [${got}]`); }
 
+// demand outrunning cover: incoming stock is not guaranteed
+{ const outrun = [{ id: 'X', coveredByIncoming: true, confidence: 'Low', why: 'Each of the last 3 months sold above average.' }, { id: 'Y', coveredByIncoming: true, confidence: 'Low', why: 'w' }, { id: 'Z', coveredByIncoming: false, confidence: 'High', why: 'z' }];
+  const r = ctx.SCIE_SHADOW.reconcileOutrun(outrun, [{ id: 'X', verdict: 'unlikely in time', inTimeOf: '0 of 5' }, { id: 'Y', verdict: 'likely in time', inTimeOf: '10 of 10' }, { id: 'Z', verdict: 'unlikely in time' }]);
+  ok(!r[0].coveredByIncoming && r[0].confidence === 'Medium' && r[0].incomingDoubtful === 'unlikely in time' && /not counted as cover/.test(r[0].why) && r[1].coveredByIncoming && r[1].confidence === 'Low' && r[2] === outrun[2] && outrun[0].coveredByIncoming,
+    'AR16 demand outrunning cover: an order unlikely to arrive in time is no longer counted as cover; a reliable one still is; the input is not changed', r); }
 console.log(`\narrival-risk-shadow: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

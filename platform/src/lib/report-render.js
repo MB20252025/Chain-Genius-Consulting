@@ -74,7 +74,8 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
         try { const res0 = CGEngine.current().result; if (window.SCIE_SHADOW && SCIE_SHADOW.insightsShadow) out.shadowInsights = SCIE_SHADOW.insightsShadow(res0.fg, rows, { snapshot: +res0.snap > 0 ? +res0.snap : undefined }); } catch (e) { out.shadowInsights = { error: String(e && e.message || e).slice(0, 120) }; }
         // owner-only (28 Dec 2026): will incoming stock arrive in time, and how each supplier is behaving; products at risk link the two
         try { const res0 = CGEngine.current().result, snap = +res0.snap > 0 ? +res0.snap : undefined, S = window.SCIE_SHADOW || {};
-          if (S.arrivalRiskShadow) { const ar = S.arrivalRiskShadow(res0.fg, rows, { snapshot: snap }); out.arrivalRisk = { items: ar.items.slice(0, 80), notes: ar.notes }; }
+          if (S.arrivalRiskShadow) { const ar = S.arrivalRiskShadow(res0.fg, rows, { snapshot: snap }); out.arrivalRisk = { items: ar.items.slice(0, 80), notes: ar.notes }; 
+            if (S.reconcileOutrun && out.shadowInsights && Array.isArray(out.shadowInsights.outrun)) out.shadowInsights.outrun = S.reconcileOutrun(out.shadowInsights.outrun, ar.items); }
           if (S.supplierBehaviourShadow) { const atRisk = ((out.arrivalRisk || {}).items || []).filter(x => /unlikely|nothing|already|uncertain/.test(x.verdict)).map(x => x.id);
             const sb = S.supplierBehaviourShadow(rows, { atRisk, products: res0.fg });
             out.supplierBehaviour = { behaviours: sb.behaviours.slice(0, 60), insufficient: sb.insufficient.slice(0, 60) }; } }
