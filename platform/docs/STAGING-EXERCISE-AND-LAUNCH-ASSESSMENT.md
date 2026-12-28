@@ -161,3 +161,11 @@ There is no essential engineering work left before a reviewed first customer. In
 
 1. Approve and run the production deployment of `development/v0.7`.
 2. Approve live Stripe activation.
+
+## Premium website redesign (29 Dec 2026), awaiting owner visual approval
+
+- Code: redesign commit 6d1382a; deployed to staging as 906b5f8 (website, portal, report CSS, fonts, images). Later commits change only the staging journey script and the request/run files, so the deployed files equal the final commit's build.
+- What changed: design system v2 (self-hosted Inter, navy/sage tokens, one shared header with Start free); homepage rebuilt around SCIE with a product window of real figures from the fictional sample report, real report page images, live prices and trust points already in published policy (inline animation script removed); SCIE page "What you receive"; pricing price lines; portal typography, cards, file control and one-row mobile nav, with the consultant-review offer moved after the customer's own steps; report print styling (cover band, headings, tables); retail sample PDF rebuilt from current code.
+- Not changed: calculations, findings, logic, safeguards, prices, entitlements, terms, tests or baselines.
+- Evidence: local platform suites 37/37 (879 checks, Test Centre separately in CI), SCIE fast tier green at accepted counts; CI on the final commit green (SCIE guard + 84 tests; platform check-baseline 0 failed, 0 pending); staging journey 27/27, with J19 now also capturing the homepage, SCIE and pricing pages on phone and desktop after scrolling, and failing on any image that does not load.
+- Production: not deployed. Requires the owner's explicit approval after reviewing staging. Live Stripe stays off and needs separate approval.
