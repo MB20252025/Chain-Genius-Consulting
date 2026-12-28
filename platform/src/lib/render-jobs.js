@@ -21,6 +21,7 @@ import { siteUrl, knownSite } from './site.js';
 import { renderReport } from './report-render.js';
 import { assess, autoRelease } from './qc.js';
 import { reportQuality } from './report-quality.js';
+import { fitSummary } from './summary-fit.js';
 import { releaseReport } from './release.js';
 import { CATALOG } from './catalog.js';
 
@@ -32,7 +33,7 @@ const concurrency = env => Math.max(1, Math.min(10, +env.BROWSER_CONCURRENCY || 
 async function lastReleasedSummary(env, c) {
   if (c.example || c.package !== 'monitor') return null;
   try { const rows = (await env.DB.prepare("SELECT f.summary_json, f.released_at, f.case_id FROM files f JOIN cases x ON x.id=f.case_id WHERE f.org_id=? AND f.kind='report' AND f.released_at IS NOT NULL AND f.deleted_at IS NULL AND f.case_id<>? AND x.package IN ('monitor','diagnostic-stock','diagnostic-manufacturing') ORDER BY f.released_at DESC LIMIT 12").bind(c.org_id, c.id).all()).results;
-    const hist = rows.map(f => { try { const s = JSON.parse(f.summary_json || 'null'); return s && Array.isArray(s.findingsDetail) ? { findings: s.findingsDetail, date: f.released_at, caseId: f.case_id, metrics: s.metrics || null } : null; } catch (e) { return null; } }).filter(Boolean);
+    const hist = rows.map(f => { try { const s = JSON.parse(f.summary_json || 'null'); return s && Array.isArray(s.findingsDetail) ? { findings: s.findingsDetail, date: f.released_at, caseId: f.case_id, metrics: s.metrics || null, demandTrends: s.demandTrends || null } : null; } catch (e) { return null; } }).filter(Boolean);
     return hist.length ? Object.assign({}, hist[0], { history: hist }) : null; } catch (e) { return null; }
 }
 export async function jobFromToken(env, token) { // the render API's only way in: a running job's token
@@ -100,7 +101,7 @@ export async function runJob(env, jid, { launch } = {}) {
   try { const sh = out.summary.shadowInsights, held = sh && Array.isArray(sh.dead) ? sh.dead.length - (out.summary.deadBoughtShown || []).length : null;
     out.summary.reportQuality = reportQuality({ ...f, findings: out.summary.findings, buildErrors: out.summary.pageErrors, notes: out.summary.notes, readiness: res.readiness, productOnly: !!(res.opts && res.opts.productOnly),
       ltAssumedShare: out.summary.resale ? out.summary.resale.ltAssumedShare : f.ltAssumedShare }, { heldBackDead: held }); } catch (e) { out.summary.reportQuality = null; }
-  const name = `${c.title} - ${c.package === 'health-check' ? 'SCIE Health Check' : c.package === 'monitor' ? 'SCIE Monitor' : 'SCIE Diagnostic'}.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = JSON.stringify(out.summary).slice(0, 60000);
+  const name = `${c.title} - ${c.package === 'health-check' ? 'SCIE Health Check' : c.package === 'monitor' ? 'SCIE Monitor' : 'SCIE Diagnostic'}.pdf`.replace(/[\\/:*?"<>|]/g, ' '), bt = now(), summary = fitSummary(out.summary, 60000); // always valid JSON (28 Dec 2026: was a 60,000-character cut)
   let fid;
   if (prev) { // a draft built earlier is rebuilt in place: drafts are not frozen; approval is what freezes a version
     const sha = await store(env, prev.r2_key, out.pdf, 'application/pdf');

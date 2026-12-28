@@ -53,7 +53,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/exposure.js' });
-  await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
+  await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/demand-trend-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost, alts) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -66,6 +66,9 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const crit = (out.findingsDetail || []).filter(f => /CRITICAL/.test(f.id)).reduce((a, f) => a.concat(f.products || []), []);
       out.metrics = { snap: +r.snap > 0 ? new Date(+r.snap).toISOString().slice(0, 10) : null, items: cv.n ?? null, valued: cv.valued ?? null, stockValue: rnd((r.fgV || 0) + (r.rmV || 0)), excessValue: rnd(r.exV),
         criticalProducts: new Set(crit).size, demandLast3: months >= 6 ? rnd(dem(-3)) : null, demandPrev3: months >= 6 ? rnd(dem(-6, -3)) : null, months }; } catch (e) { out.metrics = null; }
+    // owner-only (28 Dec 2026): how demand for each product is moving, from SCIE's own monthly history; kept for Monitor comparisons
+    try { const r = CGEngine.current().result, S = window.SCIE_SHADOW || {}; if (S.demandTrendShadow) { const dt = S.demandTrendShadow(r.fg, r.months, { snapshot: +r.snap > 0 ? +r.snap : undefined });
+      out.demandTrends = { items: dt.items.slice(0, 80), counts: dt.counts, notes: dt.notes, monthsUsed: dt.monthsUsed }; } } catch (e) { out.demandTrends = { error: String(e && e.message || e).slice(0, 120) }; }
     // 1. the reseller section, before "Scope and method", numbered in sequence; later sections and the contents list follow on
     try {
       const wb = typeof WB !== 'undefined' ? WB : null, RS = window.CGResale;
@@ -199,6 +202,10 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       if (html) { await page.evaluate(h => { const v = document.querySelector('.scie-report'), ex = v && v.querySelector('.scie-report-exec'), d = document.createElement('div'); d.innerHTML = h;
         if (ex) ex.after(d.firstElementChild); else if (v) v.append(d.firstElementChild); }, html); summary.deadBoughtShown = releasable(summary.shadowInsights.dead).map(x => x.id); }
     } catch (e) { summary.notes = (summary.notes || []).concat(['dead-stock section left out: ' + String(e && e.message || e).slice(0, 120)]); }
+  }
+  // owner-only (28 Dec 2026): what changed in each product's demand trend since the business's previous report (Monitor)
+  if (!health && previous && previous.demandTrends && summary.demandTrends && !summary.demandTrends.error) {
+    try { summary.demandTrendChanges = await page.evaluate((a, b) => window.SCIE_SHADOW && SCIE_SHADOW.compareTrends ? SCIE_SHADOW.compareTrends(a, b) : null, previous.demandTrends, summary.demandTrends); } catch (e) { summary.demandTrendChanges = null; }
   }
   if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
     try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date, previous.metrics, summary.metrics);

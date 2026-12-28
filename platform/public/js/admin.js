@@ -190,6 +190,18 @@
       ${B && (B.insufficient || []).length ? `<p class="cg-hint">Too little delivery history to judge (fewer than 8 dated deliveries): ${esc(B.insufficient.map(x => (x.name || x.supplier) + ' (' + x.receivedLines + ')').join(', '))}.</p>` : ''}
       ${R && R.notes && R.notes.length ? `<p class="cg-hint">${esc(R.notes.join(' '))}</p>` : ''}</section>`;
   }
+  /* Demand trends (28 Dec 2026, owner only until the owner decides to release): products whose demand is clearly moving, from SCIE's own
+     monthly history; spikes, irregular sales and short histories are named rather than called trends */
+  function demandSection(A) {
+    const D = A && A.demand, C = A && A.demandChanges; if (!D || D.error || !D.counts) return '';
+    const firm = (D.items || []).filter(x => /increasing|declining/.test(x.trend)), other = (D.items || []).filter(x => !/increasing|declining/.test(x.trend));
+    const counts = Object.entries(D.counts).map(([k, v]) => `${v} ${esc(k)}`).join(', ');
+    const money = x => x.monthlyValueChange == null ? 'no price or cost recorded' : `${x.monthlyValueChange > 0 ? '+' : '\u2212'}£${Math.abs(x.monthlyValueChange).toLocaleString('en-GB')} a month at ${esc(x.valueBasis)}`;
+    return `<section class="cg-card" id="demand-trends"><h2>Demand trends (owner only)</h2><p class="cg-hint">Internal check, not in customer reports. Latest 3 complete months against the 3 before${D.monthsUsed ? ` (${esc(D.monthsUsed.from)} to ${esc(D.monthsUsed.to)})` : ''}; a trend needs a 30%+ change in every one of the 3 months and at least 2 units a month. Products: ${counts}.${(D.notes || []).length ? ' ' + esc(D.notes.join(' ')) : ''}</p>
+      ${firm.length ? `<table class="cg-table cg-stack"><thead><tr><th>Product</th><th>Trend</th><th>A month (recent / before)</th><th>Money</th><th>Why</th></tr></thead><tbody>${firm.map(x => `<tr><td data-label="Product">${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}</td><td data-label="Trend">${esc(x.trend)}${x.possiblySeasonal ? ' (possibly seasonal)' : ''} <em>${esc(x.confidence || '')}</em></td><td data-label="A month">${x.recentMonthly} / ${x.beforeMonthly}</td><td data-label="Money">${money(x)}</td><td data-label="Why">${esc(x.why)}</td></tr>`).join('')}</tbody></table>` : '<p>No product shows a clear rise or fall.</p>'}
+      ${other.length ? `<details><summary>${other.length} spike, irregular or too-new product(s): no trend claimed</summary><ul>${other.slice(0, 30).map(x => `<li>${esc(x.id)}: ${esc(x.trend)}. ${esc(x.why)}</li>`).join('')}</ul></details>` : ''}
+      ${C ? (C.comparable ? (C.rows.length ? `<h3>Since the previous report</h3><ul>${C.rows.map(r => `<li>${esc(r.id)}${r.name ? ' ' + esc(r.name) : ''}: ${r.change === 'continuing' ? 'still ' + esc(r.now) : r.change === 'new' ? 'now ' + esc(r.now) + ' (was ' + esc(r.was) + ')' : esc(r.was) + ' trend ended'}</li>`).join('')}</ul>` : '<p class="cg-hint">No change in product trends since the previous report.</p>') : `<p class="cg-hint">Not compared with the previous report: ${esc(C.reason)}.</p>`) : ''}</section>`;
+  }
   function altSection(A) {
     if (!A || (!(A.candidates || []).length && !Object.keys(A.approved || {}).length)) return '';
     const inForce = (sku, sup) => !!((A.approved || {})[sku] || {})[sup];
@@ -242,6 +254,7 @@
       ${shadowSection(d.alternatives)}
       ${scorecardSection(d.alternatives)}
       ${supplierIntelSection(d.alternatives)}
+      ${demandSection(d.alternatives)}
       <section class="cg-card"><h2>Messages</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.createdAt)}<p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p class="cg-hint">None.</p>'}</section>
       <section class="cg-card"><h2>Consultant notes</h2>${d.notes.map(n => `<p><span class="cg-hint">${dateTime(n.created_at)} ${esc(n.author)}</span><br>${esc(n.text)}</p>`).join('')}<form id="note"><textarea name="text" rows="2" required aria-label="Note"></textarea><button class="cg-btn cg-small">Add note</button></form><p class="cg-hint">Never shown to the customer.</p></section>
       <section class="cg-card"><h2>Audit</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(e.action)} ${e.detail ? '<span class="cg-hint">' + esc(e.detail) + '</span>' : ''}</li>`).join('')}</ul></section>
