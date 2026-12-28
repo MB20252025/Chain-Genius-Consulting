@@ -18,6 +18,8 @@
  *   sales at risk = only when unlikely in time AND a selling price is recorded: daily demand x selling price x the days between
  *                   the run-out date and the expected arrival (promised + the supplier's RECENT median lateness). Counted once per
  *                   product; sales at risk if nothing is done, not a loss. Never estimated without a price.
+ * An open order already past its promised date is judged only against past deliveries at least that late; with fewer than 3 of those
+ * it is 'overdue, check' (ask whether it is still coming) and never counted as cover.
  * Products running out within the lead time with nothing on order are listed as "nothing on order" (no supplier judgement). */
 (function (G) {
   const DAY = 864e5, fin = v => typeof v === 'number' && isFinite(v), VOID = /cancel|void|reject/i, DONE = /receiv|closed|complete/i;
@@ -47,15 +49,20 @@
       const it = Object.assign(base, { supplier: first.sup, firstPromised: iso(first.pd), incoming, slackDays: Math.round(slack), deliveriesJudged: h.length });
       if (daysLeft <= 0) { it.verdict = 'already out'; it.why = 'No stock available at the stock date.'; }
       else if (h.length < 5) { it.verdict = 'insufficient history'; it.why = `Only ${h.length} dated deliveries from ${first.sup}: too few to judge whether the order on ${iso(first.pd)} arrives before ${iso(runOut)}.`; }
+      else if (first.pd < t0 && slips.filter(s => s >= (t0 - first.pd) / DAY).length < 3) { const od = Math.round((t0 - first.pd) / DAY), n = slips.filter(s => s >= od).length;
+        it.verdict = 'overdue, check'; it.overdueDays = od;
+        it.why = `The first order was promised for ${iso(first.pd)} and is already ${od} days late at the stock date; only ${n} of ${first.sup}'s last ${h.length} deliveries were ever that late. Check whether it is still coming before counting on it.`; }
       else {
+        // an overdue order is judged only against past deliveries that were at least as late (what happened to orders already this late)
+        if (first.pd < t0) { const od = (t0 - first.pd) / DAY; it.overdueDays = Math.round(od); slips.splice(0, slips.length, ...slips.filter(s => s >= od)); }
         const kAll = slips.filter(s => s <= slack).length, rec = slips.slice(0, 5), kRec = rec.filter(s => s <= slack).length, recentLate = Math.max(0, med(rec));
         // a supplier that has started slipping is judged on its latest 5 deliveries when they are clearly worse (30+ points); a recovering
         // one is still judged on all 10, so an improvement is never taken on trust
-        const worse = h.length >= 10 && kRec / 5 <= kAll / h.length - 0.3, k = worse ? kRec : kAll, n = worse ? 5 : h.length, share = k / n;
+        const worse = slips.length >= 10 && kRec / 5 <= kAll / slips.length - 0.3, k = worse ? kRec : kAll, n = worse ? 5 : slips.length, share = k / n;
         it.inTimeOf = `${k} of ${n}`; it.inTimeShare = Math.round(share * 100); it.recentMedianDaysLate = r1(recentLate); it.judgedOnRecent = worse;
         it.verdict = share >= 0.8 ? 'likely in time' : share >= 0.5 ? 'uncertain' : 'unlikely in time';
         it.why = slack < 0 ? `The first order is promised for ${iso(first.pd)}, after stock runs out on ${iso(runOut)}.` : `Stock runs out on ${iso(runOut)}; the first order (promised ${iso(first.pd)}) can be up to ${Math.round(slack)} days late.`;
-        it.why += ` In ${k} of ${first.sup}'s last ${n} deliveries, an order that late would still have arrived in time.` + (worse ? ` Judged on the latest 5: they are clearly worse than the 5 before (${kAll} of ${h.length} over all 10).` : '');
+        it.why += ` In ${k} of ${first.sup}'s last ${n} ${it.overdueDays ? 'comparably late ' : ''}deliveries, an order that late would still have arrived in time.` + (worse ? ` Judged on the latest 5: they are clearly worse than the 5 before (${kAll} of ${slips.length} over all 10).` : '') + (it.overdueDays ? ` The order is already ${it.overdueDays} days late, so only deliveries that were at least that late are counted.` : '');
         if (it.verdict === 'unlikely in time') { const exp = first.pd + recentLate * DAY, gap = Math.max(0, (exp - runOut) / DAY);
           it.expectedArrival = iso(exp); it.gapDays = Math.round(gap);
           it.salesAtRiskGBP = fin(x.price) && x.price > 0 && gap > 0 ? Math.round(gap * x.d * x.price) : null;
@@ -64,10 +71,10 @@
       }
       it.covered = it.verdict === 'likely in time' && lt != null && coverDays >= lt + 30;
       if (it.covered) it.why += ' Stock plus the orders already placed cover beyond the lead time plus a month: no further order is needed for now.';
-      it.confidence = it.verdict === 'insufficient history' || it.verdict === 'already out' ? null : h.length >= 10 && !it.judgedOnRecent ? 'High' : 'Medium';
+      it.confidence = it.verdict === 'insufficient history' || it.verdict === 'already out' || it.verdict === 'overdue, check' ? null : h.length >= 10 && !it.judgedOnRecent ? 'High' : 'Medium';
       out.items.push(it);
     }
-    const rank = { 'already out': 0, 'unlikely in time': 1, 'nothing on order': 2, uncertain: 3, 'insufficient history': 4, 'likely in time': 5 };
+    const rank = { 'already out': 0, 'unlikely in time': 1, 'nothing on order': 2, 'overdue, check': 3, uncertain: 3, 'insufficient history': 4, 'likely in time': 5 };
     out.items.sort((a, b) => rank[a.verdict] - rank[b.verdict] || a.daysLeft - b.daysLeft);
     return out;
   }

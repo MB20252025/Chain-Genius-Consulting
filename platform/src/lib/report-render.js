@@ -53,7 +53,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/exposure.js' });
-  await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
+  await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost, alts) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -66,6 +66,12 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       if (wb && RS && (wb.Sheets[RS.SHEET] || (RS.SUPPLIER_SHEET && wb.Sheets[RS.SUPPLIER_SHEET]))) {
         const rows = wb.Sheets[RS.SHEET] ? XLSX.utils.sheet_to_json(wb.Sheets[RS.SHEET], { defval: null }) : [];
         try { const res0 = CGEngine.current().result; if (window.SCIE_SHADOW && SCIE_SHADOW.insightsShadow) out.shadowInsights = SCIE_SHADOW.insightsShadow(res0.fg, rows, { snapshot: +res0.snap > 0 ? +res0.snap : undefined }); } catch (e) { out.shadowInsights = { error: String(e && e.message || e).slice(0, 120) }; }
+        // owner-only (28 Dec 2026): will incoming stock arrive in time, and how each supplier is behaving; products at risk link the two
+        try { const res0 = CGEngine.current().result, snap = +res0.snap > 0 ? +res0.snap : undefined, S = window.SCIE_SHADOW || {};
+          if (S.arrivalRiskShadow) { const ar = S.arrivalRiskShadow(res0.fg, rows, { snapshot: snap }); out.arrivalRisk = { items: ar.items.slice(0, 80), notes: ar.notes }; }
+          if (S.supplierBehaviourShadow) { const atRisk = ((out.arrivalRisk || {}).items || []).filter(x => /unlikely|nothing|already|uncertain/.test(x.verdict)).map(x => x.id);
+            const sb = S.supplierBehaviourShadow(rows, { atRisk }); out.supplierBehaviour = { behaviours: sb.behaviours.slice(0, 60), insufficient: sb.insufficient.slice(0, 60) }; } }
+        catch (e) { out.arrivalRisk = out.arrivalRisk || { error: String(e && e.message || e).slice(0, 120) }; }
         const a = RS.analyse(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
         // the consultant's case page lists the alternative suppliers seen for single-sourced products, to review and approve
         const supName = id => ((a.suppliers || []).find(x => x.id === id) || {}).name || null;

@@ -44,6 +44,11 @@ const find = (o, id) => o.items.find(x => x.id === id);
 // order promised after the run-out date
 { const o = run([P({ av: 10 })], [...hist('S1', 'P', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), openPO('S1', 'P', 12, 30)]), it = find(o, 'P');
   ok(it && it.verdict === 'unlikely in time' && it.slackDays === -7 && /after stock runs out/.test(it.why) && it.gapDays === 7, 'AR10 order promised 7 days after stock runs out: unlikely in time even from a punctual supplier', it); }
+// an order already past its promised date
+{ const o = run([P({ av: 60 })], [...hist('S1', 'P', [0, 1, 0, 0, 2, 0, 0, 1, 0, 0]), openPO('S1', 'P', -23, 100)]), it = find(o, 'P');
+  ok(it && it.verdict === 'overdue, check' && it.overdueDays === 23 && !it.covered && it.confidence === null && /still coming/.test(it.why), 'AR10b an order 23 days overdue from a supplier never more than 2 days late: "overdue, check", not counted as cover', it); }
+{ const o = run([P({ av: 60 })], [...hist('S8', 'P', [0, 6, 8, 7, 0, 9, 6, 0, 7, 8]), openPO('S8', 'P', -5, 100)]), it = find(o, 'P');
+  ok(it && it.verdict === 'likely in time' && it.overdueDays === 5 && it.inTimeOf === '7 of 7' && /comparably late/.test(it.why), 'AR10c 5 days overdue from a supplier often 6-9 days late: judged on its 7 comparably late deliveries, all of which arrived within the slack', it); }
 // nothing on order
 { const o = run([P({ id: 'N', av: 10, lt: 14 }), P({ id: 'OK', av: 100, lt: 14 })], []);
   ok(find(o, 'N') && find(o, 'N').verdict === 'nothing on order' && !find(o, 'OK') && o.notes.some(n => /No purchase-order lines/.test(n)), 'AR11 runs out within the lead time with nothing on order: listed; a well-stocked product is not'); }

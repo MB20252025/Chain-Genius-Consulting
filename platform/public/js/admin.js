@@ -157,6 +157,35 @@
       <table class="cg-table cg-stack"><thead><tr><th>Supplier</th><th>Orders</th><th>On time</th><th>Typical lateness</th><th>Short deliveries</th><th>Lead time (measured / stated)</th><th>Recent lead time</th><th>Grade</th></tr></thead><tbody>
       ${S.map(x => `<tr><td data-label="Supplier">${esc(x.name || x.id)}</td><td data-label="Orders">${x.orders}</td><td data-label="On time">${v(x.onTimePct, '%')}</td><td data-label="Lateness">${v(x.medianDaysLate, ' days')}</td><td data-label="Short">${v(x.shortPct, '%')}</td><td data-label="Lead time">${v(x.medianLeadDays)} / ${v(x.statedLeadDays)} days</td><td data-label="Recent">${trend(x)}</td><td data-label="Grade">${grade(x)}</td></tr>`).join('')}</tbody></table></section>`;
   }
+  /* Supplier intelligence (28 Dec 2026, owner only; never in customer reports): supplier behaviour detections and arrival risk beside the
+     scorecard. Investigate first = a negative behaviour at High or Medium confidence that touches a product at risk, or an order unlikely
+     to arrive before stock runs out. Sales at risk is summed once per product and only where a selling price exists. */
+  function supplierIntelSection(A) {
+    const B = A && A.behaviour, R = A && A.arrival; if (!(B && (B.behaviours || []).length) && !(R && (R.items || []).length) && !(B && (B.insufficient || []).length)) return '';
+    const LABEL = { 'SB-ONTIME-DROP': 'On-time delivery getting worse', 'SB-RECOVERY': 'Recovering after a poor spell', 'SB-SHORT-RISING': 'Short deliveries rising', 'SB-EARLY': 'Often delivers early',
+      'SB-PRICE-RISE': 'Price rise', 'SB-PRICE-FALL': 'Price fall', 'SB-PRODUCT-LATE': 'One product usually late' }, GOOD = /RECOVERY|PRICE-FALL|EARLY/;
+    const beh = (B && B.behaviours) || [], items = (R && R.items) || [], bad = items.filter(x => /unlikely|already|nothing/.test(x.verdict));
+    const sup = {}; const S = k => sup[k] = sup[k] || { id: k, beh: [], risk: [], exposure: 0, priced: 0 };
+    beh.forEach(b => S(b.supplier).beh.push(b)); items.filter(x => x.supplier).forEach(x => { const o = S(x.supplier); o.risk.push(x); if (x.verdict === 'unlikely in time' && x.salesAtRiskGBP != null) { o.exposure += x.salesAtRiskGBP; o.priced++; } });
+    const investigate = [...beh.filter(b => !GOOD.test(b.code) && b.confidence !== 'Low' && (b.productsAtRisk || []).length).map(b => `${esc(b.name || b.supplier)}: ${esc(LABEL[b.code] || b.code)} affecting ${esc(b.productsAtRisk.join(', '))} (${esc(b.confidence)})`),
+      ...items.filter(x => x.verdict === 'unlikely in time').map(x => `${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: order from ${esc(((A.scorecard || []).find(q => q.id === x.supplier) || {}).name || x.supplier)} unlikely to arrive before stock runs out on ${esc(x.runsOut)} (${esc(x.inTimeOf || '')})`),
+      ...items.filter(x => x.verdict === 'overdue, check').map(x => `${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: order from ${esc(((A.scorecard || []).find(q => q.id === x.supplier) || {}).name || x.supplier)} already ${x.overdueDays} days late, later than this supplier has usually been; check it is still coming`),
+      ...items.filter(x => x.verdict === 'nothing on order').map(x => `${esc(x.id)}${x.name ? ' ' + esc(x.name) : ''}: runs out in about ${x.daysLeft} days, inside the ${x.leadTimeDays}-day lead time, nothing on order`)];
+    const total = Object.values(sup).reduce((a, o) => a + o.exposure, 0);
+    return `<section class="cg-card" id="supplier-intel"><h2>Supplier intelligence (owner only)</h2>
+      <p class="cg-hint">Internal checks, never shown to customers. Each supplier is compared with its own earlier deliveries (no benchmarks); fictional-data tests only, not yet validated on real outcomes. Low confidence means a safeguard applied (for example the business's own orders grew sharply).</p>
+      ${investigate.length ? `<h3>Investigate first</h3><ul>${investigate.slice(0, 15).map(t => `<li>${t}</li>`).join('')}</ul>` : '<p>Nothing needs investigating first.</p>'}
+      ${total > 0 ? `<p><strong>Sales at risk from late incoming orders: about £${total.toLocaleString('en-GB')}</strong> (once per product, only where a selling price is recorded; sales at risk if nothing is done, not a loss).</p>` : ''}
+      ${Object.values(sup).length ? `<table class="cg-table cg-stack"><thead><tr><th>Supplier</th><th>Behaviour</th><th>Evidence and confidence</th><th>Products at risk</th><th>Incoming orders</th></tr></thead><tbody>
+      ${Object.values(sup).map(o => `<tr><td data-label="Supplier">${esc((o.beh[0] && o.beh[0].name) || ((A.scorecard || []).find(x => x.id === o.id) || {}).name || o.id)}</td>
+        <td data-label="Behaviour">${o.beh.length ? o.beh.map(b => `${GOOD.test(b.code) ? '' : '⚠ '}${esc(LABEL[b.code] || b.code)}${b.product ? ' (' + esc(b.product) + ')' : ''}`).join('<br>') : '–'}</td>
+        <td data-label="Evidence">${o.beh.map(b => `${esc(b.why)} <em>${esc(b.confidence)}</em>`).join('<br>') || '–'}</td>
+        <td data-label="At risk">${esc([...new Set([...o.beh.flatMap(b => b.productsAtRisk || []), ...o.risk.filter(x => /unlikely|already|uncertain|overdue/.test(x.verdict)).map(x => x.id)])].join(', ')) || '–'}</td>
+        <td data-label="Incoming">${o.risk.length ? o.risk.map(x => `${esc(x.id)}: ${esc(x.verdict)}${x.inTimeOf ? ' (' + esc(x.inTimeOf) + ')' : ''}${x.covered ? ', covered' : ''}`).join('<br>') : '–'}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${bad.filter(x => !x.supplier).length ? `<p>Running out inside the lead time with nothing on order: ${esc(bad.filter(x => !x.supplier).map(x => x.id).join(', '))}.</p>` : ''}
+      ${B && (B.insufficient || []).length ? `<p class="cg-hint">Too little delivery history to judge (fewer than 8 dated deliveries): ${esc(B.insufficient.map(x => (x.name || x.supplier) + ' (' + x.receivedLines + ')').join(', '))}.</p>` : ''}
+      ${R && R.notes && R.notes.length ? `<p class="cg-hint">${esc(R.notes.join(' '))}</p>` : ''}</section>`;
+  }
   function altSection(A) {
     if (!A || (!(A.candidates || []).length && !Object.keys(A.approved || {}).length)) return '';
     const inForce = (sku, sup) => !!((A.approved || {})[sku] || {})[sup];
@@ -208,6 +237,7 @@
       ${altSection(d.alternatives)}
       ${shadowSection(d.alternatives)}
       ${scorecardSection(d.alternatives)}
+      ${supplierIntelSection(d.alternatives)}
       <section class="cg-card"><h2>Messages</h2>${d.requests.map(q => `<div class="cg-req"><strong>${esc(q.type)}</strong> ${esc(q.status)} · ${dateTime(q.createdAt)}<p>${esc(q.message)}</p>${q.response ? `<p class="cg-reply">${esc(q.response)}</p>` : `<form data-ans="${esc(q.id)}"><textarea name="response" rows="2" required aria-label="Reply"></textarea><label><input type="checkbox" name="close"> Close</label> <button class="cg-btn cg-small">Reply</button></form>`}</div>`).join('') || '<p class="cg-hint">None.</p>'}</section>
       <section class="cg-card"><h2>Consultant notes</h2>${d.notes.map(n => `<p><span class="cg-hint">${dateTime(n.created_at)} ${esc(n.author)}</span><br>${esc(n.text)}</p>`).join('')}<form id="note"><textarea name="text" rows="2" required aria-label="Note"></textarea><button class="cg-btn cg-small">Add note</button></form><p class="cg-hint">Never shown to the customer.</p></section>
       <section class="cg-card"><h2>Audit</h2><ul class="cg-timeline">${d.timeline.map(e => `<li><span class="cg-hint">${dateTime(e.at)}</span> ${esc(e.action)} ${e.detail ? '<span class="cg-hint">' + esc(e.detail) + '</span>' : ''}</li>`).join('')}</ul></section>
