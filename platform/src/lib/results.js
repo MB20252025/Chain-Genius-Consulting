@@ -65,7 +65,8 @@ export function forCustomer(r, pkg) {
   if (!r || r.error) return null;
   // the free Health Check shows what its own report shows: SCIE's top five findings (none of the Diagnostic's), and the areas of
   // exposure with their priority and product count but no amount (the Diagnostic puts the value on each)
-  if (pkg === 'health-check') { const o = r.overview || {};
+  // a report built as a free Health Check stays one even after the customer upgrades (its results hold only the overview)
+  if (pkg === 'health-check' || r.health) { const o = r.overview || {};
     return { v: r.v, kind: r.kind, snap: r.snap, locked: LOCKED_PAGES, overview: { health: o.health, stockValue: o.stockValue, items: o.items, highRisk: o.highRisk, excess: o.excess, riskMix: o.riskMix, findings: (o.findings || []).filter(f => !f.diagnostic).slice(0, 5),
       exposure: Array.isArray(o.exposure) ? o.exposure.map(e => ({ key: e.key, tier: e.tier, products: e.products })) : null } }; }
   return { ...r, locked: [] };
