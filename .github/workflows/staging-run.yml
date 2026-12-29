@@ -46,6 +46,7 @@ jobs:
         env:
           SEED: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
           CAPTURE_OUT: ${{ runner.temp }}/video-capture
+          CAPTURE_TO_LOG: '1'
         run: node scripts/video-capture.mjs
       - name: Keep the capture for 7 days
         if: env.WHAT == 'video'

@@ -2,7 +2,7 @@
 // data only (Paws & Claws Pet Supplies, SCIE's own example business): the public pages, registration through the real form, the
 // email link, the terms, a Free Health Check, uploading the example spreadsheets, checking and matching, sending, SCIE's report
 // (held for the owner and released through the owner's normal approval, as for every first report) and the customer's report page.
-// Saves 1920x1080 screenshots at 2x pixel density, the positions of the controls shown (for highlights in the video) and the
+// Saves 1920x1080 screenshots at 1.5x pixel density, the positions of the controls shown (for highlights in the video) and the
 // released PDF into CAPTURE_OUT. Never the live Worker or database: PORTAL_URL must be the staging address (or a local test
 // portal). Prints no credentials, tokens or email addresses.
 // Presentation only: the staging banner and the staging-only "fictional data" confirmation are hidden in the screenshots
@@ -49,14 +49,14 @@ log('example files:', files.map(f => f.name).join(', '));
 const pptr = require('puppeteer-core');
 let exe = '/usr/bin/google-chrome'; if (!fs.existsSync(exe)) exe = await require('@sparticuz/chromium').executablePath();
 const br = await pptr.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--font-render-hinting=none'] });
-const pg = await br.newPage(); await pg.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 2 });
+const pg = await br.newPage(); await pg.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1.5 });
 await pg.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 const errors = []; pg.on('pageerror', e => errors.push(e.message)); pg.on('console', c => { if (c.type() === 'error' && !/favicon|Failed to load resource/.test(c.text())) errors.push(c.text()); });
 const tidy = () => pg.evaluate(() => { // the staging banner (first fixed red bar with the TEST ENVIRONMENT text) and the staging-only checkbox label
   for (const el of document.querySelectorAll('body *')) { if (el.children.length < 3 && /^TEST ENVIRONMENT: use fictional data only/.test((el.textContent || '').trim())) el.style.setProperty('display', 'none', 'important'); }
   const f = document.querySelector('#register [name=fictionalOnly]'); if (f && f.checked) f.closest('label').style.setProperty('display', 'none', 'important');
 }).catch(() => {});
-const manifest = { capturedAt: new Date().toISOString(), environment: STAGING ? 'staging' : 'local', viewport: [1920, 1080], scale: 2, shots: [] };
+const manifest = { capturedAt: new Date().toISOString(), environment: STAGING ? 'staging' : 'local', viewport: [1920, 1080], scale: 1.5, shots: [] };
 let n = 0;
 // a screenshot of the viewport, with the positions of the named elements (CSS pixels, relative to the viewport)
 async function shot(name, sel = {}, note = '') {
@@ -112,7 +112,7 @@ try {
   await pg.click('#new button'); await waitText(/Send your files/); await sleep(800); await shot('case-new', { pick: '#pick', steps: '.cg-steps, .cg-stepper' });
   await (await pg.$('#pick')).uploadFile(...paths);
   for (let i = 0; i < 6; i++) { await sleep(450); await shot('upload-progress-' + i, {}); }
-  await waitText(/Stock count[^\n]*: \d+ rows/, 40000); await sleep(1500); await scrollTo('#pick'); await shot('upload-received', { check: '#check' });
+  await waitText(/Stock count[^\n]*: \d+ rows/, 60000); await pg.waitForSelector('#check', { timeout: 60000 }); await sleep(1500); await scrollTo('#pick'); await shot('upload-received', { check: '#check' });
   await pg.click('#check'); await pg.waitForSelector('#match fieldset', { timeout: 30000 }); await sleep(1200);
   await scrollTo('#match'); await shot('matching', { match: '#match', conf: '#match .cg-conf' });
   await pg.evaluate(() => { const b = [...document.querySelectorAll('#match [data-expand]')].find(x => /Show/.test(x.textContent)); if (b) b.click(); }); await sleep(600);
@@ -147,7 +147,12 @@ try {
     fs.writeFileSync(OUT + '/health-check.pdf', Buffer.from(pdf, 'base64')); log('PDF saved:', fs.statSync(OUT + '/health-check.pdf').size, 'bytes');
     await go('/dashboard.html#/'); await shot('dashboard-ready', {});
   }
-} catch (e) { log('ERROR:', (e && e.message || String(e)).replace(/[\w.+-]+@[\w.-]+/g, '<email>')); await shot('error', {}).catch(() => {}); }
+} catch (e) { log('ERROR:', (e && e.message || String(e)).replace(/[\w.+-]+@[\w.-]+/g, '<email>')); await shot('error', {}).catch(() => {});
+  const t = await pg.evaluate(() => document.body.innerText).catch(() => ''); log('PAGE TEXT:', t.slice(0, 2500).replace(/[\w.+-]+@[\w.-]+/g, '<email>').replace(/\n+/g, ' | ')); }
 manifest.errors = errors.slice(0, 20).map(s => s.replace(/[\w.+-]+@[\w.-]+/g, '<email>'));
 fs.writeFileSync(OUT + '/manifest.json', JSON.stringify(manifest, null, 1)); log('shots:', manifest.shots.length, 'page errors:', errors.length);
 await br.close();
+// the capture travels back in the job log (artifact storage is not reachable from the editing workspace): base64 in 60,000-character lines
+if (process.env.CAPTURE_TO_LOG) for (const f of ['manifest.json', 'health-check.pdf', ...fs.readdirSync(OUT + '/shots').map(x => 'shots/' + x)]) {
+  if (!fs.existsSync(OUT + '/' + f)) continue; const b = fs.readFileSync(OUT + '/' + f).toString('base64'), parts = Math.ceil(b.length / 60000);
+  for (let i = 0; i < parts; i++) log(`CAPCHUNK ${f} ${i + 1}/${parts} ${b.slice(i * 60000, (i + 1) * 60000)}`); }
