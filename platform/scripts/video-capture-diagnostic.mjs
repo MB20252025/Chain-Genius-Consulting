@@ -144,7 +144,20 @@ async function finish(S) {
     await shot('report-ready', { download: 'a[href*="/download"]' });
     const href = await pg.$eval('a[href*="/download"]', a => a.getAttribute('href'));
     const pdf = await pg.evaluate(async u => { const r = await fetch(u); const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }, href);
-    fs.writeFileSync(`${OUT}/${job.key}-report.pdf`, Buffer.from(pdf, 'base64')); log(job.key, 'PDF saved:', fs.statSync(`${OUT}/${job.key}-report.pdf`).size, 'bytes'); }
+    fs.writeFileSync(`${OUT}/${job.key}-report.pdf`, Buffer.from(pdf, 'base64')); log(job.key, 'PDF saved:', fs.statSync(`${OUT}/${job.key}-report.pdf`).size, 'bytes');
+    // the customer results pages (29 Dec 2026): each tab, at the top and at its main charts; the forecast with a second product
+    const rsOk = await pg.waitForSelector('a[data-rs]:not([hidden])', { timeout: 15000 }).then(() => true).catch(() => false); log(job.key, 'results button:', rsOk);
+    if (rsOk) { await shot('results-button', { results: 'a[data-rs]', download: 'a[href*="/download"]' });
+      await pg.click('a[data-rs]'); await pg.waitForSelector('.rs-tabs', { timeout: 20000 }).catch(() => {}); await sleep(1500);
+      for (const t of ['overview', 'stock', 'forecast', 'buy', 'suppliers']) {
+        if (t !== 'overview') { await pg.click(`.rs-tabs a[href$="/${t}"]`); await pg.waitForFunction(k => location.hash.endsWith('/' + k) && document.querySelector('.rs-body'), { timeout: 20000 }, t).catch(() => {}); await sleep(1500); }
+        await pg.evaluate(() => scrollTo(0, 0)); await sleep(500);
+        await shot('results-' + t, { tabs: '.rs-tabs', body: '.rs-body', c1: '.rs-body .rs-card', hero: '.rs-hero', tiles: '.rs-tiles', line: '.rs-line', pick: '#rs-fc', table: '.rs-table' });
+        const cards = await pg.$$eval('.rs-body .rs-card', els => els.length);
+        for (let i = 1; i < Math.min(cards, 4); i++) { await pg.evaluate(k => { const e = document.querySelectorAll('.rs-body .rs-card')[k]; scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - 90)); }, i); await sleep(800);
+          await shot(`results-${t}-${i}`, { card: `.rs-body .rs-card:nth-of-type(${i + 1})` }); }
+        if (t === 'forecast') { const opts = await pg.$$eval('#rs-fc option', o => o.map(x => x.value)); if (opts.length > 3) { await pg.evaluate(() => scrollTo(0, 0)); await pg.select('#rs-fc', opts[3]); await sleep(1200); await scrollTo('#rs-fc'); await shot('results-forecast-other', { pick: '#rs-fc', line: '.rs-line' }); } } }
+      for (const [h, n] of [['#/reports', 'reports'], ['#/messages', 'messages'], ['#/billing', 'billing'], ['#/account', 'account']]) { await go('/dashboard.html' + h); await sleep(1200); await shot('portal-' + n, { view: '#view' }); } } }
   await br.close();
 }
 const runs = [];

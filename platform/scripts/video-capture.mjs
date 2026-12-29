@@ -145,6 +145,13 @@ try {
     const href = await pg.$eval('a[href*="/download"]', a => a.getAttribute('href'));
     const pdf = await pg.evaluate(async u => { const r = await fetch(u); const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }, href);
     fs.writeFileSync(OUT + '/health-check.pdf', Buffer.from(pdf, 'base64')); log('PDF saved:', fs.statSync(OUT + '/health-check.pdf').size, 'bytes');
+    // results pages (29 Dec 2026): the Overview, and one locked page (the Diagnostic's pages are shown with a fictional business)
+    if (await pg.waitForSelector('a[data-rs]:not([hidden])', { timeout: 15000 }).then(() => true).catch(() => false)) {
+      await pg.click('a[data-rs]'); await pg.waitForSelector('.rs-tabs', { timeout: 20000 }).catch(() => {}); await sleep(1500); await pg.evaluate(() => scrollTo(0, 0));
+      await shot('results-overview', { tabs: '.rs-tabs', hero: '.rs-hero', c1: '.rs-body .rs-card' });
+      await pg.evaluate(() => { const e = document.querySelector('.rs-body .rs-card'); if (e) scrollTo(0, e.getBoundingClientRect().top + scrollY - 90); }); await sleep(800); await shot('results-overview-1', { card: '.rs-body .rs-card' });
+      await pg.click('.rs-tabs a[href$="/forecast"]'); await pg.waitForSelector('.rs-locked', { timeout: 20000 }).catch(() => {}); await sleep(1500); await pg.evaluate(() => scrollTo(0, 0));
+      await shot('results-locked', { tabs: '.rs-tabs', locked: '.rs-locked', upgrade: '.rs-locked .cg-btn' }); } else log('results button: not shown');
     await go('/dashboard.html#/'); await shot('dashboard-ready', {});
   }
 } catch (e) { log('ERROR:', (e && e.message || String(e)).replace(/[\w.+-]+@[\w.-]+/g, '<email>')); await shot('error', {}).catch(() => {});
