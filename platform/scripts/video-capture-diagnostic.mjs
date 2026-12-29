@@ -1,0 +1,149 @@
+// VIDEO CAPTURE, PAID DIAGNOSTICS (29 Dec 2026, owner request: Stock and Manufacturing Diagnostic journey videos). Based on
+// video-capture.mjs (the Free Health Check). Payment: the customer presses Buy and Stripe's hosted TEST checkout opens (filmed);
+// Stripe's card page cannot be scripted, so the payment notification is delivered as Stripe delivers it, signed with staging's own
+// webhook secret, exactly as the staging journey does (J9b). Original description of the Health Check capture follows.
+// Films the real customer journey on STAGING with fictional
+// data only (Paws & Claws Pet Supplies, SCIE's own example business): the public pages, registration through the real form, the
+// email link, the terms, a Free Health Check, uploading the example spreadsheets, checking and matching, sending, SCIE's report
+// (held for the owner and released through the owner's normal approval, as for every first report) and the customer's report page.
+// Saves 1920x1080 screenshots at 1.5x pixel density, the positions of the controls shown (for highlights in the video) and the
+// released PDF into CAPTURE_OUT. Never the live Worker or database: PORTAL_URL must be the staging address (or a local test
+// portal). Prints no credentials, tokens or email addresses.
+// Presentation only: the staging banner and the staging-only "fictional data" confirmation are hidden in the screenshots
+// (after the box is ticked), as the live site shows neither.
+import fs from 'node:fs'; import crypto from 'node:crypto'; import vm from 'node:vm'; import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL || '', OUT = process.env.CAPTURE_OUT || '/tmp/video-capture', SEED = process.env.SEED || '';
+const STAGING = /^https:\/\/chain-genius-staging\./.test(BASE), LOCAL = /^http:\/\/127\.0\.0\.1:\d+$/.test(BASE);
+if (!STAGING && !LOCAL) { console.log('STOP: PORTAL_URL is neither the staging address nor a local test portal'); process.exit(1); }
+const APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine';
+fs.mkdirSync(OUT + '/shots', { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms)), log = (...a) => console.log(...a);
+const hmac = k => crypto.createHmac('sha256', SEED).update(k).digest('base64url'), esc = s => String(s).replace(/'/g, "''");
+const d1 = sql => { try { return JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'chain-genius-staging', '--remote', '--json', '--config', 'wrangler.staging.toml', '--command', sql], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[0].results; } catch { return null; } };
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', totp = s => { let bits = 0, val = 0; const out = []; for (const c of s.replace(/\s/g, '')) { val = (val << 5) | B32.indexOf(c); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  const st = Math.floor(Date.now() / 30000), m = Buffer.alloc(8); m.writeUInt32BE(Math.floor(st / 2 ** 32), 0); m.writeUInt32BE(st >>> 0, 4); const h = crypto.createHmac('sha1', Buffer.from(out)).update(m).digest(), o = h[19] & 15;
+  return String(((h[o] & 127) << 24 | h[o + 1] << 16 | h[o + 2] << 8 | h[o + 3]) % 1e6).padStart(6, '0'); };
+class Client { constructor() { this.cookie = ''; }
+  async req(method, path, body) { const h = { 'X-CG-Request': '1' }; if (this.cookie) h.Cookie = this.cookie; if (body !== undefined) h['Content-Type'] = 'application/json';
+    const r = await fetch(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' }), sc = r.headers.get('set-cookie'); if (sc) { const v = sc.split(';')[0]; this.cookie = v.endsWith('=') ? '' : v; }
+    const ct = r.headers.get('content-type') || ''; return { status: r.status, data: ct.includes('json') ? await r.json().catch(() => ({})) : Buffer.from(await r.arrayBuffer()) }; }
+  get(p) { return this.req('GET', p); } post(p, b) { return this.req('POST', p, b ?? {}); } }
+
+// ---- the owner (staging: the staging-only owner account, as in the journey; local: a test owner) ---------------------------------
+const owner = new Client();
+if (STAGING) {
+  const OE = 'owner@chain-genius-staging.internal', OP = 'Stg-' + hmac('cg-staging-owner-v1').slice(0, 24);
+  await owner.post('/api/auth/login', { email: OE, password: OP });
+  if ((await owner.get('/api/admin/overview')).status !== 200) { const row = (d1(`SELECT totp_secret FROM users WHERE email='${esc(OE)}'`) || [])[0]; if (row && row.totp_secret) await owner.post('/api/auth/mfa', { code: totp(row.totp_secret) }); }
+} else {
+  await new Client().post('/api/setup', { token: 'test-setup-token-123456', email: 'owner@local.test', password: 'river lantern orchard 2026', name: 'Owner' });
+  await owner.post('/api/auth/login', { email: 'owner@local.test', password: 'river lantern orchard 2026' });
+  const sec = (await owner.post('/api/auth/mfa/setup')).data.secret; if (sec) await owner.post('/api/auth/mfa/enable', { code: totp(sec) });
+}
+const ownerOk = (await owner.get('/api/admin/overview')).status === 200; log('owner session:', ownerOk ? 'ok' : 'NOT AVAILABLE');
+
+
+// ---- the two fictional businesses -------------------------------------------------------------------------------------------------
+const W = vm.createContext({ TextDecoder, Uint8Array, ArrayBuffer, Date, console }); W.window = W; W.globalThis = W;
+vm.runInContext(fs.readFileSync(APP + '/assets/xlsx.mini.min.js', 'utf8'), W);
+const GEN = require(APP + '/examples/generate.js'), pet = GEN.build().find(b => b.id === 'pet-shop'), fdir = fs.mkdtempSync('/tmp/cgv-');
+const petPaths = GEN.toBuffers(W.XLSX, pet).map(f => { const p = fdir + '/' + f.name; fs.writeFileSync(p, Buffer.from(f.buf)); return p; });
+const nsPath = fdir + '/Northstar Industrial Components - stock, BOM and production.xlsx'; fs.copyFileSync(APP + '/tests/fixtures/northstar/Chain_Genius_Project_001_Northstar_Dataset_1.xlsx', nsPath);
+const JOBS = [
+  { key: 's', pkg: 'diagnostic-stock', name: 'Jo Fletcher', business: 'Paws & Claws Pet Supplies (fictional)', user: 'jo', domain: 'paws-and-claws.example', files: petPaths, pence: 3999 },
+  { key: 'm', pkg: 'diagnostic-manufacturing', name: 'Sam Okafor', business: 'Northstar Industrial Components (fictional)', user: 'sam', domain: 'northstar-components.example', files: [nsPath], pence: 5999 },
+];
+if (ownerOk) { await owner.req('PUT', '/api/admin/prices/diagnostic-stock', { price: '39.99', available: true }); await owner.req('PUT', '/api/admin/prices/diagnostic-manufacturing', { price: '59.99', available: true }); }
+
+// ---- the browser ---------------------------------------------------------------------------------------------------------------------
+const pptr = require('puppeteer-core');
+let exe = '/usr/bin/google-chrome'; if (!fs.existsSync(exe)) exe = await require('@sparticuz/chromium').executablePath();
+const manifest = { capturedAt: new Date().toISOString(), environment: STAGING ? 'staging' : 'local', viewport: [1920, 1080], scale: 1.5, shots: [] }, errors = [];
+async function customer(job) {
+  const br = await pptr.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--font-render-hinting=none'] });
+  const pg = await br.newPage(); await pg.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1.5 });
+  await pg.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  pg.on('pageerror', e => errors.push(job.key + ': ' + e.message)); pg.on('console', c => { if (c.type() === 'error' && !/favicon|Failed to load resource|402/.test(c.text())) errors.push(job.key + ': ' + c.text()); });
+  const tidy = () => pg.evaluate(() => { for (const el of document.querySelectorAll('body *')) { if (el.children.length < 3 && /^TEST ENVIRONMENT: use fictional data only/.test((el.textContent || '').trim())) el.style.setProperty('display', 'none', 'important'); }
+    const f = document.querySelector('#register [name=fictionalOnly]'); if (f) f.closest('label').style.setProperty('display', 'none', 'important'); }).catch(() => {});
+  let n = 0;
+  const shot = async (name, sel = {}, note = '') => { await tidy(); await sleep(350);
+    const rects = await pg.evaluate(s => { const o = {}; for (const [k, q] of Object.entries(s)) { const e = document.querySelector(q); if (e) { const r = e.getBoundingClientRect(); if (r.width && r.height) o[k] = [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; } } return o; }, sel).catch(() => ({}));
+    const file = `${job.key}-${String(++n).padStart(2, '0')}-${name}.jpg`; await pg.screenshot({ path: `${OUT}/shots/${file}`, type: 'jpeg', quality: 92 });
+    manifest.shots.push({ file, name: `${job.key}-${name}`, url: pg.url().startsWith(BASE) ? pg.url().replace(BASE, '').replace(/verify\.html#.*/, 'verify.html') : new URL(pg.url()).host, rects, note }); log('shot', file, Object.keys(rects).join(' ')); };
+  const go = async p => { await pg.goto(BASE + p, { waitUntil: 'networkidle0' }); await sleep(800); };
+  const scrollTo = async q => { await pg.evaluate(s => { const e = document.querySelector(s); if (e) { scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - 96)); } }, q); await sleep(900); };
+  const waitText = (re, t = 20000) => pg.waitForFunction(r => new RegExp(r).test(document.body.innerText), { timeout: t }, re.source).then(() => true).catch(() => false);
+  const typeSlow = async (q, v) => { await pg.click(q); await pg.type(q, v, { delay: 20 }); };
+  const S = { job, pg, br, shot, go, scrollTo, waitText };
+  const stamp = new Date().toISOString().slice(0, 16).replace(/\D/g, ''), email = `${job.user}.${stamp}@${job.domain}`, pw = 'Demo-' + crypto.randomBytes(9).toString('base64url');
+  // register, confirm, terms
+  await go('/signin.html'); await pg.click('[data-tab=reg]'); await sleep(400);
+  await typeSlow('#register [name=name]', job.name); await typeSlow('#register [name=business]', job.business); await typeSlow('#register [name=email]', email); await typeSlow('#register [name=password]', pw); await typeSlow('#register [name=password2]', pw);
+  const fc = await pg.$('#register [name=fictionalOnly]'); if (fc) await fc.click();
+  await shot('register-filled', { form: '#register', button: '#register button', email: '#register [name=email]' });
+  await pg.click('#register button'); await waitText(/you can now sign in/i);
+  await pg.click('[data-tab=in]'); await sleep(300); await typeSlow('#login [name=email]', email); await typeSlow('#login [name=password]', pw); await pg.click('#login button'); await waitText(/Your assessments/);
+  let vt = null;
+  if (STAGING) { const row = (d1(`SELECT body FROM outbox WHERE to_email='${esc(email)}' AND body LIKE '%verify.html#%' ORDER BY created_at DESC LIMIT 1`) || [])[0]; vt = row && (row.body.match(/verify\.html#([\w-]+)/) || [])[1]; }
+  else { const ob = ((await owner.get('/api/admin/outbox')).data.outbox || []).find(m => m.to_email === email); vt = ob && (ob.body.match(/verify\.html#([\w-]+)/) || [])[1]; }
+  if (vt) { await go('/verify.html#' + vt); await waitText(/email address is confirmed/i); }
+  await go('/dashboard.html'); await pg.waitForSelector('#terms', { timeout: 8000 }).catch(() => {});
+  if (await pg.$('#terms')) { await pg.click('#terms input[name=accept]'); await pg.click('#terms button'); await sleep(1500); }
+  // choose the Diagnostic
+  await go('/dashboard.html'); await pg.select('#new select[name=package]', job.pkg); await sleep(300); await scrollTo('#new');
+  await shot('choose', { select: '#new select[name=package]', button: '#new button' });
+  await pg.click('#new button'); await waitText(/Send your files/); await sleep(800); await scrollTo('#pick'); await shot('case-new', { pick: '#pick' });
+  // upload, check, match
+  await (await pg.$('#pick')).uploadFile(...job.files);
+  await pg.waitForSelector('#check', { timeout: 90000 }); await sleep(2000); await scrollTo('#check'); await shot('upload-received', { check: '#check' });
+  await pg.click('#check'); await pg.waitForSelector('#match fieldset, #vres', { timeout: 60000 }).catch(() => {}); await sleep(1500);
+  if (await pg.$('#match fieldset')) { await scrollTo('#match'); await shot('matching', { match: '#match' });
+    await pg.evaluate(() => { const b = [...document.querySelectorAll('#match [data-expand]')].find(x => /Show/.test(x.textContent)); if (b) b.click(); }); await sleep(600);
+    await scrollTo('#match fieldset'); await shot('matching-detail', { fieldset: '#match fieldset' });
+    await pg.$eval('#match select[aria-label="Inventory: Quantity allocated or reserved"]', s => { const o = [...s.options].find(x => /None/.test(x.textContent)); if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } }).catch(() => {});
+    { const s = await pg.$('[data-skip-rest]'); if (s) await s.click(); }
+    for (let i = 0; i < 40; i++) { const b = await pg.$('#match [data-acc], #match [data-acc-sheet], [data-accept-likely]'); if (!b) break; await b.click(); await sleep(120); }
+    { const d = await pg.$('[data-dord="dmy"]'); if (d) { await d.click(); await sleep(500); } }
+  }
+  if (await pg.$('#save')) { await pg.click('#save'); }
+  const saved = await waitText(/Saved \(complete|matching is complete/i, 40000); log(job.key, 'matching complete:', saved);
+  await sleep(1200); if (await pg.$('#vres')) { await scrollTo('#vres'); await shot('checked', { vres: '#vres' }); }
+  // send: payment first (Stripe only)
+  await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1200); await scrollTo('#submit');
+  await pg.type('#submit textarea', 'Fictional demonstration data.', { delay: 10 }).catch(() => {}); await shot('send', { submit: '#submit', button: '#submit button' });
+  await pg.click('#submit button'); await pg.waitForSelector('#buynow', { timeout: 20000 }).catch(() => {}); await sleep(800); await scrollTo('#submit'); await shot('buy', { buy: '#buynow', submit: '#submit' });
+  S.caseId = (pg.url().match(/case\/([\w-]+)/) || [])[1];
+  if (await pg.$('#buynow')) { await Promise.all([pg.waitForNavigation({ timeout: 30000 }).catch(() => {}), pg.click('#buynow')]); await sleep(5000);
+    if (/stripe\.com/.test(pg.url())) { await pg.waitForNetworkIdle({ idleTime: 800, timeout: 20000 }).catch(() => {}); await sleep(1500); await shot('stripe-checkout', {}, "Stripe's hosted checkout, TEST mode on staging"); } else log(job.key, 'checkout did not open:', pg.url().slice(0, 40)); }
+  // the payment notification, as Stripe delivers it (staging webhook secret), then send
+  if (STAGING && S.caseId) { const o = (d1(`SELECT id, provider_session s FROM orders WHERE case_id='${esc(S.caseId)}' ORDER BY created_at DESC LIMIT 1`) || [])[0], WH = (d1("SELECT value FROM settings WHERE name='stripe_webhook_secret'") || [])[0];
+    if (o && WH) { const ev = { id: 'evt_video_' + Date.now() + job.key, type: 'checkout.session.completed', data: { object: { id: o.s, client_reference_id: o.id, payment_status: 'paid', amount_total: job.pence, currency: 'gbp', payment_intent: null, customer: null, metadata: { order: o.id, product: job.pkg, case: S.caseId } } } }, body = JSON.stringify(ev), ts = Math.floor(Date.now() / 1000);
+      const wh = await fetch(BASE + '/api/payments/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${ts},v1=${crypto.createHmac('sha256', WH.value).update(`${ts}.${body}`).digest('hex')}` }, body }); log(job.key, 'payment notification:', wh.status); }
+    else log(job.key, 'no order or webhook secret found'); }
+  await go('/dashboard.html#/case/' + S.caseId); await sleep(1000); await scrollTo('#submit'); await shot('paid-send', { submit: '#submit', button: '#submit button' });
+  if (await pg.$('#submit button')) { await pg.click('#submit button'); await waitText(/Analysis in progress|Checking your data|analysing/i, 20000); }
+  await go('/dashboard.html#/'); await sleep(800); await shot('dashboard-sent', {});
+  return S;
+}
+async function finish(S) {
+  const { job, pg, br, shot, go, scrollTo, waitText } = S; let released = false;
+  if (STAGING && ownerOk && S.caseId) { const t0 = Date.now(); let rep = null;
+    while (Date.now() - t0 < 35 * 60e3) { const d = (await owner.get(`/api/admin/cases/${S.caseId}`)).data; rep = (d.files || []).filter(f => f.kind === 'report' && f.source === 'scie').at(-1); if (rep) break; await sleep(20e3); }
+    log(job.key, 'SCIE report built:', !!rep, Math.round((Date.now() - t0) / 1000) + 's');
+    if (rep) { const a = await owner.post(`/api/admin/cases/${S.caseId}/reports/${rep.id}/approve`, { confirm: true }), b = await owner.post(`/api/admin/cases/${S.caseId}/reports/${rep.id}/release`); released = a.status === 200 && b.status === 200; log(job.key, 'released:', released); } }
+  if (released) { await go('/dashboard.html#/case/' + S.caseId); await waitText(/Your report/, 20000); await sleep(1000);
+    await shot('report-ready', { download: 'a[href*="/download"]' });
+    const href = await pg.$eval('a[href*="/download"]', a => a.getAttribute('href'));
+    const pdf = await pg.evaluate(async u => { const r = await fetch(u); const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }, href);
+    fs.writeFileSync(`${OUT}/${job.key}-report.pdf`, Buffer.from(pdf, 'base64')); log(job.key, 'PDF saved:', fs.statSync(`${OUT}/${job.key}-report.pdf`).size, 'bytes'); }
+  await br.close();
+}
+const runs = [];
+for (const job of JOBS) { try { runs.push(await customer(job)); } catch (e) { log('ERROR', job.key, (e && e.message || String(e)).replace(/[\w.+-]+@[\w.-]+/g, '<email>')); } }
+await Promise.all(runs.map(S => finish(S).catch(e => log('ERROR finishing', S.job.key, String(e && e.message || e).replace(/[\w.+-]+@[\w.-]+/g, '<email>')))));
+manifest.errors = errors.slice(0, 20).map(s => s.replace(/[\w.+-]+@[\w.-]+/g, '<email>'));
+fs.writeFileSync(OUT + '/manifest.json', JSON.stringify(manifest, null, 1)); log('shots:', manifest.shots.length, 'page errors:', errors.length);
+if (process.env.CAPTURE_TO_LOG) for (const f of ['manifest.json', 's-report.pdf', 'm-report.pdf', ...fs.readdirSync(OUT + '/shots').map(x => 'shots/' + x)]) {
+  if (!fs.existsSync(OUT + '/' + f)) continue; const b = fs.readFileSync(OUT + '/' + f).toString('base64'), parts = Math.ceil(b.length / 60000);
+  for (let i = 0; i < parts; i++) log(`CAPCHUNK ${f} ${i + 1}/${parts} ${b.slice(i * 60000, (i + 1) * 60000)}`); }
