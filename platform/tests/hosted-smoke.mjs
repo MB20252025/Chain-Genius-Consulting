@@ -23,7 +23,8 @@ r = await anon.req('POST', '/api/auth/login', { email: 'x@y.z', password: 'x' })
 r = await anon.get('/api/admin/overview'); ok(r.status === 401, 'HS6 the admin API needs a signed-in consultant');
 r = await fetch(BASE + '/scie/', { redirect: 'manual' }); ok(r.status === 302, 'HS7 SCIE is not served to anyone signed out');
 r = await fetch(BASE + '/api/render/job', { headers: { 'X-CG-Render': crypto.randomBytes(32).toString('base64url') } }); ok(r.status === 401, 'HS8 the report renderer\'s API refuses an unknown token');
-for (const p of ['/', '/packages.html', '/signin.html', '/site-inline.css', '/prices.js', '/dashboard.html', '/help.html', '/resources/data-requirements-guide.html', '/resources/SCIE-data-template.xlsx', '/examples/manifest.json', '/vendor/resale-ordering.js']) { const x = await fetch(BASE + p); ok(x.status === 200, `HS9 ${p} served`, x.status); }
+// 29 Dec 2026: the font and a report image added by the website redesign, so a pass shows the live site serves that release
+for (const p of ['/', '/packages.html', '/resources/fonts/inter-latin-wght-normal.woff2', '/resources/img/report-cover.webp', '/signin.html', '/site-inline.css', '/prices.js', '/dashboard.html', '/help.html', '/resources/data-requirements-guide.html', '/resources/SCIE-data-template.xlsx', '/examples/manifest.json', '/vendor/resale-ordering.js']) { const x = await fetch(BASE + p); ok(x.status === 200, `HS9 ${p} served`, x.status); }
 r = await anon.get('/api/prices'); ok(r.status === 200 && Array.isArray(r.data.prices), 'HS11 the website reads prices from the platform');
 // 27 Dec 2026: Product Test Centre (owner-only) and search and sharing; customers keep the real catalogue
 r = await anon.get('/api/admin/test-centre'); ok(r.status === 401, 'HS12 the Test Centre exists and needs the signed-in owner');
