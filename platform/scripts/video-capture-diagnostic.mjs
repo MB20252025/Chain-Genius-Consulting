@@ -152,11 +152,11 @@ async function finish(S) {
       for (const t of ['overview', 'stock', 'forecast', 'buy', 'suppliers']) {
         if (t !== 'overview') { await pg.click(`.rs-tabs a[href$="/${t}"]`); await pg.waitForFunction(k => location.hash.endsWith('/' + k) && document.querySelector('.rs-body'), { timeout: 20000 }, t).catch(() => {}); await sleep(1500); }
         await pg.evaluate(() => scrollTo(0, 0)); await sleep(500);
-        await shot('results-' + t, { tabs: '.rs-tabs', body: '.rs-body', c1: '.rs-body .rs-card', hero: '.rs-hero', tiles: '.rs-tiles', line: '.rs-line', pick: '#rs-fc', table: '.rs-table' });
+        await shot('results-' + t, { tabs: '.rs-tabs', body: '.rs-body', c1: '.rs-body .rs-card', hero: '.rs-hero', tiles: '.rs-tiles', line: '.rs-line', pick: '#rs-fc', table: '.rs-table', ring: '.rs-ring', find0: '.rs-find li', exp: '.rs-exp', run0: '.rs-run li', bar0: '.rs-bars .rs-row', row0: '.rs-table tbody tr', dl: '.rs-dl', stack: '.rs-stack', pdf: '.rs-pdf' });
         const cards = await pg.$$eval('.rs-body .rs-card', els => els.length);
         for (let i = 1; i < Math.min(cards, 4); i++) { await pg.evaluate(k => { const e = document.querySelectorAll('.rs-body .rs-card')[k]; scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - 90)); }, i); await sleep(800);
-          await shot(`results-${t}-${i}`, { card: `.rs-body .rs-card:nth-of-type(${i + 1})` }); }
-        if (t === 'forecast') { const opts = await pg.$$eval('#rs-fc option', o => o.map(x => x.value)); if (opts.length > 3) { await pg.evaluate(() => scrollTo(0, 0)); await pg.select('#rs-fc', opts[3]); await sleep(1200); await scrollTo('#rs-fc'); await shot('results-forecast-other', { pick: '#rs-fc', line: '.rs-line' }); } } }
+          await shot(`results-${t}-${i}`, { card: `.rs-body .rs-card:nth-of-type(${i + 1})`, ring: '.rs-ring', find0: '.rs-find li', exp: '.rs-exp', run0: '.rs-run li', bar0: '.rs-bars .rs-row', row0: '.rs-table tbody tr', dl: '.rs-dl', stack: '.rs-stack', pdf: '.rs-pdf' }); }
+        if (t === 'forecast') { const opts = await pg.$$eval('#rs-fc option', o => o.map(x => x.value)); if (opts.length > 3) { await pg.evaluate(() => scrollTo(0, 0)); await pg.select('#rs-fc', opts[3]); await sleep(1200); await scrollTo('#rs-fc'); await shot('results-forecast-other', { pick: '#rs-fc', line: '.rs-line', dl: '.rs-dl' }); } } }
       for (const [h, n] of [['#/reports', 'reports'], ['#/messages', 'messages'], ['#/billing', 'billing'], ['#/account', 'account']]) { await go('/dashboard.html' + h); await sleep(1200); await shot('portal-' + n, { view: '#view' }); } } }
   await br.close();
 }
