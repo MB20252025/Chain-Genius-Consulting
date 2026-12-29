@@ -20,3 +20,4 @@ Run: video capture diagnostic (29 Dec 2026: Stock and Manufacturing Diagnostic j
 Run: video capture diagnostic (retry the send after payment)
 Run: journey (29 Dec 2026, demonstrations and videos release on staging)
 Run: journey (29 Dec 2026, video range fix on staging)
+Run: journey
