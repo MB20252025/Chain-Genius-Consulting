@@ -11,6 +11,7 @@
 // permanent one (matches waiting for confirmation, data deleted) is recorded with its reason. Nothing reaches the customer
 // without passing the quality rules or a person's approval.
 import { resultsKey } from './results.js';
+import { DAILY_LIMIT, nextUtcDay } from './build-limits.js';
 import puppeteer from '@cloudflare/puppeteer';
 import { approvedAlternatives } from './alternatives.js';
 import { paymentHold, priceText } from './payment-gate.js';
@@ -42,6 +43,20 @@ export async function jobFromToken(env, token) { // the render API's only way in
   const j = await env.DB.prepare("SELECT * FROM render_jobs WHERE token_hash=? AND status='running'").bind(await sha256Hex(token)).first();
   return j && j.expires_at > now() ? j : null;
 }
+// The status change and its build are written together (one D1 batch, a transaction): if the customer's request is cut off
+// (for example the tab is closed straight after Send), a case is never left "analysing" with nothing building it (29 Dec 2026).
+export async function submitWithBuild(env, c, statusStmt, by) {
+  const open = await env.DB.prepare("SELECT id FROM render_jobs WHERE case_id=? AND status IN ('queued','running')").bind(c.id).first();
+  if (open) { await statusStmt.run(); return open.id; }
+  const jid = id('j_'); await env.DB.batch([statusStmt, env.DB.prepare("INSERT INTO render_jobs (id,case_id,org_id,status,reason,requested_by,created_at) VALUES (?,?,?,'queued','submitted',?,?)").bind(jid, c.id, c.org_id, by || 'system', now())]);
+  return jid;
+}
+// Safety net for the scheduled run: a submitted case marked "analysing" that has no build since it was submitted gets one.
+export async function healStuck(env) {
+  const stuck = (await env.DB.prepare("SELECT c.* FROM cases c WHERE c.status='analysing' AND c.example IS NULL AND c.submitted_at IS NOT NULL AND c.submitted_at < ? AND NOT EXISTS (SELECT 1 FROM render_jobs j WHERE j.case_id=c.id AND (j.status IN ('queued','running') OR j.created_at >= c.submitted_at))").bind(minutesFrom(now(), -3)).all()).results;
+  for (const c of stuck) { await queueBuild(env, c, { reason: 'submitted', by: 'system' }); await audit(env, null, 'report.build_requeued', { org: c.org_id, case: c.id, detail: 'analysing with no build since submission' }); }
+  return stuck.length;
+}
 export async function queueBuild(env, c, { reason, by }) {
   const open = await env.DB.prepare("SELECT id FROM render_jobs WHERE case_id=? AND status IN ('queued','running')").bind(c.id).first();
   if (open) return open.id;
@@ -70,6 +85,10 @@ export async function runJob(env, jid, { launch } = {}) {
   if (j.status !== 'running') { await env.DB.prepare("UPDATE render_jobs SET status='running', expires_at=?, started_at=?, attempts=attempts+1 WHERE id=?").bind(minutesFrom(now(), TOKEN_MINUTES), now(), jid).run(); j = await env.DB.prepare('SELECT * FROM render_jobs WHERE id=?').bind(jid).first(); }
   const c = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(j.case_id).first();
   const fail = async (msg, kind) => {
+    if (kind !== 'permanent' && DAILY_LIMIT.test(msg)) { // Workers Free: 10 browser-minutes a day, back at 00:00 UTC; this is not the job's fault, so no attempt is used
+      await env.DB.prepare("UPDATE render_jobs SET status='queued', finished_at=?, error=?, error_kind='transient', token_hash=NULL, next_attempt_at=?, attempts=MAX(attempts-1,0) WHERE id=?").bind(now(), msg.slice(0, 500), nextUtcDay(), jid).run();
+      await audit(env, null, 'report.build_waiting', { org: j.org_id, case: j.case_id, detail: 'daily browser allowance used; queued for ' + nextUtcDay() });
+      return new HttpError(422, msg, 'build_retry'); }
     const transient = kind !== 'permanent' && !PERMANENT.test(msg) && j.attempts < MAX_ATTEMPTS;
     await env.DB.prepare(`UPDATE render_jobs SET status=?, finished_at=?, error=?, error_kind=?, token_hash=NULL, next_attempt_at=? WHERE id=?`)
       .bind(transient ? 'queued' : 'failed', now(), msg.slice(0, 500), transient ? 'transient' : 'permanent', transient ? minutesFrom(now(), BACKOFF[Math.min(j.attempts, BACKOFF.length) - 1]) : null, jid).run();

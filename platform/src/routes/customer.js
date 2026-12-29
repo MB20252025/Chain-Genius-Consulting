@@ -12,7 +12,7 @@ import { sniff, maxBytes, cleanName, keyFor, store, download } from '../lib/file
 import { parseLink, fetchShared } from '../lib/links.js';
 import { sendMail } from '../lib/mail.js';
 import { TERMS_VERSION, createInvite } from './auth.js';
-import { queueBuild, buildReady, runQueue } from '../lib/render-jobs.js';
+import { queueBuild, buildReady, runQueue, submitWithBuild } from '../lib/render-jobs.js';
 import { canSend } from '../lib/entitlements.js';
 import { CATALOG, paymentsOn, retired } from '../lib/catalog.js';
 import { monitorOf, reconcileOrg } from '../lib/monitor.js';
@@ -273,14 +273,15 @@ export function customerRoutes(r) {
     const st = auto ? 'analysing' : lacking.length ? 'more-data' : 'checking';
     const note = auto ? 'SCIE is analysing your data. Your report is checked against quality rules before it is released.' : lacking.length
       ? 'SCIE needs more information before it can prepare your report. ' + lacking.map(i => `${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join(' ') : 'Your consultant is checking your data.';
-    await ctx.env.DB.prepare("UPDATE cases SET status=?, status_note=?, submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(st, note, now(), now(), c.id).run();
+    const upd = ctx.env.DB.prepare("UPDATE cases SET status=?, status_note=?, submitted_at=COALESCE(submitted_at,?), updated_at=? WHERE id=?").bind(st, note, now(), now(), c.id);
+    if (auto) await submitWithBuild(ctx.env, c, upd, u.id); else await upd.run(); // the build is queued with the status, in one transaction
     await audit(ctx.env, ctx, 'case.submitted', { org: c.org_id, case: c.id, detail: msg || null });
     if (!lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
       for (const x of ms) await sendMail(ctx.env, x.email, `Data received: ${c.title}`, `Hello ${x.name},\n\nThank you: we have received your data for "${c.title}" (${c.id}).\n\n${auto ? 'SCIE is analysing it now. Every report is checked against quality rules before it is released; we will email you when it is ready, usually the same day.' : 'Your consultant is checking it and will be in touch if anything needs your attention.'}\n\nYou can follow progress in the portal: ${(ctx.env.APP_URL || '').replace(/\/$/, '')}/\n\nChain Genius Consulting`); }
     if (lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
       for (const x of ms) await sendMail(ctx.env, x.email, `More information needed: ${c.title}`, `Hello ${x.name},\n\nSCIE checked your data for "${c.title}" and needs a little more before it can prepare your report:\n\n${lacking.map(i => `- ${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join('\n')}\n\nUpload the extra files to the same assessment, check the matching and send it again. Nothing has been charged twice: sending again uses the same purchase.\n\nChain Genius Consulting`);
       await ctx.env.DB.prepare('UPDATE cases SET hold_rules=? WHERE id=?').bind('R-READINESS', c.id).run(); }
-    if (auto) { await queueBuild(ctx.env, c, { reason: 'submitted', by: u.id }); if (ctx.exec && !buildReady(ctx.env)) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); } // started now; the scheduled run picks it up if this one cannot finish
+    if (auto) { if (ctx.exec && !buildReady(ctx.env)) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); } // started now; the scheduled run picks it up if this one cannot finish
     await notifyConsultant(ctx, `Data received: ${c.id}`, `${u.name} (${u.email}) sent data for ${c.title} (${c.id}).${msg ? '\n\nMessage:\n' + msg : ''}\n\n` +
       (lacking.length ? 'The customer was asked automatically for more data (SCIE says the main analyses need it). Nothing for you to do.' : auto ? (buildReady(ctx.env) ? `The matching is complete. Automatic reports are not set up (${buildReady(ctx.env)}), so analyse it in SCIE from the admin area.` : 'The matching is complete: SCIE is preparing the report now. If it passes every quality rule and automatic release is on, it goes to the customer without you; otherwise it is held for you with the reasons.') : `Needs you: ${why}. Open the case in the admin area.`));
     return json({ ok: true, status: st });

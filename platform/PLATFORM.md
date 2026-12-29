@@ -211,6 +211,15 @@ as the download (nothing before release, the customer's own business only). A fr
 the other four pages are shown locked with a picture from the fictional demonstration business and an upgrade link.
 Reports built before this change have no results pages; the button is shown only when the results exist.
 
+**Report-building capacity (Workers Free, checked 30 Dec 2026).** Cloudflare Browser Rendering on Workers Free allows 10
+browser-minutes a day per Cloudflare account, back at 00:00 UTC; past that, new browsers are refused with a 429. Staging and
+production are separate accounts, so testing never uses production's allowance. Staging's 55 recorded builds took 9–23
+seconds each (average 15, start to finish, so browser time is at most that): about 40 reports a day, comfortably above
+first-customer volumes. A build refused for the daily limit waits for 00:05 UTC without using one of its three attempts
+(`src/lib/build-limits.js`). Submitting a case writes its "analysing" status and its build together (one D1 transaction), and
+the five-minute scheduled run gives a build to any case left "analysing" without one (`healStuck`), so a customer closing the
+tab straight after Send cannot leave a paid case waiting unseen.
+
 **Business reporting** (admin › Business): customers, assessments, automatic and consultant releases, Green/Amber/Red counts,
 reports held by rule, turnaround, failed builds, revenue by month, subscriptions and unused purchases.
 

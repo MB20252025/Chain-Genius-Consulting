@@ -14,7 +14,7 @@ import { upgradeRoutes } from './routes/upgrade.js';
 import { quoteRoutes } from './routes/quotes.js';
 import { testCentreRoutes } from './routes/testcentre.js';
 import { ownerSummary } from './lib/owner-summary.js';
-import { jobFromToken, runQueue } from './lib/render-jobs.js';
+import { jobFromToken, runQueue, healStuck } from './lib/render-jobs.js';
 import { learnOrigin } from './lib/site.js';
 import { withSettings } from './lib/settings.js';
 import { d1Files } from './lib/d1-files.js';
@@ -39,6 +39,10 @@ testRouter.on('POST', '/api/test/jobs-due', async ctx => json((await ctx.env.DB.
 testRouter.on('POST', '/api/test/owner-summary', async ctx => { const q = new URL(ctx.req.url).searchParams; return json(await ownerSummary(ctx.env, q.get('at') ? new Date(q.get('at')) : new Date(), { force: q.get('force') === '1' })); }); // test only
 testRouter.on('GET', '/api/test/query-counts', async () => json(queryReport()));
 testRouter.on('POST', '/api/test/queue', async ctx => json(await runQueue(ctx.env)));
+// test only (29 Dec 2026): a submission cut off after its status was saved (no build, submitted 10 minutes ago), and the scheduled repair
+testRouter.on('POST', '/api/test/cut-submission', async ctx => { const id = new URL(ctx.req.url).searchParams.get('case');
+  await ctx.env.DB.batch([ctx.env.DB.prepare('DELETE FROM render_jobs WHERE case_id=?').bind(id), ctx.env.DB.prepare("UPDATE cases SET status='analysing', submitted_at=? WHERE id=?").bind(new Date(Date.now() - 600000).toISOString(), id)]); return json({ ok: true }); });
+testRouter.on('POST', '/api/test/heal', async ctx => json({ healed: await healStuck(ctx.env) }));
 testRouter.on('POST', '/api/test/mail-retry', async ctx => { const b = await ctx.req.json().catch(() => ({})); return json(await retryOutbox(ctx.env, { at: b.at ? Date.parse(b.at) : Date.now() })); });
 // test only: makes a sent assessment look like one sent unpaid under the earlier invoice terms (before Stripe only, 22 Dec 2026)
 testRouter.on('POST', '/api/test/legacy-unpaid', async ctx => json((await ctx.env.DB.prepare('UPDATE cases SET entitlement_id=NULL WHERE id=? AND submitted_at IS NOT NULL').bind(new URL(ctx.req.url).searchParams.get('case')).run()).meta));
@@ -94,7 +98,7 @@ async function handle(req, env, exec) {
 async function scheduled(event, env, ctx) {
     const beat = (name, detail) => env.DB.prepare('INSERT INTO heartbeats (name,at,detail) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, detail=excluded.detail').bind(name, new Date().toISOString(), String(detail).slice(0, 500)).run();
     const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env), ownerSummary(env).then(r => r.sent ? beat('summary', `weekly summary sent (${r.attention} to look at)`) : null).catch(e => beat('summary', 'not sent: ' + String(e && e.message || e))), checkCapacity(env).then(c => beat('capacity', capacityText(c) + (c.emailed ? ' (owner emailed)' : ''))).catch(e => beat('capacity', 'not checked: ' + String(e && e.message || e))), monitorDaily(env, { cancelAtStripe: paymentsOn(env) ? sid => stripe(env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })]).then(([s, r, , m]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}; monitor: ${m.issued} issued, ${m.ended} ended`))
-      : Promise.all([runQueue(env, { limit: Math.max(1, Math.min(5, +env.QUEUE_JOBS_PER_RUN || 5)) }).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`)),
+      : Promise.all([healStuck(env).catch(() => 0).then(() => runQueue(env, { limit: Math.max(1, Math.min(5, +env.QUEUE_JOBS_PER_RUN || 5)) }).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`))),
           retryOutbox(env).then(r => r.retried ? beat('email', `retried ${r.retried}, sent ${r.sent}`) : null)]);
     ctx.waitUntil(work.catch(e => beat('error', String(e && e.message || e)).catch(() => null)));
 }

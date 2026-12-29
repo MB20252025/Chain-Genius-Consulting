@@ -48,4 +48,12 @@ for (let i = 0; i < 3; i++) { await admin.post('/api/test/jobs-due'); await admi
 { const d = (await admin.get(`/api/admin/cases/${g.cid}`)).data, ob = (await admin.get('/api/admin/outbox')).data.outbox, cs = (await cust.get(`/api/cases/${g.cid}`)).data.case;
   ok(d.timeline.some(e => e.action === 'report.build_failed') && ob.some(m => /^Report could not be prepared/.test(m.subject)), 'T6 after the last attempt the build is recorded as failed and the consultant is emailed', d.timeline.slice(-3));
   ok(ob.filter(m => /^Your report is delayed/.test(m.subject) && /nothing you sent has been lost/.test(m.body)).length >= 1 && /taking longer than usual/.test(cs.statusNote || ''), 'T7 the customer is told once, plainly, that the report is delayed and nothing is needed from them', cs); }
+// a submission cut off after its status was saved (the customer closed the tab straight after Send, 29 Dec 2026 on staging)
+{ const g2 = await send('diagnostic-stock', files, shop.matching, 'Cut off'); await g2.submit(); await admin.post(`/api/test/cut-submission?case=${g2.cid}`);
+  const h = await admin.post('/api/test/heal'), d2 = (await admin.get(`/api/admin/cases/${g2.cid}`)).data, again = (await admin.post('/api/test/heal')).data;
+  ok(h.data.healed >= 1 && d2.timeline.some(e => e.action === 'report.build_requeued') && (await admin.get('/api/admin/overview')).data.queue.some(q => q.caseId === g2.cid && q.kind === 'building') && again.healed === 0,
+    'T8 a case left "analysing" with no build (request cut off) is given its build by the scheduled run, once', { h: h.data, again, t: d2.timeline.slice(-2) }); }
+{ const { DAILY_LIMIT, nextUtcDay } = await import('../src/lib/build-limits.js');
+  ok(DAILY_LIMIT.test('Unable to create new browser: code: 429: message: Browser time limit exceeded for today') && !DAILY_LIMIT.test('The report could not be built: connection refused') && nextUtcDay(new Date('2026-12-29T23:59:00Z')) === '2026-12-30T00:05:00.000Z',
+    'T9 Cloudflare\'s daily browser-time answer is recognised (and ordinary failures are not): such a build waits for 00:05 UTC without using an attempt'); }
 console.log(`\nretry: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
