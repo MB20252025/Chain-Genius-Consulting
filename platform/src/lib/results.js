@@ -42,12 +42,14 @@ function collectInPage(MAX) {
 
 // called by renderPrepared after the report is assembled (never fails the report: a failure just means no results pages)
 export async function collectResults(page, summary, { health, pkg } = {}) {
+  // findings the reseller step adds (purchase orders, reordering, suppliers) are the Diagnostic's: the free Health Check report does not list them
+  const resaleTitles = new Set(((summary && summary.resale && summary.resale.findings) || []).map(f => f && f.title).filter(Boolean));
   let p = null; try { p = await page.evaluate(collectInPage, MAX); } catch (e) { return { v: RESULTS_VERSION, error: String(e && e.message || e).slice(0, 160) }; }
   const manufacturing = pkg === 'diagnostic-manufacturing' || ((p.rmCoverLt && p.rmCoverLt.labels.length) && (p.mrp.status && p.mrp.status.series[0].values.some(v => v > 0)));
   const s = summary || {};
   const all = { v: RESULTS_VERSION, kind: manufacturing ? 'manufacturing' : 'stock', health: !!health, snap: (s.metrics && s.metrics.snap) || (s.facts && String(s.facts.snapshot || '').slice(0, 10)) || null,
     overview: { health: p.health, stockValue: p.stockValue, items: p.items, highRisk: p.highRisk, excess: p.excess, orderNow: p.orderNow, riskMix: p.riskMix, family: p.family, group: p.group, valueSplit: p.valueSplit, coverFg: p.coverFg,
-      exposure: Array.isArray(s.exposure) ? s.exposure : null, findings: Array.isArray(s.findings) ? s.findings.slice(0, 12).map(f => ({ rank: f.rank, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence })) : null },
+      exposure: Array.isArray(s.exposure) ? s.exposure : null, findings: Array.isArray(s.findings) ? s.findings.slice(0, 12).map(f => ({ rank: f.rank, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence, ...(resaleTitles.has(f.title) ? { diagnostic: true } : {}) })) : null },
     stock: { fgCoverLt: p.fgCoverLt, rmCoverLt: p.rmCoverLt, coverRm: p.coverRm, arrival: s.arrivalRisk && Array.isArray(s.arrivalRisk.items) ? s.arrivalRisk.items.slice(0, 30) : null, excessClasses: p.excessClasses, excessItems: p.excessItems, abc: p.abc,
       dead: s.shadowInsights && Array.isArray(s.shadowInsights.dead) ? s.shadowInsights.dead.filter(d => (s.deadBoughtShown || []).includes(d.id)).slice(0, 20) : null },
     forecast: p.forecast,
@@ -61,6 +63,10 @@ export async function collectResults(page, summary, { health, pkg } = {}) {
 export const LOCKED_PAGES = ['stock', 'forecast', 'buy', 'suppliers'];
 export function forCustomer(r, pkg) {
   if (!r || r.error) return null;
-  if (pkg === 'health-check') return { v: r.v, kind: r.kind, snap: r.snap, overview: { ...r.overview, findings: (r.overview.findings || []).slice(0, 5) }, locked: LOCKED_PAGES }; // the Health Check report lists its top five findings
+  // the free Health Check shows what its own report shows: SCIE's top five findings (none of the Diagnostic's), and the areas of
+  // exposure with their priority and product count but no amount (the Diagnostic puts the value on each)
+  if (pkg === 'health-check') { const o = r.overview || {};
+    return { v: r.v, kind: r.kind, snap: r.snap, locked: LOCKED_PAGES, overview: { health: o.health, stockValue: o.stockValue, items: o.items, highRisk: o.highRisk, excess: o.excess, riskMix: o.riskMix, findings: (o.findings || []).filter(f => !f.diagnostic).slice(0, 5),
+      exposure: Array.isArray(o.exposure) ? o.exposure.map(e => ({ key: e.key, tier: e.tier, products: e.products })) : null } }; }
   return { ...r, locked: [] };
 }
