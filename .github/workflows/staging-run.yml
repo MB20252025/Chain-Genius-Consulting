@@ -32,7 +32,22 @@ jobs:
           SUB=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{process.stdout.write(JSON.parse(d).result.subdomain||'')}catch(e){}})")
           [ -n "$SUB" ] || { echo "Could not read the workers.dev subdomain."; exit 1; }
           echo "PORTAL_URL=https://chain-genius-staging.$SUB.workers.dev" >> "$GITHUB_ENV"; echo "Staging address: https://chain-genius-staging.$SUB.workers.dev"
+      - name: What to run (29 Dec 2026: a last line "Run: video capture" films the customer journey instead)
+        run: |
+          LAST=$(grep -E '^Run:' STAGING-RUN.txt | tail -1 | tr -d '\r')
+          case "$LAST" in "Run: video capture"*) echo "WHAT=video" >> "$GITHUB_ENV";; *) echo "WHAT=journey" >> "$GITHUB_ENV";; esac
       - name: The journey on staging
+        if: env.WHAT == 'journey'
         env:
           SEED: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
         run: node scripts/staging-journey.mjs
+      - name: Video capture on staging (fictional data; screenshots, positions and the released PDF)
+        if: env.WHAT == 'video'
+        env:
+          SEED: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+          CAPTURE_OUT: ${{ runner.temp }}/video-capture
+        run: node scripts/video-capture.mjs
+      - name: Keep the capture for 7 days
+        if: env.WHAT == 'video'
+        uses: actions/upload-artifact@v4
+        with: { name: video-capture, path: '${{ runner.temp }}/video-capture', retention-days: 7 }
