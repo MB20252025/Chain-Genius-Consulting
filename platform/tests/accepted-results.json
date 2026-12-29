@@ -1,12 +1,12 @@
 {
-  "note": "Expected results of the platform tests. Approved baseline 4 (owner approval 23 Dec 2026, docs/BASELINE-APPROVAL-4.md): baseline 3 (34 suites, 796 checks) plus the Stripe-only changes (api 163, report 43; changed checks in docs/BASELINE-EXTENSION-3.md), quoted work paid through Stripe (quotes 17) and the capacity warning suite (20): 36 suites, 838 checks. The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
-  "approvedTag": "platform-tests-approved-7",
+  "note": "Expected results of the platform tests. Proposed baseline 8 (29 Dec 2026, docs/BASELINE-APPROVAL-8.md): baseline 7 (37 suites, 912 checks) plus the customer results pages checks (report 74): 37 suites, 915 checks. The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
+  "approvedTag": "platform-tests-approved-8",
   "suites": {
     "tests/static.test.mjs": 11,
     "tests/links.test.mjs": 18,
     "tests/api.test.mjs": 163,
     "tests/browser.test.mjs": 53,
-    "tests/report.test.mjs": 71,
+    "tests/report.test.mjs": 74,
     "tests/upgrade.test.mjs": 38,
     "tests/showcase.test.mjs": 26,
     "tests/services.test.mjs": 7,

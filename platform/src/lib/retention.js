@@ -2,6 +2,7 @@
 //   data files: deleted 30 days after the report is released or the customer does not proceed (or earlier on request);
 //   reports and the case record: kept 12 months after the customer's last service, then listed for the consultant to delete.
 // A deletion is recorded only after every stored object has been removed. What may still exist elsewhere is stated.
+import { resultsKey } from './results.js';
 import { id, now, addDays } from './util.js';
 
 export const DATA_DAYS = 30, RECORD_DAYS = 365;
@@ -20,7 +21,7 @@ async function downloadsOf(env, caseId) {
 export async function deleteCaseFiles(env, caseRow, { by, reason, kinds = ['data', 'link'] }) {
   const ph = kinds.map(() => '?').join(',');
   const fs = (await env.DB.prepare(`SELECT * FROM files WHERE case_id=? AND deleted_at IS NULL AND kind IN (${ph})`).bind(caseRow.id, ...kinds).all()).results;
-  const keys = fs.filter(f => f.r2_key).map(f => f.r2_key);
+  const keys = fs.filter(f => f.r2_key).flatMap(f => (f.kind === 'report' ? [f.r2_key, resultsKey(f.r2_key)] : [f.r2_key])); // a report's results pages go with it
   for (let i = 0; i < keys.length; i += 1000) await env.FILES.delete(keys.slice(i, i + 1000));
   for (const k of keys) if (await env.FILES.head(k)) throw new Error('Storage still holds ' + k + '; deletion not recorded.');
   const t = now();

@@ -202,6 +202,15 @@ and recent unexpected server errors (route and message only). Customers: a Repor
 the same payment page; an add-on cannot be bought twice for one assessment. SCIE's own screens are for the consultant only;
 customers receive reports.
 
+**Customer results pages** (29 Dec 2026, `#/results/<case>/<file>`, `public/js/results.js`): alongside each released PDF,
+five pages that explain it in the portal: Overview, Stock & risk, Forecasts (history, forecast and 80% range per product),
+What to buy, and Suppliers (Materials & suppliers for a manufacturer). They are SCIE's own figures, collected from the same
+build as the PDF (`src/lib/results.js`) and stored beside it as `<report key>.results.json`, so they are released, kept and
+deleted with the report and no database change is needed. `GET /api/cases/:id/files/:fid/results` uses the same access rules
+as the download (nothing before release, the customer's own business only). A free Health Check is sent the Overview only;
+the other four pages are shown locked with a picture from the fictional demonstration business and an upgrade link.
+Reports built before this change have no results pages; the button is shown only when the results exist.
+
 **Business reporting** (admin › Business): customers, assessments, automatic and consultant releases, Green/Amber/Red counts,
 reports held by rule, turnaround, failed builds, revenue by month, subscriptions and unused purchases.
 

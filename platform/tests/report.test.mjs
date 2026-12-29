@@ -120,6 +120,7 @@ d = (await admin.get(`/api/admin/cases/${cid}`)).data; ok(d.files.find(f => f.id
   x = await admin.post(`/api/admin/cases/${cid}/reports/${v2}/approve`, { confirm: true });
   ok(st === true && x.status === 400 && /Rebuild the PDF/.test(x.data.error), 'P25b changed commentary still blocks approval until the PDF is rebuilt (the safeguard is kept)', { st, x: x.data }); }
 await admin.post(`/api/admin/cases/${cid}/reports/${r.data.file}/withdraw`);
+r = await cust.get(`/api/cases/${cid}/files/${rep.id}/results`); ok(r.status === 404, 'RS1 the customer\'s results pages are not available before the owner releases the report', r.status);
 r = await admin.post(`/api/admin/cases/${cid}/reports/${rep.id}/release`); ok(r.status === 200, 'P26 released by the consultant (paid before sending: no payment step)', r.data);
 r = await cust.get(`/api/cases/${cid}`); const shown = r.data.files.filter(f => f.kind === 'report');
 ok(r.data.case.status === 'report-ready' && shown.length === 1 && shown[0].id === rep.id, 'P27 the customer sees only the released version');
@@ -149,6 +150,14 @@ ok(r.data.case.status === 'report-ready' && shown.length === 1 && shown[0].id ==
       'M-E5 the customer\'s history lists both released reports with counts and the Monitor change; another business sees none of it', [h, oh]); }
   const dpdf = pdfText((await admin.get(`/api/cases/${cid}/files/${rep.id}/download`)).data); ok(!/Since your last report/.test(dpdf), 'M-E4 the Diagnostic itself has no comparison section (Monitor only)'); }
 const got = (await cust.get(`/api/cases/${cid}/files/${rep.id}/download`)).data; if (process.env.SAVE_PDF) fs.writeFileSync(process.env.SAVE_PDF, got); ok(crypto.createHash('sha256').update(got).digest('hex') === rep.sha256, 'P28 the customer downloads exactly the approved PDF');
+// customer results pages (29 Dec 2026): saved from the same build as the PDF, released with it, the customer's own business only
+{ const rs = await cust.get(`/api/cases/${cid}/files/${rep.id}/results`), R = rs.data || {}, fc = (R.forecast && R.forecast.products) || [], sm = rep.summary || {};
+  ok(rs.status === 200 && R.kind === 'stock' && Array.isArray(R.locked) && R.locked.length === 0 && R.overview && Number.isFinite(R.overview.health) && R.overview.findings.length > 0
+    && (!sm.findings || R.overview.findings[0].title === sm.findings[0].title) && fc.length > 0 && fc.every(p => p.hist.length >= 3 && p.f.length === p.hi.length && p.f.length === p.lo.length) && R.buy && Array.isArray(R.buy.reorder),
+    'RS2 after release the customer opens the results pages: overview, findings in the report\'s order, a forecast with its range per product, and what to reorder', { status: rs.status, kind: R.kind, n: fc.length, f0: R.overview && R.overview.findings[0] });
+  const { forCustomer } = await import('../src/lib/results.js'), hc = forCustomer(R, 'health-check'), x = await other.get(`/api/cases/${cid}/files/${rep.id}/results`);
+  ok(x.status === 404 && hc.locked.join() === 'stock,forecast,buy,suppliers' && !('forecast' in hc) && !('stock' in hc) && !('buy' in hc) && !('suppliers' in hc) && hc.overview.findings.length <= 5,
+    'RS3 another business cannot open them; a free Health Check is sent the overview only, with the other four pages locked (none of their data)', { other: x.status, hc: Object.keys(hc) }); }
 ok((await admin.get('/api/admin/outbox')).data.outbox.some(m => m.to_email === 'pat@paws.test' && /Your report is ready/.test(m.subject)), 'P29 the customer is emailed when the report is released');
 ov = (await admin.get('/api/admin/overview')).data; ok(!ov.queue.some(q => q.caseId === cid), 'P30 nothing left in the consultant\'s queue for this assessment', ov.queue.filter(q => q.caseId === cid));
 

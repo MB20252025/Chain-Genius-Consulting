@@ -1,0 +1,141 @@
+/* "Your results" (29 Dec 2026, owner decision): the customer's own results pages for a released report, alongside the PDF.
+   Five pages: Overview, Stock & risk, Forecasts, What to buy, Suppliers (Materials & suppliers for a manufacturer).
+   Every figure is SCIE's own, stored with the report when it was built (GET /api/cases/:id/files/:fid/results). A free Health Check
+   shows the Overview; the other pages are locked and show the fictional demonstration business instead (no customer data). */
+(function (G) {
+  const { api, esc, date } = G.CG;
+  const n0 = v => (v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString('en-GB'));
+  const n1 = v => (v == null || !isFinite(v) ? '–' : (Math.round(v * 10) / 10).toLocaleString('en-GB'));
+  const gbp = v => (v == null || !isFinite(v) ? '–' : '£' + (Math.abs(v) >= 100000 ? (Math.round(v / 1000)).toLocaleString('en-GB') + 'k' : Math.round(v).toLocaleString('en-GB')));
+  const pct = (v, max) => Math.max(0, Math.min(100, max ? (v / max) * 100 : 0));
+  const tierCls = t => (/now/i.test(t || '') ? 'now' : /week/i.test(t || '') ? 'week' : 'mon');
+  const monthLabel = ym => { const [y, m] = String(ym).split('-'); return new Date(Date.UTC(+y, +m - 1, 1)).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }); };
+  const addMonths = (ym, k) => { const [y, m] = String(ym).split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); };
+  // ---------------------------------------------------------------- small chart pieces (widths are set after insertion: strict CSP)
+  const card = (title, body, note, wide) => `<section class="rs-card${wide ? ' rs-wide' : ''}"><h3>${esc(title)}</h3>${body}${note ? `<p class="rs-note">${note}</p>` : ''}</section>`;
+  const empty = what => `<p class="rs-empty">${esc(what)}</p>`;
+  function bars(rows, { max, unit = '', marker, markerLabel = '', fmt = n1 } = {}) {
+    if (!rows.length) return empty('Not enough data for this chart.');
+    const M = max || Math.max(...rows.map(r => Math.max(r.v || 0, marker ? marker(r) || 0 : 0)), 1);
+    return `<div class="rs-bars">${rows.map(r => { const mk = marker ? marker(r) : null;
+      return `<div class="rs-row"><div class="rs-lab">${r.label}</div><div class="rs-track"><span class="rs-bar ${r.tone || ''}" data-w="${pct(r.v || 0, M)}"></span>${mk != null ? `<span class="rs-mark" data-l="${pct(mk, M)}"></span>` : ''}</div><div class="rs-val">${r.text != null ? esc(r.text) : fmt(r.v) + unit}${mk != null ? `<small>${esc(markerLabel)} ${fmt(mk)}${unit}</small>` : ''}</div></div>`; }).join('')}</div>`;
+  }
+  function stack(parts, unit = '') {
+    const tot = parts.reduce((t, p) => t + (p.v || 0), 0); if (!tot) return empty('Nothing to show.');
+    return `<div class="rs-stack">${parts.filter(p => p.v).map(p => `<span class="${p.tone}" data-w="${pct(p.v, tot)}" title="${esc(p.label)}"></span>`).join('')}</div><ul class="rs-legend">${parts.map(p => `<li><i class="${p.tone}"></i><b>${n0(p.v)}${p.v === 1 ? unit.replace(/s$/, '') : unit}</b> ${esc(p.label)}</li>`).join('')}</ul>`;
+  }
+  const TONES = ['t-bad', 't-warn', 't-mid', 't-ok', 't-grey', 't-navy'];
+  const barData = (b, names) => (b && b.labels ? b.labels.map((l, i) => ({ label: names && names[l] ? `<b>${esc(l)}</b> ${esc(names[l])}` : esc(l), v: (b.series[0].values || [])[i] })) : []);
+  const supNames = R => { const t = R.suppliers && R.suppliers.rows, o = {}; if (t && t.columns) { const a = t.columns.indexOf('Supplier'), b = t.columns.indexOf('Name'); if (a >= 0 && b >= 0) t.rows.forEach(r => { o[r[a]] = r[b]; }); } return o; };
+  function ring(score) {
+    const v = Math.max(0, Math.min(100, score || 0)), r = 46, c = 2 * Math.PI * r, tone = v >= 80 ? '#7FB687' : v >= 60 ? '#E2B04A' : '#E07A5F';
+    return `<svg class="rs-ring" viewBox="0 0 120 120" role="img" aria-label="Stock health score ${n0(v)} out of 100"><circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${tone}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" class="rs-ring-v">${n0(v)}</text><text x="60" y="78" text-anchor="middle" class="rs-ring-l">out of 100</text></svg>`;
+  }
+  function lineSvg(p, months) {
+    const W = CHART_W, H = W < 500 ? 240 : 260, L = 44, R = 12, T = 14, B = 30, hist = p.hist || [], f = p.f || [], hi = p.hi || [], lo = p.lo || [], n = hist.length + f.length;
+    if (!hist.length || !f.length) return empty('No forecast for this product.');
+    const all = [...hist, ...hi, ...lo, ...f].filter(v => v != null), top = Math.max(1, Math.ceil(Math.max(...all) * 1.1)), x = i => L + (i / Math.max(1, n - 1)) * (W - L - R), y = v => T + (1 - v / top) * (H - T - B);
+    const path = (arr, off) => arr.map((v, i) => (v == null ? null : `${x(i + off).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(' ');
+    const o = hist.length, band = f.map((_, i) => `${x(o + i).toFixed(1)},${y(hi[i] ?? f[i]).toFixed(1)}`).join(' ') + ' ' + f.map((_, i) => `${x(o + f.length - 1 - i).toFixed(1)},${y(lo[f.length - 1 - i] ?? f[f.length - 1 - i]).toFixed(1)}`).join(' ');
+    const lastH = [...hist].reverse().find(v => v != null), first = months && months[0], ticks = [];
+    for (let i = 0; i < n; i += Math.max(1, Math.round(n / 6))) ticks.push(i);
+    const lab = i => (first ? monthLabel(addMonths(first, i)) : String(i + 1)), grid = [0, top / 2, top].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="rs-gl"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="rs-tk">${n0(v)}</text>`).join('');
+    return `<svg class="rs-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${p.name || p.id}: monthly demand and SCIE forecast of about ${n0(f[0])} a month`)}">${grid}<polygon points="${band}" class="rs-band"/><line x1="${x(o - .5)}" x2="${x(o - .5)}" y1="${T}" y2="${H - B}" class="rs-split"/><polyline points="${path(hist, 0)}" class="rs-hist"/><polyline points="${lastH != null ? `${x(o - 1).toFixed(1)},${y(lastH).toFixed(1)} ` : ''}${path(f, o)}" class="rs-fc"/>${ticks.map(i => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="rs-tk">${esc(lab(i))}</text>`).join('')}<text x="${x(o) + 4}" y="${T + 12}" class="rs-tk rs-tk-fc">Forecast</text></svg>`;
+  }
+  function table(t, max = 30) {
+    if (!t || !t.rows || !t.rows.length) return empty('Nothing to list.');
+    return `<div class="rs-tw"><table class="cg-table rs-table"><thead><tr>${t.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.slice(0, max).map(r => `<tr>${r.map(c => `<td>${esc(c == null ? '–' : typeof c === 'number' ? n1(c) : c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.total > max ? `<p class="rs-note">The first ${max} of ${t.total} are shown; the report lists them all.</p>` : ''}`;
+  }
+  let CHART_W = 640; // drawn at the width it is shown, so its labels stay readable on a phone
+  // ---------------------------------------------------------------- pages
+  function overview(R) {
+    const o = R.overview || {}, mfg = R.kind === 'manufacturing';
+    const tiles = [['Stock value', gbp(o.stockValue)], [mfg ? 'Products and materials' : 'Products analysed', n0(o.items)], ['High or critical risk', n0(o.highRisk)], ['Above 90 days of need', gbp(o.excess)]].concat(mfg ? [['Materials to order now', n0(o.orderNow)]] : []);
+    const exp = (o.exposure || []).filter(e => e && e.value != null), fam = mfg ? (o.group || o.family) : o.family, mix = o.riskMix;
+    return `<div class="rs-hero"><div>${ring(o.health)}</div><div class="rs-tiles">${tiles.map(([l, v]) => `<div class="rs-tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div></div>
+    <div class="rs-grid">
+      ${card('What needs doing first', o.findings && o.findings.length ? `<ol class="rs-find">${o.findings.map(f => `<li><span class="rs-tier rs-${tierCls(f.tier)}">${esc(f.tier || '')}</span><div><b>${esc(f.title)}</b><span>${esc(f.impact || '')}</span></div></li>`).join('')}</ol>` : empty('No findings.'), 'The same findings as your report, in the same order. Open the report for the evidence behind each one.')}
+      ${exp.length ? card('Where the business is exposed', `<ul class="rs-exp">${exp.map(e => `<li><span class="rs-tier rs-${tierCls(e.tier)}">${esc(e.tier)}</span><span class="rs-exp-l">${esc(EXPO[e.key] || e.key)}</span><b>${gbp(e.value)}</b><small>${esc(e.basis || '')}${e.products ? ' · ' + e.products + ' product' + (e.products === 1 ? '' : 's') : ''}</small></li>`).join('')}</ul>`, 'Amounts measure exposure (sales at risk, money tied up or purchases needed), not losses.') : ''}
+      ${mix ? card('Risk across your range', stack(mix.labels.map((l, i) => ({ label: l, v: mix.series[0].values[i], tone: TONES[i % TONES.length] }))), 'How many items fall in each risk band.') : ''}
+      ${fam ? card(mfg ? 'Stock value by material group' : 'Stock value by family', bars(barData(fam).map(r => ({ ...r, text: gbp(r.v) })).slice(0, 8))) : ''}
+    </div>`;
+  }
+  // the same fixed wording as SCIE's exposure section (analysis/exposure.js MEANS)
+  const EXPO = { stockout: 'Stock running out before the next delivery', critical: 'Stock already critically low', overdue: 'Supplier orders past their due date', purchases: 'Purchases needed now or this week', 'old-orders': 'Old open orders that may not be coming', dependency: 'Sales depending on a single, often-late supplier', 'orders-into-excess': 'Open orders for products already in excess', falling: 'Stock and orders for products whose sales have fallen', excess: 'Stock beyond 90 days of cover', forecast: 'Forecasts that differ from actual sales' };
+  function stock(R) {
+    const s = R.stock || {}, mfg = R.kind === 'manufacturing', cl = b => (b && b.labels ? b.labels.map((l, i) => ({ label: `<b>${esc(l)}</b> ${esc((b.names || [])[i] || '')}`, v: b.series[0].values[i], lead: (b.series[1] || { values: [] }).values[i] })) : []);
+    const coverRows = cl(s.fgCoverLt).map(r => ({ ...r, tone: r.lead != null && r.v < r.lead ? 't-bad' : '' }));
+    const arr = (s.arrival || []).filter(a => a.daysLeft != null).slice(0, 8);
+    return `<div class="rs-grid">
+      ${arr.length ? card('When stock runs out', `<ul class="rs-run">${arr.map(a => `<li class="${a.leadTimeDays != null && a.daysLeft < a.leadTimeDays ? 'is-bad' : ''}"><div><b>${esc(a.name || a.id)}</b><span>${esc(a.why || '')}</span></div><div class="rs-run-n"><b>${n0(a.daysLeft)}</b><small>days left</small></div><div class="rs-run-n"><b>${n0(a.leadTimeDays)}</b><small>day lead time</small></div></li>`).join('')}</ul>`, 'Red: stock runs out before a new order could arrive.') : ''}
+      ${card(mfg ? 'Finished products: cover against lead time' : 'Stock cover against lead time', bars(coverRows, { unit: ' d', marker: r => r.lead, markerLabel: 'lead' }), 'Days of stock left for the products with the least cover; the line is the lead time.')}
+      ${mfg && s.rmCoverLt ? card('Materials: cover against lead time', bars(cl(s.rmCoverLt).map(r => ({ ...r, tone: r.lead != null && r.v < r.lead ? 't-bad' : '' })), { unit: ' d', marker: r => r.lead, markerLabel: 'lead' }), 'Materials with the least cover; the line is the supplier lead time adjusted for lateness.') : ''}
+      ${s.excessClasses ? card('Excess and slow stock', bars(barData(s.excessClasses).map(r => ({ ...r, text: n0(r.v) + ' items' })), { fmt: n0 }), 'Items by how far their stock exceeds need.') : ''}
+      ${s.excessItems ? card('Largest excess', table(s.excessItems, 10), '', true) : ''}
+      ${s.abc && s.abc.rows ? card('Where the sales value comes from', `<div class="rs-abc">${s.abc.rows.map(r => `<div><b>${esc(r[0])}</b><span class="rs-big">${n1(+r[2])}%</span><span>of yearly sales value from ${n0(+r[1])} items</span></div>`).join('')}</div>`, 'ABC: the few A items that matter most deserve the closest watch.') : ''}
+      ${s.dead && s.dead.length ? card('Still being bought, but not selling', `<ul class="rs-plain">${s.dead.map(d => `<li><b>${esc(d.name || d.id)}</b> ${n0(d.onHand)} in stock, ${gbp(d.valueGBP)}. ${esc(d.why || '')}</li>`).join('')}</ul>`) : ''}
+    </div>`;
+  }
+  function forecast(R, sel) {
+    const F = R.forecast || {}, ps = F.products || [], p = ps.find(x => x.id === sel) || ps[0];
+    if (!p) return card('Forecasts', empty('Your data did not have enough sales history to forecast (at least 3 months are needed).'));
+    const next12 = (p.f || []).slice(0, 12).reduce((t, v) => t + (v || 0), 0);
+    return `<div class="rs-tiles rs-tiles-light">${[['Units sold, last 12 months', n0(F.act12)], ['Forecast, next 12 months', n0(F.s12)], ['Rising trends', n0(F.rising)], ['Falling trends', n0(F.falling)]].map(([l, v]) => `<div class="rs-tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
+    ${card('Demand and forecast, product by product', `<label class="rs-pick">Product <select id="rs-fc">${ps.map(x => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.id)} ${esc(x.name || '')}</option>`).join('')}</select></label>${lineSvg(p, F.months)}
+      <ul class="rs-legend"><li><i class="t-navy"></i>Units sold each month</li><li><i class="t-ok"></i>SCIE forecast</li><li><i class="t-band"></i>Likely range (80%)</li></ul>
+      <dl class="rs-dl"><div><dt>Next 12 months</dt><dd>${n0(next12)} units</dd></div><div><dt>Method SCIE chose</dt><dd>${esc(p.method || '–')}</dd></div><div><dt>Confidence</dt><dd>${esc(p.conf || '–')}</dd></div><div><dt>Trend</dt><dd>${esc(p.trend || '–')}</dd></div></dl>`,
+      'SCIE tests several forecasting methods against your own history and uses the one that would have been most accurate. The shaded range is where demand should fall eight times out of ten.')}
+    ${F.confidence ? card('How far the forecasts can be relied on', stack(F.confidence.labels.map((l, i) => ({ label: l + ' confidence', v: F.confidence.series[0].values[i], tone: ['t-ok', 't-warn', 't-bad'][i] || 't-grey' })), ' products')) : ''}`;
+  }
+  function buy(R) {
+    const b = R.buy || {}, mfg = R.kind === 'manufacturing', m = b.mrp || {};
+    const rf = (b.resaleFindings || []).length ? card('Buying findings', `<ol class="rs-find">${b.resaleFindings.map(f => `<li><span class="rs-tier rs-${tierCls(f.tier)}">${esc(f.tier)}</span><div><b>${esc(f.title)}</b><span>${esc(f.impact || '')}</span></div></li>`).join('')}</ol>`) : '';
+    if (mfg || (m.urgent && m.urgent.total)) {
+      const st = m.status;
+      return `<div class="rs-grid">${st ? card('Materials: what needs ordering', stack(st.labels.map((l, i) => ({ label: l.toLowerCase(), v: st.series[0].values[i], tone: TONES[i] })).filter((x, i) => i > 0 || x.v), ' materials'), 'SCIE works out material needs from your bills of materials, stock, open orders and lead times.') : ''}
+        ${m.bySupplier ? card('Materials to order, by supplier', bars(barData(m.bySupplier, supNames(R)).map(r => ({ ...r, text: n0(r.v) })), { fmt: n0 })) : ''}</div>
+        ${card('Order now', table(m.urgent, 20), 'Check what is already on order before buying: the report says where stock records and purchase orders disagree.', true)}${rf}`;
+    }
+    const rows = b.reorder || [];
+    return `${rows.length ? card('What to reorder, and by when', `<div class="rs-tw"><table class="cg-table rs-table"><thead><tr><th>Product</th><th>Status</th><th>Act by</th><th>Available</th><th>On order</th><th>Lead time</th><th>Suggested</th><th>Value</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.id)}</b> ${esc(r.name || '')}${r.supplier ? `<br><span class="cg-hint">${esc(r.supplier)}</span>` : ''}</td><td><span class="rs-tier rs-${tierCls(r.tier)}">${esc(r.status || r.tier)}</span></td><td>${esc(r.actBy ? date(r.actBy) : '–')}</td><td>${n0(r.available)}</td><td>${n0(r.onOrder)}</td><td>${n0(r.lead)} days${r.leadAssumed ? ' (assumed)' : ''}</td><td><b>${n0(r.qty)}</b></td><td>${gbp(r.value)}</td></tr>`).join('')}</tbody></table></div>`, 'SCIE suggests; you decide and place the orders. Quantities bring stock back above safety stock, allowing for orders already on the way.') : card('What to reorder', empty('Nothing needs reordering at the stock date.'))}${rf}`;
+  }
+  function suppliers(R) {
+    const s = R.suppliers || {}, mfg = R.kind === 'manufacturing';
+    const sc = (s.scorecard || []).filter(x => x.orders);
+    const SN = supNames(R), lt = s.lead ? s.lead.labels.map((l, i) => ({ label: `<b>${esc(l)}</b>${SN[l] ? ' ' + esc(SN[l]) : ''}`, v: s.lead.series[1] ? s.lead.series[1].values[i] : null, stated: s.lead.series[0].values[i] })) : [];
+    return `<div class="rs-grid">
+      ${sc.length ? card('Delivery performance', bars(sc.map(x => ({ label: `<b>${esc(x.name || x.id)}</b><br><span class="cg-hint">${x.orders} orders</span>`, v: x.onTimePct, tone: x.onTimePct < 60 ? 't-bad' : x.onTimePct < 80 ? 't-warn' : 't-ok' })), { max: 100, unit: '%' }), 'Share of orders delivered on time, from your purchase orders. Suppliers without delivery history are not scored.') : ''}
+      ${sc.length ? card('Lead times: promised and actual', bars(sc.filter(x => x.medianLeadDays != null).map(x => ({ label: `<b>${esc(x.name || x.id)}</b>`, v: x.medianLeadDays, stated: x.statedLeadDays })), { unit: ' d', marker: r => r.stated, markerLabel: 'stated' }), 'Typical days from order to delivery; the line is the lead time you have on record.') : ''}
+      ${s.onTime ? card('On-time delivery by supplier', bars(barData(s.onTime, SN).map(r => ({ ...r, tone: r.v < 40 ? 't-bad' : r.v < 60 ? 't-warn' : 't-ok' })), { max: 100, unit: '%' }), 'Lowest first.') : ''}
+      ${lt.length ? card('Lead times: stated and observed', bars(lt.map(r => ({ ...r, tone: r.v != null && r.v > r.stated + 2 ? 't-warn' : '' })), { unit: ' d', marker: r => r.stated, markerLabel: 'stated' }), 'Planning on the promised lead time understates how early to order.') : ''}
+      ${mfg && R.production && R.production.attainment ? card('Production against plan', bars(barData(R.production.attainment).map(r => ({ ...r, tone: r.v < 90 ? 't-warn' : 't-ok' })), { max: 100, unit: '%' }), 'Weighted schedule attainment for the products furthest below plan, from completed production orders.') : ''}
+    </div>${s.rows ? card('Supplier scorecard', table(s.rows, 20), '', true) : ''}`;
+  }
+  // ---------------------------------------------------------------- locked pages (free Health Check): the fictional demonstration
+  const LOCK = {
+    stock: ['Stock & risk', 'When each product runs out against its lead time, excess and slow stock, and where the sales value comes from.', 'resources/img/demo/locked-stock.webp'],
+    forecast: ['Forecasts', 'Two years of demand and a 12-month forecast for every product, with the likely range and how far to rely on it.', 'resources/img/demo/locked-forecast.webp'],
+    buy: ['What to buy', 'What to order, how much and by when, with the purchase value: SCIE suggests, you decide.', 'resources/img/demo/locked-buy.webp'],
+    suppliers: ['Suppliers', 'On-time delivery, real against promised lead times, and products relying on a single supplier.', 'resources/img/demo/locked-suppliers.webp'],
+  };
+  const locked = (k, caseId) => `<div class="rs-locked"><div class="rs-locked-img"><img src="${LOCK[k][2]}" alt="" width="1200" height="760"><span class="rs-demo-tag">Fictional demonstration business</span></div>
+    <div class="rs-locked-box"><span class="rs-lock" aria-hidden="true">🔒</span><h3>${esc(LOCK[k][0])} is part of the SCIE Diagnostic</h3><p>${esc(LOCK[k][1])}</p><p>The picture shows a fictional business. Upgrade and SCIE analyses <b>your</b> files in full: no need to upload again.</p>
+    <a class="cg-btn" href="#/case/${esc(caseId)}">Upgrade to the SCIE Diagnostic</a> <a class="rs-link" href="stock-diagnostic.html" target="_blank" rel="noopener">See the full demonstration</a></div></div>`;
+  // ---------------------------------------------------------------- the page
+  const PAGES = R => [['overview', 'Overview'], ['stock', 'Stock & risk'], ['forecast', 'Forecasts'], ['buy', 'What to buy'], ['suppliers', R.kind === 'manufacturing' ? 'Materials & suppliers' : 'Suppliers']];
+  async function show(view, caseId, fileId, tab) {
+    view.innerHTML = '<p class="cg-hint">Loading your results…</p>'; CHART_W = Math.max(320, Math.min(760, (view.clientWidth || 640) - 50));
+    const [R, cd] = await Promise.all([api(`/api/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/results`), api(`/api/cases/${encodeURIComponent(caseId)}`).catch(() => null)]);
+    const c = cd && (cd.case || cd), lockedSet = new Set(R.locked || []), pages = PAGES(R), cur = pages.some(p => p[0] === tab) ? tab : 'overview';
+    const body = () => { if (lockedSet.has(cur)) return locked(cur, caseId); if (cur === 'stock') return stock(R); if (cur === 'forecast') return forecast(R); if (cur === 'buy') return buy(R); if (cur === 'suppliers') return suppliers(R); return overview(R); };
+    view.innerHTML = `<div class="rs"><header class="rs-head"><div><p class="rs-kicker">Your results</p><h1>${esc(c && c.title ? c.title : 'Your assessment')}</h1><p class="rs-sub">${R.kind === 'manufacturing' ? 'SCIE Diagnostic: Manufacturing' : lockedSet.size ? 'Free Health Check' : 'SCIE analysis'}${R.snap ? ' · stock at ' + esc(date(R.snap)) : ''} · the same figures as your report, to explore</p></div>
+      <a class="cg-btn rs-pdf" href="/api/cases/${esc(caseId)}/files/${esc(fileId)}/download">Download the PDF report</a></header>
+      <nav class="rs-tabs" role="tablist" aria-label="Results pages">${pages.map(([k, l]) => `<a role="tab" href="#/results/${esc(caseId)}/${esc(fileId)}/${k}" aria-selected="${k === cur}" class="${k === cur ? 'is-on' : ''}${lockedSet.has(k) ? ' is-locked' : ''}">${lockedSet.has(k) ? '<span aria-hidden="true">🔒 </span>' : ''}${esc(l)}${lockedSet.has(k) ? '<span class="cg-sr"> (locked)</span>' : ''}</a>`).join('')}</nav>
+      <div class="rs-body" role="tabpanel">${body()}</div>
+      <p class="rs-foot"><a href="#/case/${esc(caseId)}">Back to the assessment</a> · Figures are SCIE's own for the data you sent. SCIE suggests; decisions stay with you.</p></div>`;
+    paint(view);
+    const sel = view.querySelector('#rs-fc'); if (sel) sel.onchange = () => { view.querySelector('.rs-body').innerHTML = forecast(R, sel.value); paint(view); const s2 = view.querySelector('#rs-fc'); if (s2) { s2.onchange = sel.onchange; s2.focus(); } };
+  }
+  function paint(root) { root.querySelectorAll('[data-w]').forEach(e => { e.style.width = e.dataset.w + '%'; }); root.querySelectorAll('[data-l]').forEach(e => { e.style.left = e.dataset.l + '%'; }); }
+  G.CGResults = { show };
+})(window);

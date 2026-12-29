@@ -48,11 +48,11 @@ export const FEATURES = [
   ['headline', 'Headline figures and stock health'], ['findings', 'Priority findings'], ['risk', 'Highest-risk products'],
   ['forecast', 'Forecasts and when to reorder'], ['excess', 'Excess and slow-moving stock, with its value'],
   ['suppliers', 'Supplier lead times and reliability'], ['manufacturing', 'Materials, bills of materials and production'],
-  ['quality', 'Data-quality review and action plan'], ['report', 'Written report'], ['repeat', 'Repeated each quarter, with progress on actions'],
+  ['quality', 'Data-quality review and action plan'], ['report', 'Written report'], ['pages', 'Results pages in the portal (charts and forecasts)'], ['repeat', 'Repeated each quarter, with progress on actions'],
   ['consultant', 'Consultant review and written commentary'], ['call', 'Findings call with your consultant (up to 90 minutes)']];
-const DIAG = { headline: true, findings: 'All, with evidence', risk: true, forecast: true, excess: true, suppliers: true, manufacturing: false, quality: true, report: 'Full report', repeat: false, consultant: 'addon', call: 'addon' };
+const DIAG = { headline: true, findings: 'All, with evidence', risk: true, forecast: true, excess: true, suppliers: true, manufacturing: false, quality: true, report: 'Full report', pages: 'All five pages', repeat: false, consultant: 'addon', call: 'addon' };
 export const INCLUDES = {
-  'health-check': { headline: true, findings: 'Top 5', risk: true, forecast: false, excess: false, suppliers: false, manufacturing: false, quality: 'Confidence only', report: 'Short summary', repeat: false, consultant: false, call: 'addon' },
+  'health-check': { headline: true, findings: 'Top 5', risk: true, forecast: false, excess: false, suppliers: false, manufacturing: false, quality: 'Confidence only', report: 'Short summary', pages: 'Overview', repeat: false, consultant: false, call: 'addon' },
   'diagnostic-stock': DIAG,
   'diagnostic-manufacturing': { ...DIAG, manufacturing: true },
   'quarterly-stock': { ...DIAG, repeat: true },

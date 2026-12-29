@@ -2,6 +2,9 @@
 (function () {
   'use strict';
   const { api, esc, date, dateTime, size, STATUS, STEPS, msg, form, busy } = CG, view = document.getElementById('view');
+  // "Open your results" appears only for reports that have results pages (reports built before 29 Dec 2026 have none)
+  const revealResults = () => view.querySelectorAll('a[data-rs][hidden]').forEach(a => { const m = a.getAttribute('href').match(/^#\/results\/([\w-]+)\/([\w-]+)/);
+    if (m) api(`/api/cases/${m[1]}/files/${m[2]}/results`).then(() => { a.hidden = false; }, () => {}); });
   let me = null, cache = {}; // cache: parsed files of the open assessment, kept in memory only
   const ORDER = { pending: 'Awaiting payment', paid: 'Paid', cancelled: 'Not completed', failed: 'Payment failed', refunded: 'Refunded' };
   const money = (p, cur) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: (cur || 'gbp').toUpperCase() }).format(p / 100);
@@ -183,7 +186,7 @@
       ${c.reviewMode === 'consultant' && !c.example ? '<p class="cg-hint">Consultant review is included: your consultant checks the findings and adds commentary before your report is released.</p>' : ''}
       ${includedPanel(c)}
       ${reports.length ? `<section class="cg-card"><h2>Your report</h2>${(() => { const rs = reports.slice().sort((a, b) => (b.version || 0) - (a.version || 0)), cur = rs.find(f => f.reportStatus !== 'superseded') || rs[0], old = rs.filter(f => f !== cur);
-          return `<p><a class="cg-btn" href="/api/cases/${esc(c.id)}/files/${esc(cur.id)}/download">Download ${esc(cur.name)}</a> <span class="cg-hint">${cur.version > 1 ? 'version ' + cur.version + ', ' : ''}released ${date(cur.releasedAt)}</span></p>
+          return `<p><a class="cg-btn" data-rs hidden href="#/results/${esc(c.id)}/${esc(cur.id)}">Open your results</a> <a class="cg-btn cg-btn-2" href="/api/cases/${esc(c.id)}/files/${esc(cur.id)}/download">Download ${esc(cur.name)}</a> <span class="cg-hint">${cur.version > 1 ? 'version ' + cur.version + ', ' : ''}released ${date(cur.releasedAt)}</span></p>
           ${cur.quality ? `<div class="cg-qc cg-qc-${esc(cur.quality.level)}"><strong>Quality check: ${esc(cur.quality.level.toUpperCase())}</strong> ${cur.quality.level === 'green' ? 'Every automatic quality rule passed: for a real business this report is released automatically (except its first report, which the consultant always checks).' : 'For a real business this report would be held for a consultant to check first, because:'}${cur.quality.reasons.length ? `<ul>${cur.quality.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}<span class="cg-hint">Example report: fictional data, delivered so you can see the result.</span></div>` : ''}
           ${cur.commentary ? `<div class="cg-box"><h4>Consultant's commentary</h4><p class="cg-pre">${esc(cur.commentary)}</p></div>` : ''}
           ${old.length ? `<details><summary>Earlier versions (${old.length})</summary><ul>${old.map(f => `<li><a href="/api/cases/${esc(c.id)}/files/${esc(f.id)}/download">${esc(f.name)}</a> <span class="cg-hint">version ${f.version}, released ${date(f.releasedAt)}, replaced</span></li>`).join('')}</ul></details>` : ''}`; })()}
@@ -344,7 +347,7 @@
     const { reports: rs } = await api('/api/reports');
     view.innerHTML = banners() + `<h1>Your reports</h1>${rs.length ? `<div class="cg-list">${rs.map(r => `<div class="cg-item"><strong>${esc(r.title)}</strong>${r.example ? ' <span class="cg-tag">Example</span>' : ''}${r.current ? '' : ' <span class="cg-tag">Replaced by a later version</span>'}<br>
       <span class="cg-hint">${esc(r.packageName)} · ${r.version > 1 ? 'version ' + r.version + ' · ' : ''}released ${date(r.releasedAt)} · ${size(r.size)}</span><br>
-      <a class="cg-btn cg-small" href="/api/cases/${esc(r.caseId)}/files/${esc(r.id)}/download">Download PDF</a> <a href="#/case/${esc(r.caseId)}">Open the assessment</a></div>`).join('')}</div>` : '<p>No reports yet. When a report is ready you are emailed, and it appears here and in its assessment.</p>'}
+      <a class="cg-btn cg-small" data-rs hidden href="#/results/${esc(r.caseId)}/${esc(r.id)}">Open your results</a> <a class="cg-btn cg-small cg-btn-2" href="/api/cases/${esc(r.caseId)}/files/${esc(r.id)}/download">Download PDF</a> <a href="#/case/${esc(r.caseId)}">Open the assessment</a></div>`).join('')}</div>` : '<p>No reports yet. When a report is ready you are emailed, and it appears here and in its assessment.</p>'}
       <p class="cg-hint">Reports stay available in your account after your data files are deleted. <a href="help.html#findings">How to read your report</a></p>`;
   }
   // SCIE Monitor on the Billing page (20 Dec 2026): what it includes before buying; for a subscriber, its state and controls
@@ -417,7 +420,9 @@
     const h = location.hash || '#/'; let m;
     try {
       if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]);
+      else if ((m = h.match(/^#\/results\/([\w-]+)\/([\w-]+)(?:\/([a-z]+))?$/))) await CGResults.show(view, m[1], m[2], m[3]); // the customer's results pages (js/results.js)
       else if (h === '#/messages') await messages(); else if (h === '#/account') await account(); else if (h.startsWith('#/billing')) await billing(); else if (h === '#/reports') await reports(); else await home();
+      revealResults();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p><p><a href="#/">Back</a></p>`; }
   }
   (async () => {

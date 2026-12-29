@@ -8,6 +8,7 @@
 //   - a scope line that is true for the hosted service (the files were uploaded to the portal, not kept on one device);
 // It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
+import { collectResults } from './results.js';
 import { compareFindings, withHistory, sinceLastHtml } from './monitor-compare.js';
 import { deadStockHtml, releasable } from './dead-stock-section.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -92,6 +93,8 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
         const a = RS.analyse(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
         // the consultant's case page lists the alternative suppliers seen for single-sourced products, to review and approve
         const supName = id => ((a.suppliers || []).find(x => x.id === id) || {}).name || null;
+        // the customer's results pages (29 Dec 2026): the same rows as the report's 'Products to reorder' table
+        window.__cgResults = { reorder: a.rows.filter(r => r.tier).sort((x, y) => x.actByDays - y.actByDays).slice(0, 60).map(r => ({ id: r.id, name: r.name || null, status: r.status || null, tier: r.tier, actBy: r.actByDate || null, available: r.av == null ? null : Math.round(r.av), onOrder: r.onOrder == null ? null : r.onOrder, lead: r.lt == null ? null : r.lt, leadAssumed: !!r.ltAssumed, qty: r.qty == null ? null : r.qty, value: r.valueGBP == null ? null : r.valueGBP, supplier: r.mainSupplierName || r.onlySupplier || null })) };
         out.alternatives = a.rows.filter(r => (r.alternatives || []).length && (r.onlySupplier || !(r.sources > 1))).slice(0, 150).map(r => ({ sku: r.id, name: r.name || null, main: r.onlySupplier || null, mainName: r.mainSupplierName || (r.onlySupplier ? supName(r.onlySupplier) : null), tier: r.tier || null,
           alts: r.alternatives.map(q => ({ id: q.id, name: q.name || null, status: q.status, from: q.from, reason: String(q.reason || '').slice(0, 160) })) }));
         const secs = [...rep.querySelectorAll('.scie-report-sec')], scope = secs.find(s => /Scope and method/.test((s.querySelector('h2') || {}).textContent || ''));
@@ -223,7 +226,8 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are
   const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+  const results = await collectResults(page, summary, { health, pkg: prep.job && prep.job.case ? prep.job.case.package : null }).catch(e => ({ v: 1, error: String(e && e.message || e).slice(0, 160) })); // the customer's results pages (lib/results.js)
   await page.close();
   summary.pageErrors = errors.slice(0, 5);
-  return { pdf: pdf instanceof Uint8Array ? pdf : new Uint8Array(pdf), summary };
+  return { pdf: pdf instanceof Uint8Array ? pdf : new Uint8Array(pdf), summary, results };
 }

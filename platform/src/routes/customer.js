@@ -1,3 +1,4 @@
+import { resultsKey, forCustomer } from '../lib/results.js';
 import { now, addDays, id, caseId as newCaseId, str, oneOf, bad, forbidden, notFound, HttpError, PACKAGES } from '../lib/util.js';
 import { siteUrl } from '../lib/site.js';
 import { upgradeState } from './upgrade.js';
@@ -223,6 +224,14 @@ export function customerRoutes(r) {
     if (f.r2_key) { await ctx.env.FILES.delete(f.r2_key); if (await ctx.env.FILES.head(f.r2_key)) throw new Error('delete failed'); }
     await ctx.env.DB.prepare('UPDATE files SET deleted_at=?, deleted_reason=?, profile_json=NULL WHERE id=?').bind(now(), 'Removed by the customer', f.id).run();
     await audit(ctx.env, ctx, 'file.removed', { org: c.org_id, case: c.id, detail: { name: f.name } }); return json({ ok: true });
+  });
+  // the customer's results pages for a released report (29 Dec 2026): the same access rule as the PDF download
+  r.on('GET', '/api/cases/:id/files/:fid/results', async (ctx, p) => {
+    const u = requireUser(ctx); if (u.role === 'admin') requireAdmin(ctx); const c = await caseFor(ctx.env, u, p.id), f = await fileFor(ctx.env, u, c, p.fid);
+    if (f.kind !== 'report' || f.deleted_at || !f.r2_key) throw notFound('No results for this file.');
+    const o = await ctx.env.FILES.get(resultsKey(f.r2_key)); if (!o) throw notFound('Results pages are available for reports prepared from 29 December 2026.');
+    const out = forCustomer(JSON.parse(new TextDecoder().decode(await o.arrayBuffer())), c.package); if (!out) throw notFound('Results pages are not available for this report.');
+    return json(out);
   });
   r.on('GET', '/api/cases/:id/files/:fid/download', async (ctx, p) => {
     const u = requireUser(ctx); if (u.role === 'admin') requireAdmin(ctx); const c = await caseFor(ctx.env, u, p.id), f = await fileFor(ctx.env, u, c, p.fid);
