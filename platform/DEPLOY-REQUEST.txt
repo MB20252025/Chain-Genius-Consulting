@@ -20,3 +20,5 @@ home page fixes and prices section, SCIE material tiles for businesses without m
 Request: deploy chain genius with live payments
 29 Dec 2026: owner approved production deployment of 558906c (premium redesign plus all work since deploy #37). No migrations. No live payments: plain deploy request.
 Request: deploy chain genius
+29 Dec 2026 00:48: owner chose option A: the same live-payments request as deploy #37 (the live key already set on the live site; nothing newly switched on). Release = 558906c plus staging-only tooling (video capture script, staging-run video mode).
+Request: deploy chain genius with live payments
