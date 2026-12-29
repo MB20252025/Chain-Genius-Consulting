@@ -120,12 +120,12 @@
   ]
  },
  "findings": {
-  "duration": 11.9,
+  "duration": 8.925,
   "sentences": [
    {
-    "text": "The report sets out eight findings, from two products at critical risk of running out to over \u00a3100,000 of excess stock, with every material to order, its supplier, quantity and act-by date.",
+    "text": "The written report sets out eight findings, from two products at critical risk to over a hundred thousand pounds of excess stock, with the evidence for each.",
     "start": 0.0,
-    "end": 11.58
+    "end": 8.605
    }
   ]
  },
@@ -146,6 +146,101 @@
     "text": "Start with a free Health Check, and upgrade without uploading again.",
     "start": 9.32,
     "end": 12.903
+   }
+  ]
+ },
+ "ready": {
+  "duration": 10.483,
+  "sentences": [
+   {
+    "text": "Once a consultant has checked the first report, it's released.",
+    "start": 0.0,
+    "end": 3.264
+   },
+   {
+    "text": "Sam gets two things in the portal:",
+    "start": 3.584,
+    "end": 5.525
+   },
+   {
+    "text": "the written Diagnostic to download, and his own results pages to explore.",
+    "start": 5.705,
+    "end": 10.163
+   }
+  ]
+ },
+ "overview": {
+  "duration": 9.386,
+  "sentences": [
+   {
+    "text": "The Overview gives the health score and headline figures for all a hundred and fifty products and materials, then what needs doing first, in the same order as the report.",
+    "start": 0.0,
+    "end": 9.066
+   }
+  ]
+ },
+ "stock": {
+  "duration": 10.495,
+  "sentences": [
+   {
+    "text": "Stock and risk compares days of cover with lead times, for finished products and for materials.",
+    "start": 0.0,
+    "end": 5.077
+   },
+   {
+    "text": "Four materials have no stock left, against lead times of up to thirty-seven days.",
+    "start": 5.397,
+    "end": 10.175
+   }
+  ]
+ },
+ "forecast": {
+  "duration": 8.686,
+  "sentences": [
+   {
+    "text": "The Forecasts page shows the sales history of every product, and a twelve-month forecast with its likely range and the method SCIE chose.",
+    "start": 0.0,
+    "end": 8.366
+   }
+  ]
+ },
+ "buy": {
+  "duration": 8.064,
+  "sentences": [
+   {
+    "text": "What to buy follows demand through every bill of materials.",
+    "start": 0.0,
+    "end": 3.136
+   },
+   {
+    "text": "Forty-two materials need ordering now, each with its supplier and quantity.",
+    "start": 3.456,
+    "end": 7.744
+   }
+  ]
+ },
+ "suppliers": {
+  "duration": 7.802,
+  "sentences": [
+   {
+    "text": "Materials and suppliers compares promised and actual lead times, scores every supplier on delivery, and shows production against plan.",
+    "start": 0.0,
+    "end": 7.482
+   }
+  ]
+ },
+ "portal": {
+  "duration": 11.386,
+  "sentences": [
+   {
+    "text": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release.",
+    "start": 0.0,
+    "end": 7.163
+   },
+   {
+    "text": "Start with a free Health Check, and upgrade without uploading again.",
+    "start": 7.483,
+    "end": 11.066
    }
   ]
  }

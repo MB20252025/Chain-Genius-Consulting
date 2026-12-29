@@ -120,22 +120,12 @@
   ]
  },
  "findings": {
-  "duration": 13.227,
+  "duration": 6.314,
   "sentences": [
    {
-    "text": "In the report, every finding is ranked by when to act, with its value, the products affected, and the evidence.",
+    "text": "The written report sets out every finding with its value, the products affected and the evidence, ready to share.",
     "start": 0.0,
-    "end": 6.136
-   },
-   {
-    "text": "The top priority is to reorder the dog food now:",
-    "start": 6.456,
-    "end": 9.293
-   },
-   {
-    "text": "25 units, about \u00a3788.",
-    "start": 9.473,
-    "end": 12.907
+    "end": 5.994
    }
   ]
  },
@@ -156,6 +146,131 @@
     "text": "Start with a free Health Check on the same files, and upgrade when you're ready.",
     "start": 9.066,
     "end": 13.076
+   }
+  ]
+ },
+ "ready": {
+  "duration": 11.699,
+  "sentences": [
+   {
+    "text": "When the report is ready, a consultant checks the first one before it's released.",
+    "start": 0.0,
+    "end": 4.266
+   },
+   {
+    "text": "Jo then gets two things in her portal:",
+    "start": 4.586,
+    "end": 6.741
+   },
+   {
+    "text": "the written Diagnostic to download, and her own results pages to explore.",
+    "start": 6.921,
+    "end": 11.379
+   }
+  ]
+ },
+ "overview": {
+  "duration": 10.047,
+  "sentences": [
+   {
+    "text": "The Overview starts with the stock health score and the headline figures.",
+    "start": 0.0,
+    "end": 3.647
+   },
+   {
+    "text": "Below them is what needs doing first, in the same order as the report, and where the business is exposed.",
+    "start": 3.967,
+    "end": 9.727
+   }
+  ]
+ },
+ "stock": {
+  "duration": 9.087,
+  "sentences": [
+   {
+    "text": "Stock and risk shows when each product runs out.",
+    "start": 0.0,
+    "end": 2.752
+   },
+   {
+    "text": "The grain-free dog food has about six days of stock against a seven-day lead time, and nothing on order.",
+    "start": 3.072,
+    "end": 8.767
+   }
+  ]
+ },
+ "forecast": {
+  "duration": 12.733,
+  "sentences": [
+   {
+    "text": "Forecasts shows two years of sales and a twelve-month forecast for every product, with its likely range.",
+    "start": 0.0,
+    "end": 6.014
+   },
+   {
+    "text": "Jo can pick any product.",
+    "start": 6.334,
+    "end": 8.083
+   },
+   {
+    "text": "She sees which method SCIE chose, and how far to rely on it.",
+    "start": 8.403,
+    "end": 12.413
+   }
+  ]
+ },
+ "buy": {
+  "duration": 11.421,
+  "sentences": [
+   {
+    "text": "What to buy lists what to reorder, how much, and by when.",
+    "start": 0.0,
+    "end": 3.008
+   },
+   {
+    "text": "The dog food needs twenty-five units now:",
+    "start": 3.328,
+    "end": 5.738
+   },
+   {
+    "text": "about seven hundred and eighty-eight pounds.",
+    "start": 5.918,
+    "end": 8.264
+   },
+   {
+    "text": "SCIE suggests; Jo decides.",
+    "start": 8.584,
+    "end": 11.101
+   }
+  ]
+ },
+ "suppliers": {
+  "duration": 7.466,
+  "sentences": [
+   {
+    "text": "Suppliers compares promised and actual delivery.",
+    "start": 0.0,
+    "end": 2.666
+   },
+   {
+    "text": "Brightpaw Wholesale delivers on time on only fifty-eight per cent of orders.",
+    "start": 2.986,
+    "end": 7.146
+   }
+  ]
+ },
+ "portal": {
+  "duration": 11.813,
+  "sentences": [
+   {
+    "text": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release.",
+    "start": 0.0,
+    "end": 7.163
+   },
+   {
+    "text": "Start with a free Health Check on the same files, and upgrade when you're ready.",
+    "start": 7.483,
+    "end": 11.493
    }
   ]
  }

@@ -37,25 +37,50 @@ const analyse = { id: 'analyse', lead: LEAD, dur: dur('analyse'), chapter: '06',
   { type: 'html', t0: 0, t1: 99, build(L, b) { b.band = el('div', ''); b.band.style.cssText = 'position:absolute;left:224px;top:738px;width:1472px;height:200px;border-radius:0 0 14px 14px;background:linear-gradient(180deg,rgba(16,40,59,0),rgba(16,40,59,.82) 45%)'; L.appendChild(b.band); const row = el('div', ''); row.style.cssText = 'position:absolute;left:224px;width:1472px;top:800px;display:flex;justify-content:center;gap:22px'; L.appendChild(row); b.c = AREAS.map(a => { const d = el('div', 'chip', a); d.style.position = 'relative'; row.appendChild(d); return d; }); },
     draw(L, t, b) { const s0 = S('analyse', 0), s1 = E('analyse', 0); b.band.style.opacity = easeOut(ramp(t, s0, s0 + .5)); b.c.forEach((d, i) => { const k = easeOut(ramp(t, lerp(s0 + .8, s1 - .6, i / 4), lerp(s0 + .8, s1 - .6, i / 4) + .45)); d.style.opacity = k; d.style.transform = `translateY(${(1 - k) * 18}px)`; }); } },
 ] };
-const i0 = S('intelligence', 0), i1 = S('intelligence', 1), i1e = E('intelligence', 1), at = f => lerp(i1, i1e, f);
-const intelligence = { id: 'intelligence', lead: LEAD, dur: dur('intelligence'), chapter: '07', name: 'Stock intelligence', tag: true, notes: [{ t0: .2, text: "The analysis behind the report: SCIE's own results" }], beats: [
-  { type: 'screen', shot: 'w-stock-charts1', url: '/stock-diagnostic', t0: 0, t1: at(.3), from: { cx: 720, cy: 390, z: 1.65 }, to: { cx: 720, cy: 380, z: 1.8 }, hl: [{ r: 'f1', t0: .8, pad: 6 }] },
-  { type: 'screen', shot: 'w-stock-charts1', url: '/stock-diagnostic', t0: at(.3), t1: at(.55), move: 'none', from: { cx: 1200, cy: 360, z: 1.7 }, hl: [{ r: 'f2', t0: at(.3) + .3, pad: 6 }] },
-  { type: 'screen', shot: 'w-stock-charts2', url: '/stock-diagnostic', t0: at(.55), t1: at(.75), move: 'none', from: { cx: 720, cy: 420, z: 1.6 }, hl: [{ r: 'f3', t0: at(.55) + .3, pad: 6 }] },
-  { type: 'screen', shot: 'w-stock-charts3', url: '/stock-diagnostic', t0: at(.75), t1: 99, from: { cx: 720, cy: 430, z: 1.55 }, to: { cx: 720, cy: 450, z: 1.65 }, hl: [{ r: 'f5', t0: at(.75) + .3, pad: 6 }] },
-] };
-const f1 = S('findings', 1);
-const findings = { id: 'findings', lead: LEAD, dur: dur('findings'), chapter: '08', name: 'Findings and evidence', tag: true, notes: [{ t0: .2, text: 'The Stock Diagnostic SCIE built on our test system' }], beats: [
-  { type: 'docs', t0: 0, t1: 4.2, pages: [page('s-02.jpg')], keys: [[0, 960, 640, .62], [1.0, 960, 640, .62], [2.8, 960, 60 + 300 * s, 1.5], [4.6, 960, 60 + 300 * s, 1.55]], hl: [{ page: 0, pt: [40, 196, 556, 227], t0: 2.6, pad: 6 }, { page: 0, pt: [40, 263, 556, 293], t0: 3.2, pad: 6 }] },
-  { type: 'docs', t0: 4.2, t1: f1 - .2, pages: [page('s-06.jpg')], keys: [[4.2, 960, 60 + 700 * s, 1.35], [f1, 960, 60 + 740 * s, 1.5]], hl: [{ page: 0, pt: [172, 682, 548, 704], t0: 4.8, pad: 6 }, { page: 0, pt: [172, 774, 548, 796], t0: 6.0, pad: 6 }] },
-  { type: 'docs', t0: f1 - .2, t1: 99, pages: [page('s-09.jpg')], keys: [[f1 - .2, 960, 60 + 300 * s, 1.35], [99, 960, 60 + 310 * s, 1.5]], hl: [{ page: 0, pt: [270, 234, 545, 344], t0: f1 + .3, pad: 6 }, { page: 0, pt: [278, 319, 400, 342], t0: f1 + 2.6, pad: 6 }] },
-] };
-const r2 = S('receive', 2);
-const receive = { id: 'receive', lead: LEAD, dur: dur('receive', 1.6), chapter: '09', name: 'Your report', tag: true, fadeOut: 1.0, beats: [
-  { type: 'screen', shot: 's-report-ready', url: '/dashboard', t0: 0, t1: r2 - .3, from: { cx: 960, cy: 520, z: 1.25 }, to: { cx: 960, cy: 560, z: 1.35 }, hl: [{ r: 'readyStep', t0: .4, t1: 2.4, pad: 6 }, { r: 'incl', t0: 2.4, t1: 4.6, pad: 6 }, { r: 'download', t0: 4.6, pad: 8 }] },
-  { type: 'html', t0: r2 - .3, t1: 99, build(L, b) { b.l = el('div', 'title', 'SCIE Diagnostic: Stock'); b.l.style.cssText += 'left:260px;top:300px;font-size:84px'; b.p = el('div', 'title', '<em>£39.99</em> <span style="font-size:34px;font-weight:500;color:#C3D1D7">fixed price, shown before you buy</span>'); b.p.style.cssText += 'left:260px;top:420px;font-size:64px';
+// the customer's results pages and portal, captured on staging (assets/shots-diag2): what Jo sees after release
+const sc = (id, name, ch, beats, extra = {}) => ({ id, lead: LEAD, dur: dur(id), chapter: ch, name, tag: true, beats, ...extra });
+const RS = 'Results pages on our test system: Paws & Claws is fictional';
+const rd2 = S('ready', 2);
+const ready = sc('ready', 'Your report and results', '07', [
+  { type: 'screen', shot: 's-results-button', url: '/dashboard', t0: 0, t1: 99, from: { cx: 960, cy: 600, z: 1.3 }, to: { cx: 900, cy: 840, z: 1.55 }, hl: [{ r: 'download', t0: rd2, t1: rd2 + 1.8, pad: 8 }, { r: 'results', t0: rd2 + 1.9, pad: 8 }],
+    cursor: [[rd2 + 1.4, 1200, 760], [rd2 + 2.9, 'r:results', 'r:results', true]] }]);
+const ov1 = S('overview', 1);
+const overview = sc('overview', 'Results: Overview', '08', [
+  { type: 'screen', shot: 's-results-overview', url: '/dashboard#/results', t0: 0, t1: ov1 - .2, from: { cx: 960, cy: 420, z: 1.5 }, to: { cx: 960, cy: 420, z: 1.6 }, hl: [{ r: 'ring', t0: .5, t1: 2.2, pad: 8 }, { r: 'tiles', t0: 2.2, pad: 8 }] },
+  { type: 'screen', shot: 's-results-overview', url: '/dashboard#/results', t0: ov1 - .2, t1: 99, from: { cx: 960, cy: 700, z: 1.45 }, to: { cx: 960, cy: 740, z: 1.5 }, hl: [{ r: 'find0', t0: ov1 + .3, pad: 6 }, { r: 'exp', t0: ov1 + 2.6, pad: 6 }] },
+], { notes: [{ t0: .2, text: RS }] });
+const st1 = S('stock', 1);
+const stock = sc('stock', 'Results: Stock & risk', '09', [
+  { type: 'screen', shot: 's-results-stock', url: '/dashboard#/results', t0: 0, t1: st1 - .2, from: { cx: 960, cy: 560, z: 1.3 }, to: { cx: 960, cy: 560, z: 1.38 }, hl: [{ r: 'tabs', t0: .2, t1: 1.6, pad: 4 }, { r: 'c1', t0: 1.6, pad: 6 }] },
+  { type: 'screen', shot: 's-results-stock', url: '/dashboard#/results', t0: st1 - .2, t1: 99, from: { cx: 960, cy: 470, z: 1.6 }, to: { cx: 980, cy: 470, z: 1.75 }, hl: [{ r: 'run0', t0: st1 + .2, pad: 6 }, { r: 'bar0', t0: st1 + 2.4, pad: 6 }] },
+]);
+const fc1 = S('forecast', 1), fc2 = S('forecast', 2);
+const forecast = sc('forecast', 'Results: Forecasts', '10', [
+  { type: 'screen', shot: 's-results-forecast', url: '/dashboard#/results', t0: 0, t1: fc1 - .2, from: { cx: 960, cy: 560, z: 1.4 }, to: { cx: 960, cy: 600, z: 1.55 }, hl: [{ r: 'line', t0: .8, pad: 6 }] },
+  { type: 'screen', shot: 's-results-forecast-other', url: '/dashboard#/results', t0: fc1 - .2, t1: 99, from: { cx: 960, cy: 420, z: 1.5 }, to: { cx: 960, cy: 470, z: 1.55 }, hl: [{ r: 'pick', t0: fc1, t1: fc2, pad: 6 }, { r: 'dl', t0: fc2 + .2, pad: 6 }],
+    cursor: [[fc1, 1300, 380], [fc1 + 1.0, 'r:pick', 'r:pick', true]] },
+]);
+const by1 = S('buy', 1), by3 = S('buy', 3);
+const buy = sc('buy', 'Results: What to buy', '11', [
+  { type: 'screen', shot: 's-results-buy', url: '/dashboard#/results', t0: 0, t1: 99, from: { cx: 960, cy: 470, z: 1.45 }, to: { cx: 960, cy: 450, z: 1.75 }, hl: [{ r: 'table', t0: .4, t1: by1, pad: 6 }, { r: 'row0', t0: by1 + .2, pad: 6 }] },
+]);
+const su1 = S('suppliers', 1);
+const suppliers = sc('suppliers', 'Results: Suppliers', '12', [
+  { type: 'screen', shot: 's-results-suppliers', url: '/dashboard#/results', t0: 0, t1: 99, from: { cx: 960, cy: 420, z: 1.75 }, to: { cx: 800, cy: 420, z: 1.95 }, hl: [{ r: 'c1', t0: .4, t1: su1, pad: 6 }, { r: 'bar0', t0: su1 + .2, pad: 6 }] },
+]);
+const findings = sc('findings', 'The written report', '13', [
+  { type: 'docs', t0: 0, t1: 3.2, pages: [page('s-02.jpg')], keys: [[0, 960, 640, .62], [1.2, 960, 640, .62], [3.2, 960, 60 + 300 * s, 1.3]], hl: [{ page: 0, pt: [40, 196, 556, 227], t0: 1.6, pad: 6 }] },
+  { type: 'docs', t0: 3.2, t1: 99, pages: [page('s-06.jpg')], keys: [[3.2, 960, 60 + 700 * s, 1.3], [99, 960, 60 + 740 * s, 1.45]], hl: [{ page: 0, pt: [172, 682, 548, 704], t0: 3.8, pad: 6 }] },
+], { notes: [{ t0: .2, text: 'The Stock Diagnostic SCIE built on our test system' }] });
+const pe = S('portal', 1) - .3, pq = pe / 4;
+const portal = sc('portal', 'Your portal', '14', [
+  { type: 'screen', shot: 's-portal-reports', url: '/dashboard#/reports', t0: 0, t1: pq, move: 'none', from: { cx: 960, cy: 300, z: 1.45 } },
+  { type: 'screen', shot: 's-portal-messages', url: '/dashboard#/messages', t0: pq, t1: 2 * pq, move: 'none', from: { cx: 960, cy: 380, z: 1.4 } },
+  { type: 'screen', shot: 's-portal-billing', url: '/dashboard#/billing', t0: 2 * pq, t1: 3 * pq, move: 'none', from: { cx: 960, cy: 440, z: 1.3 } },
+  { type: 'screen', shot: 's-portal-account', url: '/dashboard#/account', t0: 3 * pq, t1: pe, move: 'none', from: { cx: 960, cy: 440, z: 1.3 } },
+  { type: 'html', t0: pe, t1: 99, build(L, b) { b.l = el('div', 'title', 'SCIE Diagnostic: Stock'); b.l.style.cssText += 'left:260px;top:300px;font-size:84px'; b.p = el('div', 'title', '<em>£39.99</em> <span style="font-size:34px;font-weight:500;color:#C3D1D7">fixed price, shown before you buy</span>'); b.p.style.cssText += 'left:260px;top:420px;font-size:64px';
       b.c = el('div', '', '<span class="cta">Start with a free Health Check →</span>'); b.c.style.cssText = 'position:absolute;left:260px;top:580px'; b.n = el('div', 'note', 'Paws &amp; Claws Pet Supplies is a fictional business. Payment shown in Stripe test mode on our test system.'); b.n.style.cssText += 'left:262px;top:720px;font-size:19px'; L.append(b.l, b.p, b.c, b.n); },
-    draw(L, t, b) { const a = r2 - .3; fadeUp(b.l, t, a + .1); fadeUp(b.p, t, a + .5); fadeUp(b.c, t, a + 1.0); fadeUp(b.n, t, a + 1.6, 10); } },
-] };
-window.TIMELINE = { scenes: [intro, understand, register, upload, validate, pay, analyse, intelligence, findings, receive] };
+    draw(L, t, b) { const a = pe; fadeUp(b.l, t, a + .1); fadeUp(b.p, t, a + .5); fadeUp(b.c, t, a + 1.0); fadeUp(b.n, t, a + 1.6, 10); } },
+], { dur: dur('portal', 1.6), fadeOut: 1.0 });
+window.TIMELINE = { scenes: [intro, understand, register, upload, validate, pay, analyse, ready, overview, stock, forecast, buy, suppliers, findings, portal] };
 })();

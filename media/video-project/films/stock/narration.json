@@ -35,18 +35,43 @@
   "caption": "SCIE then analyses stock cover, demand and forecasts, reordering, excess stock and suppliers. In this video, the analysis time is shortened."
  },
  {
-  "id": "intelligence",
-  "text": "It finds that the grain-free dog food has about six days of stock, against a seven-day lead time. It forecasts demand from two years of sales, shows the excess stock tying up cash, and finds a supplier that delivers late on almost four orders in ten.",
-  "caption": "It finds that the grain-free dog food has about six days of stock, against a seven-day lead time. It forecasts demand from two years of sales, shows the excess stock tying up cash, and finds a supplier that delivers late on almost four orders in ten."
+  "id": "ready",
+  "text": "When the report is ready, a consultant checks the first one before it's released. Jo then gets two things in her portal: the written Diagnostic to download, and her own results pages to explore.",
+  "caption": "When the report is ready, a consultant checks the first one before it's released. Jo then gets two things in her portal: the written Diagnostic to download, and her own results pages to explore."
+ },
+ {
+  "id": "overview",
+  "text": "The Overview starts with the stock health score and the headline figures. Below them is what needs doing first, in the same order as the report, and where the business is exposed.",
+  "caption": "The Overview starts with the stock health score and the headline figures. Below them is what needs doing first, in the same order as the report, and where the business is exposed."
+ },
+ {
+  "id": "stock",
+  "text": "Stock and risk shows when each product runs out. The grain-free dog food has about six days of stock against a seven-day lead time, and nothing on order.",
+  "caption": "Stock and risk shows when each product runs out. The grain-free dog food has about six days of stock against a seven-day lead time, and nothing on order."
+ },
+ {
+  "id": "forecast",
+  "text": "Forecasts shows two years of sales and a twelve-month forecast for every product, with its likely range. Jo can pick any product. She sees which method S C I E chose, and how far to rely on it.",
+  "caption": "Forecasts shows two years of sales and a twelve-month forecast for every product, with its likely range. Jo can pick any product. She sees which method SCIE chose, and how far to rely on it."
+ },
+ {
+  "id": "buy",
+  "text": "What to buy lists what to reorder, how much, and by when. The dog food needs twenty-five units now: about seven hundred and eighty-eight pounds. S C I E suggests; Jo decides.",
+  "caption": "What to buy lists what to reorder, how much, and by when. The dog food needs twenty-five units now: about seven hundred and eighty-eight pounds. SCIE suggests; Jo decides."
+ },
+ {
+  "id": "suppliers",
+  "text": "Suppliers compares promised and actual delivery. Bright Paw Wholesale delivers on time on only fifty-eight per cent of orders.",
+  "caption": "Suppliers compares promised and actual delivery. Brightpaw Wholesale delivers on time on only fifty-eight per cent of orders."
  },
  {
   "id": "findings",
-  "text": "In the report, every finding is ranked by when to act, with its value, the products affected, and the evidence. The top priority is to reorder the dog food now: twenty-five units, about seven hundred and eighty-eight pounds.",
-  "caption": "In the report, every finding is ranked by when to act, with its value, the products affected, and the evidence. The top priority is to reorder the dog food now: 25 units, about £788."
+  "text": "The written report sets out every finding with its value, the products affected and the evidence, ready to share.",
+  "caption": "The written report sets out every finding with its value, the products affected and the evidence, ready to share."
  },
  {
-  "id": "receive",
-  "text": "The finished Diagnostic is released in the portal to download, after a consultant has checked the first report. Files are deleted thirty days later. Start with a free Health Check on the same files, and upgrade when you're ready.",
-  "caption": "The finished Diagnostic is released in the portal to download, after a consultant has checked the first report. Files are deleted 30 days later. Start with a free Health Check on the same files, and upgrade when you're ready."
+  "id": "portal",
+  "text": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check on the same files, and upgrade when you're ready.",
+  "caption": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check on the same files, and upgrade when you're ready."
  }
 ]

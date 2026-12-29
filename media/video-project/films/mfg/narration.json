@@ -30,18 +30,43 @@
   "caption": "The Manufacturing Diagnostic is £59.99, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system, and the analysis time is shortened."
  },
  {
-  "id": "intelligence",
-  "text": "S C I E follows demand through each bill of materials. Forty-two materials need ordering now, and four have no stock left, against lead times of up to thirty-seven days. It scores every supplier on delivery, and flags six as unreliable. Because the stock records and purchase orders disagree about what is already on order, it says to check that first.",
-  "caption": "SCIE follows demand through each bill of materials. 42 materials need ordering now, and four have no stock left, against lead times of up to 37 days. It scores every supplier on delivery, and flags six as unreliable. Because the stock records and purchase orders disagree about what is already on order, it says to check that first."
+  "id": "ready",
+  "text": "Once a consultant has checked the first report, it's released. Sam gets two things in the portal: the written Diagnostic to download, and his own results pages to explore.",
+  "caption": "Once a consultant has checked the first report, it's released. Sam gets two things in the portal: the written Diagnostic to download, and his own results pages to explore."
+ },
+ {
+  "id": "overview",
+  "text": "The Overview gives the health score and headline figures for all a hundred and fifty products and materials, then what needs doing first, in the same order as the report.",
+  "caption": "The Overview gives the health score and headline figures for all a hundred and fifty products and materials, then what needs doing first, in the same order as the report."
+ },
+ {
+  "id": "stock",
+  "text": "Stock and risk compares days of cover with lead times, for finished products and for materials. Four materials have no stock left, against lead times of up to thirty-seven days.",
+  "caption": "Stock and risk compares days of cover with lead times, for finished products and for materials. Four materials have no stock left, against lead times of up to thirty-seven days."
+ },
+ {
+  "id": "forecast",
+  "text": "The Forecasts page shows the sales history of every product, and a twelve-month forecast with its likely range and the method S C I E chose.",
+  "caption": "The Forecasts page shows the sales history of every product, and a twelve-month forecast with its likely range and the method SCIE chose."
+ },
+ {
+  "id": "buy",
+  "text": "What to buy follows demand through every bill of materials. Forty-two materials need ordering now, each with its supplier and quantity.",
+  "caption": "What to buy follows demand through every bill of materials. Forty-two materials need ordering now, each with its supplier and quantity."
+ },
+ {
+  "id": "suppliers",
+  "text": "Materials and suppliers compares promised and actual lead times, scores every supplier on delivery, and shows production against plan.",
+  "caption": "Materials and suppliers compares promised and actual lead times, scores every supplier on delivery, and shows production against plan."
  },
  {
   "id": "findings",
-  "text": "The report sets out eight findings, from two products at critical risk of running out to over a hundred thousand pounds of excess stock, with every material to order, its supplier, quantity and act-by date.",
-  "caption": "The report sets out eight findings, from two products at critical risk of running out to over £100,000 of excess stock, with every material to order, its supplier, quantity and act-by date."
+  "text": "The written report sets out eight findings, from two products at critical risk to over a hundred thousand pounds of excess stock, with the evidence for each.",
+  "caption": "The written report sets out eight findings, from two products at critical risk to over a hundred thousand pounds of excess stock, with the evidence for each."
  },
  {
-  "id": "receive",
-  "text": "The finished Manufacturing Diagnostic is released in the portal, after a consultant has checked the first report. Files are deleted thirty days later. Start with a free Health Check, and upgrade without uploading again.",
-  "caption": "The finished Manufacturing Diagnostic is released in the portal, after a consultant has checked the first report. Files are deleted 30 days later. Start with a free Health Check, and upgrade without uploading again."
+  "id": "portal",
+  "text": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check, and upgrade without uploading again.",
+  "caption": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check, and upgrade without uploading again."
  }
 ]

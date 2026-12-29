@@ -3,6 +3,7 @@
  "output": "stock-diagnostic",
  "shots": [
   "assets/shots-diag",
+  "assets/shots-diag2",
   "assets/shots-web"
  ]
 }
