@@ -18,6 +18,7 @@ import { jobFromToken, runQueue } from './lib/render-jobs.js';
 import { learnOrigin } from './lib/site.js';
 import { withSettings } from './lib/settings.js';
 import { d1Files } from './lib/d1-files.js';
+import { isVideo, videoResponse } from './lib/media-range.js';
 import { counted, record, report as queryReport } from './lib/measure.js';
 import { retryOutbox } from './lib/mail.js';
 import { remind } from './lib/reminders.js';
@@ -77,6 +78,7 @@ async function handle(req, env, exec) {
     await learnOrigin(env, req);
     if (url.pathname.startsWith('/api/')) return withSecurity(await api(req, await withSettings(env), exec));
     const res = url.pathname.startsWith('/scie/') ? null : await env.ASSETS.fetch(req);
+    if (isVideo(url.pathname)) return withSecurity(await videoResponse(req, res), { noStore: false }); // byte ranges for Safari (lib/media-range.js)
     if (url.pathname.startsWith('/scie/')) { // the SCIE app: for the consultant (and the platform's own report renderer)
       // the platform's own report renderer, holding a running job's token, may open SCIE (it reads only that job's case)
       if (req.headers.get('X-CG-Render') && await jobFromToken(env, req.headers.get('X-CG-Render'))) return withSecurity(await env.ASSETS.fetch(req), { scie: true, noStore: true });

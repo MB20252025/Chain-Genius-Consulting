@@ -190,3 +190,6 @@ There is no essential engineering work left before a reviewed first customer. In
 - Videos: four films with narration and captions (see media/video-project/README.md). Narration checked by offline machine transcription
   against the script; not yet listened to by a person.
 - Tests: static 11/11, links 18/18, site 8/8, browser 53/53 locally; no engine, portal or Worker code changed; no test counts changed.
+- Defect found and fixed: Cloudflare's static assets (staging confirmed: 200, no Content-Range) answer video requests with the whole
+  file, which Safari on iPhone and iPad will not play. src/lib/media-range.js (used only for /resources/video/*.mp4) answers single
+  byte ranges with 206 and impossible ones with 416; everything else is unchanged. Full platform suite 37/37 (879 checks) afterwards.
