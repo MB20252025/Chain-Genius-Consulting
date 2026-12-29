@@ -27,3 +27,4 @@ Run: video capture diagnostic
 Run: build status
 Run: build status
 Run: build status
+Run: build status

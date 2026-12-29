@@ -1,0 +1,7 @@
+// Read-only: Cloudflare's own per-minute request outcomes for the STAGING Worker (Workers Analytics GraphQL), so a request
+// that was stopped (for example for CPU time) can be told apart from an application error. Prints counts only.
+const A = process.env.CLOUDFLARE_ACCOUNT_ID, T = process.env.CLOUDFLARE_API_TOKEN, FROM = process.argv[2], TO = process.argv[3];
+const q = `query($a:String!,$f:Time!,$t:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:200,filter:{scriptName:"chain-genius-staging",datetime_geq:$f,datetime_leq:$t},orderBy:[datetimeMinute_ASC]){sum{requests errors subrequests}quantiles{cpuTimeP50 cpuTimeP99 wallTimeP99}dimensions{datetimeMinute status}}}}}`;
+const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${T}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, variables: { a: A, f: FROM, t: TO } }) });
+const d = await r.json(); if (d.errors && d.errors.length) { console.log('analytics not readable:', d.errors.map(e => e.message).join('; ').slice(0, 300)); process.exit(0); }
+for (const x of d.data.viewer.accounts[0].workersInvocationsAdaptive) console.log(x.dimensions.datetimeMinute, x.dimensions.status, 'requests', x.sum.requests, 'errors', x.sum.errors, 'cpu p50/p99 µs', Math.round(x.quantiles.cpuTimeP50), Math.round(x.quantiles.cpuTimeP99));
