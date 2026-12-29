@@ -1,0 +1,127 @@
+{
+ "problem": {
+  "duration": 21.528,
+  "sentences": [
+   {
+    "text": "Most businesses already hold the information they need to manage their stock well.",
+    "start": 0.0,
+    "end": 4.072
+   },
+   {
+    "text": "It sits in spreadsheets and business systems:",
+    "start": 4.392,
+    "end": 6.803
+   },
+   {
+    "text": "stock counts, sales, purchase orders, supplier lists, and bills of materials.",
+    "start": 6.983,
+    "end": 11.163
+   },
+   {
+    "text": "The hard part is joining it up.",
+    "start": 11.483,
+    "end": 13.381
+   },
+   {
+    "text": "Shortages, excess stock, late suppliers and missing materials stay hidden across separate files, until they cost sales, or cash.",
+    "start": 13.701,
+    "end": 21.208
+   }
+  ]
+ },
+ "solution": {
+  "duration": 21.212,
+  "sentences": [
+   {
+    "text": "Chain Genius built SCIE, the Supply Chain Intelligence Engine, to do that work.",
+    "start": 0.0,
+    "end": 5.119
+   },
+   {
+    "text": "It reads the exports you already have, checks what the data can support, and analyses every product, material and supplier.",
+    "start": 5.439,
+    "end": 12.265
+   },
+   {
+    "text": "The result is structured intelligence:",
+    "start": 12.585,
+    "end": 14.782
+   },
+   {
+    "text": "findings ranked by urgency, each with its value, the evidence behind it, and a practical next step.",
+    "start": 14.962,
+    "end": 20.892
+   }
+  ]
+ },
+ "stock": {
+  "duration": 12.797,
+  "sentences": [
+   {
+    "text": "For a business that buys and sells stock, the Stock Diagnostic shows which products will run short before a new order can arrive, what to reorder and when, where cash is tied up in slow stock, and which suppliers deliver late.",
+    "start": 0.0,
+    "end": 12.477
+   }
+  ]
+ },
+ "mfg": {
+  "duration": 12.007,
+  "sentences": [
+   {
+    "text": "For a manufacturer, the Manufacturing Diagnostic goes further.",
+    "start": 0.0,
+    "end": 3.882
+   },
+   {
+    "text": "It follows demand through each bill of materials to the materials you need, when to order them, and which suppliers put production at risk.",
+    "start": 4.202,
+    "end": 11.687
+   }
+  ]
+ },
+ "value": {
+  "duration": 20.045,
+  "sentences": [
+   {
+    "text": "Seeing these issues earlier gives you time to act:",
+    "start": 0.0,
+    "end": 2.624
+   },
+   {
+    "text": "to order before a shortage, to hold back on slow stock, or to talk to a supplier.",
+    "start": 2.804,
+    "end": 7.496
+   },
+   {
+    "text": "SCIE suggests, and you decide.",
+    "start": 7.816,
+    "end": 10.099
+   },
+   {
+    "text": "Every report says how far the data can be relied on, your first report is checked by a consultant, and your data is never used to train artificial intelligence.",
+    "start": 10.419,
+    "end": 19.725
+   }
+  ]
+ },
+ "outro": {
+  "duration": 7.742,
+  "sentences": [
+   {
+    "text": "Start with a free Health Check, using the exports you already have.",
+    "start": 0.0,
+    "end": 3.454
+   },
+   {
+    "text": "Smarter decisions.",
+    "start": 3.774,
+    "end": 5.182
+   },
+   {
+    "text": "A more resilient supply chain.",
+    "start": 5.502,
+    "end": 7.422
+   }
+  ]
+ }
+}

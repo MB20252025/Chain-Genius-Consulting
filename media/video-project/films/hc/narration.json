@@ -1,0 +1,47 @@
+[
+ {
+  "id": "intro",
+  "text": "Every business that holds stock asks the same questions. What should we reorder? What is about to run out? Where is our cash tied up? Meet S C I E, the Supply Chain Intelligence Engine from Chain Genius.",
+  "caption": "Every business that holds stock asks the same questions. What should we reorder? What is about to run out? Where is our cash tied up? Meet SCIE, the Supply Chain Intelligence Engine from Chain Genius."
+ },
+ {
+  "id": "discover",
+  "text": "S C I E turns the stock, sales and purchasing exports you already have into a clear, written report. There is no software to install, and nothing to change in the way you work.",
+  "caption": "SCIE turns the stock, sales and purchasing exports you already have into a clear, written report. There is no software to install, and nothing to change in the way you work."
+ },
+ {
+  "id": "choose",
+  "text": "Start with a free Health Check. When you want the full picture, the S C I E Diagnostic is a fixed price, shown before you buy: thirty-nine pounds ninety-nine for stock businesses, or fifty-nine pounds ninety-nine for manufacturers.",
+  "caption": "Start with a free Health Check. When you want the full picture, the SCIE Diagnostic is a fixed price, shown before you buy: £39.99 for stock businesses, or £59.99 for manufacturers."
+ },
+ {
+  "id": "register",
+  "text": "Here, a fictional pet shop, Paws and Claws, creates an account and starts a free Health Check.",
+  "caption": "Here, a fictional pet shop, Paws & Claws, creates an account and starts a free Health Check."
+ },
+ {
+  "id": "upload",
+  "text": "Jo uploads five everyday spreadsheets: a product list, a stock count, monthly sales, a supplier list, and purchase orders. S C I E recognises what each file holds, and matches the columns, showing how sure it is, and why.",
+  "caption": "Jo uploads five everyday spreadsheets: a product list, a stock count, monthly sales, a supplier list, and purchase orders. SCIE recognises what each file holds, and matches the columns, showing how sure it is, and why."
+ },
+ {
+  "id": "analyse",
+  "text": "Before anything is sent, S C I E checks what the data can support. Then the analysis runs, across stock health, demand, reordering, suppliers and cash.",
+  "caption": "Before anything is sent, SCIE checks what the data can support. Then the analysis runs, across stock health, demand, reordering, suppliers and cash."
+ },
+ {
+  "id": "understand",
+  "text": "The Diagnostic ranks every finding by urgency, with its value, the products affected, and the evidence behind it. For Paws and Claws: a grain-free dog food with about six days of stock, against a seven-day lead time. Seven hundred and eighty-eight pounds of purchases needed now, or this week. And over twenty-seven thousand pounds of yearly sales, relying on one supplier that is often late.",
+  "caption": "The Diagnostic ranks every finding by urgency, with its value, the products affected, and the evidence behind it. For Paws & Claws: a grain-free dog food with about six days of stock, against a seven-day lead time. £788 of purchases needed now, or this week. And over £27,000 of yearly sales, relying on one supplier that is often late."
+ },
+ {
+  "id": "report",
+  "text": "It all arrives as a clear, professional report, ready to download from your portal. Your first report is checked personally by your consultant, and your files are deleted thirty days after it is released.",
+  "caption": "It all arrives as a clear, professional report, ready to download from your portal. Your first report is checked personally by your consultant, and your files are deleted 30 days after it is released."
+ },
+ {
+  "id": "outro",
+  "text": "Smarter decisions. A more resilient supply chain. Start your free Health Check with Chain Genius today.",
+  "caption": "Smarter decisions. A more resilient supply chain. Start your free Health Check with Chain Genius today."
+ }
+]

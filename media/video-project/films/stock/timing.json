@@ -1,0 +1,162 @@
+{
+ "intro": {
+  "duration": 13.619,
+  "sentences": [
+   {
+    "text": "SCIE Diagnostic: Stock is the full analysis for businesses that buy and sell finished products:",
+    "start": 0.0,
+    "end": 6.122
+   },
+   {
+    "text": "retailers, wholesalers and online shops.",
+    "start": 6.302,
+    "end": 8.819
+   },
+   {
+    "text": "Here it is from start to finish, with a fictional pet shop, Paws & Claws.",
+    "start": 9.139,
+    "end": 13.299
+   }
+  ]
+ },
+ "understand": {
+  "duration": 10.142,
+  "sentences": [
+   {
+    "text": "The demonstration page shows what it covers, and what you provide:",
+    "start": 0.0,
+    "end": 3.669
+   },
+   {
+    "text": "a product list, a stock count and monthly sales, plus supplier lists and purchase orders if you have them.",
+    "start": 3.849,
+    "end": 9.822
+   }
+  ]
+ },
+ "register": {
+  "duration": 5.95,
+  "sentences": [
+   {
+    "text": "Jo creates an account in the customer portal, and chooses SCIE Diagnostic: Stock.",
+    "start": 0.0,
+    "end": 5.63
+   }
+  ]
+ },
+ "upload": {
+  "duration": 10.388,
+  "sentences": [
+   {
+    "text": "She uploads the shop's five spreadsheets, exactly as its systems produce them.",
+    "start": 0.0,
+    "end": 4.372
+   },
+   {
+    "text": "SCIE recognises each file and matches the columns, saying how sure it is, and why.",
+    "start": 4.692,
+    "end": 10.068
+   }
+  ]
+ },
+ "validate": {
+  "duration": 9.493,
+  "sentences": [
+   {
+    "text": "Before anything is sent, SCIE checks what the data can support.",
+    "start": 0.0,
+    "end": 3.925
+   },
+   {
+    "text": "Ten analyses are ready, and the two that need bills of materials don't apply to a shop.",
+    "start": 4.245,
+    "end": 9.173
+   }
+  ]
+ },
+ "pay": {
+  "duration": 9.578,
+  "sentences": [
+   {
+    "text": "The Diagnostic is a fixed price of \u00a339.99, paid by card through Stripe before sending.",
+    "start": 0.0,
+    "end": 6.101
+   },
+   {
+    "text": "Here, Stripe's test mode is shown, on our test system.",
+    "start": 6.421,
+    "end": 9.258
+   }
+  ]
+ },
+ "analyse": {
+  "duration": 8.981,
+  "sentences": [
+   {
+    "text": "SCIE then analyses stock cover, demand and forecasts, reordering, excess stock and suppliers.",
+    "start": 0.0,
+    "end": 5.76
+   },
+   {
+    "text": "In this video, the analysis time is shortened.",
+    "start": 6.08,
+    "end": 8.661
+   }
+  ]
+ },
+ "intelligence": {
+  "duration": 14.833,
+  "sentences": [
+   {
+    "text": "It finds that the grain-free dog food has about six days of stock, against a seven-day lead time.",
+    "start": 0.0,
+    "end": 5.532
+   },
+   {
+    "text": "It forecasts demand from two years of sales, shows the excess stock tying up cash, and finds a supplier that delivers late on almost four orders in ten.",
+    "start": 5.852,
+    "end": 14.513
+   }
+  ]
+ },
+ "findings": {
+  "duration": 13.227,
+  "sentences": [
+   {
+    "text": "In the report, every finding is ranked by when to act, with its value, the products affected, and the evidence.",
+    "start": 0.0,
+    "end": 6.136
+   },
+   {
+    "text": "The top priority is to reorder the dog food now:",
+    "start": 6.456,
+    "end": 9.293
+   },
+   {
+    "text": "25 units, about \u00a3788.",
+    "start": 9.473,
+    "end": 12.907
+   }
+  ]
+ },
+ "receive": {
+  "duration": 13.396,
+  "sentences": [
+   {
+    "text": "The finished Diagnostic is released in the portal to download, after a consultant has checked the first report.",
+    "start": 0.0,
+    "end": 6.08
+   },
+   {
+    "text": "Files are deleted 30 days later.",
+    "start": 6.4,
+    "end": 8.746
+   },
+   {
+    "text": "Start with a free Health Check on the same files, and upgrade when you're ready.",
+    "start": 9.066,
+    "end": 13.076
+   }
+  ]
+ }
+}

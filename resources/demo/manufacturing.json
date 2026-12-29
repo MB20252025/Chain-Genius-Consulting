@@ -1,0 +1,364 @@
+{
+ "business": "Northstar Industrial Components",
+ "fictional": true,
+ "stockDate": "31 Oct 2026",
+ "package": "diagnostic-manufacturing",
+ "source": "SCIE's own analysis of the fictional Northstar dataset (tests/fixtures/northstar, SCIE's data template: products, materials, bills of materials, purchase orders and production history); extracted 29 Dec 2026 from SCIE's view models; the published sample Diagnostic (resources/sample-diagnostic-manufacturing.pdf) is built from the same file.",
+ "headline": {
+  "items": 150,
+  "products": 50,
+  "materials": 100,
+  "stockValue": 2533596,
+  "fgValue": 922704,
+  "rmValue": 1610892,
+  "excess": 106934
+ },
+ "materialStatus": {
+  "view": "mrp-status",
+  "labels": [
+   "ORDER NOW",
+   "Order soon",
+   "Plan",
+   "Covered"
+  ],
+  "values": [
+   42,
+   20,
+   34,
+   4
+  ]
+ },
+ "materialCover": {
+  "view": "rm-cover-lt",
+  "rows": [
+   {
+    "id": "RM001",
+    "name": "Steel Plate Grade 1",
+    "cover": 0,
+    "lead": 36.9
+   },
+   {
+    "id": "RM014",
+    "name": "Aluminium Bar Grade 4",
+    "cover": 0,
+    "lead": 10
+   },
+   {
+    "id": "RM043",
+    "name": "Electrical Connector Grade 3",
+    "cover": 0,
+    "lead": 22.1
+   },
+   {
+    "id": "RM067",
+    "name": "Copper Cable Grade 7",
+    "cover": 0,
+    "lead": 28
+   },
+   {
+    "id": "RM027",
+    "name": "Bearing Grade 7",
+    "cover": 0.4,
+    "lead": 10.7
+   },
+   {
+    "id": "RM085",
+    "name": "Protective Coating Grade 5",
+    "cover": 2.6,
+    "lead": 23.1
+   },
+   {
+    "id": "RM049",
+    "name": "Electrical Connector Grade 9",
+    "cover": 4.7,
+    "lead": 29.5
+   },
+   {
+    "id": "RM045",
+    "name": "Electrical Connector Grade 5",
+    "cover": 6.3,
+    "lead": 15.8
+   }
+  ]
+ },
+ "materialCoverBands": {
+  "view": "ov-cover-rm",
+  "labels": [
+   "0–7d",
+   "7–30d",
+   "30–60d",
+   "60–90d",
+   ">90d",
+   "No demand"
+  ],
+  "values": [
+   10,
+   36,
+   35,
+   15,
+   4,
+   0
+  ]
+ },
+ "supplierOnTime": {
+  "view": "su-otd-fill",
+  "rows": [
+   {
+    "id": "SUP003",
+    "name": "Precision Bearings UK",
+    "onTime": 23.8,
+    "fill": 99.2
+   },
+   {
+    "id": "SUP011",
+    "name": "Harbour Steel Trading",
+    "onTime": 31.2,
+    "fill": 99.5
+   },
+   {
+    "id": "SUP010",
+    "name": "Pioneer Plastics UK",
+    "onTime": 33.3,
+    "fill": 100
+   },
+   {
+    "id": "SUP008",
+    "name": "Summit Packaging Ltd",
+    "onTime": 42.9,
+    "fill": 98.6
+   },
+   {
+    "id": "SUP002",
+    "name": "Northern Polymers Ltd",
+    "onTime": 42.9,
+    "fill": 100
+   },
+   {
+    "id": "SUP001",
+    "name": "Apex Metals Ltd",
+    "onTime": 50,
+    "fill": 100
+   },
+   {
+    "id": "SUP004",
+    "name": "Crown Fasteners Ltd",
+    "onTime": 52.4,
+    "fill": 100
+   },
+   {
+    "id": "SUP005",
+    "name": "Meridian Electrical Supplies",
+    "onTime": 52.4,
+    "fill": 97.0
+   },
+   {
+    "id": "SUP009",
+    "name": "Redwood Engineering Supplies",
+    "onTime": 52.4,
+    "fill": 98.0
+   },
+   {
+    "id": "SUP006",
+    "name": "Westbridge Components",
+    "onTime": 52.4,
+    "fill": 99.5
+   },
+   {
+    "id": "SUP013",
+    "name": "Oakfield Industrial Products",
+    "onTime": 55.6,
+    "fill": 100
+   },
+   {
+    "id": "SUP012",
+    "name": "Vertex Motion Systems",
+    "onTime": 55.6,
+    "fill": 100
+   },
+   {
+    "id": "SUP014",
+    "name": "Cobalt Coatings Ltd",
+    "onTime": 61.1,
+    "fill": 98.7
+   },
+   {
+    "id": "SUP015",
+    "name": "Sterling Castings Ltd",
+    "onTime": 61.1,
+    "fill": 99.6
+   },
+   {
+    "id": "SUP007",
+    "name": "Atlas Industrial Materials",
+    "onTime": 80,
+    "fill": 100
+   }
+  ]
+ },
+ "supplierLeadTime": {
+  "view": "su-lt",
+  "rows": [
+   {
+    "id": "SUP001",
+    "name": "Apex Metals Ltd",
+    "stated": 35,
+    "observed": 36.9
+   },
+   {
+    "id": "SUP008",
+    "name": "Summit Packaging Ltd",
+    "stated": 28,
+    "observed": 30.6
+   },
+   {
+    "id": "SUP004",
+    "name": "Crown Fasteners Ltd",
+    "stated": 28,
+    "observed": 29.5
+   },
+   {
+    "id": "SUP007",
+    "name": "Atlas Industrial Materials",
+    "stated": 28,
+    "observed": 27.6
+   },
+   {
+    "id": "SUP011",
+    "name": "Harbour Steel Trading",
+    "stated": 21,
+    "observed": 26.2
+   },
+   {
+    "id": "SUP010",
+    "name": "Pioneer Plastics UK",
+    "stated": 21,
+    "observed": 23.1
+   },
+   {
+    "id": "SUP013",
+    "name": "Oakfield Industrial Products",
+    "stated": 21,
+    "observed": 22.1
+   },
+   {
+    "id": "SUP003",
+    "name": "Precision Bearings UK",
+    "stated": 14,
+    "observed": 19.8
+   }
+  ]
+ },
+ "valueByMaterialGroup": {
+  "view": "ov-group",
+  "labels": [
+   "Packaging Kit",
+   "Cast Housing",
+   "Fastener Kit",
+   "Polymer Seal",
+   "Bearing",
+   "Electrical Connector"
+  ],
+  "values": [
+   222607,
+   218357,
+   184257,
+   183497,
+   160338,
+   151846
+  ]
+ },
+ "attainment": {
+  "view": "pa-chart",
+  "labels": [
+   "FG004",
+   "FG015",
+   "FG023",
+   "FG009",
+   "FG011",
+   "FG044",
+   "FG020",
+   "FG043"
+  ],
+  "values": [
+   81.05263157894737,
+   82.9090909090909,
+   84.36363636363636,
+   85.2,
+   85.41176470588235,
+   88.8,
+   91.76470588235294,
+   92
+  ]
+ },
+ "reorderPoints": {
+  "view": "rp-verdicts",
+  "labels": [
+   "Existing ROP insufficient",
+   "Existing ROP possibly excessive",
+   "Broadly aligned"
+  ],
+  "values": [
+   22,
+   96,
+   32
+  ]
+ },
+ "findings": [
+  {
+   "n": 1,
+   "tier": "Act now",
+   "title": "42 materials need ordering now (15 suppliers): urgent, but check what is already on order before buying",
+   "impact": "Products using these materials sell about £900,099 a month on average (sales at risk if supply runs short, not a loss). Indicative new orders, to verify first: £1,497,960 at recorded unit cost (purchasing value, not a loss).",
+   "confidence": "Low"
+  },
+  {
+   "n": 2,
+   "tier": "Act now",
+   "title": "2 finished products are at critical risk of running out",
+   "impact": "These products sell about £50,700 a month on average (sales at risk, not a loss).",
+   "confidence": "Low"
+  },
+  {
+   "n": 3,
+   "tier": "Act this week",
+   "title": "Verify on-order quantities before ordering",
+   "impact": "Not a money figure: it affects suggested order quantities.",
+   "confidence": "High"
+  },
+  {
+   "n": 4,
+   "tier": "Act this week",
+   "title": "14 materials to order this week (9 suppliers): urgent, but check what is already on order before buying",
+   "impact": "Products using these materials sell about £480,094 a month on average (sales at risk if supply runs short, not a loss). Indicative new orders, to verify first: £379,324 at recorded unit cost (purchasing value, not a loss).",
+   "confidence": "Low"
+  },
+  {
+   "n": 5,
+   "tier": "Monitor",
+   "title": "6 suppliers deliver unreliably",
+   "impact": "Products depending on these suppliers sell about £999,944 a month on average (sales at risk, not a loss).",
+   "confidence": "Medium"
+  },
+  {
+   "n": 6,
+   "tier": "Monitor",
+   "title": "£106,934 of stock is above 90 days of need",
+   "impact": "Up to £106,934 of stock value above need, at recorded unit cost (an upper bound, not a saving).",
+   "confidence": "Medium"
+  },
+  {
+   "n": 7,
+   "tier": "Monitor",
+   "title": "Review reorder points (22 items look too low)",
+   "impact": "Not a money figure.",
+   "confidence": "Medium"
+  },
+  {
+   "n": 8,
+   "tier": "Monitor",
+   "title": "6 materials to order within 2 weeks (6 suppliers): check what is already on order before buying",
+   "impact": "Products using these materials sell about £274,648 a month on average (sales at risk if supply runs short, not a loss). Indicative new orders, to verify first: £110,823 at recorded unit cost (purchasing value, not a loss).",
+   "confidence": "Low"
+  }
+ ]
+}

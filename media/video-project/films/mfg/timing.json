@@ -1,0 +1,152 @@
+{
+ "intro": {
+  "duration": 18.035,
+  "sentences": [
+   {
+    "text": "SCIE Diagnostic: Manufacturing is for businesses that make products from materials.",
+    "start": 0.0,
+    "end": 5.607
+   },
+   {
+    "text": "It includes everything in the Stock Diagnostic, and adds bills of materials, materials planning, purchasing and production.",
+    "start": 5.927,
+    "end": 12.988
+   },
+   {
+    "text": "Here it is with a fictional manufacturer, Northstar Industrial Components.",
+    "start": 13.308,
+    "end": 17.715
+   }
+  ]
+ },
+ "understand": {
+  "duration": 11.547,
+  "sentences": [
+   {
+    "text": "Northstar makes 50 products from 100 materials, bought from 15 suppliers.",
+    "start": 0.0,
+    "end": 4.65
+   },
+   {
+    "text": "A shortage of one material can stop a product being made:",
+    "start": 4.97,
+    "end": 7.872
+   },
+   {
+    "text": "that is why a manufacturer needs more than a stock analysis.",
+    "start": 8.052,
+    "end": 11.227
+   }
+  ]
+ },
+ "register": {
+  "duration": 5.056,
+  "sentences": [
+   {
+    "text": "Sam creates an account, and chooses SCIE Diagnostic: Manufacturing.",
+    "start": 0.0,
+    "end": 4.736
+   }
+  ]
+ },
+ "upload": {
+  "duration": 11.74,
+  "sentences": [
+   {
+    "text": "He uploads one workbook, prepared with the Chain Genius data template:",
+    "start": 0.0,
+    "end": 4.074
+   },
+   {
+    "text": "products, materials, bills of materials, purchase orders and production history.",
+    "start": 4.254,
+    "end": 8.625
+   },
+   {
+    "text": "SCIE recognises every sheet.",
+    "start": 8.945,
+    "end": 11.42
+   }
+  ]
+ },
+ "validate": {
+  "duration": 8.83,
+  "sentences": [
+   {
+    "text": "All twelve analyses are ready, including bills of materials, and production and material requirements, which the Stock Diagnostic does not include.",
+    "start": 0.0,
+    "end": 8.51
+   }
+  ]
+ },
+ "pay": {
+  "duration": 11.56,
+  "sentences": [
+   {
+    "text": "The Manufacturing Diagnostic is \u00a359.99, paid by card through Stripe before sending.",
+    "start": 0.0,
+    "end": 6.013
+   },
+   {
+    "text": "Here, Stripe's test mode is shown, on our test system, and the analysis time is shortened.",
+    "start": 6.333,
+    "end": 11.24
+   }
+  ]
+ },
+ "intelligence": {
+  "duration": 21.152,
+  "sentences": [
+   {
+    "text": "SCIE follows demand through each bill of materials.",
+    "start": 0.0,
+    "end": 3.2
+   },
+   {
+    "text": "42 materials need ordering now, and four have no stock left, against lead times of up to 37 days.",
+    "start": 3.52,
+    "end": 10.148
+   },
+   {
+    "text": "It scores every supplier on delivery, and flags six as unreliable.",
+    "start": 10.468,
+    "end": 14.541
+   },
+   {
+    "text": "Because the stock records and purchase orders disagree about what is already on order, it says to check that first.",
+    "start": 14.861,
+    "end": 20.832
+   }
+  ]
+ },
+ "findings": {
+  "duration": 11.9,
+  "sentences": [
+   {
+    "text": "The report sets out eight findings, from two products at critical risk of running out to over \u00a3100,000 of excess stock, with every material to order, its supplier, quantity and act-by date.",
+    "start": 0.0,
+    "end": 11.58
+   }
+  ]
+ },
+ "receive": {
+  "duration": 13.223,
+  "sentences": [
+   {
+    "text": "The finished Manufacturing Diagnostic is released in the portal, after a consultant has checked the first report.",
+    "start": 0.0,
+    "end": 6.334
+   },
+   {
+    "text": "Files are deleted 30 days later.",
+    "start": 6.654,
+    "end": 9.0
+   },
+   {
+    "text": "Start with a free Health Check, and upgrade without uploading again.",
+    "start": 9.32,
+    "end": 12.903
+   }
+  ]
+ }
+}

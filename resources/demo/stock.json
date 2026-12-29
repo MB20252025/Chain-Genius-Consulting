@@ -1,0 +1,328 @@
+{
+ "business": "Paws & Claws Pet Supplies",
+ "fictional": true,
+ "stockDate": "30 Nov 2026",
+ "package": "diagnostic-stock",
+ "source": "SCIE's own analysis of the fictional Paws & Claws dataset (examples/generate.js 'pet-shop'), matched with the portal's matching code; extracted 29 Dec 2026 from SCIE's view models. Reorder and supplier figures: the reseller section of the published sample Diagnostic (resources/sample-diagnostic-retail.pdf), built from the same data.",
+ "headline": {
+  "items": 25,
+  "stockValue": 4256,
+  "excess": 1122,
+  "health": 94
+ },
+ "coverVsLeadTime": {
+  "view": "fg-cover-lt",
+  "rows": [
+   {
+    "id": "PS-1003",
+    "name": "Grain-free dog food 12kg",
+    "cover": 5.9,
+    "lead": 7
+   },
+   {
+    "id": "PS-1001",
+    "name": "Adult dog food chicken 2kg",
+    "cover": 33.8,
+    "lead": 7
+   },
+   {
+    "id": "PS-1012",
+    "name": "Clumping cat litter 10L",
+    "cover": 34.4,
+    "lead": 7
+   },
+   {
+    "id": "PS-1025",
+    "name": "Flea treatment cat 3-pack",
+    "cover": 34.5,
+    "lead": 7
+   },
+   {
+    "id": "PS-1024",
+    "name": "Poo bags 120-pack",
+    "cover": 35.1,
+    "lead": 7
+   },
+   {
+    "id": "PS-1007",
+    "name": "Dry cat food salmon 2kg",
+    "cover": 35.3,
+    "lead": 7
+   },
+   {
+    "id": "PS-1015",
+    "name": "Timothy hay 1kg",
+    "cover": 39.3,
+    "lead": 7
+   },
+   {
+    "id": "PS-1006",
+    "name": "Cat food pouches 12-pack",
+    "cover": 40.6,
+    "lead": 7
+   }
+  ]
+ },
+ "coverBands": {
+  "view": "ov-cover-fg",
+  "labels": [
+   "0–7d",
+   "7–30d",
+   "30–60d",
+   "60–90d",
+   ">90d",
+   "No demand"
+  ],
+  "values": [
+   1,
+   0,
+   16,
+   6,
+   2,
+   0
+  ]
+ },
+ "forecast": {
+  "view": "df-chart",
+  "product": "PS-1001",
+  "name": "Adult dog food chicken 2kg",
+  "months": [
+   "Dec 2024",
+   "Jan 2025",
+   "Feb 2025",
+   "Mar 2025",
+   "Apr 2025",
+   "May 2025",
+   "Jun 2025",
+   "Jul 2025",
+   "Aug 2025",
+   "Sep 2025",
+   "Oct 2025",
+   "Nov 2025",
+   "Dec 2025",
+   "Jan 2026",
+   "Feb 2026",
+   "Mar 2026",
+   "Apr 2026",
+   "May 2026",
+   "Jun 2026",
+   "Jul 2026",
+   "Aug 2026",
+   "Sep 2026",
+   "Oct 2026",
+   "Nov 2026"
+  ],
+  "actual": [
+   31,
+   34,
+   31,
+   35,
+   41,
+   47,
+   40,
+   45,
+   41,
+   35,
+   31,
+   30,
+   41,
+   38,
+   45,
+   41,
+   39,
+   37,
+   43,
+   47,
+   39,
+   40,
+   34,
+   42
+  ],
+  "forecast": [
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336,
+   40.833333333333336
+  ],
+  "high": [
+   46.45164554419929,
+   46.56291005266576,
+   46.672054654536005,
+   46.77919609248085,
+   46.88444077202321,
+   46.98788599932934,
+   47.089621034715776,
+   47.18972799433573,
+   47.28828262595914,
+   47.385354979689595,
+   47.481009990502486,
+   47.57530798637248
+  ],
+  "low": [
+   35.215021122467384,
+   35.103756614000915,
+   34.994612012130666,
+   34.88747057418582,
+   34.78222589464346,
+   34.67878066733733,
+   34.577045631950895,
+   34.47693867233094,
+   34.37838404070753,
+   34.28131168697708,
+   34.185656676164186,
+   34.09135868029419
+  ],
+  "forecastFrom": "Dec 2026"
+ },
+ "valueByFamily": {
+  "view": "ov-family",
+  "labels": [
+   "Accessories",
+   "Dog food",
+   "Cat food",
+   "Litter",
+   "Treats",
+   "Small animal",
+   "Health"
+  ],
+  "values": [
+   1691,
+   997,
+   628,
+   334,
+   290,
+   184,
+   132
+  ]
+ },
+ "abc": {
+  "view": "he-abc-fg",
+  "rows": [
+   {
+    "cls": "A",
+    "items": 11,
+    "pctValue": 80.0,
+    "pctStock": 49.1
+   },
+   {
+    "cls": "B",
+    "items": 7,
+    "pctValue": 13.9,
+    "pctStock": 16.4
+   },
+   {
+    "cls": "C",
+    "items": 7,
+    "pctValue": 6.1,
+    "pctStock": 34.5
+   }
+  ]
+ },
+ "excess": {
+  "view": "ex-classes + priority finding 2",
+  "total": 1122,
+  "largest": [
+   [
+    "PS-1019 Dog raincoat small",
+    987
+   ],
+   [
+    "PS-1023 Hamster wheel deluxe",
+    135
+   ]
+  ],
+  "classes": {
+   "Excess stock": 1,
+   "Slow-moving": 6,
+   "Obsolete": 1,
+   "No demand": 0,
+   "Not Assessed": 0
+  }
+ },
+ "reorder": {
+  "source": "sample report, section 5",
+  "rows": [
+   {
+    "product": "PS-1003 Grain-free dog food 12kg",
+    "status": "Act now",
+    "actBy": "30 Nov 2026",
+    "available": 4,
+    "onOrder": 0,
+    "leadTime": 12,
+    "suggested": 25,
+    "value": 788
+   }
+  ]
+ },
+ "supplier": {
+  "source": "sample report, findings R4 and R5",
+  "name": "Brightpaw Wholesale",
+  "orders": 36,
+  "lateShare": 39,
+  "lateRule": "more than 3 days late",
+  "leadTypical": 10,
+  "leadSlow10": 18,
+  "spendShare": 42.8,
+  "soleSourceProducts": 6,
+  "salesRelying": 27201,
+  "notAssessed": 3
+ },
+ "findings": [
+  {
+   "tier": "Act now",
+   "title": "Stock already critically low",
+   "amount": "£126",
+   "what": "cost to restore safety stock",
+   "basis": "Calculated",
+   "products": 1
+  },
+  {
+   "tier": "Act now",
+   "title": "Supplier orders past their due date",
+   "amount": "£114",
+   "what": "outstanding order value",
+   "basis": "Recorded",
+   "products": 1
+  },
+  {
+   "tier": "Act now",
+   "title": "Purchases needed now or this week",
+   "amount": "£788",
+   "what": "purchase cost; SCIE suggests, places no orders",
+   "basis": "Calculated",
+   "products": 1
+  },
+  {
+   "tier": "Act this week",
+   "title": "Sales depending on a single, often-late supplier",
+   "amount": "£27,201",
+   "what": "yearly sales relying on it (not a loss)",
+   "basis": "Calculated",
+   "products": 6
+  },
+  {
+   "tier": "Act this week",
+   "title": "Open orders for products already in excess",
+   "amount": "£225",
+   "what": "order value (an upper bound)",
+   "basis": "Recorded",
+   "products": 1
+  },
+  {
+   "tier": "Monitor",
+   "title": "Stock beyond 90 days of cover",
+   "amount": "£1,122",
+   "what": "stock at cost",
+   "basis": "Calculated",
+   "products": 2
+  }
+ ]
+}

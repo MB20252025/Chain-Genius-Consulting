@@ -1,0 +1,8 @@
+{
+ "title": "SCIE Diagnostic: Manufacturing, customer journey",
+ "output": "manufacturing-diagnostic",
+ "shots": [
+  "assets/shots-diag",
+  "assets/shots-web"
+ ]
+}

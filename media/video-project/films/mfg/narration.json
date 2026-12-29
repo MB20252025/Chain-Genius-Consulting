@@ -1,0 +1,47 @@
+[
+ {
+  "id": "intro",
+  "text": "S C I E Diagnostic: Manufacturing is for businesses that make products from materials. It includes everything in the Stock Diagnostic, and adds bills of materials, materials planning, purchasing and production. Here it is with a fictional manufacturer, Northstar Industrial Components.",
+  "caption": "SCIE Diagnostic: Manufacturing is for businesses that make products from materials. It includes everything in the Stock Diagnostic, and adds bills of materials, materials planning, purchasing and production. Here it is with a fictional manufacturer, Northstar Industrial Components."
+ },
+ {
+  "id": "understand",
+  "text": "Northstar makes fifty products from a hundred materials, bought from fifteen suppliers. A shortage of one material can stop a product being made: that is why a manufacturer needs more than a stock analysis.",
+  "caption": "Northstar makes 50 products from 100 materials, bought from 15 suppliers. A shortage of one material can stop a product being made: that is why a manufacturer needs more than a stock analysis."
+ },
+ {
+  "id": "register",
+  "text": "Sam creates an account, and chooses S C I E Diagnostic: Manufacturing.",
+  "caption": "Sam creates an account, and chooses SCIE Diagnostic: Manufacturing."
+ },
+ {
+  "id": "upload",
+  "text": "He uploads one workbook, prepared with the Chain Genius data template: products, materials, bills of materials, purchase orders and production history. S C I E recognises every sheet.",
+  "caption": "He uploads one workbook, prepared with the Chain Genius data template: products, materials, bills of materials, purchase orders and production history. SCIE recognises every sheet."
+ },
+ {
+  "id": "validate",
+  "text": "All twelve analyses are ready, including bills of materials, and production and material requirements, which the Stock Diagnostic does not include.",
+  "caption": "All twelve analyses are ready, including bills of materials, and production and material requirements, which the Stock Diagnostic does not include."
+ },
+ {
+  "id": "pay",
+  "text": "The Manufacturing Diagnostic is fifty-nine pounds ninety-nine, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system, and the analysis time is shortened.",
+  "caption": "The Manufacturing Diagnostic is £59.99, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system, and the analysis time is shortened."
+ },
+ {
+  "id": "intelligence",
+  "text": "S C I E follows demand through each bill of materials. Forty-two materials need ordering now, and four have no stock left, against lead times of up to thirty-seven days. It scores every supplier on delivery, and flags six as unreliable. Because the stock records and purchase orders disagree about what is already on order, it says to check that first.",
+  "caption": "SCIE follows demand through each bill of materials. 42 materials need ordering now, and four have no stock left, against lead times of up to 37 days. It scores every supplier on delivery, and flags six as unreliable. Because the stock records and purchase orders disagree about what is already on order, it says to check that first."
+ },
+ {
+  "id": "findings",
+  "text": "The report sets out eight findings, from two products at critical risk of running out to over a hundred thousand pounds of excess stock, with every material to order, its supplier, quantity and act-by date.",
+  "caption": "The report sets out eight findings, from two products at critical risk of running out to over £100,000 of excess stock, with every material to order, its supplier, quantity and act-by date."
+ },
+ {
+  "id": "receive",
+  "text": "The finished Manufacturing Diagnostic is released in the portal, after a consultant has checked the first report. Files are deleted thirty days later. Start with a free Health Check, and upgrade without uploading again.",
+  "caption": "The finished Manufacturing Diagnostic is released in the portal, after a consultant has checked the first report. Files are deleted 30 days later. Start with a free Health Check, and upgrade without uploading again."
+ }
+]

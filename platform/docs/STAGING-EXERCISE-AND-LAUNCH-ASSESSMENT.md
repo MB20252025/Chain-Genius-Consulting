@@ -169,3 +169,24 @@ There is no essential engineering work left before a reviewed first customer. In
 - Not changed: calculations, findings, logic, safeguards, prices, entitlements, terms, tests or baselines.
 - Evidence: local platform suites 37/37 (879 checks, Test Centre separately in CI), SCIE fast tier green at accepted counts; CI on the final commit green (SCIE guard + 84 tests; platform check-baseline 0 failed, 0 pending); staging journey 27/27, with J19 now also capturing the homepage, SCIE and pricing pages on phone and desktop after scrolling, and failing on any image that does not load.
 - Production: not deployed. Requires the owner's explicit approval after reviewing staging. Live Stripe stays off and needs separate approval.
+
+## Website demonstrations, charts and videos (29 Dec 2026, staging release for owner review)
+
+- Production: 19bf1ac deployed 29 Dec 2026 (owner approval, option A: same live-payments request as #37). Verified read-only:
+  post-deploy check (health 200, production database, pages 200, catalogue prices unchanged, no Stripe settings stored so checkout stays
+  closed) and the public site check 29/29, including the redesign's font and report image (the live site serves that release).
+- Homepage: the faint "Start free" button (1.3:1 contrast) rebuilt as a primary button (5.1:1); a measured contrast audit of every
+  control and every text element on all 23 pages, desktop and phone, now reports none below WCAG AA (fixed: that button, a demo grey,
+  a dark-panel paragraph, and an older faint link on How it works). Introduction video; "See SCIE at work" cards; the Free Health Check
+  journey video beside How it works, labelled as a Health Check (not a paid Diagnostic; sample Diagnostic pages; analysis time shortened).
+- New pages: stock-diagnostic.html and manufacturing-diagnostic.html. Each: the fictional business and its data, the journey video,
+  six charts drawn from SCIE's own results (resources/demo/*.json, extracted from SCIE's view models; each names its SCIE view), ranked
+  findings from the sample report, a preview of that report with the PDF, what you provide and receive, the price and the next step.
+  Charts are labelled as SCIE's analysis screens; the report presents the same results as figures, findings and tables (it has no charts).
+- Manufacturing sample report rebuilt from current code (same figures as 12 Dec; newer sections added). The staging-built Diagnostics
+  for both fictional businesses match the published samples figure for figure.
+- Quarterly Stock Review: "Quoted individually: consultancy work priced for your business. You receive a written quotation and accept it
+  before paying; nothing is charged until then." Marked data-quoted so a price entered later cannot turn it into a fixed-price claim.
+- Videos: four films with narration and captions (see media/video-project/README.md). Narration checked by offline machine transcription
+  against the script; not yet listened to by a person.
+- Tests: static 11/11, links 18/18, site 8/8, browser 53/53 locally; no engine, portal or Worker code changed; no test counts changed.

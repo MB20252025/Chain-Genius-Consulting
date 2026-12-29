@@ -1,0 +1,32 @@
+[
+ {
+  "id": "problem",
+  "text": "Most businesses already hold the information they need to manage their stock well. It sits in spreadsheets and business systems: stock counts, sales, purchase orders, supplier lists, and bills of materials. The hard part is joining it up. Shortages, excess stock, late suppliers and missing materials stay hidden across separate files, until they cost sales, or cash.",
+  "caption": "Most businesses already hold the information they need to manage their stock well. It sits in spreadsheets and business systems: stock counts, sales, purchase orders, supplier lists, and bills of materials. The hard part is joining it up. Shortages, excess stock, late suppliers and missing materials stay hidden across separate files, until they cost sales, or cash."
+ },
+ {
+  "id": "solution",
+  "text": "Chain Genius built S C I E, the Supply Chain Intelligence Engine, to do that work. It reads the exports you already have, checks what the data can support, and analyses every product, material and supplier. The result is structured intelligence: findings ranked by urgency, each with its value, the evidence behind it, and a practical next step.",
+  "caption": "Chain Genius built SCIE, the Supply Chain Intelligence Engine, to do that work. It reads the exports you already have, checks what the data can support, and analyses every product, material and supplier. The result is structured intelligence: findings ranked by urgency, each with its value, the evidence behind it, and a practical next step."
+ },
+ {
+  "id": "stock",
+  "text": "For a business that buys and sells stock, the Stock Diagnostic shows which products will run short before a new order can arrive, what to reorder and when, where cash is tied up in slow stock, and which suppliers deliver late.",
+  "caption": "For a business that buys and sells stock, the Stock Diagnostic shows which products will run short before a new order can arrive, what to reorder and when, where cash is tied up in slow stock, and which suppliers deliver late."
+ },
+ {
+  "id": "mfg",
+  "text": "For a manufacturer, the Manufacturing Diagnostic goes further. It follows demand through each bill of materials to the materials you need, when to order them, and which suppliers put production at risk.",
+  "caption": "For a manufacturer, the Manufacturing Diagnostic goes further. It follows demand through each bill of materials to the materials you need, when to order them, and which suppliers put production at risk."
+ },
+ {
+  "id": "value",
+  "text": "Seeing these issues earlier gives you time to act: to order before a shortage, to hold back on slow stock, or to talk to a supplier. S C I E suggests, and you decide. Every report says how far the data can be relied on, your first report is checked by a consultant, and your data is never used to train artificial intelligence.",
+  "caption": "Seeing these issues earlier gives you time to act: to order before a shortage, to hold back on slow stock, or to talk to a supplier. SCIE suggests, and you decide. Every report says how far the data can be relied on, your first report is checked by a consultant, and your data is never used to train artificial intelligence."
+ },
+ {
+  "id": "outro",
+  "text": "Start with a free Health Check, using the exports you already have. Smarter decisions. A more resilient supply chain.",
+  "caption": "Start with a free Health Check, using the exports you already have. Smarter decisions. A more resilient supply chain."
+ }
+]

@@ -1,0 +1,52 @@
+[
+ {
+  "id": "intro",
+  "text": "S C I E Diagnostic: Stock is the full analysis for businesses that buy and sell finished products: retailers, wholesalers and online shops. Here it is from start to finish, with a fictional pet shop, Paws and Claws.",
+  "caption": "SCIE Diagnostic: Stock is the full analysis for businesses that buy and sell finished products: retailers, wholesalers and online shops. Here it is from start to finish, with a fictional pet shop, Paws & Claws."
+ },
+ {
+  "id": "understand",
+  "text": "The demonstration page shows what it covers, and what you provide: a product list, a stock count and monthly sales, plus supplier lists and purchase orders if you have them.",
+  "caption": "The demonstration page shows what it covers, and what you provide: a product list, a stock count and monthly sales, plus supplier lists and purchase orders if you have them."
+ },
+ {
+  "id": "register",
+  "text": "Jo creates an account in the customer portal, and chooses S C I E Diagnostic: Stock.",
+  "caption": "Jo creates an account in the customer portal, and chooses SCIE Diagnostic: Stock."
+ },
+ {
+  "id": "upload",
+  "text": "She uploads the shop's five spreadsheets, exactly as its systems produce them. S C I E recognises each file and matches the columns, saying how sure it is, and why.",
+  "caption": "She uploads the shop's five spreadsheets, exactly as its systems produce them. SCIE recognises each file and matches the columns, saying how sure it is, and why."
+ },
+ {
+  "id": "validate",
+  "text": "Before anything is sent, S C I E checks what the data can support. Ten analyses are ready, and the two that need bills of materials don't apply to a shop.",
+  "caption": "Before anything is sent, SCIE checks what the data can support. Ten analyses are ready, and the two that need bills of materials don't apply to a shop."
+ },
+ {
+  "id": "pay",
+  "text": "The Diagnostic is a fixed price of thirty-nine pounds ninety-nine, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system.",
+  "caption": "The Diagnostic is a fixed price of £39.99, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system."
+ },
+ {
+  "id": "analyse",
+  "text": "S C I E then analyses stock cover, demand and forecasts, reordering, excess stock and suppliers. In this video, the analysis time is shortened.",
+  "caption": "SCIE then analyses stock cover, demand and forecasts, reordering, excess stock and suppliers. In this video, the analysis time is shortened."
+ },
+ {
+  "id": "intelligence",
+  "text": "It finds that the grain-free dog food has about six days of stock, against a seven-day lead time. It forecasts demand from two years of sales, shows the excess stock tying up cash, and finds a supplier that delivers late on almost four orders in ten.",
+  "caption": "It finds that the grain-free dog food has about six days of stock, against a seven-day lead time. It forecasts demand from two years of sales, shows the excess stock tying up cash, and finds a supplier that delivers late on almost four orders in ten."
+ },
+ {
+  "id": "findings",
+  "text": "In the report, every finding is ranked by when to act, with its value, the products affected, and the evidence. The top priority is to reorder the dog food now: twenty-five units, about seven hundred and eighty-eight pounds.",
+  "caption": "In the report, every finding is ranked by when to act, with its value, the products affected, and the evidence. The top priority is to reorder the dog food now: 25 units, about £788."
+ },
+ {
+  "id": "receive",
+  "text": "The finished Diagnostic is released in the portal to download, after a consultant has checked the first report. Files are deleted thirty days later. Start with a free Health Check on the same files, and upgrade when you're ready.",
+  "caption": "The finished Diagnostic is released in the portal to download, after a consultant has checked the first report. Files are deleted 30 days later. Start with a free Health Check on the same files, and upgrade when you're ready."
+ }
+]

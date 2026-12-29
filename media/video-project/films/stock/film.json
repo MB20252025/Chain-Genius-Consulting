@@ -1,0 +1,8 @@
+{
+ "title": "SCIE Diagnostic: Stock, customer journey",
+ "output": "stock-diagnostic",
+ "shots": [
+  "assets/shots-diag",
+  "assets/shots-web"
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "title": "Chain Genius introduction",
+ "output": "chain-genius-introduction",
+ "shots": [
+  "assets/shots-web",
+  "assets/shots-hc"
+ ]
+}
