@@ -122,7 +122,15 @@ async function customer(job) {
       const wh = await fetch(BASE + '/api/payments/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${ts},v1=${crypto.createHmac('sha256', WH.value).update(`${ts}.${body}`).digest('hex')}` }, body }); log(job.key, 'payment notification:', wh.status); }
     else log(job.key, 'no order or webhook secret found'); }
   await go('/dashboard.html#/case/' + S.caseId); await sleep(1000); await scrollTo('#submit'); await shot('paid-send', { submit: '#submit', button: '#submit button' });
-  if (await pg.$('#submit button')) { await pg.click('#submit button'); await waitText(/Analysis in progress|Checking your data|analysing/i, 20000); }
+  // the payment notification may still be settling: try the real Send button a few times, logging the portal's own message
+  let sent = false;
+  for (let i = 0; i < 6 && !sent; i++) {
+    if (i) { await sleep(8000); await go('/dashboard.html#/case/' + S.caseId); await sleep(800); }
+    if (!(await pg.$('#submit button'))) { sent = /Analysis in progress|Checking your data|analysing/i.test(await pg.evaluate(() => document.body.innerText)); break; }
+    await pg.click('#submit button'); sent = await waitText(/Analysis in progress|Checking your data|analysing/i, 15000);
+    if (!sent) log(job.key, 'send attempt', i + 1, 'not sent:', (await pg.evaluate(() => (document.getElementById('submit-msg') || {}).textContent || '').catch(() => '')).slice(0, 200));
+  }
+  log(job.key, 'sent:', sent); if (sent) { await sleep(1200); await pg.evaluate(() => scrollTo(0, 0)); await shot('sent', {}); }
   await go('/dashboard.html#/'); await sleep(800); await shot('dashboard-sent', {});
   return S;
 }
