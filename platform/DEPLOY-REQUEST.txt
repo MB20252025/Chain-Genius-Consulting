@@ -18,3 +18,5 @@ Request: deploy chain genius with live payments
 27 Dec 2026 overnight (owner to approve): Test Centre renewal safeguards, test flag on renewal records, owner sale and failed-renewal emails,
 home page fixes and prices section, SCIE material tiles for businesses without materials. No migrations. Staging Stripe run 52049720503; CI green.
 Request: deploy chain genius with live payments
+29 Dec 2026: owner approved production deployment of 558906c (premium redesign plus all work since deploy #37). No migrations. No live payments: plain deploy request.
+Request: deploy chain genius
