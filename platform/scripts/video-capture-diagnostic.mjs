@@ -127,7 +127,9 @@ async function customer(job) {
   for (let i = 0; i < 6 && !sent; i++) {
     if (i) { await sleep(8000); await go('/dashboard.html#/case/' + S.caseId); await sleep(800); }
     if (!(await pg.$('#submit button'))) { sent = /Analysis in progress|Checking your data|analysing/i.test(await pg.evaluate(() => document.body.innerText)); break; }
-    await pg.click('#submit button'); sent = await waitText(/Analysis in progress|Checking your data|analysing/i, 15000);
+    // wait for the portal's own answer to Send (30 Dec 2026): reading page text could match the step list and navigate away mid-request
+    const answer = pg.waitForResponse(r => /\/api\/cases\/[^/]+\/submit$/.test(r.url().split('?')[0]) && r.request().method() === 'POST', { timeout: 30000 }).catch(() => null);
+    await pg.click('#submit button'); const r = await answer; sent = !!(r && r.ok()); if (sent) await waitText(/Analysis in progress|Checking your data|analysing/i, 15000);
     if (!sent) log(job.key, 'send attempt', i + 1, 'not sent:', (await pg.evaluate(() => (document.getElementById('submit-msg') || {}).textContent || '').catch(() => '')).slice(0, 200));
   }
   log(job.key, 'sent:', sent); if (sent) { await sleep(1200); await pg.evaluate(() => scrollTo(0, 0)); await shot('sent', {}); }
@@ -161,7 +163,9 @@ async function finish(S) {
   await br.close();
 }
 const runs = [];
-for (const job of JOBS) { try { runs.push(await customer(job)); } catch (e) { log('ERROR', job.key, (e && e.message || String(e)).replace(/[\w.+-]+@[\w.-]+/g, '<email>')); } }
+// "Run: video capture diagnostic s" or "... m" captures one package only (30 Dec 2026); without a letter, both
+const ONLY = ((fs.readFileSync(new URL('../STAGING-RUN.txt', import.meta.url), 'utf8').match(/^Run: video capture diagnostic(?: ([sm]))?\s*$/gm) || []).pop() || '').match(/ ([sm])\s*$/);
+for (const job of JOBS.filter(j => !ONLY || j.key === ONLY[1])) { try { runs.push(await customer(job)); } catch (e) { log('ERROR', job.key, (e && e.message || String(e)).replace(/[\w.+-]+@[\w.-]+/g, '<email>')); } }
 await Promise.all(runs.map(S => finish(S).catch(e => log('ERROR finishing', S.job.key, String(e && e.message || e).replace(/[\w.+-]+@[\w.-]+/g, '<email>')))));
 manifest.errors = errors.slice(0, 20).map(s => s.replace(/[\w.+-]+@[\w.-]+/g, '<email>'));
 fs.writeFileSync(OUT + '/manifest.json', JSON.stringify(manifest, null, 1)); log('shots:', manifest.shots.length, 'page errors:', errors.length);
