@@ -33,3 +33,4 @@ Run: journey
 Run: video capture diagnostic
 Run: build status
 Run: video capture diagnostic m
+Run: video capture
