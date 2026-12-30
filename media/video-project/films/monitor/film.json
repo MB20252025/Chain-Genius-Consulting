@@ -1,0 +1,7 @@
+{
+ "title": "SCIE Monitor: month by month",
+ "output": "scie-monitor",
+ "shots": [
+  "assets/shots-mon"
+ ]
+}

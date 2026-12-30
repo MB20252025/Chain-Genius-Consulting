@@ -443,3 +443,4 @@ p a{color:var(--green-dark)}.on-dark p a,.hp-hero p a,footer a{color:inherit}
 .dc-fig{min-width:0}
 @media(max-width:600px){.dc-table thead{display:none}.dc-table,.dc-table tbody,.dc-table tr{display:block}.dc-table tbody th{display:block;min-width:0;border-bottom:0;padding:10px 0 4px}.dc-table td{display:flex;justify-content:space-between;gap:12px;padding:7px 0;white-space:normal}.dc-table td::before{content:attr(data-label);color:var(--muted);font-size:13px}}
 @media(max-width:620px){.dc-row{grid-template-columns:minmax(0,1fr) 84px}.dc-val small{white-space:nowrap}}
+.dm-vid{margin-top:22px}

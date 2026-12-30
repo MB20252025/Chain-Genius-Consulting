@@ -1,0 +1,32 @@
+[
+ {
+  "id": "intro",
+  "text": "Some problems need more than an automated report. For those, you can work with a Chain Genius consultant, and every piece of work is agreed in writing first.",
+  "caption": "Some problems need more than an automated report. For those, you can work with a Chain Genius consultant, and every piece of work is agreed in writing first."
+ },
+ {
+  "id": "ask",
+  "text": "Jo's dog food keeps running short, even when she reorders on time. She asks about it from Messages in her portal.",
+  "caption": "Jo's dog food keeps running short, even when she reorders on time. She asks about it from Messages in her portal."
+ },
+ {
+  "id": "reply",
+  "text": "The consultant replies in the same place, explains what the work would involve, and sends a written quotation.",
+  "caption": "The consultant replies in the same place, explains what the work would involve, and sends a written quotation."
+ },
+ {
+  "id": "quote",
+  "text": "The quotation sets out the scope and how long it's valid. The price is set for each piece of work, so it isn't shown here. Nothing is charged unless Jo agrees to it, and then she pays through Stripe.",
+  "caption": "The quotation sets out the scope and how long it's valid. The price is set for each piece of work, so it isn't shown here. Nothing is charged unless Jo agrees to it, and then she pays through Stripe."
+ },
+ {
+  "id": "differ",
+  "text": "An automated report, like a Diagnostic or S C I E Monitor, answers what your data can show, at a fixed price. Consultancy investigates your particular problem, agrees the changes with you, and follows them up.",
+  "caption": "An automated report, like a Diagnostic or SCIE Monitor, answers what your data can show, at a fixed price. Consultancy investigates your particular problem, agrees the changes with you, and follows them up."
+ },
+ {
+  "id": "outro",
+  "text": "To ask about consultancy, including the Quarterly Stock Review, send a message from your portal, or use the contact page.",
+  "caption": "To ask about consultancy, including the Quarterly Stock Review, send a message from your portal, or use the contact page."
+ }
+]

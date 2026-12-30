@@ -1,0 +1,37 @@
+[
+ {
+  "id": "intro",
+  "text": "A Diagnostic is a snapshot. S C I E Monitor keeps watching, month by month, for businesses that buy and sell stock. Here it is with the same fictional pet shop, Paws and Claws.",
+  "caption": "A Diagnostic is a snapshot. SCIE Monitor keeps watching, month by month, for businesses that buy and sell stock. Here it is with the same fictional pet shop, Paws and Claws."
+ },
+ {
+  "id": "subscribe",
+  "text": "After her Stock Diagnostic, Jo can subscribe from her portal, paying by card through Stripe. It's twenty-nine pounds ninety-nine a month, or two hundred and ninety-nine pounds ninety-nine a year. The annual plan gives twelve monthly refreshes across the year, one each month, not twelve at once.",
+  "caption": "After her Stock Diagnostic, Jo can subscribe from her portal, paying by card through Stripe. It's £29.99 a month, or £299.99 a year. The annual plan gives 12 monthly refreshes across the year, one each month, not 12 at once."
+ },
+ {
+  "id": "refresh",
+  "text": "Each month, a new refresh becomes available in her portal. She uploads that month's exports, and her saved column matching is reused, so it only takes a few minutes. An unused refresh doesn't carry over to the next month.",
+  "caption": "Each month, a new refresh becomes available in her portal. She uploads that month's exports, and her saved column matching is reused, so it only takes a few minutes. An unused refresh doesn't carry over to the next month."
+ },
+ {
+  "id": "send",
+  "text": "S C I E checks the data as before. The refresh is already covered by her subscription, so she simply sends it.",
+  "caption": "SCIE checks the data as before. The refresh is already covered by her subscription, so she simply sends it."
+ },
+ {
+  "id": "since",
+  "text": "The report now has a new page: Since last report. It counts what's new, what came back, what's still open, and what was resolved. Top of the list: the dog food risk is still open, two reports in a row. Below, her stock position shows what moved since October.",
+  "caption": "The report now has a new page: Since last report. It counts what's new, what came back, what's still open, and what was resolved. Top of the list: the dog food risk is still open, two reports in a row. Below, her stock position shows what moved since October."
+ },
+ {
+  "id": "history",
+  "text": "Everything else is refreshed too: the written report and every results page. And her portal keeps a running history, report by report.",
+  "caption": "Everything else is refreshed too: the written report and every results page. And her portal keeps a running history, report by report."
+ },
+ {
+  "id": "outro",
+  "text": "S C I E Monitor is stock analysis only, with no consultant services, and no free trial. Cancel at any time, and it ends at the end of the period you've paid for.",
+  "caption": "SCIE Monitor is stock analysis only, with no consultant services, and no free trial. Cancel at any time, and it ends at the end of the period you've paid for."
+ }
+]

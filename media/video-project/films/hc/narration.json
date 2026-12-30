@@ -21,8 +21,8 @@
  },
  {
   "id": "upload",
-  "text": "Jo uploads five everyday spreadsheets: a product list, a stock count, monthly sales, a supplier list, and purchase orders. S C I E recognises what each file holds, and matches the columns, showing how sure it is, and why.",
-  "caption": "Jo uploads five everyday spreadsheets: a product list, a stock count, monthly sales, a supplier list, and purchase orders. SCIE recognises what each file holds, and matches the columns, showing how sure it is, and why."
+  "text": "Jo uploads the spreadsheets her shop already keeps: product list, stock count, sales, suppliers and purchase orders, exactly as they are. S C I E works out what each one holds, matches the columns, and says how sure it is.",
+  "caption": "Jo uploads the spreadsheets her shop already keeps: product list, stock count, sales, suppliers and purchase orders, exactly as they are. SCIE works out what each one holds, matches the columns, and says how sure it is."
  },
  {
   "id": "analyse",
@@ -41,12 +41,12 @@
  },
  {
   "id": "results",
-  "text": "In the portal, Jo also gets her results Overview: the stock health score, the headline figures, and what needs attention first. Stock and risk, forecasts, what to buy and suppliers come with the S C I E Diagnostic, with no need to upload again.",
-  "caption": "In the portal, Jo also gets her results Overview: the stock health score, the headline figures, and what needs attention first. Stock and risk, forecasts, what to buy and suppliers come with the SCIE Diagnostic, with no need to upload again."
+  "text": "In the portal, Jo also gets her results Overview: her stock health at a glance, and what needs attention first. The deeper pages, from forecasts to what to buy, open with the S C I E Diagnostic, with no need to upload again.",
+  "caption": "In the portal, Jo also gets her results Overview: her stock health at a glance, and what needs attention first. The deeper pages, from forecasts to what to buy, open with the SCIE Diagnostic, with no need to upload again."
  },
  {
   "id": "outro",
-  "text": "Smarter decisions. A more resilient supply chain. Start your free Health Check with Chain Genius today.",
-  "caption": "Smarter decisions. A more resilient supply chain. Start your free Health Check with Chain Genius today."
+  "text": "Fewer stock-outs. Less cash stuck in stock. Start your free Health Check with Chain Genius today.",
+  "caption": "Fewer stockouts. Less cash stuck in stock. Start your free Health Check with Chain Genius today."
  }
 ]

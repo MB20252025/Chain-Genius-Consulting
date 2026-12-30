@@ -13,7 +13,7 @@ const PW = 595.92;
 const intro = { id: 'intro', lead: LEAD, dur: dur('intro', .4), fadeIn: .01, beats: [{ type: 'html', t0: 0, t1: 99,
   build(L, b) {
     b.logo = el('div', 'logo', `<div class="mark">CG</div><div class="word"><b>Chain Genius</b><small>CONSULTING</small></div>`); b.logo.style.position = 'absolute'; L.appendChild(b.logo);
-    b.slogan = el('div', 'title', 'Smarter Decisions.<br><em>A More Resilient Supply Chain.</em>'); b.slogan.style.cssText += 'left:260px;top:520px;font-size:72px;'; L.appendChild(b.slogan);
+    b.slogan = el('div', 'title', 'Fewer stockouts.<br><em>Less cash stuck in stock.</em>'); b.slogan.style.cssText += 'left:260px;top:520px;font-size:72px;'; L.appendChild(b.slogan);
     b.qs = ['What should we reorder?', 'What is about to run out?', 'Where is our cash tied up?'].map((q, i) => { const d = el('div', 'q', q); d.style.top = (360 + i * 130) + 'px'; L.appendChild(d); return d; });
     b.scie = el('div', 'title', '<span style="font-size:150px;letter-spacing:-.04em">SCIE</span><div style="font-size:52px;font-weight:600;margin-top:18px;color:#fff">Supply Chain <em>Intelligence</em> Engine</div><div style="font-size:24px;font-weight:500;color:rgba(255,255,255,.6);margin-top:26px;letter-spacing:.02em">from Chain Genius Consulting</div>');
     b.scie.style.cssText += 'left:260px;top:330px;'; L.appendChild(b.scie);
@@ -110,7 +110,7 @@ const results = { id: 'results', lead: LEAD, dur: dur('results', .5), chapter: '
 const outro = { id: 'outro', lead: LEAD, dur: dur('outro', 1.4), fadeOut: 1.2, beats: [{ type: 'html', t0: 0, t1: 99,
   build(L, b) {
     b.logo = el('div', 'logo', `<div class="mark">CG</div><div class="word"><b>Chain Genius</b><small>CONSULTING</small></div>`); b.logo.style.cssText = 'position:absolute;left:260px;top:180px;transform:scale(.8);transform-origin:0 50%'; L.appendChild(b.logo);
-    b.l1 = el('div', 'title', 'Smarter Decisions.'); b.l1.style.cssText += 'left:260px;top:380px;font-size:96px'; b.l2 = el('div', 'title', '<em>A More Resilient Supply Chain.</em>'); b.l2.style.cssText += 'left:260px;top:490px;font-size:96px';
+    b.l1 = el('div', 'title', 'Fewer stockouts.'); b.l1.style.cssText += 'left:260px;top:380px;font-size:96px'; b.l2 = el('div', 'title', '<em>Less cash stuck in stock.</em>'); b.l2.style.cssText += 'left:260px;top:490px;font-size:96px';
     b.cta = el('div', '', '<span class="cta">Start with a free Health Check →</span>'); b.cta.style.cssText = 'position:absolute;left:260px;top:680px';
     b.n = el('div', 'note', 'SCIE · Supply Chain Intelligence Engine. Demonstration shown with fictional data.'); b.n.style.cssText += 'left:262px;top:820px';
     L.append(b.l1, b.l2, b.cta, b.n);
