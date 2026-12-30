@@ -112,7 +112,9 @@ ok(got(rM).join() === AREAS.join() && rM.main.data.kind === 'manufacturing' && r
 { const owner = /^(qc|qc_json|qcLevel|reportQuality|commentary|built_commentary|supplierBehaviour|supplierTrends|summary_json|alternatives|probe|shadowInsights|settings)$/;
   const bad = [rS, rM, rMS, rH].flatMap(r => AREAS.concat(['main']).filter(x => r[x].status === 200).flatMap(x => [...keysDeep(r[x].data)].filter(k => owner.test(k))));
   const txt = [rS, rM, rMS].map(r => AREAS.concat(['main']).filter(x => r[x].status === 200).map(x => r[x].text).join('')).join('');
-  ok(bad.length === 0 && !/SCIE-calculated|ROP \((?:recommended|calculated)\)|SafetyRecalc|ROPRecalc|calculated ROP is|"Difference"/.test(txt) && !/SCIE-calculated \(none recorded\)/.test(txt) && !/Risk if SCIE-calculated safety stock were used/.test(txt),
+  // the same rule for every other way a customer receives results: both PDFs and the report history
+  const pdfs = pdfText((await S.get(`/api/cases/${aS.cid}/files/${aS.fid}/download`)).data) + pdfText((await M.get(`/api/cases/${aM.cid}/files/${aM.fid}/download`)).data), hist = JSON.stringify((await S.get('/api/history')).data);
+  ok(bad.length === 0 && !/SCIE-calculated|ROP \((?:recommended|calculated)\)|SafetyRecalc|ROPRecalc|calculated ROP is|"Difference"/.test(txt + hist) && !/SCIE-calculated|ROP \((?:recommended|calculated)\)|calculated ROP is/i.test(pdfs) && !/SCIE-calculated \(none recorded\)/.test(txt) && !/Risk if SCIE-calculated safety stock were used/.test(txt),
     'RA8 nothing owner-only is sent: no quality checks, consultant commentary, supplier trends, shadow analyses, unapproved calculated safety stock or policy comparison', [...new Set(bad)]); }
 // 8. a large business: 1,500 products, complete and served in parts
 { const aB = await assess(BIG, 'diagnostic-stock', scaled(shop, 60)), rB = await all(BIG, aB), st = rB.stock.data || {}, xp = ((rB.excel.data || {}).sheets || []).find(s => s.name === 'Products');

@@ -1,4 +1,4 @@
-import { resultsKey, areaKey, AREAS, forCustomer } from '../lib/results.js';
+import { resultsKey, areaKey, AREAS, forCustomer, noShadow } from '../lib/results.js';
 import { keptUntil } from '../lib/retention.js';
 import { now, addDays, id, caseId as newCaseId, str, oneOf, bad, forbidden, notFound, HttpError, PACKAGES } from '../lib/util.js';
 import { siteUrl } from '../lib/site.js';
@@ -243,10 +243,12 @@ export function customerRoutes(r) {
     const u = requireUser(ctx); if (u.role === 'admin') requireAdmin(ctx); const c = await caseFor(ctx.env, u, p.id), f = await fileFor(ctx.env, u, c, p.fid);
     if (f.kind !== 'report' || f.deleted_at || !f.r2_key || !AREAS.includes(p.area)) throw notFound('No results for this file.');
     const m = await ctx.env.FILES.get(resultsKey(f.r2_key)); if (!m) throw notFound('Results pages are not available for this report.');
-    const main = forCustomer(JSON.parse(new TextDecoder().decode(await m.arrayBuffer())), c.package);
+    const raw = JSON.parse(new TextDecoder().decode(await m.arrayBuffer())), main = forCustomer(raw, c.package);
     if (!main || !(main.areas || []).includes(p.area)) throw forbidden('This part of the results is not included in this report\'s service.');
     const o = await ctx.env.FILES.get(areaKey(f.r2_key, p.area)); if (!o) throw notFound('These results are not available for this report.');
     if (p.area === 'excel') await audit(ctx.env, ctx, 'file.download', { org: c.org_id, case: c.id, detail: { file: f.id, name: 'Results (Excel)', by: u.role } });
+    // results stored before 30 Dec 2026 (evening) may still hold SCIE-calculated safety stock: read and clean those; newer files stream as stored
+    if (!raw.shadowFree) return new Response(JSON.stringify(noShadow(JSON.parse(new TextDecoder().decode(await o.arrayBuffer())))), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' } });
     return new Response(o.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' } });
   });
   r.on('GET', '/api/cases/:id/files/:fid/download', async (ctx, p) => {

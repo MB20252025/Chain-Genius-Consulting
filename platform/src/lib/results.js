@@ -192,7 +192,7 @@ export function packageResults(all, pkg) {
     excel: { sheets: workbookFor(D.workbook, mfg), assumptions: D.assumptions },
   };
   const areas = {}; for (const a of list) if (A[a]) areas[a] = noShadow({ v: RESULTS_VERSION, area: a, pkg, kind, ...A[a] });
-  return { main: noShadow(main), areas };
+  return { main: { ...noShadow(main), shadowFree: 1 }, areas }; // shadowFree: area files stored by this version need no re-check when served
 }
 
 // what the customer receives from the main file. Version 3: already cut to the package when stored, checked again here.
