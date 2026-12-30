@@ -100,7 +100,8 @@ for (const [pkg] of PLAN) {
 for (const g of creds.filter(x => x.kind === 'ready' && !BUILT.has(x.id))) await owner.post(`/api/admin/demo/guests/${g.id}/reset`, { confirm: true });
 
 // ---- 3. what each ready-made guest sees ---------------------------------------------------------------------------------------------
-const EXPECT = { 'health-check': r => r.locked.length === 5 && !r.money, 'diagnostic-stock': r => !r.locked.length && r.kind === 'stock' && !!r.money, 'diagnostic-manufacturing': r => !r.locked.length && r.kind === 'manufacturing' && !!r.production,
+const HC_LOCKED = r => ['stock', 'money', 'forecast', 'buy', 'suppliers', 'data'].every(k => (r.locked || []).includes(k)) && !r.money; // the Free Health Check: overview only, every deeper area locked (Your data too, since the nine areas)
+const EXPECT = { 'health-check': HC_LOCKED, 'diagnostic-stock': r => !r.locked.length && r.kind === 'stock' && !!r.money, 'diagnostic-manufacturing': r => !r.locked.length && r.kind === 'manufacturing' && !!r.production,
   'monitor-monthly': r => !r.locked.length && !!r.monitor && r.pkg === 'monitor', 'quarterly-stock': r => !r.locked.length && !!r.monitor && r.pkg === 'quarterly-stock' };
 const firstReport = async c => { const cs = (await c.get('/api/cases')).data.cases || []; for (const x of cs.filter(y => y.status === 'report-ready')) { const f = (await c.get(`/api/cases/${x.id}`)).data.files.find(y => y.kind === 'report'); if (f) return { cid: x.id, fid: f.id, pkg: x.package, n: cs.length }; } return null; };
 const seen = {};
@@ -130,7 +131,7 @@ for (const g of creds.filter(x => x.kind === 'fresh')) { const c = (await signIn
     const r = d.ok ? await c.post('/api/vouchers/redeem', { code: HV['monitor-monthly'].code, product: 'monitor' }) : { status: 0, data: d }; pre = { ok: r.status === 200, r: r.data }; }
   const j = pre.ok ? await journey(c, pkg, data, code, `Fresh journey check: ${g.label}`) : pre;
   const res = j.ok ? await c.get(`/api/cases/${j.cid}/files/${j.rep}/results`) : null;
-  ok(j.ok && res.status === 200 && (g.package === 'health-check' ? res.data.locked.length === 5 : res.data.locked.length === 0), `S6 fresh journey, ${g.label}: register-to-report with ${code || g.package === 'monitor-monthly' ? 'the handover voucher (no card)' : 'no payment (free)'}, real SCIE, released, results visible`, j.ok ? null : j); }
+  ok(j.ok && res.status === 200 && (g.package === 'health-check' ? HC_LOCKED(res.data) : res.data.locked.length === 0), `S6 fresh journey, ${g.label}: register-to-report with ${code || g.package === 'monitor-monthly' ? 'the handover voucher (no card)' : 'no payment (free)'}, real SCIE, released, results visible`, j.ok ? null : j); }
 { const hcFresh = byPkg('health-check', 'fresh')[0], h = (await signIn(hcFresh.email, hcFresh.password)).c, refused = await h.post('/api/vouchers/redeem', { code: HV['monitor-annual'].code, product: 'monitor' });
   const st = byPkg('diagnostic-stock', 'fresh')[0], c = (await signIn(st.email, st.password)).c, r = await c.post('/api/vouchers/redeem', { code: HV['monitor-annual'].code, product: 'monitor' }), m = (await c.get('/api/catalog')).data.monitor;
   ok(refused.data && refused.data.code === 'diagnostic_first' && r.status === 200 && m && m.plan === 'monitor-annual' && m.refresh, 'S7 SCIE Monitor follows a Diagnostic: refused for a guest without one; after a Diagnostic the annual voucher starts an annual subscription with this month\'s refresh only (12 monthly refreshes over the year, not at once)', { r: r.data, m }); }
