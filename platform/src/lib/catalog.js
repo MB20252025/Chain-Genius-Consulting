@@ -50,14 +50,14 @@ export const FEATURES = [
   ['suppliers', 'Supplier lead times and reliability'], ['manufacturing', 'Materials, bills of materials and production'],
   ['quality', 'Data-quality review and action plan'], ['report', 'Written report'], ['pages', 'Results pages in the portal (charts and forecasts)'], ['repeat', 'Repeated, showing what changed since the last report'],
   ['consultant', 'Consultant review and written commentary'], ['call', 'Findings call with your consultant (up to 90 minutes)']];
-const DIAG = { headline: true, findings: 'All, with evidence', risk: true, forecast: true, excess: true, suppliers: true, manufacturing: false, quality: true, report: 'Full report', pages: 'Six pages', repeat: false, consultant: 'addon', call: 'addon' };
-const MON = { ...DIAG, pages: 'Seven pages (adds what changed since last month)', repeat: 'Every month', consultant: false, call: false };
+const DIAG = { headline: true, findings: 'All, with evidence', risk: true, forecast: true, excess: true, suppliers: true, manufacturing: false, quality: true, report: 'Full report', pages: 'Every area, item by item, with Excel download', repeat: false, consultant: 'addon', call: 'addon' };
+const MON = { ...DIAG, pages: 'Every area, with Excel, plus changes over time', repeat: 'Every month', consultant: false, call: false };
 export const INCLUDES = {
-  'health-check': { headline: true, findings: 'Top 5', risk: true, forecast: false, excess: false, suppliers: false, manufacturing: false, quality: 'Confidence only', report: 'Short summary', pages: 'Overview, with previews of five more', repeat: false, consultant: false, call: 'addon' },
+  'health-check': { headline: true, findings: 'Top 5', risk: true, forecast: false, excess: false, suppliers: false, manufacturing: false, quality: 'Confidence only', report: 'Short summary', pages: 'Overview, with previews of the other areas', repeat: false, consultant: false, call: 'addon' },
   'diagnostic-stock': DIAG,
-  'diagnostic-manufacturing': { ...DIAG, manufacturing: true, pages: 'Seven pages (adds production and materials)' },
-  'quarterly-stock': { ...DIAG, repeat: 'Each quarter, with progress on actions' },
-  'quarterly-manufacturing': { ...DIAG, manufacturing: true, pages: 'Seven pages (adds production and materials)', repeat: 'Each quarter, with progress on actions' },
+  'diagnostic-manufacturing': { ...DIAG, manufacturing: true, pages: 'Every area, with Excel, plus materials and production' },
+  'quarterly-stock': { ...DIAG, pages: 'Every area, with Excel, plus changes over time', repeat: 'Each quarter, with progress on actions' },
+  'quarterly-manufacturing': { ...DIAG, manufacturing: true, pages: 'Every area, with Excel, plus materials, production and changes over time', repeat: 'Each quarter, with progress on actions' },
   // SCIE Monitor: the automated stock service, refreshed monthly; no consultant services of any kind (agreed terms)
   'monitor-monthly': MON, 'monitor-annual': MON, 'monitor': MON,
   'consultant-review': { consultant: true }, 'findings-review': { call: true } };
