@@ -13,7 +13,9 @@ import { CATALOG, paymentsOn } from '../lib/catalog.js';
 import { stripe } from '../lib/stripe.js';
 import { TERMS_VERSION } from './auth.js';
 
-export const QUOTABLE = Object.keys(CATALOG).filter(k => CATALOG[k].quote || CATALOG[k].offer === 'premium');
+// the Quarterly Stock Review is quoted consultancy too (30 Dec 2026, owner approval): one quotation pays for one quarter's review
+export const QUARTERLY = ['quarterly-stock', 'quarterly-manufacturing'];
+export const QUOTABLE = Object.keys(CATALOG).filter(k => CATALOG[k].quote || CATALOG[k].offer === 'premium' || QUARTERLY.includes(k));
 const appUrl = ctx => (ctx.env.APP_URL || new URL(ctx.req.url).origin).replace(/\/$/, '');
 const pounds = p => '£' + (p / 100).toLocaleString('en-GB', { minimumFractionDigits: p % 100 ? 2 : 0 });
 const state = (q, t = Date.now()) => q.status === 'offered' && Date.parse(q.valid_until) < t ? 'expired' : q.status;

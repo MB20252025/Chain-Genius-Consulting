@@ -23,7 +23,11 @@ import { isVideo, videoResponse } from './lib/media-range.js';
 import { counted, record, report as queryReport } from './lib/measure.js';
 import { retryOutbox } from './lib/mail.js';
 import { remind } from './lib/reminders.js';
-import { sweep } from './lib/retention.js';
+import { sweep, retentionReminders } from './lib/retention.js';
+import { sendMail } from './lib/mail.js';
+import { siteUrl } from './lib/site.js';
+import { audit } from './lib/audit.js';
+const keepReminders = (env, at) => retentionReminders(env, at || undefined, { sendMail, siteUrl, audit });
 import { monitorDaily } from './lib/monitor.js';
 import { stripe } from './lib/stripe.js';
 import { paymentsOn } from './lib/catalog.js';
@@ -50,6 +54,7 @@ testRouter.on('POST', '/api/test/legacy-unpaid', async ctx => json((await ctx.en
 testRouter.on('POST', '/api/test/error', async () => { throw new Error('test failure'); });
 testRouter.on('POST', '/api/test/monitor-daily', async ctx => { const at = new URL(ctx.req.url).searchParams.get('at'); return json(await monitorDaily(ctx.env, { at: at || undefined, cancelAtStripe: paymentsOn(ctx.env) ? sid => stripe(ctx.env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })); });
 testRouter.on('POST', '/api/test/remind', async ctx => json(await remind(ctx.env, new URL(ctx.req.url).searchParams.get('at'))));
+testRouter.on('POST', '/api/test/retention-remind', async ctx => json({ sent: await keepReminders(ctx.env, new URL(ctx.req.url).searchParams.get('at')) }));
 
 async function api(req, env, exec) {
   const url = new URL(req.url), ctx = { req, env, exec, ip: clientIp(req), user: null };
@@ -98,7 +103,7 @@ async function handle(req, env, exec) {
 // 03:17 daily: retention sweep and customer reminders. Every 5 minutes: queued report builds and retries (lib/render-jobs.js).
 async function scheduled(event, env, ctx) {
     const beat = (name, detail) => env.DB.prepare('INSERT INTO heartbeats (name,at,detail) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at, detail=excluded.detail').bind(name, new Date().toISOString(), String(detail).slice(0, 500)).run();
-    const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env), ownerSummary(env).then(r => r.sent ? beat('summary', `weekly summary sent (${r.attention} to look at)`) : null).catch(e => beat('summary', 'not sent: ' + String(e && e.message || e))), checkCapacity(env).then(c => beat('capacity', capacityText(c) + (c.emailed ? ' (owner emailed)' : ''))).catch(e => beat('capacity', 'not checked: ' + String(e && e.message || e))), monitorDaily(env, { cancelAtStripe: paymentsOn(env) ? sid => stripe(env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })]).then(([s, r, , m]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}; monitor: ${m.issued} issued, ${m.ended} ended`))
+    const work = event.cron === '17 3 * * *' ? Promise.all([sweep(env), remind(env), keepReminders(env).catch(() => []), ownerSummary(env).then(r => r.sent ? beat('summary', `weekly summary sent (${r.attention} to look at)`) : null).catch(e => beat('summary', 'not sent: ' + String(e && e.message || e))), checkCapacity(env).then(c => beat('capacity', capacityText(c) + (c.emailed ? ' (owner emailed)' : ''))).catch(e => beat('capacity', 'not checked: ' + String(e && e.message || e))), monitorDaily(env, { cancelAtStripe: paymentsOn(env) ? sid => stripe(env, 'DELETE', '/v1/subscriptions/' + encodeURIComponent(sid)) : null })]).then(([s, r, , m]) => beat('daily', `retention: ${JSON.stringify(s).slice(0, 200)}; reminders: ${r.length}; monitor: ${m.issued} issued, ${m.ended} ended`))
       : Promise.all([healStuck(env).catch(() => 0).then(() => runQueue(env, { limit: Math.max(1, Math.min(5, +env.QUEUE_JOBS_PER_RUN || 5)) }).then(d => beat('reports', `${d.length} build(s): ${d.map(x => x.ok ? x.qc + '/' + x.outcome : 'failed').join(', ')}`))),
           retryOutbox(env).then(r => r.retried ? beat('email', `retried ${r.retried}, sent ${r.sent}`) : null)]);
     ctx.waitUntil(work.catch(e => beat('error', String(e && e.message || e)).catch(() => null)));

@@ -10,7 +10,7 @@ import { CATALOG, catalogFor, priceId, paymentsOn, FEATURES, isMonitorPlan, prod
 import { monitorOf, monitorState, reconcile, GRACE_DAYS, graceEnds } from '../lib/monitor.js';
 import { forgetSettings } from '../lib/settings.js';
 import { stripe, verifyWebhook } from '../lib/stripe.js';
-import { grant } from '../lib/entitlements.js';
+import { grant, hadDiagnostic, DIAGNOSTIC_FIRST } from '../lib/entitlements.js';
 import { TERMS_VERSION } from './auth.js';
 import { quotePaid } from './quotes.js';
 
@@ -27,7 +27,8 @@ export async function paidOrder(env, o, extra) { // an order is paid: what it bu
     .bind(t, t, extra.amount ?? null, extra.currency ?? null, extra.payment ?? null, extra.customer ?? null, extra.subscription ?? null, extra.invoice ?? null, o.id).run();
   if (extra.customer) await env.DB.prepare('UPDATE orgs SET provider_customer=COALESCE(provider_customer,?) WHERE id=?').bind(extra.customer, o.org_id).run();
   await quotePaid(env, o, t);
-  if (p.mode !== 'subscription') await grant(env, { org: o.org_id, order: o.id, product: o.product, uses: p.uses || 1 }); // subscriptions: granted per paid invoice
+  // subscriptions: granted per paid invoice; a quoted Quarterly Stock Review (30 Dec 2026) is paid once per quotation: one review
+  if (p.mode !== 'subscription' || (o.quote_id && o.mode === 'payment')) await grant(env, { org: o.org_id, order: o.id, product: o.product, uses: p.uses || 1 });
   if (o.product === 'consultant-review' && extra.caseId) await env.DB.prepare("UPDATE cases SET review_mode='consultant', updated_at=? WHERE id=? AND org_id=?").bind(t, extra.caseId, o.org_id).run();
   if (p.kind === 'service') { const user = o.user_id || (await env.DB.prepare('SELECT user_id FROM memberships WHERE org_id=? LIMIT 1').bind(o.org_id).first() || {}).user_id;
     if (user) await env.DB.prepare("INSERT INTO requests (id,org_id,case_id,user_id,type,message,created_at) VALUES (?,?,?,?,'follow-up',?,?)").bind(id('r_'), o.org_id, extra.caseId || null, user, `Purchased: ${p.name}. Please contact us to arrange it.`, t).run();
@@ -77,7 +78,8 @@ export function billingRoutes(r) {
     const q = sql => ctx.env.DB.prepare(sql.replace('?ORGS', orgs.map(() => '?').join(','))).bind(...orgs).all();
     const org = await ctx.env.DB.prepare('SELECT provider_customer FROM orgs WHERE id=?').bind(orgs[0]).first();
     const sc = await ctx.env.DB.prepare('SELECT 1 FROM orgs WHERE id=? AND showcase=1').bind(orgs[0]).first();
-    return json({ payments: paymentsOn(ctx.env), showcase: !!sc, manage: !!(org && org.provider_customer && paymentsOn(ctx.env) && !ctx.testMode),
+    const monitorEligible = !!(ctx.testMode && await isTestOrg(ctx.env, orgs[0])) || await hadDiagnostic(ctx.env, orgs[0]); // Monitor follows a Diagnostic (30 Dec 2026)
+    return json({ payments: paymentsOn(ctx.env), showcase: !!sc, monitorEligible, manage: !!(org && org.provider_customer && paymentsOn(ctx.env) && !ctx.testMode),
       orders: (await q('SELECT id,product,mode,status,amount_pence,refunded_pence,currency,created_at,paid_at,invoice_url,receipt_url FROM orders WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100')).results.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product })),
       entitlements: (await q("SELECT id,product,uses_total,uses_left,valid_from,valid_until,status,created_at FROM entitlements WHERE org_id IN (?ORGS) ORDER BY created_at DESC LIMIT 100")).results.map(e => ({ ...e, name: (CATALOG[e.product] || {}).name || e.product })),
       subscriptions: (await q('SELECT id,product,status,current_period_end,cancel_at_period_end FROM subscriptions WHERE org_id IN (?ORGS)')).results.map(s => ({ ...s, name: (CATALOG[s.product] || {}).name || s.product })),
@@ -104,6 +106,7 @@ export function billingRoutes(r) {
     // one SCIE Monitor per business: a second one would charge twice for the same refreshes
     if (isMonitorPlan(key)) { const m = await monitorOf(ctx.env, orgId); if (m && ['active', 'past_due', 'trialing', 'incomplete'].includes(m.status))
       throw bad('Your business already has SCIE Monitor. To change between monthly and annual billing, use "Switch" under Billing: it takes effect at your next renewal.', 'already_subscribed'); }
+    if (isMonitorPlan(key) && !T && !(await hadDiagnostic(ctx.env, orgId))) throw bad(DIAGNOSTIC_FIRST, 'diagnostic_first'); // Monitor after a Diagnostic (30 Dec 2026)
     // a second click, or a second tab, within 30 minutes returns the same payment page: never two payments for one purchase
     const open = await ctx.env.DB.prepare("SELECT id, checkout_url FROM orders WHERE org_id=? AND product=? AND status='pending' AND checkout_url IS NOT NULL AND created_at>? AND COALESCE(case_id,'')=? ORDER BY created_at DESC LIMIT 1")
       .bind(orgId, key, new Date(Date.now() - 30 * 60000).toISOString(), caseId || '').first();

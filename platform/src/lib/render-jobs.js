@@ -10,7 +10,14 @@
 // browsers). A transient failure (the browser could not start, a timeout) is retried with back-off (5, 20, 60 minutes); a
 // permanent one (matches waiting for confirmation, data deleted) is recorded with its reason. Nothing reaches the customer
 // without passing the quality rules or a person's approval.
-import { resultsKey } from './results.js';
+import { resultsKey, areaKey, AREAS, packageResults } from './results.js';
+// the results pages (30 Dec 2026): a small main file plus one file per area the package includes, cut to the package here;
+// an area the package does not include has no file (an older one left by a rebuilt draft is removed)
+async function putResults(env, key, results, pkg) {
+  const { main, areas } = packageResults(results, pkg), enc = o => new TextEncoder().encode(JSON.stringify(o));
+  await store(env, resultsKey(key), enc(main), 'application/json');
+  for (const a of AREAS) { if (areas[a]) await store(env, areaKey(key, a), enc(areas[a]), 'application/json'); else await env.FILES.delete(areaKey(key, a)).catch(() => {}); }
+}
 import { DAILY_LIMIT, nextUtcDay } from './build-limits.js';
 import puppeteer from '@cloudflare/puppeteer';
 import { approvedAlternatives } from './alternatives.js';
@@ -127,11 +134,11 @@ export async function runJob(env, jid, { launch } = {}) {
   let fid;
   if (prev) { // a draft built earlier is rebuilt in place: drafts are not frozen; approval is what freezes a version
     const sha = await store(env, prev.r2_key, out.pdf, 'application/pdf');
-    if (out.results && !out.results.error) await store(env, resultsKey(prev.r2_key), new TextEncoder().encode(JSON.stringify(out.results)), 'application/json');
+    if (out.results && !out.results.error) await putResults(env, prev.r2_key, out.results, c.package);
     await env.DB.prepare('UPDATE files SET size=?, sha256=?, name=?, built_at=?, summary_json=?, qc_level=?, qc_json=?, built_commentary=? WHERE id=?').bind(out.pdf.byteLength, sha, name, bt, summary, qc.level, JSON.stringify(qc), prev.commentary || '', prev.id).run(); fid = prev.id;
   } else {
     fid = id('f_'); const key = keyFor(c.org_id, c.id, 'report', fid), sha = await store(env, key, out.pdf, 'application/pdf');
-    if (out.results && !out.results.error) await store(env, resultsKey(key), new TextEncoder().encode(JSON.stringify(out.results)), 'application/json');
+    if (out.results && !out.results.error) await putResults(env, key, out.results, c.package);
     const ver = ((await env.DB.prepare("SELECT max(version) v FROM files WHERE case_id=? AND kind='report'").bind(c.id).first()).v || 0) + 1;
     await env.DB.prepare("INSERT INTO files (id,case_id,org_id,kind,name,size,sha256,r2_key,content_type,source,uploaded_by,uploaded_at,version,report_status,built_at,summary_json,qc_level,qc_json,built_commentary) VALUES (?,?,?,'report',?,?,?,?,'application/pdf','scie',?,?,?,'draft',?,?,?,?,'')")
       .bind(fid, c.id, c.org_id, name, out.pdf.byteLength, sha, key, j.requested_by || 'system', bt, ver, bt, summary, qc.level, JSON.stringify(qc)).run();

@@ -1,4 +1,5 @@
-import { resultsKey, forCustomer } from '../lib/results.js';
+import { resultsKey, areaKey, AREAS, forCustomer } from '../lib/results.js';
+import { keptUntil } from '../lib/retention.js';
 import { now, addDays, id, caseId as newCaseId, str, oneOf, bad, forbidden, notFound, HttpError, PACKAGES } from '../lib/util.js';
 import { siteUrl } from '../lib/site.js';
 import { upgradeState } from './upgrade.js';
@@ -107,7 +108,9 @@ export function customerRoutes(r) {
     const rows = (await ctx.env.DB.prepare("SELECT f.case_id, f.released_at, f.summary_json, c.package, c.title FROM files f JOIN cases c ON c.id=f.case_id WHERE f.org_id=? AND f.kind='report' AND f.released_at IS NOT NULL AND f.deleted_at IS NULL AND c.example IS NULL ORDER BY f.released_at DESC LIMIT 24").bind(orgs[0]).all()).results;
     return json({ reports: rows.map(f => { let s = null; try { s = JSON.parse(f.summary_json || 'null'); } catch (e) { s = null; } const fd = (s && s.findingsDetail) || null, tierN = t => fd ? fd.filter(x => x.tier === t && x.id !== 'DATA-NOTSUPPLIED').length : null;
       return { caseId: f.case_id, title: f.title, package: f.package, releasedAt: f.released_at, actNow: tierN('Act now'), thisWeek: tierN('Act this week'), findings: fd ? fd.filter(x => x.id !== 'DATA-NOTSUPPLIED').length : null,
-        change: s && s.sinceLast ? { new: s.sinceLast.new, back: s.sinceLast.back || 0, open: s.sinceLast.continuing, gone: s.sinceLast.gone, unchanged: !!s.sinceLast.unchanged } : null }; }) });
+        change: s && s.sinceLast ? { new: s.sinceLast.new, back: s.sinceLast.back || 0, open: s.sinceLast.continuing, gone: s.sinceLast.gone, unchanged: !!s.sinceLast.unchanged } : null,
+        // the figures SCIE stored with each report, for changes over time (30 Dec 2026); a Stock package's history never needs more
+        metrics: s && s.metrics ? { snap: s.metrics.snap || null, stockValue: s.metrics.stockValue, excessValue: s.metrics.excessValue, criticalProducts: s.metrics.criticalProducts, valued: s.metrics.valued, items: s.metrics.items } : null }; }) });
   });
   r.on('GET', '/api/cases', async ctx => {
     const u = requireCustomer(ctx), orgs = await orgIdsOf(ctx.env, u); if (!orgs.length) return json({ cases: [] });
@@ -231,7 +234,20 @@ export function customerRoutes(r) {
     if (f.kind !== 'report' || f.deleted_at || !f.r2_key) throw notFound('No results for this file.');
     const o = await ctx.env.FILES.get(resultsKey(f.r2_key)); if (!o) throw notFound('Results pages are available for reports prepared from 29 December 2026.');
     const out = forCustomer(JSON.parse(new TextDecoder().decode(await o.arrayBuffer())), c.package); if (!out) throw notFound('Results pages are not available for this report.');
-    return json(out);
+    const org = await ctx.env.DB.prepare('SELECT last_service_at FROM orgs WHERE id=?').bind(c.org_id).first(); // kept 12 months after the last service (30 Dec 2026: shown)
+    return json({ ...out, keptUntil: keptUntil(org && org.last_service_at) });
+  });
+  // one area's complete results (30 Dec 2026): only an area this report's package includes, stored already cut to that package;
+  // the stored file is passed on unread (it can be large). A locked area has no file at all, so nothing locked can be sent.
+  r.on('GET', '/api/cases/:id/files/:fid/results/:area', async (ctx, p) => {
+    const u = requireUser(ctx); if (u.role === 'admin') requireAdmin(ctx); const c = await caseFor(ctx.env, u, p.id), f = await fileFor(ctx.env, u, c, p.fid);
+    if (f.kind !== 'report' || f.deleted_at || !f.r2_key || !AREAS.includes(p.area)) throw notFound('No results for this file.');
+    const m = await ctx.env.FILES.get(resultsKey(f.r2_key)); if (!m) throw notFound('Results pages are not available for this report.');
+    const main = forCustomer(JSON.parse(new TextDecoder().decode(await m.arrayBuffer())), c.package);
+    if (!main || !(main.areas || []).includes(p.area)) throw forbidden('This part of the results is not included in this report\'s service.');
+    const o = await ctx.env.FILES.get(areaKey(f.r2_key, p.area)); if (!o) throw notFound('These results are not available for this report.');
+    if (p.area === 'excel') await audit(ctx.env, ctx, 'file.download', { org: c.org_id, case: c.id, detail: { file: f.id, name: 'Results (Excel)', by: u.role } });
+    return new Response(o.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' } });
   });
   r.on('GET', '/api/cases/:id/files/:fid/download', async (ctx, p) => {
     const u = requireUser(ctx); if (u.role === 'admin') requireAdmin(ctx); const c = await caseFor(ctx.env, u, p.id), f = await fileFor(ctx.env, u, c, p.fid);

@@ -7,7 +7,7 @@
 //   entitlement code as a Stripe payment (routes/billing.js paidOrder), recorded at £0 and never counted as revenue.
 import { now, id, randomBytes, sha256Hex, caseId as newCaseId } from './util.js';
 import { keyFor } from './files.js';
-import { resultsKey } from './results.js';
+import { resultsKeys } from './results.js';
 
 export const demoOn = env => !!env && env.DEMO_MODE === 'on' && !/^(sk|rk)_live_/.test(String(env.STRIPE_SECRET_KEY || ''));
 
@@ -43,7 +43,7 @@ export async function wipeOrg(env, orgId) {
   const D = env.DB, org = await D.prepare('SELECT demo FROM orgs WHERE id=?').bind(orgId).first();
   if (!org || !org.demo) throw new Error('not a demonstration business');
   const files = (await D.prepare('SELECT r2_key, kind FROM files WHERE org_id=? AND r2_key IS NOT NULL').bind(orgId).all()).results;
-  for (const f of files) { await env.FILES.delete(f.r2_key).catch(() => {}); if (f.kind === 'report') await env.FILES.delete(resultsKey(f.r2_key)).catch(() => {}); }
+  for (const f of files) { await env.FILES.delete(f.r2_key).catch(() => {}); if (f.kind === 'report') for (const k of resultsKeys(f.r2_key)) await env.FILES.delete(k).catch(() => {}); }
   const cases = (await D.prepare('SELECT id FROM cases WHERE org_id=?').bind(orgId).all()).results.map(c => c.id);
   const st = [];
   for (const t of CASE_TABLES) st.push(D.prepare(`DELETE FROM ${t} WHERE org_id=?`).bind(orgId));
@@ -75,7 +75,7 @@ export async function copyOrg(env, from, to, { forTemplate = false } = {}) {
     const fid = id('f_'), cid = map(caseMap, f.case_id); let key = null;
     if (f.r2_key) { key = keyFor(to, cid, f.kind, fid); const o = await env.FILES.get(f.r2_key); if (!o) continue;
       await env.FILES.put(key, await o.arrayBuffer(), { httpMetadata: { contentType: f.content_type || 'application/octet-stream' } });
-      if (f.kind === 'report') { const r = await env.FILES.get(resultsKey(f.r2_key)); if (r) await env.FILES.put(resultsKey(key), await r.arrayBuffer(), { httpMetadata: { contentType: 'application/json' } }); } }
+      if (f.kind === 'report') { const from = resultsKeys(f.r2_key), to = resultsKeys(key); for (let i = 0; i < from.length; i++) { const r = await env.FILES.get(from[i]); if (r) await env.FILES.put(to[i], await r.arrayBuffer(), { httpMetadata: { contentType: 'application/json' } }); } } }
     await insertRow(D, 'files', C.files, { ...f, id: fid, org_id: to, case_id: cid, r2_key: key });
   }
   for (const tb of CASE_TABLES) { const rows = (await D.prepare(`SELECT * FROM ${tb} WHERE org_id=?`).bind(from).all()).results;

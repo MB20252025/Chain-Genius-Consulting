@@ -125,12 +125,15 @@ ok(Object.values(HV).every(v => v && /^CG-[A-Z]+-/.test(v.code)), 'S5 handover v
 const FJ = { 'health-check': ['health-check', 'nov', null], 'diagnostic-stock': ['diagnostic-stock', 'nov', HV['diagnostic-stock'].code], 'diagnostic-manufacturing': ['diagnostic-manufacturing', 'mfg', HV['diagnostic-manufacturing'].code],
   'monitor-monthly': ['monitor', 'nov', null], 'quarterly-stock': ['quarterly-stock', 'nov', HV['quarterly-stock'].code] };
 for (const g of creds.filter(x => x.kind === 'fresh')) { const c = (await signIn(g.email, g.password)).c, [pkg, data, code] = FJ[g.package];
-  let pre = { ok: true }; if (g.package === 'monitor-monthly') { const r = await c.post('/api/vouchers/redeem', { code: HV['monitor-monthly'].code, product: 'monitor' }); pre = { ok: r.status === 200, r: r.data }; }
+  // SCIE Monitor follows a SCIE Diagnostic (30 Dec 2026): the fresh Monitor journey starts with a Stock Diagnostic on October's data
+  let pre = { ok: true }; if (g.package === 'monitor-monthly') { const d = await journey(c, 'diagnostic-stock', 'oct', HV['diagnostic-stock'].code, 'Stock Diagnostic, October 2026');
+    const r = d.ok ? await c.post('/api/vouchers/redeem', { code: HV['monitor-monthly'].code, product: 'monitor' }) : { status: 0, data: d }; pre = { ok: r.status === 200, r: r.data }; }
   const j = pre.ok ? await journey(c, pkg, data, code, `Fresh journey check: ${g.label}`) : pre;
   const res = j.ok ? await c.get(`/api/cases/${j.cid}/files/${j.rep}/results`) : null;
   ok(j.ok && res.status === 200 && (g.package === 'health-check' ? res.data.locked.length === 5 : res.data.locked.length === 0), `S6 fresh journey, ${g.label}: register-to-report with ${code || g.package === 'monitor-monthly' ? 'the handover voucher (no card)' : 'no payment (free)'}, real SCIE, released, results visible`, j.ok ? null : j); }
-{ const hcFresh = byPkg('health-check', 'fresh')[0], c = (await signIn(hcFresh.email, hcFresh.password)).c, r = await c.post('/api/vouchers/redeem', { code: HV['monitor-annual'].code, product: 'monitor' }), m = (await c.get('/api/catalog')).data.monitor;
-  ok(r.status === 200 && m && m.plan === 'monitor-annual' && m.refresh, 'S7 the annual Monitor handover voucher starts an annual subscription with this month\'s refresh only (12 monthly refreshes over the year, not at once)', { r: r.data, m }); }
+{ const hcFresh = byPkg('health-check', 'fresh')[0], h = (await signIn(hcFresh.email, hcFresh.password)).c, refused = await h.post('/api/vouchers/redeem', { code: HV['monitor-annual'].code, product: 'monitor' });
+  const st = byPkg('diagnostic-stock', 'fresh')[0], c = (await signIn(st.email, st.password)).c, r = await c.post('/api/vouchers/redeem', { code: HV['monitor-annual'].code, product: 'monitor' }), m = (await c.get('/api/catalog')).data.monitor;
+  ok(refused.data && refused.data.code === 'diagnostic_first' && r.status === 200 && m && m.plan === 'monitor-annual' && m.refresh, 'S7 SCIE Monitor follows a Diagnostic: refused for a guest without one; after a Diagnostic the annual voucher starts an annual subscription with this month\'s refresh only (12 monthly refreshes over the year, not at once)', { r: r.data, m }); }
 // the fresh guests go back to empty for whoever uses them next
 for (const g of creds.filter(x => x.kind === 'fresh')) await owner.post(`/api/admin/demo/guests/${g.id}/reset`, { confirm: true });
 ok(await (async () => { for (const g of creds.filter(x => x.kind === 'fresh')) { const c = (await signIn(g.email, g.password)).c; if ((await c.get('/api/cases')).data.cases.length) return false; } return true; })(), 'S8 after the checks every fresh-journey guest is reset to an empty account');
@@ -157,7 +160,7 @@ ok(realAfter.customers === realBefore.customers && realAfter.payingCustomers ===
 // ---- 6. the handover, encrypted for the owner's handover key only -------------------------------------------------------------------
 const vs = (await owner.get('/api/admin/demo')).data.vouchers, use = id => (vs.find(v => v.id === id) || {}).uses;
 const handover = { generated: new Date().toISOString(), staging: BASE, signIn: BASE + '/portal.html', owner: 'Owner area › Guests & vouchers on staging',
-  guests: creds.map(({ package: p, kind, label, email, password }) => ({ package: p, kind, label, username: email, password })),
+  guests: creds.map(({ package: p, kind, label, email, password }) => ({ package: p, kind, label, username: email, password, ...(p === 'monitor-monthly' && kind === 'fresh' ? { howTo: 'SCIE Monitor follows a Diagnostic: first send a Stock Diagnostic with a Stock voucher, then enter the Monitor voucher under Billing.' } : {}) })),
   vouchers: Object.entries(HV).map(([p, v]) => ({ package: p, label: v.productName, code: v.code, maxUses: v.maxUses, usedByChecks: use(v.id), expires: v.expiresAt })) };
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), ciph = crypto.createCipheriv('aes-256-gcm', key, iv), ct = Buffer.concat([ciph.update(JSON.stringify(handover)), ciph.final()]);
 const wrapped = crypto.publicEncrypt({ key: fs.readFileSync(new URL('./demo-handover.pub.pem', import.meta.url)), padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, key);

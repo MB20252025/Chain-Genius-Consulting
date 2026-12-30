@@ -14,7 +14,7 @@ import { audit } from '../lib/audit.js';
 import { hit } from '../lib/rate.js';
 import { newPasswordHash } from '../lib/crypto.js';
 import { CATALOG } from '../lib/catalog.js';
-import { grant, canSend } from '../lib/entitlements.js';
+import { grant, canSend, hadDiagnostic, DIAGNOSTIC_FIRST } from '../lib/entitlements.js';
 import { reconcile } from '../lib/monitor.js';
 import { initialPassword } from './owner.js';
 import { paidOrder } from './billing.js';
@@ -155,6 +155,7 @@ export function demoRoutes(r) {
     if (c && (await canSend(E, c, true)).ok) throw bad('This assessment is already paid for: you can send it.', 'already_paid');
     const P = CATALOG[product] || {}, monitor = P.grants === 'monitor' || /^monitor-/.test(product);
     if (monitor && await D.prepare("SELECT 1 FROM subscriptions WHERE org_id=? AND status IN ('active','past_due','trialing')").bind(orgId).first()) throw bad('This business already has a SCIE Monitor subscription.', 'already_subscribed');
+    if (monitor && !(await hadDiagnostic(E, orgId))) throw bad(DIAGNOSTIC_FIRST, 'diagnostic_first'); // as for a paying customer: Monitor follows a Diagnostic
     const take = await D.prepare('UPDATE vouchers SET uses=uses+1 WHERE id=? AND uses<max_uses AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>?) RETURNING id').bind(v.id, now()).first();
     if (!take) throw bad('That voucher has already been used.', 'voucher_used_up');
     const t = now(), oid = id('ord_'), mode = monitor ? 'subscription' : P.mode === 'subscription' ? 'manual' : 'payment';

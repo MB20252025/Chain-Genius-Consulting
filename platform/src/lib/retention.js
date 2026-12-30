@@ -2,7 +2,7 @@
 //   data files: deleted 30 days after the report is released or the customer does not proceed (or earlier on request);
 //   reports and the case record: kept 12 months after the customer's last service, then listed for the consultant to delete.
 // A deletion is recorded only after every stored object has been removed. What may still exist elsewhere is stated.
-import { resultsKey } from './results.js';
+import { resultsKeys } from './results.js';
 import { id, now, addDays } from './util.js';
 
 export const DATA_DAYS = 30, RECORD_DAYS = 365;
@@ -21,7 +21,7 @@ async function downloadsOf(env, caseId) {
 export async function deleteCaseFiles(env, caseRow, { by, reason, kinds = ['data', 'link'] }) {
   const ph = kinds.map(() => '?').join(',');
   const fs = (await env.DB.prepare(`SELECT * FROM files WHERE case_id=? AND deleted_at IS NULL AND kind IN (${ph})`).bind(caseRow.id, ...kinds).all()).results;
-  const keys = fs.filter(f => f.r2_key).flatMap(f => (f.kind === 'report' ? [f.r2_key, resultsKey(f.r2_key)] : [f.r2_key])); // a report's results pages go with it
+  const keys = fs.filter(f => f.r2_key).flatMap(f => (f.kind === 'report' ? [f.r2_key, ...resultsKeys(f.r2_key)] : [f.r2_key])); // a report's results pages (every area) go with it
   for (let i = 0; i < keys.length; i += 1000) await env.FILES.delete(keys.slice(i, i + 1000));
   for (const k of keys) if (await env.FILES.head(k)) throw new Error('Storage still holds ' + k + '; deletion not recorded.');
   const t = now();
@@ -52,4 +52,23 @@ export async function dueList(env, at = now()) {
   const data = (await env.DB.prepare('SELECT c.id, c.title, c.delete_data_by, c.hold_reason, o.name org FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.delete_data_by IS NOT NULL AND c.data_deleted_at IS NULL AND (c.delete_data_by<=? OR c.hold_reason IS NOT NULL) ORDER BY c.delete_data_by').bind(soon).all()).results;
   const records = (await env.DB.prepare("SELECT o.id, o.name, o.last_service_at FROM orgs o WHERE o.last_service_at IS NOT NULL AND o.last_service_at<=? AND EXISTS (SELECT 1 FROM files f WHERE f.org_id=o.id AND f.deleted_at IS NULL)").bind(addDays(at, -RECORD_DAYS)).all()).results;
   return { data, records };
+}
+
+// Reports and results are kept 12 months after the business's last service, then listed for the consultant to delete (30 Dec
+// 2026, owner approval: the agreed period, made visible). keptUntil: the date shown on every report; the reminder: one email
+// 30 days before, recorded in the audit log against that service date, so a later service (which moves the date) gets a new one.
+export const keptUntil = lastServiceAt => (lastServiceAt ? addDays(lastServiceAt, RECORD_DAYS) : null);
+export const REMIND_DAYS = 30;
+export async function retentionReminders(env, at = now(), { sendMail, siteUrl, audit }) {
+  const from = addDays(at, -RECORD_DAYS), to = addDays(at, -(RECORD_DAYS - REMIND_DAYS)), sent = [];
+  const orgs = (await env.DB.prepare("SELECT o.id, o.name, o.last_service_at FROM orgs o WHERE o.last_service_at IS NOT NULL AND o.last_service_at>? AND o.last_service_at<=? AND o.demo IS NULL AND EXISTS (SELECT 1 FROM files f WHERE f.org_id=o.id AND f.kind='report' AND f.released_at IS NOT NULL AND f.deleted_at IS NULL)").bind(from, to).all()).results;
+  const url = await siteUrl(env);
+  for (const o of orgs) {
+    const seen = await env.DB.prepare("SELECT 1 FROM audit WHERE org_id=? AND action='retention.reminder' AND detail=?").bind(o.id, o.last_service_at).first(); if (seen) continue;
+    const until = keptUntil(o.last_service_at), d = new Date(until).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const members = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(o.id).all()).results;
+    for (const m of members) await sendMail(env, m.email, 'Your SCIE reports are kept until ' + d, `Hello ${m.name},\n\nYour reports and results pages are kept for 12 months after your last service, so they are due to be deleted after ${d}. To keep a copy, sign in before then and download each PDF report and its full results (Excel) from the report's results pages. Any new assessment or SCIE Monitor refresh before that date keeps them for a further 12 months.\n\n${url}/portal.html\n\nChain Genius Consulting`);
+    await audit(env, null, 'retention.reminder', { org: o.id, detail: o.last_service_at }); sent.push(o.id);
+  }
+  return sent;
 }

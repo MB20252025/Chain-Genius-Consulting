@@ -66,6 +66,8 @@ r = await g1.post('/api/team/invite', { email: 'friend@example.test' }); const r
 ok(r.status === 403 && r2.status === 400 && r2.data.code === 'guest_password', 'D4 a guest cannot invite other people or change the password the owner gave it', [r.status, r2.data]);
 const gc = (await g1.post('/api/cases', { package: 'diagnostic-stock', title: 'Demo stock' })).data.id; r = await upload(g1, gc);
 r = await g1.post(`/api/cases/${gc}/submit`, {}); ok(r.status === 402 || r.data.code === 'payment_required', 'D5 before a voucher, the paid package still needs paying for (no bypass)', r.data);
+{ const m = await g1.post('/api/vouchers/redeem', { code: vMon.code, product: 'monitor' }), used = ((await admin.get('/api/admin/demo')).data.vouchers.find(v => v.id === vMon.id) || {}).uses;
+  ok(m.status === 400 && m.data.code === 'diagnostic_first' && used === 0, 'D5b as for a paying customer, a SCIE Monitor voucher is refused before a Diagnostic, and the voucher is not used up', [m.data, used]); }
 const tries = [await g1.post('/api/vouchers/redeem', { code: 'CG-STOCK-AAAA-BBBB-CCCC', caseId: gc }), await g1.post('/api/vouchers/redeem', { code: vMfg.code, caseId: gc }), await g1.post('/api/vouchers/redeem', { code: vOld.code, caseId: gc }), await g1.post('/api/vouchers/redeem', { code: vRev.code, caseId: gc })];
 ok(tries.map(t => t.data.code).join() === 'voucher_invalid,voucher_wrong_package,voucher_expired,voucher_revoked' && tries.every(t => t.status === 400),
   'D6 an unknown, wrong-package, expired or withdrawn voucher is refused, with a clear reason', tries.map(t => t.data));

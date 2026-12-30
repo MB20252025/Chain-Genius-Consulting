@@ -61,4 +61,11 @@ ok((await cust.post(`/api/quotes/${q2}/checkout`, { agree: true })).status === 4
 r = await admin.get('/api/admin/business'); ok(r.data.payingCustomers === 1, 'QT16 the business becomes a paying customer', r.data.payingCustomers);
 const au = ((await admin.get('/api/admin/audit')).data.entries || (await admin.get('/api/admin/audit')).data.audit || []).map(a => a.action);
 ok(['quote.offered', 'quote.agreed', 'quote.withdrawn', 'order.paid'].every(a => au.includes(a)), 'QT17 the audit trail records the quote, the agreement, the withdrawal and the payment', au.slice(0, 30));
+// the Quarterly Stock Review by written quotation (30 Dec 2026, owner approval): quoted, agreed and paid through Stripe; the payment gives one review
+{ const r1 = await admin.post(`/api/admin/orgs/${org}/quotes`, { product: 'quarterly-stock', title: 'Quarterly Stock Review, Q1 2027 (fictional)', amount: 450 }), qq3 = r1.data.quote && r1.data.quote.id;
+  const r2 = await cust.post(`/api/quotes/${qq3}/checkout`, { agree: true }), cs3 = calls.filter(c => c.path === '/v1/checkout/sessions').at(-1), o3 = r2.data.order;
+  const r3 = await hook({ id: 'evt_q3', type: 'checkout.session.completed', data: { object: { id: 'cs_test_q3', client_reference_id: o3, payment_status: 'paid', amount_total: 45000, currency: 'gbp', payment_intent: 'pi_q3', customer: 'cus_q1', metadata: { order: o3, product: 'quarterly-stock', quote: qq3 } } } });
+  const ents = (await cust.get('/api/billing')).data.entitlements.filter(e => e.product === 'quarterly-stock');
+  ok(!!qq3 && r2.status === 200 && cs3.p.mode === 'payment' && cs3.p['line_items[0][price_data][unit_amount]'] === '45000' && r3.status === 200 && ents.length === 1 && ents[0].uses_left === 1 && ents[0].status === 'active',
+    'QT18 a Quarterly Stock Review is quoted, agreed and paid once through Stripe for the quoted amount, and the payment gives exactly one review to send', { r2: r2.data, ents }); }
 mock.close(); console.log(`quotes: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

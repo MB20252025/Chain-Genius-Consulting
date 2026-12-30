@@ -95,7 +95,7 @@
       const st = m.status;
       return `<div class="rs-grid">${st ? card('Materials: what needs ordering', stack(st.labels.map((l, i) => ({ label: l.toLowerCase(), v: st.series[0].values[i], tone: TONES[i] })).filter((x, i) => i > 0 || x.v), ' materials'), 'SCIE works out material needs from your bills of materials, stock, open orders and lead times.') : ''}
         ${m.bySupplier ? card('Materials to order, by supplier', bars(barData(m.bySupplier, supNames(R)).map(r => ({ ...r, text: n0(r.v) })), { fmt: n0 })) : ''}</div>
-        ${card('Order now', table(m.urgent, 20), 'Check what is already on order before buying: the report says where stock records and purchase orders disagree.', true)}${rf}`;
+        ${R.v >= 3 ? full(m.urgent, { title: 'Order now', filter: 'Supplier', note: 'Check what is already on order before buying: the report says where stock records and purchase orders disagree.' }) : card('Order now', table(m.urgent, 20), 'Check what is already on order before buying: the report says where stock records and purchase orders disagree.', true)}${rf}`;
     }
     const rows = b.reorder || [];
     return `${rows.length ? card('What to reorder, and by when', `<div class="rs-tw"><table class="cg-table rs-table"><thead><tr><th>Product</th><th>Status</th><th>Act by</th><th>Available</th><th>On order</th><th>Lead time</th><th>Suggested</th><th>Value</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.id)}</b> ${esc(r.name || '')}${r.supplier ? `<br><span class="cg-hint">${esc(r.supplier)}</span>` : ''}</td><td data-label="Status"><span class="rs-tier rs-${tierCls(r.tier)}">${esc(r.status || r.tier)}</span></td><td data-label="Act by">${esc(r.actBy ? date(r.actBy) : '–')}</td><td data-label="Available">${n0(r.available)}</td><td data-label="On order">${n0(r.onOrder)}</td><td data-label="Lead time">${n0(r.lead)} days${r.leadAssumed ? ' (assumed)' : ''}${r.leadFrom ? `<br><span class="cg-hint">${esc(r.leadFrom)}</span>` : ''}</td><td data-label="Suggested"><b>${n0(r.qty)}</b></td><td data-label="Value">${gbp(r.value)}</td></tr>`).join('')}</tbody></table></div>`, 'SCIE suggests; you decide and place the orders. Suggested quantity: one month of demand plus safety stock, less the stock available and already on order. Products SCIE could not assess (for example with no lead time) are not listed; the report says why. Lead times here are measured from your own deliveries where there are enough of them, so they can be longer than the lead time on record.') : card('What to reorder', empty('Nothing needs reordering at the stock date.'))}${rf}`;
@@ -111,7 +111,7 @@
       ${sc.length ? card('Lead times: promised and actual', bars(sc.filter(x => x.medianLeadDays != null).map(x => ({ label: `<b>${esc(x.name || x.id)}</b>`, v: x.medianLeadDays, stated: x.statedLeadDays })), { unit: ' d', marker: r => r.stated, markerLabel: 'stated' }), 'Typical days from order to delivery; the line is the lead time you have on record.') : ''}
       ${s.onTime ? card('On-time delivery by supplier', bars(barData(s.onTime, SN).map(r => ({ ...r, tone: r.v < 40 ? 't-bad' : r.v < 60 ? 't-warn' : 't-ok' })), { max: 100, unit: '%' }), 'Lowest first.') : ''}
       ${lt.length ? card('Lead times: stated and observed', bars(lt.map(r => ({ ...r, tone: r.v != null && r.v > r.stated + 2 ? 't-warn' : '' })), { unit: ' d', marker: r => r.stated, markerLabel: 'stated' }), 'Planning on the promised lead time understates how early to order: the gap is stock you will be short of while you wait.') : ''}
-    </div>${scored(s.rows) ? card('Supplier scorecard', table(scored(s.rows), 20), 'Suppliers with purchase orders SCIE could score.', true) : ''}`;
+    </div>${R.v < 3 && scored(s.rows) ? card('Supplier scorecard', table(scored(s.rows), 20), 'Suppliers with purchase orders SCIE could score.', true) : ''}`;
   }
   function acc(R) {
     const A = R.accuracy || {}; if (A.avg == null && !A.chart) return '';
@@ -145,7 +145,7 @@
       ${P.attainment ? card('Production against plan', bars(barData(P.attainment).map(r => ({ ...r, tone: r.v < 90 ? 't-warn' : 't-ok' })), { max: 100, unit: '%' }), 'Completed orders against what was planned, for the products furthest below plan. Persistent shortfalls usually point to a material, capacity or planning problem.') : ''}
       ${P.topRm ? card('Highest-risk materials', anyVm(P.topRm, 10), 'A material at risk can stop several products at once: these are the ones to secure first.', true) : ''}
     </div>
-    ${P.orders && P.orders.rows ? card(illus(P) ? 'Typical orders tested, product by product' : 'Production orders and their materials', table(P.orders, 25), illus(P) ? 'These are illustrative orders SCIE created at each product\'s typical quantity, not orders from your system. Send your open and planned production orders for a check of your real schedule.' : 'Orders SCIE could not confirm as buildable name the material that is short.', true) : ''}
+    ${R.v < 3 && P.orders && P.orders.rows ? card(illus(P) ? 'Typical orders tested, product by product' : 'Production orders and their materials', table(P.orders, 25), illus(P) ? 'These are illustrative orders SCIE created at each product\'s typical quantity, not orders from your system. Send your open and planned production orders for a check of your real schedule.' : 'Orders SCIE could not confirm as buildable name the material that is short.', true) : ''}
     ${P.gapLargest ? card('Where stock records and purchase orders disagree', `${P.gapValue != null ? `<p class="rs-big">${gbp(P.gapValue)}</p>` : ''}${anyVm(P.gapLargest, 10)}`, 'The value of material your stock records show as on order but no open purchase order supports, at standard cost. Check these before ordering: either the record is out of date, or an order is missing.', true) : ''}`;
   }
   const CH = { new: ['New', 'rs-now'], back: ['Back again', 'rs-now'], continuing: ['Still open', 'rs-week'], gone: ['Resolved', 'rs-ok'] };
@@ -159,31 +159,115 @@
   }
   // ---------------------------------------------------------------- locked pages (free Health Check): the fictional demonstration
   const LOCK = {
-    stock: ['Stock & risk', 'When each product runs out against its lead time, and which products have the least cover.', 'resources/img/demo/locked-stock.webp', ['Days of stock left for every product, against its supplier lead time', 'The products that could run out before a new order arrives', 'Why each one is at risk, in plain words'], 'Spot shortages while there is still time to order, instead of finding out from an empty shelf.'],
+    stock: ['Stock health & risk', 'When each product runs out against its lead time, and which products have the least cover.', 'resources/img/demo/locked-stock.webp', ['Days of stock left for every product, against its supplier lead time', 'The products that could run out before a new order arrives', 'Why each one is at risk, in plain words'], 'Spot shortages while there is still time to order, instead of finding out from an empty shelf.'],
     money: ['Money in stock', 'Where your cash is tied up: by family, by ABC class, in excess and in stock that is not selling.', 'resources/img/demo/locked-money.webp', ['Stock value by family and type', 'ABC: the items that earn most of your sales value', 'Excess and slow stock, with the largest items', 'Products still being bought but not selling'], 'See how much cash is sitting on shelves, and where to free it.'],
-    forecast: ['Forecasts', 'Two years of demand and a 12-month forecast for every product, with the likely range and how far to rely on it.', 'resources/img/demo/locked-forecast.webp', ['A 12-month forecast and 80% range per product', 'Which method SCIE chose, and its confidence', 'How accurate the forecasts would have been on your own history'], 'Plan buying and cash for the months ahead from your own sales, not guesswork.'],
+    forecast: ['Forecasts & accuracy', 'Two years of demand and a 12-month forecast for every product, with the likely range and how far to rely on it.', 'resources/img/demo/locked-forecast.webp', ['A 12-month forecast and 80% range per product', 'Which method SCIE chose, and its confidence', 'How accurate the forecasts would have been on your own history'], 'Plan buying and cash for the months ahead from your own sales, not guesswork.'],
     buy: ['What to buy', 'What to order, how much and by when, with the purchase value: SCIE suggests, you decide.', 'resources/img/demo/locked-buy.webp', ['Every product that needs ordering, with an act-by date', 'Suggested quantities, allowing for what is already on order', 'The purchase value, and the supplier'], 'Order the right amount at the right time: fewer shortages, less excess.'],
     suppliers: ['Suppliers', 'On-time delivery, real against promised lead times, and products relying on a single supplier.', 'resources/img/demo/locked-suppliers.webp', ['On-time delivery for each supplier, from your purchase orders', 'Promised against actual lead times', 'Sales depending on one often-late supplier'], 'Know which suppliers you can rely on, and plan around the ones you cannot.'],
+    data: ['Your data', 'Every data issue SCIE found, the questions it would ask you, how far to rely on each area and the assumptions it used.', 'resources/img/demo/locked-data.webp', ['Data issues to fix, by severity', 'Questions for the business, with the evidence behind each', 'The assumptions the analysis used'], 'Fix the data once and every later analysis is more reliable.'],
+    make: ['Materials & production', 'Every material, what to buy and when, whether production can be built, attainment against plan and stock records against purchase orders.', 'resources/img/demo/locked-make.webp', ['Material requirements for every material', 'Whether each product can be made today', 'Stock records against open purchase orders'], 'One missing material can stop a whole product: see it before it happens.'],
   };
-  const locked = (k, caseId) => `<div class="rs-locked"><div class="rs-locked-img"><img src="${LOCK[k][2]}" alt="" width="1200" height="760"><span class="rs-demo-tag">Fictional demonstration business</span></div>
-    <div class="rs-locked-box"><span class="rs-lock" aria-hidden="true">🔒</span><h3>${esc(LOCK[k][0])} is part of the SCIE Diagnostic</h3><p>${esc(LOCK[k][1])}</p><ul class="rs-check">${LOCK[k][3].map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="rs-why"><b>Why it matters:</b> ${esc(LOCK[k][4])}</p><p>The picture shows a fictional business, not your data. Upgrade and SCIE analyses <b>your</b> files in full: no need to upload again.</p>
+  // one line from the customer's own data for each locked area (counts only: the items themselves are never sent)
+  const COUNT = { stock: c => c.products != null && `SCIE assessed ${n0(c.products)} of your products${c.reorderPointsToReview ? `, and ${n0(c.reorderPointsToReview)} reorder points look too low` : ''}.`,
+    money: c => c.excessItems != null && `${n0(c.excessItems)} of your items hold stock above what they need.`, forecast: c => c.forecastable != null && `SCIE can forecast ${n0(c.forecastable)} of your products.`,
+    buy: c => c.orderNow != null && `${n0(c.orderNow)} of your items need ordering now.`, suppliers: c => c.suppliers != null && `SCIE scored ${n0(c.suppliers)} of your suppliers.`,
+    data: c => c.dataIssues != null && `SCIE found ${n0(c.dataIssues)} data issues and ${n0(c.questions || 0)} questions about your data.`, make: c => c.materials != null && `SCIE analysed ${n0(c.materials)} of your materials${c.materialsToOrder ? `; ${n0(c.materialsToOrder)} need ordering now` : ''}.` };
+  const locked = (k, caseId, counts) => `<div class="rs-locked"><div class="rs-locked-img"><img src="${LOCK[k][2]}" alt="" width="1200" height="760"><span class="rs-demo-tag">Fictional demonstration business</span></div>
+    <div class="rs-locked-box"><span class="rs-lock" aria-hidden="true">🔒</span><h3>${esc(LOCK[k][0])} is part of the SCIE Diagnostic${k === 'make' ? ': Manufacturing' : ''}</h3>${counts && COUNT[k] && COUNT[k](counts) ? `<p class="rs-yours"><b>From your data:</b> ${esc(COUNT[k](counts))}</p>` : ''}<p>${esc(LOCK[k][1])}</p><ul class="rs-check">${LOCK[k][3].map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="rs-why"><b>Why it matters:</b> ${esc(LOCK[k][4])}</p><p>The picture shows a fictional business, not your data. Upgrade and SCIE analyses <b>your</b> files in full: no need to upload again.</p>
     <a class="cg-btn" href="#/case/${esc(caseId)}">Upgrade to the SCIE Diagnostic</a> <a class="rs-link" href="stock-diagnostic.html" target="_blank" rel="noopener">See the full demonstration</a></div></div>`;
+  // ---------------------------------------------------------------- complete results (30 Dec 2026, results version 3)
+  // Each area's complete tables are loaded when the page is opened (GET …/results/<area>), already cut to the package by the server.
+  // A table: search, a filter on one column, 25 rows a page; on a phone each row becomes a labelled card.
+  const TBL = {}; let tblN = 0;
+  function full(t, { title, note, filter, start, wide = true } = {}) {
+    if (!t || !t.columns || !t.rows || !t.rows.length) return ''; // nothing to list: no card (an empty list says nothing)
+    const id = 'ft' + (++tblN), fi = filter ? t.columns.indexOf(filter) : -1, opts = fi >= 0 ? [...new Set(t.rows.map(r => r[fi]).filter(v => v != null && v !== ''))].sort() : [];
+    TBL[id] = { t, fi, q: '', f: start && opts.includes(start) ? start : '', page: 0 };
+    const body = `<div class="rs-ft" data-ft="${id}"><div class="rs-ft-bar"><input type="search" class="rs-ft-q" placeholder="Search ${esc(String(t.rows.length))} rows" aria-label="Search ${esc(title || 'table')}">${fi >= 0 ? `<select class="rs-ft-f" aria-label="Filter by ${esc(filter)}"><option value="">All: ${esc(filter)}</option>${opts.map(o => `<option${o === TBL[id].f ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}</div><div class="rs-ft-body"></div></div>`;
+    return card(title || t.title || 'All results', body, note, wide);
+  }
+  const PAGE = 25;
+  function drawTable(root, id) {
+    const S = TBL[id], box = root.querySelector(`[data-ft="${id}"] .rs-ft-body`); if (!S || !box) return;
+    const q = S.q.trim().toLowerCase(), rows = S.t.rows.filter(r => (!S.f || r[S.fi] === S.f) && (!q || r.some(c => c != null && String(c).toLowerCase().includes(q))));
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE)); S.page = Math.min(S.page, pages - 1); const from = S.page * PAGE, list = rows.slice(from, from + PAGE), cols = S.t.columns;
+    const cell = c => (c == null || c === '' ? '–' : typeof c === 'number' ? (Number.isInteger(c) ? c.toLocaleString('en-GB') : n1(c)) : esc(c));
+    box.innerHTML = rows.length ? `<div class="rs-tw"><table class="cg-table rs-table cg-stack"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${list.map(r => `<tr>${r.map((c, i) => `<td data-label="${esc(cols[i] || '')}">${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="rs-ft-nav"><span>${from + 1}–${from + list.length} of ${rows.length.toLocaleString('en-GB')}${rows.length !== S.t.rows.length ? ` (${S.t.rows.length.toLocaleString('en-GB')} in all)` : ''}</span>${pages > 1 ? `<button type="button" class="cg-btn cg-ghost cg-small" data-ft-p="-1"${S.page ? '' : ' disabled'}>Previous</button><button type="button" class="cg-btn cg-ghost cg-small" data-ft-p="1"${S.page < pages - 1 ? '' : ' disabled'}>Next</button>` : ''}</div>`
+      : empty('Nothing matches.');
+  }
+  function wireTables(root) {
+    root.querySelectorAll('[data-ft]').forEach(el => { const id = el.dataset.ft; drawTable(root, id);
+      const q = el.querySelector('.rs-ft-q'), f = el.querySelector('.rs-ft-f');
+      if (q) q.oninput = () => { TBL[id].q = q.value; TBL[id].page = 0; drawTable(root, id); };
+      if (f) f.onchange = () => { TBL[id].f = f.value; TBL[id].page = 0; drawTable(root, id); };
+      el.onclick = e => { const b = e.target.closest('[data-ft-p]'); if (!b) return; TBL[id].page += +b.dataset.ftP; drawTable(root, id); el.scrollIntoView({ block: 'nearest' }); }; });
+  }
+  // what each area adds below its summary charts
+  const MORE = {
+    stock: A => full(A.products, { title: 'Every product', filter: 'Risk', note: 'All products SCIE assessed, with cover, lead time, reorder point and risk. Search by code or name.' }) +
+      full(A.health, { title: 'Stock health, product by product', filter: 'Category' }) +
+      full(A.materials, { title: 'Every material', filter: 'Risk' }) + full(A.healthMaterials, { title: 'Stock health, material by material', filter: 'Category' }),
+    money: A => full(A.excess, { title: 'Every item with excess or slow stock', filter: 'Class', note: 'The excess value is an upper bound at recorded cost, not a saving: check what is already committed before acting.' }),
+    forecast: A => full(A.attention, { title: 'Forecasts that need attention' }) + full(A.rows, { title: 'Every forecast', filter: 'Confidence', note: 'Every product SCIE could forecast, with its method, the next 3, 6 and 12 months and the likely 3-month range.' }) +
+      full(A.accuracy, { title: 'Forecast accuracy, product by product', filter: 'Verdict' }),
+    buy: A => full(A.policy, { title: 'Reorder points to review', filter: 'Verdict', start: 'Existing ROP insufficient', note: 'Your recorded reorder point against the one SCIE works out from your demand and lead times. "Insufficient" means it looks too low: stock may run out before new stock arrives.' }) +
+      full(A.mrp, { title: 'Every material: what to buy', filter: 'Status' }) + full(A.policyMaterials, { title: 'Material reorder points to review', filter: 'Verdict', start: 'Existing ROP insufficient' }),
+    suppliers: A => full(A.scorecard, { title: 'Full supplier scorecard', filter: 'Risk class' }),
+    make: A => full(A.mrp, { title: 'Material requirements (MRP)', filter: 'Status' }) + full(A.feasibility, { title: 'Production orders', filter: 'Status' }) + full(A.attainment, { title: 'Schedule attainment by product' }) +
+      full(A.reconciliation, { title: 'On-order reconciliation, material by material', note: 'Stock records against open purchase orders: a gap means the two records disagree, not that stock is lost.' }) + full(A.materials, { title: 'Every material', filter: 'Risk' }),
+  };
+  function data(R, A) {
+    const as = (A.assumptions || []).filter(a => a && a.setting);
+    return `${R.reliance ? card('How far you can rely on these results', anyVm(R.reliance, 12), '', true) : ''}
+      ${full(A.issues, { title: 'Data issues to fix', filter: 'Severity', note: 'Problems SCIE found in the files you sent. Fixing them at source makes the next analysis more reliable.' })}
+      ${full(A.questions, { title: 'Questions for the business', filter: 'Priority', note: 'What SCIE could not tell from the data. Answers usually change a finding: reply in Messages if you like.' })}
+      ${full(A.confidence, { title: 'Data confidence by area' })}${full(A.gaps, { title: 'Missing months in the sales history' })}${full(A.duplicates, { title: 'Months with more than one sales row' })}
+      ${as.length ? card('Assumptions used', `<div class="rs-tw"><table class="cg-table rs-table cg-stack"><thead><tr><th>Setting</th><th>Value used</th><th>What it does</th></tr></thead><tbody>${as.map(a => `<tr><td data-label="Setting">${esc(a.setting)}</td><td data-label="Value used">${esc(String(a.value == null ? '–' : a.value))}</td><td data-label="What it does">${esc(a.what || '')}</td></tr>`).join('')}</tbody></table></div>`, 'The settings SCIE used for this report. They are fixed for the report your consultant checked: to discuss them, send a message.', true) : ''}`;
+  }
+  // changes over time: SCIE Monitor's comparison with the last report, then every released report side by side
+  function trend(H) {
+    const R = ((H && H.reports) || []).filter(r => r.metrics).slice().reverse(); if (R.length < 2) return '';
+    const dt = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+    const row = (label, k, f) => `<tr><th scope="row">${esc(label)}</th>${R.map(r => `<td data-label="${esc(r.metrics.snap ? dt(r.metrics.snap) : dt(r.releasedAt))}">${f(r.metrics[k] != null ? r.metrics[k] : r[k])}</td>`).join('')}</tr>`;
+    return card('Over time, report by report', `<div class="rs-trend-w"><table class="cg-table rs-trend"><thead><tr><th>Stock date</th>${R.map(r => `<th>${esc(r.metrics.snap ? dt(r.metrics.snap) : dt(r.releasedAt))}</th>`).join('')}</tr></thead><tbody>
+      ${row('Stock value', 'stockValue', gbp)}${row('Excess stock value', 'excessValue', gbp)}${row('Products at critical risk', 'criticalProducts', n0)}${row('Findings to act on now', 'actNow', n0)}${row('All findings', 'findings', n0)}</tbody></table></div>`,
+      'Every released report for your business, oldest first. Values are only compared where reports valued the same items.', true);
+  }
+  // the complete results as an Excel workbook: SCIE's engine output, cut to the package by the server, built here in the browser
+  async function excel(caseId, fileId, title) {
+    const A = await api(`/api/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/results/excel`), X = G.XLSX, wb = X.utils.book_new();
+    const intro = [['SCIE results: ' + (title || 'your assessment')], ['Every figure is SCIE\'s own, calculated from the data you sent. SCIE suggests; decisions stay with you.'], [''], ['Sheet', 'Rows']].concat((A.sheets || []).map(s => [s.name, s.rows.length]));
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(intro), 'Read me');
+    for (const sh of A.sheets || []) X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([sh.columns, ...sh.rows]), sh.name.slice(0, 31));
+    if ((A.assumptions || []).length) X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Setting', 'Value used', 'Section', 'What it does'], ...A.assumptions.map(a => [a.setting, a.value, a.section, a.what])]), 'Assumptions');
+    X.writeFile(wb, `SCIE results - ${String(title || 'assessment').replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60)}.xlsx`);
+  }
   // ---------------------------------------------------------------- the page
   // pages by package (30 Dec 2026): Production & materials only where SCIE analysed manufacturing data; Since your last report only for a
   // Monitor report that has an earlier one to compare with
   const PKG = { 'health-check': 'Free Health Check', 'diagnostic-stock': 'SCIE Diagnostic: Stock', 'diagnostic-manufacturing': 'SCIE Diagnostic: Manufacturing', monitor: 'SCIE Monitor', 'quarterly-stock': 'Quarterly Stock Review', 'quarterly-manufacturing': 'Quarterly Stock Review' };
-  const PAGES = R => [['overview', 'Overview'], ...(R.monitor ? [['since', /^quarterly/.test(R.pkg || '') ? 'Since last review' : 'Since last report']] : []), ['stock', 'Stock & risk'], ['money', 'Money in stock'], ['forecast', 'Forecasts'], ['buy', 'What to buy'], ['suppliers', 'Suppliers'], ...(R.kind === 'manufacturing' && !(R.locked || []).length ? [['make', 'Production & materials']] : [])];
+  // version 3 (30 Dec 2026): the nine customer areas; an area appears when the package includes it, or locked for the free Health Check
+  const PAGES3 = R => { const on = new Set([...(R.areas || []), ...(R.locked || [])]); return [['overview', 'Overview'], ...(R.monitor ? [['since', 'Changes over time']] : []), ['stock', 'Stock health & risk'], ['money', 'Money in stock'], ['forecast', 'Forecasts & accuracy'], ['buy', 'What to buy'], ['suppliers', 'Suppliers'], ['make', 'Materials & production'], ['data', 'Your data']].filter(([k]) => k === 'overview' || k === 'since' || on.has(k)); };
+  const PAGES = R => R.v >= 3 ? PAGES3(R) : [['overview', 'Overview'], ...(R.monitor ? [['since', /^quarterly/.test(R.pkg || '') ? 'Since last review' : 'Since last report']] : []), ['stock', 'Stock & risk'], ['money', 'Money in stock'], ['forecast', 'Forecasts'], ['buy', 'What to buy'], ['suppliers', 'Suppliers'], ...(R.kind === 'manufacturing' && !(R.locked || []).length ? [['make', 'Production & materials']] : [])];
   async function show(view, caseId, fileId, tab) {
     view.innerHTML = '<p class="cg-hint">Loading your results…</p>'; CHART_W = Math.max(320, Math.min(760, (view.clientWidth || 640) - 50));
     const [R, cd] = await Promise.all([api(`/api/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/results`), api(`/api/cases/${encodeURIComponent(caseId)}`).catch(() => null)]);
     R._case = caseId; R._file = fileId; const c = cd && (cd.case || cd), lockedSet = new Set(R.locked || []), pages = PAGES(R), cur = pages.some(p => p[0] === tab) ? tab : 'overview';
-    const body = () => { if (lockedSet.has(cur)) return locked(cur, caseId); if (cur === 'stock') return stock(R); if (cur === 'forecast') return forecast(R); if (cur === 'buy') return buy(R); if (cur === 'suppliers') return suppliers(R); if (cur === 'money') return money(R); if (cur === 'make') return make(R); if (cur === 'since') return since(R); return overview(R); };
+    let A = {}, H = null; // the open area's complete results; the report history for changes over time
+    if (R.v >= 3 && !lockedSet.has(cur) && (R.areas || []).includes(cur)) A = await api(`/api/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/results/${cur}`).catch(() => ({}));
+    if (cur === 'forecast' && A.products && A.products.length) R.forecast = { ...(R.forecast || {}), products: A.products, months: A.months || (R.forecast || {}).months };
+    if (cur === 'since' && R.v >= 3) H = await api('/api/history').catch(() => null);
+    const body = () => (cur === 'data' && !lockedSet.has(cur) ? data(R, A) : body0()) + (MORE[cur] && !lockedSet.has(cur) && R.v >= 3 ? MORE[cur](A) : '') + (cur === 'since' ? trend(H) : '');
+    const body0 = () => { if (lockedSet.has(cur)) return locked(cur, caseId, R.counts); if (cur === 'stock') return stock(R); if (cur === 'forecast') return forecast(R); if (cur === 'buy') return buy(R); if (cur === 'suppliers') return suppliers(R); if (cur === 'money') return money(R); if (cur === 'make') return make(R); if (cur === 'since') return since(R); return overview(R); };
     view.innerHTML = `<div class="rs"><header class="rs-head"><div><p class="rs-kicker">Your results</p><h1>${esc(c && c.title ? c.title : 'Your assessment')}</h1><p class="rs-sub">${esc(PKG[R.pkg] || (lockedSet.size ? 'Free Health Check' : R.kind === 'manufacturing' ? 'SCIE Diagnostic: Manufacturing' : 'SCIE Diagnostic: Stock'))}${R.snap ? ' · stock at ' + esc(date(R.snap)) : ''} · the same figures as your report, to explore</p></div>
-      <a class="cg-btn rs-pdf" href="/api/cases/${esc(caseId)}/files/${esc(fileId)}/download">Download the PDF report</a></header>
+      <div class="rs-dl-btns"><a class="cg-btn rs-pdf" href="/api/cases/${esc(caseId)}/files/${esc(fileId)}/download">Download the PDF report</a>${(R.areas || []).includes('excel') ? '<button type="button" class="cg-btn cg-ghost rs-xl" id="rs-xl">Download all results (Excel)</button>' : ''}</div></header>
+      ${R.keptUntil ? `<p class="rs-kept">Kept until <b>${esc(date(R.keptUntil))}</b>: 12 months after your last service. Download the PDF${(R.areas || []).includes('excel') ? ' and the Excel results' : ''} to keep your own copy; any new assessment or refresh keeps it for a further 12 months.</p>` : ''}
       <nav class="rs-tabs" role="tablist" aria-label="Results pages">${pages.map(([k, l]) => `<a role="tab" href="#/results/${esc(caseId)}/${esc(fileId)}/${k}" aria-selected="${k === cur}" class="${k === cur ? 'is-on' : ''}${lockedSet.has(k) ? ' is-locked' : ''}">${lockedSet.has(k) ? '<span aria-hidden="true">🔒 </span>' : ''}${esc(l)}${lockedSet.has(k) ? '<span class="cg-sr"> (locked)</span>' : ''}</a>`).join('')}</nav>
       <div class="rs-body" role="tabpanel">${body()}</div>
       <p class="rs-foot"><a href="#/case/${esc(caseId)}">Back to the assessment</a> · Figures are SCIE's own for the data you sent. SCIE suggests; decisions stay with you.</p></div>`;
-    paint(view);
+    paint(view); wireTables(view);
+    const xl = view.querySelector('#rs-xl'); if (xl) xl.onclick = async () => { xl.disabled = true; xl.textContent = 'Preparing…'; try { await excel(caseId, fileId, c && c.title); xl.textContent = 'Download all results (Excel)'; } catch (e) { xl.textContent = 'Download failed: try again'; } xl.disabled = false; };
     const sel = view.querySelector('#rs-fc'); if (sel) sel.onchange = () => { view.querySelector('.rs-body').innerHTML = forecast(R, sel.value); paint(view); const s2 = view.querySelector('#rs-fc'); if (s2) { s2.onchange = sel.onchange; s2.focus(); } };
   }
   function paint(root) { root.querySelectorAll('[data-w]').forEach(e => { e.style.width = e.dataset.w + '%'; }); root.querySelectorAll('[data-l]').forEach(e => { e.style.left = e.dataset.l + '%'; }); }

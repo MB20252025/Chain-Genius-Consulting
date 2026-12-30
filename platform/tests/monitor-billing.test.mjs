@@ -82,6 +82,11 @@ const sendCase = async (c, cid) => { await c.req('POST', `/api/cases/${cid}/file
 let r = await A.get('/api/catalog'); const P = k => r.data.products.find(p => p.key === k);
 ok(P('monitor-monthly') && P('monitor-monthly').buy === 'online' && P('monitor-monthly').price === 29.99 && P('monitor-annual').price === 299.99 && !P('monitor') && P('quarterly-stock') && P('quarterly-manufacturing') && P('diagnostic-stock').buy === 'online',
   'M4 with both Monitor prices linked: monthly £29.99 and annual £299.99 can be bought, the Monitor refresh is not sold on its own, both Quarterly Reviews stay offered (full offering kept, owner decision 23 Dec 2026), the Diagnostic is bought on its own', r.data.products.map(p => p.key));
+// SCIE Monitor follows a SCIE Diagnostic (30 Dec 2026, owner decision): refused before one, allowed once the business has one
+{ const r0 = await A.post('/api/billing/checkout', { product: 'monitor-monthly', agreeRenewal: true }), b0 = (await A.get('/api/billing')).data;
+  await owner.post(`/api/admin/orgs/${A.org}/entitlements`, { product: 'diagnostic-stock', uses: 1 }); const b1 = (await A.get('/api/billing')).data;
+  ok(r0.status === 400 && r0.data.code === 'diagnostic_first' && b0.monitorEligible === false && b1.monitorEligible === true && !S.calls.some(c => c.path === '/v1/checkout/sessions'),
+    'M4b SCIE Monitor cannot be bought before a SCIE Diagnostic (no payment page is opened); once the business has a Diagnostic it can', [r0.data, b0.monitorEligible, b1.monitorEligible]); }
 r = await A.post('/api/billing/checkout', { product: 'monitor-monthly' }); const r2 = await A.post('/api/billing/checkout', { product: 'monitor-monthly', agreeRenewal: true }), cs = S.calls.filter(c => c.path === '/v1/checkout/sessions').at(-1);
 ok(r.status === 400 && /renews each month/.test(r.data.error) && r2.status === 200 && cs.f.mode === 'subscription' && cs.f['line_items[0][price]'] === 'price_mm' && !Object.keys(cs.f).some(k => /trial/.test(k)),
   'M5 Monitor needs the customer\'s agreement to the monthly renewal; checkout is a subscription on the monthly price, with no trial', [r.data, cs && cs.f]);

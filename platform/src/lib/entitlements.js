@@ -43,3 +43,13 @@ export async function canSend(env, c, paymentsOn) {
   return paymentsOn ? { ok: false, reason: `Buy the ${p.name || c.package} before sending this assessment. You pay online, then send.`, buy: c.package }
     : { ok: false, reason: `The ${p.name || c.package} is paid for online before it is sent, and online payment is not open yet. The Free Health Check is available now.`, buy: null };
 }
+
+// SCIE Monitor follows a SCIE Diagnostic (30 Dec 2026, owner decision): the Diagnostic is the full first analysis, Monitor keeps
+// watching. A Diagnostic bought (paid) or granted by the owner counts, used or not; one cancelled or refunded does not.
+export const DIAGNOSTICS = ['diagnostic-stock', 'diagnostic-manufacturing'];
+export async function hadDiagnostic(env, orgId) {
+  if (!orgId) return false;
+  return !!(await env.DB.prepare(`SELECT 1 FROM entitlements WHERE org_id=? AND product IN ('diagnostic-stock','diagnostic-manufacturing') AND status IN ('active','used')
+    UNION SELECT 1 FROM orders WHERE org_id=? AND product IN ('diagnostic-stock','diagnostic-manufacturing') AND status='paid' LIMIT 1`).bind(orgId, orgId).first());
+}
+export const DIAGNOSTIC_FIRST = 'SCIE Monitor follows a SCIE Diagnostic: the Diagnostic is the full first analysis of your stock, and SCIE Monitor keeps it up to date each month. Start with the Stock or Manufacturing Diagnostic, then subscribe.';
