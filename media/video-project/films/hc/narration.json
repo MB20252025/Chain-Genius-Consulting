@@ -36,13 +36,13 @@
  },
  {
   "id": "report",
-  "text": "It all arrives as a clear, professional report, ready to download from your portal. Your first report is checked personally by your consultant, and your files are deleted thirty days after it is released.",
-  "caption": "It all arrives as a clear, professional report, ready to download from your portal. Your first report is checked personally by your consultant, and your files are deleted 30 days after it is released."
+  "text": "It all arrives as a clear, professional report, ready to download from your portal. Your first report is checked personally by your consultant. Uploaded files are deleted thirty days after release, and reports are kept for twelve months.",
+  "caption": "It all arrives as a clear, professional report, ready to download from your portal. Your first report is checked personally by your consultant. Uploaded files are deleted 30 days after release, and reports are kept for 12 months."
  },
  {
   "id": "results",
-  "text": "In the portal, Jo also gets her results Overview: her stock health at a glance, and what needs attention first. The deeper pages, from forecasts to what to buy, open with the S C I E Diagnostic, with no need to upload again.",
-  "caption": "In the portal, Jo also gets her results Overview: her stock health at a glance, and what needs attention first. The deeper pages, from forecasts to what to buy, open with the SCIE Diagnostic, with no need to upload again."
+  "text": "In the portal, Jo also gets her results Overview: her stock health at a glance, and what needs attention first. The other areas, from stock risk to what to buy and her data, show how many items they cover, and open with the S C I E Diagnostic, with no need to upload again.",
+  "caption": "In the portal, Jo also gets her results Overview: her stock health at a glance, and what needs attention first. The other areas, from stock risk to what to buy and her data, show how many items they cover, and open with the SCIE Diagnostic, with no need to upload again."
  },
  {
   "id": "outro",

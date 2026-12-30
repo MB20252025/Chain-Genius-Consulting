@@ -3,6 +3,7 @@
  "output": "chain-genius-introduction",
  "shots": [
   "assets/shots-web",
-  "assets/shots-hc"
+  "assets/shots-hc",
+  "assets/shots-v3"
  ]
 }

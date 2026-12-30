@@ -6,8 +6,8 @@
  },
  {
   "id": "understand",
-  "text": "Northstar makes fifty products from a hundred materials, bought from fifteen suppliers. A stock report alone can't see that link: this one can.",
-  "caption": "Northstar makes 50 products from 100 materials, bought from 15 suppliers. A stock report alone can't see that link: this one can."
+  "text": "Northstar buys materials from many suppliers and turns them into finished products. A stock report alone can't see that link: this one can.",
+  "caption": "Northstar buys materials from many suppliers and turns them into finished products. A stock report alone can't see that link: this one can."
  },
  {
   "id": "register",
@@ -31,33 +31,43 @@
  },
  {
   "id": "ready",
-  "text": "A consultant checks the first report before it's released. Then Sam gets two things: the full written report, and results pages he can explore, including one for production and materials.",
-  "caption": "A consultant checks the first report before it's released. Then Sam gets two things: the full written report, and results pages he can explore, including one for production and materials."
+  "text": "A consultant checks the first report before it's released. Then Sam gets the full written report, and his results in the portal, including a page for materials and production.",
+  "caption": "A consultant checks the first report before it's released. Then Sam gets the full written report, and his results in the portal, including a page for materials and production."
  },
  {
   "id": "overview",
-  "text": "The Overview shows the health of all a hundred and fifty products and materials, and what to deal with first.",
-  "caption": "The Overview shows the health of all a hundred and 50 products and materials, and what to deal with first."
+  "text": "The Overview shows the health of every product and material, and what to deal with first.",
+  "caption": "The Overview shows the health of every product and material, and what to deal with first."
  },
  {
   "id": "stock",
-  "text": "Stock and risk sets days of cover against lead times, for products and for materials. Four materials have already run out, and some take over a month to replace.",
-  "caption": "Stock and risk sets days of cover against lead times, for products and for materials. 4 materials have already run out, and some take over a month to replace."
+  "text": "Stock health and risk sets days of cover against lead times, for products and materials, item by item, with search and filters.",
+  "caption": "Stock health and risk sets days of cover against lead times, for products and materials, item by item, with search and filters."
  },
  {
   "id": "forecast",
-  "text": "Forecasts project each product's demand twelve months ahead, and that demand is what drives the materials plan.",
-  "caption": "Forecasts project each product's demand 12 months ahead, and that demand is what drives the materials plan."
+  "text": "Forecasts project each product's demand twelve months ahead, and that demand drives the materials plan.",
+  "caption": "Forecasts project each product's demand 12 months ahead, and that demand drives the materials plan."
  },
  {
   "id": "buy",
-  "text": "What to buy works back from demand through every recipe. Forty-two materials need ordering now, each with its supplier and quantity, so production isn't left waiting.",
-  "caption": "What to buy works back from demand through every recipe. 42 materials need ordering now, each with its supplier and quantity, so production isn't left waiting."
+  "text": "What to buy works back from demand through every bill of materials, to the materials that need ordering, with quantities and suppliers.",
+  "caption": "What to buy works back from demand through every bill of materials, to the materials that need ordering, with quantities and suppliers."
+ },
+ {
+  "id": "make",
+  "text": "Materials and production shows which materials could hold up production, how production is tracking against plan, and where open orders don't match the stock records.",
+  "caption": "Materials and production shows which materials could hold up production, how production is tracking against plan, and where open orders don't match the stock records."
  },
  {
   "id": "suppliers",
-  "text": "Materials and suppliers shows whose promises hold, and how production is tracking against plan.",
-  "caption": "Materials and suppliers shows whose promises hold, and how production is tracking against plan."
+  "text": "Suppliers shows whose delivery promises hold, and which materials depend on the late ones.",
+  "caption": "Suppliers shows whose delivery promises hold, and which materials depend on the late ones."
+ },
+ {
+  "id": "data",
+  "text": "Your data lists the gaps S C I E found, and how far each result can be relied on. And every result, materials included, downloads to Excel.",
+  "caption": "Your data lists the gaps SCIE found, and how far each result can be relied on. And every result, materials included, downloads to Excel."
  },
  {
   "id": "findings",
@@ -66,7 +76,7 @@
  },
  {
   "id": "portal",
-  "text": "Reports, messages and billing stay in one portal, and files are deleted thirty days after release. For the full picture, buy the Manufacturing Diagnostic. Or, to look first, start with a free Health Check, and upgrade without uploading again.",
-  "caption": "Reports, messages and billing stay in one portal, and files are deleted 30 days after release. For the full picture, buy the Manufacturing Diagnostic. Or, to look first, start with a free Health Check, and upgrade without uploading again."
+  "text": "Reports are kept for twelve months after the last service, and uploaded files are deleted thirty days after release. For the full picture, buy the Manufacturing Diagnostic. Or start with a free Health Check, and upgrade without uploading again.",
+  "caption": "Reports are kept for 12 months after the last service, and uploaded files are deleted 30 days after release. For the full picture, buy the Manufacturing Diagnostic. Or start with a free Health Check, and upgrade without uploading again."
  }
 ]

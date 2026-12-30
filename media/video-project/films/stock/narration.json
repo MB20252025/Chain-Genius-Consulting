@@ -36,33 +36,48 @@
  },
  {
   "id": "ready",
-  "text": "A consultant checks the first report before it's released. Then Jo gets two things: the full written report, and results pages she can explore herself.",
-  "caption": "A consultant checks the first report before it's released. Then Jo gets two things: the full written report, and results pages she can explore herself."
+  "text": "A consultant checks the first report before it's released. Then Jo gets the full written report, and her results in the portal: the same figures, to explore item by item.",
+  "caption": "A consultant checks the first report before it's released. Then Jo gets the full written report, and her results in the portal: the same figures, to explore item by item."
  },
  {
   "id": "overview",
-  "text": "The Overview answers the first question, how healthy is the stock? Underneath, what to deal with first is already in order of urgency.",
-  "caption": "The Overview answers the first question, how healthy is the stock? Underneath, what to deal with first is already in order of urgency."
+  "text": "The Overview answers the first question: how healthy is the stock? Underneath, what to deal with first is already in order of urgency.",
+  "caption": "The Overview answers the first question: how healthy is the stock? Underneath, what to deal with first is already in order of urgency."
  },
  {
   "id": "stock",
-  "text": "This is where a stockout shows up before it happens. The grain-free dog food will run out about a day before a new delivery could arrive, and nothing is on order.",
-  "caption": "This is where a stockout shows up before it happens. The grain-free dog food will run out about a day before a new delivery could arrive, and nothing is on order."
+  "text": "Stock health and risk lists every product, not just the top few, and she can search and filter it. The grain-free dog food has about six days of stock left, and nothing on order.",
+  "caption": "Stock health and risk lists every product, not just the top few, and she can search and filter it. The grain-free dog food has about 6 days of stock left, and nothing on order."
+ },
+ {
+  "id": "money",
+  "text": "Money in stock shows where her cash is tied up: over eleven hundred pounds of stock is above ninety days of need.",
+  "caption": "Money in stock shows where her cash is tied up: over £1,100 of stock is above 90 days of need."
  },
  {
   "id": "forecast",
-  "text": "Forecasts help her buy the right amount. Every product gets twelve months ahead, built from its own sales, with a likely range. And she can see how far to trust each one.",
-  "caption": "Forecasts help her buy the right amount. Every product gets 12 months ahead, built from its own sales, with a likely range. And she can see how far to trust each one."
+  "text": "Forecasts and accuracy give every product twelve months ahead, with a likely range, and show how far each forecast can be trusted.",
+  "caption": "Forecasts and accuracy give every product 12 months ahead, with a likely range, and show how far each forecast can be trusted."
  },
  {
   "id": "buy",
-  "text": "What to buy turns all of that into an order list. The dog food needs twenty-five units now: about seven hundred and eighty-eight pounds of purchasing. S C I E suggests; Jo decides.",
-  "caption": "What to buy turns all of that into an order list. The dog food needs 25 units now: about £788 of purchasing. SCIE suggests; Jo decides."
+  "text": "What to buy turns that into an order list: about seven hundred and eighty-eight pounds of purchasing needed now, plus the reorder points worth reviewing. S C I E suggests; Jo decides.",
+  "caption": "What to buy turns that into an order list: about £788 of purchasing needed now, plus the reorder points worth reviewing. SCIE suggests; Jo decides."
  },
  {
   "id": "suppliers",
-  "text": "Suppliers shows who she can rely on. Bright Paw Wholesale delivers on time for only fifty-eight per cent of orders, so the products it supplies need a bigger buffer.",
-  "caption": "Suppliers shows who she can rely on. Brightpaw Wholesale delivers on time for only 58% of orders, so the products it supplies need a bigger buffer."
+  "text": "Suppliers shows who delivers on time, and which products need a bigger buffer because of it.",
+  "caption": "Suppliers shows who delivers on time, and which products need a bigger buffer because of it."
+ },
+ {
+  "id": "data",
+  "text": "Your data lists the gaps and issues S C I E found in her files, and how far each result can be relied on.",
+  "caption": "Your data lists the gaps and issues SCIE found in her files, and how far each result can be relied on."
+ },
+ {
+  "id": "excel",
+  "text": "And every result can be downloaded to Excel, to work with in her own spreadsheets.",
+  "caption": "And every result can be downloaded to Excel, to work with in her own spreadsheets."
  },
  {
   "id": "findings",
@@ -71,7 +86,7 @@
  },
  {
   "id": "portal",
-  "text": "Her reports, messages and billing stay together in one portal, and her files are deleted thirty days after release. For the full picture, buy the Stock Diagnostic. Or, to look first, start with a free Health Check on the same files.",
-  "caption": "Her reports, messages and billing stay together in one portal, and her files are deleted 30 days after release. For the full picture, buy the Stock Diagnostic. Or, to look first, start with a free Health Check on the same files."
+  "text": "Her reports are kept for twelve months after her last service, with the date shown, and her uploaded files are deleted thirty days after release. For the full picture, buy the Stock Diagnostic. Or start with a free Health Check on the same files.",
+  "caption": "Her reports are kept for 12 months after her last service, with the date shown, and her uploaded files are deleted 30 days after release. For the full picture, buy the Stock Diagnostic. Or start with a free Health Check on the same files."
  }
 ]

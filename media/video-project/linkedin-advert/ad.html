@@ -1,0 +1,82 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url("assets/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+:root { --navy: #10283B; --navy-2: #0B1D2B; --green: #436C47; --green-2: #4E7A52; --sage: #9CC3A0; --mist: #C3D1D7; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--navy-2); font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; color: #fff; }
+#bg { position: absolute; inset: 0; background: radial-gradient(1200px 900px at 80% -10%, #1C4157 0%, rgba(16,40,59,0) 60%), radial-gradient(900px 700px at -10% 110%, #173A33 0%, rgba(11,29,43,0) 60%), var(--navy-2); }
+#grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(156,195,160,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(156,195,160,.06) 1px, transparent 1px); background-size: 60px 60px; }
+.layer { position: absolute; inset: 0; }
+.big { position: absolute; left: 80px; right: 80px; font-weight: 750; letter-spacing: -.02em; line-height: 1.06; }
+.kick { font-size: 26px; letter-spacing: .16em; text-transform: uppercase; color: var(--sage); font-weight: 700; }
+.card { position: absolute; background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 90px rgba(0,0,0,.45); }
+.card img { position: absolute; transform-origin: 0 0; }
+.alert { position: absolute; left: 90px; right: 90px; display: flex; align-items: center; gap: 26px; background: rgba(255,255,255,.97); color: var(--navy); border-radius: 22px; padding: 30px 34px; box-shadow: 0 24px 60px rgba(0,0,0,.35); border-left: 12px solid #C0392B; }
+.alert b { font-size: 46px; font-weight: 800; white-space: nowrap; } .alert span { font-size: 30px; font-weight: 600; color: #34495E; line-height: 1.2; }
+.phone { position: absolute; width: 420px; height: 840px; border-radius: 64px; background: #0A0F14; padding: 18px; box-shadow: 0 50px 100px rgba(0,0,0,.55), inset 0 0 0 3px #2A3540; }
+.phone .scr { position: relative; width: 100%; height: 100%; border-radius: 48px; overflow: hidden; background: #F4F6F5; }
+.phone .scr img { position: absolute; left: 0; width: 100%; }
+.pill { position: absolute; left: 50%; top: 14px; width: 120px; height: 32px; margin-left: -60px; border-radius: 16px; background: #0A0F14; z-index: 2; }
+.label { position: absolute; left: 80px; right: 80px; font-size: 54px; font-weight: 750; letter-spacing: -.015em; line-height: 1.08; }
+.label em { font-style: normal; color: var(--sage); }
+.logo { display: inline-grid; place-items: center; width: 120px; height: 120px; border-radius: 30px; background: linear-gradient(145deg, #5B8A5F, #3F6643); font-size: 50px; font-weight: 800; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+#cap { position: absolute; left: 60px; right: 60px; bottom: 62px; text-align: center; font-size: 36px; font-weight: 600; line-height: 1.3; }
+#cap span { background: rgba(6,16,24,.82); padding: 8px 18px; border-radius: 12px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tag { position: absolute; right: 40px; top: 36px; font-size: 20px; color: var(--mist); background: rgba(255,255,255,.08); padding: 8px 16px; border-radius: 30px; }
+.chipline { position: absolute; left: 80px; right: 80px; display: flex; flex-wrap: wrap; gap: 14px; }
+.chip { font-size: 26px; font-weight: 650; padding: 12px 22px; border-radius: 40px; background: rgba(156,195,160,.14); color: #E4F0E5; border: 2px solid rgba(156,195,160,.4); }
+</style></head><body><div id="bg"></div><div id="grid"></div><div id="layers"></div><div id="cap"></div>
+<script src="data.js"></script>
+<script>
+const W = 1080, H = 1350, LEAD = .35, TAIL = .4;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const ease = k => (k = clamp(k, 0, 1), k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), easeOut = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+const T = DATA.timing, el = (tag, cls, html, css) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (css) e.style.cssText += css; return e; };
+const up = (e, t, a, d = 40) => { const k = easeOut(ramp(t, a, a + .55)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * d}px)`; };
+const S = (id, i) => LEAD + T[id].sentences[i].start;
+// a crop of a 1920x1080 portal screenshot (CSS px), shown in a card, slowly zooming
+const cropCard = (L, img, r0, r1, box) => { const c = el('div', 'card', '', `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px`); const i = el('img'); i.src = 'shots/' + img; i.style.width = '1920px'; c.appendChild(i); L.appendChild(c); return { c, i, r0, r1, box }; };
+const drawCrop = (o, k) => { const r = o.r0.map((v, j) => lerp(v, o.r1[j], ease(k))), s = o.box[2] / r[2]; o.i.style.transform = `scale(${s}) translate(${-r[0]}px,${-r[1]}px)`; };
+const SC = [
+ { id: 'hook', build(L, b) { b.a = el('div', 'big', 'Your stock data<br>already knows', 'top:430px;font-size:104px'); b.b = el('div', 'big', 'what’s about to<br><span style="color:var(--sage)">go wrong.</span>', 'top:670px;font-size:104px'); L.append(b.a, b.b); },
+   draw(L, t, b) { up(b.a, t, .15); up(b.b, t, 1.0); } },
+ { id: 'problem', build(L, b) { b.k = el('div', 'kick', 'Sound familiar?', 'position:absolute;left:90px;top:200px'); L.append(b.k);
+     b.c = [['6 days', 'of stock left on a best-seller, with nothing on order', '#C0392B'], ['£1,122', 'of stock sitting above 90 days of need', '#D68910'], ['58%', 'of one supplier’s orders arrive on time', '#D68910']].map(([n, s, col], i) => { const e = el('div', 'alert', `<b>${n}</b><span>${s}</span>`, `top:${300 + i * 210}px;border-left-color:${col}`); L.append(e); return e; });
+     b.n = el('div', 'label', 'All in your spreadsheets.<br><em>Just not joined up.</em>', 'top:980px;font-size:50px'); L.append(b.n); },
+   draw(L, t, b) { up(b.k, t, .1, 20); b.c.forEach((e, i) => up(e, t, S('problem', i) - .1)); up(b.n, t, S('problem', 3)); } },
+ { id: 'intro', build(L, b) { b.l = el('div', '', '<span class="logo">CG</span>', 'position:absolute;left:80px;top:330px'); b.t = el('div', 'big', 'Supply Chain<br>Genius', 'top:500px;font-size:118px');
+     b.s = el('div', '', 'from Chain Genius Consulting', 'position:absolute;left:84px;top:780px;font-size:36px;color:var(--mist);font-weight:500');
+     b.ch = el('div', 'chipline', ['Stock', 'Sales', 'Purchasing', 'Suppliers'].map(x => `<span class="chip">${x} data</span>`).join('') + '<span class="chip" style="background:var(--green-2);border-color:var(--green-2);color:#fff">→ Supply-chain intelligence</span>', 'top:900px'); L.append(b.l, b.t, b.s, b.ch); },
+   draw(L, t, b) { up(b.l, t, .1); up(b.t, t, .35); up(b.s, t, .9, 20); up(b.ch, t, S('intro', 0) + 3.2, 20); } },
+ { id: 'position', build(L, b) { b.h = el('div', 'label', 'Your stock position,<br><em>at a glance.</em>', 'top:110px'); b.p = el('div', 'phone', '<div class="pill"></div><div class="scr"><img src="shots/phone2-overview.jpg"></div>', 'left:330px;top:300px'); L.append(b.h, b.p); b.img = b.p.querySelector('img'); },
+   draw(L, t, b) { up(b.h, t, .05); up(b.p, t, .2, 80); b.img.style.top = (-ease(ramp(t, 1.2, 4.2)) * 520) + 'px'; } },
+ { id: 'risk', build(L, b) { b.h = el('div', 'label', 'Shortages and excess,<br><em>before they cost you.</em>', 'top:110px'); L.append(b.h);
+     b.o = cropCard(L, CROP.risk.img, CROP.risk.r0, CROP.risk.r1, [60, 340, 960, 780]); },
+   draw(L, t, b) { up(b.h, t, .05); up(b.o.c, t, .2, 60); drawCrop(b.o, ramp(t, .4, T.risk.duration + .3)); } },
+ { id: 'buy', build(L, b) { b.h = el('div', 'label', 'What to reorder,<br><em>how much, and when.</em>', 'top:110px'); b.p = el('div', 'phone', '<div class="pill"></div><div class="scr"><img src="shots/phone2-buy.jpg"></div>', 'left:330px;top:300px'); L.append(b.h, b.p); b.img = b.p.querySelector('img'); },
+   draw(L, t, b) { up(b.h, t, .05); up(b.p, t, .2, 80); b.img.style.top = (-ease(ramp(t, .9, 3.0)) * CROP.buyScroll) + 'px'; } },
+ { id: 'demand', build(L, b) { b.h = el('div', 'label', 'Demand you can plan on,<br><em>with forecasts you can check.</em>', 'top:110px'); L.append(b.h);
+     b.o = cropCard(L, CROP.demand.img, CROP.demand.r0, CROP.demand.r1, [60, 400, 960, 400]); },
+   draw(L, t, b) { up(b.h, t, .05); up(b.o.c, t, .2, 60); drawCrop(b.o, ramp(t, .4, T.demand.duration + .3)); } },
+ { id: 'suppliers', build(L, b) { b.h = el('div', 'label', 'Which suppliers<br><em>put you at risk.</em>', 'top:110px'); L.append(b.h);
+     b.o = cropCard(L, CROP.suppliers.img, CROP.suppliers.r0, CROP.suppliers.r1, [60, 360, 960, 700]); },
+   draw(L, t, b) { up(b.h, t, .05); up(b.o.c, t, .2, 60); drawCrop(b.o, ramp(t, .4, T.suppliers.duration + .3)); } },
+ { id: 'value', build(L, b) { b.a = el('div', 'big', 'It suggests.', 'top:470px;font-size:110px;color:var(--mist)'); b.b = el('div', 'big', 'You decide.', 'top:620px;font-size:110px'); b.c = el('div', '', 'With the evidence in front of you: every finding shows its value, the items affected and how far the data can be relied on.', 'position:absolute;left:84px;right:84px;top:820px;font-size:34px;line-height:1.35;color:#DCE6EA;font-weight:500'); L.append(b.a, b.b, b.c); },
+   draw(L, t, b) { up(b.a, t, .1); up(b.b, t, S('value', 1) - .1); up(b.c, t, S('value', 1) + .9, 20); } },
+ { id: 'end', tail: 2.6, build(L, b) { b.l = el('div', '', '<span class="logo">CG</span>', 'position:absolute;left:480px;top:250px');
+     b.a = el('div', 'big', 'Smarter Decisions.', 'top:480px;font-size:90px;text-align:center'); b.b = el('div', 'big', 'A More Resilient<br>Supply Chain.', 'top:600px;font-size:90px;text-align:center;color:var(--sage)');
+     b.u = el('div', '', '<span style="display:inline-block;background:var(--green-2);padding:24px 40px;border-radius:16px;font-size:40px;font-weight:700">chain-genius-consulting.pages.dev</span>', 'position:absolute;left:0;right:0;top:900px;text-align:center');
+     b.n = el('div', '', 'Chain Genius Consulting · Supply Chain Genius', 'position:absolute;left:0;right:0;top:1040px;text-align:center;font-size:26px;color:var(--mist)'); L.append(b.l, b.a, b.b, b.u, b.n); },
+   draw(L, t, b) { up(b.l, t, .05); up(b.a, t, .2); up(b.b, t, S('end', 1) - .1); up(b.u, t, S('end', 1) + 1.0); up(b.n, t, S('end', 1) + 1.5, 10); } },
+];
+SC.filter(s => ['position', 'risk', 'buy', 'demand', 'suppliers'].includes(s.id)).forEach(s => { const b0 = s.build; s.build = (L, b) => { b0(L, b); L.appendChild(el('div', 'tag', 'Real product · fictional demonstration business')); }; });
+SC.forEach(s => s.dur = +(LEAD + T[s.id].duration + (s.tail ?? TAIL)).toFixed(2));
+let at = 0; SC.forEach(s => { s.at = at; at += s.dur; }); window.TOTAL = at; window.SCENES = SC.map(s => ({ id: s.id, at: s.at, dur: s.dur }));
+const root = document.getElementById('layers'); SC.forEach(s => { s.L = el('div', 'layer'); s.b = {}; s.build(s.L, s.b); root.appendChild(s.L); });
+const XF = .35, cap = document.getElementById('cap');
+window.render = t => { let txt = '';
+  SC.forEach((s, i) => { const lt = t - s.at, a = (i === 0 ? 1 : ramp(lt, -XF / 2, XF / 2)) * (i === SC.length - 1 ? 1 : 1 - ramp(lt, s.dur - XF / 2, s.dur + XF / 2));
+    s.L.style.opacity = a; s.L.style.visibility = a > 0 ? 'visible' : 'hidden'; if (a > 0) s.draw(s.L, lt, s.b);
+    if (lt >= 0 && lt < s.dur) { const c = T[s.id].sentences.find(x => lt >= LEAD + x.start - .05 && lt <= LEAD + x.end + .3); if (c) txt = c.text; } });
+  const fadeEnd = 1 - ramp(t, TOTAL - .6, TOTAL); document.body.style.opacity = 1; cap.style.opacity = fadeEnd; cap.innerHTML = txt && !/^Smarter|^A more resilient|^Your stock data/.test(txt) ? `<span>${txt}</span>` : ''; };
+</script></body></html>

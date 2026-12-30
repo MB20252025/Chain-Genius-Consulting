@@ -3,6 +3,7 @@
  "output": "free-health-check-journey",
  "shots": [
   "assets/shots-hc",
-  "assets/shots-hc2"
+  "assets/shots-hc2",
+  "assets/shots-v3"
  ]
 }

@@ -33,13 +33,14 @@ const solution = { id: 'solution', lead: LEAD, dur: dur('solution', .4), chapter
 
 // 3. Stock and 4. Manufacturing: the real demonstration pages (fictional businesses)
 const stock = { id: 'stock', lead: LEAD, dur: dur('stock', .4), chapter: 'For stock businesses', name: 'SCIE Diagnostic: Stock', tag: true, beats: [
-  { type: 'screen', shot: 'w-stock-charts1', url: '/stock-diagnostic', t0: 0, t1: 5.6, from: { cx: 720, cy: 420, z: 1.6 }, to: { cx: 720, cy: 400, z: 1.75 }, hl: [{ r: 'f1', t0: 1.2, pad: 6 }] },
-  { type: 'screen', shot: 'w-stock-charts3', url: '/stock-diagnostic', t0: 5.6, t1: 9.4, from: { cx: 1000, cy: 430, z: 1.45 }, to: { cx: 1050, cy: 430, z: 1.55 }, hl: [{ r: 'f6', t0: 6.0, pad: 6 }] },
-  { type: 'screen', shot: 'w-stock-charts2', url: '/stock-diagnostic', t0: 9.4, t1: 99, from: { cx: 720, cy: 420, z: 1.55 }, to: { cx: 720, cy: 440, z: 1.65 }, hl: [{ r: 'f3', t0: 9.8, pad: 6 }] },
+  { type: 'screen', shot: 'v3s-stock', url: '/dashboard#/results', t0: 0, t1: 4.4, from: { cx: 960, cy: 640, z: 1.35 }, to: { cx: 960, cy: 660, z: 1.45 }, hl: [{ r: 'card1', t0: 1.0, pad: 6 }] },
+  { type: 'screen', shot: 'v3s-buy', url: '/dashboard#/results', t0: 4.4, t1: 7.6, from: { cx: 960, cy: 560, z: 1.45 }, to: { cx: 960, cy: 560, z: 1.55 }, hl: [{ r: 'card1', t0: 4.8, pad: 6 }] },
+  { type: 'screen', shot: 'v3s-money', url: '/dashboard#/results', t0: 7.6, t1: 10.4, from: { cx: 960, cy: 600, z: 1.35 }, to: { cx: 960, cy: 600, z: 1.45 }, hl: [{ r: 'tiles', t0: 8.0, pad: 6 }] },
+  { type: 'screen', shot: 'v3s-suppliers', url: '/dashboard#/results', t0: 10.4, t1: 99, from: { cx: 900, cy: 580, z: 1.5 }, to: { cx: 800, cy: 580, z: 1.65 }, hl: [{ r: 'card1', t0: 10.8, pad: 6 }] },
 ] };
 const mfg = { id: 'mfg', lead: LEAD, dur: dur('mfg', .4), chapter: 'For manufacturers', name: 'SCIE Diagnostic: Manufacturing', tag: true, beats: [
-  { type: 'screen', shot: 'w-mfg-charts1', url: '/manufacturing-diagnostic', t0: 0, t1: 6.6, from: { cx: 720, cy: 400, z: 1.6 }, to: { cx: 720, cy: 380, z: 1.75 }, hl: [{ r: 'f1', t0: 2.0, pad: 6 }] },
-  { type: 'screen', shot: 'w-mfg-charts2', url: '/manufacturing-diagnostic', t0: 6.6, t1: 99, from: { cx: 720, cy: 420, z: 1.55 }, to: { cx: 730, cy: 440, z: 1.7 }, hl: [{ r: 'f3', t0: 7.2, pad: 6 }] },
+  { type: 'screen', shot: 'v3m-buy', url: '/dashboard#/results', t0: 0, t1: 6.6, from: { cx: 960, cy: 600, z: 1.35 }, to: { cx: 960, cy: 600, z: 1.5 }, hl: [{ r: 'card1', t0: 1.6, pad: 6 }] },
+  { type: 'screen', shot: 'v3m-make-1', url: '/dashboard#/results', t0: 6.6, t1: 99, from: { cx: 960, cy: 520, z: 1.4 }, to: { cx: 960, cy: 540, z: 1.55 }, hl: [{ r: 'card', t0: 7.2, pad: 6 }] },
 ] };
 
 // 5. the value, and the safeguards

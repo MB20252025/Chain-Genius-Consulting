@@ -12,8 +12,8 @@ const card = (kicker, title, sub, note) => ({ type: 'html', t0: 0, t1: 99, build
 const intro = { id: 'intro', lead: LEAD, dur: dur('intro'), fadeIn: .01, beats: [card('SCIE Monitor', 'Keep watching your stock,<br>month by month.', 'For businesses that buy and sell stock', 'Shown with a fictional business, Paws &amp; Claws Pet Supplies, on our test system.')] };
 const s1 = S('subscribe', 1);
 const subscribe = { id: 'subscribe', lead: LEAD, dur: dur('subscribe'), chapter: '01', name: 'Subscribe', tag: true, notes: [{ t0: .4, text: 'Test system: no real payment' }], beats: [
-  { type: 'screen', shot: 'v-mon-offer', url: '/dashboard#/billing', t0: 0, t1: s1 - .2, from: { cx: 960, cy: 330, z: 1.55 }, to: { cx: 960, cy: 330, z: 1.65 } },
-  { type: 'screen', shot: 'v-mon-agree', url: '/dashboard#/billing', t0: s1 - .2, t1: 99, move: 'none', from: { cx: 900, cy: 420, z: 1.6 }, hl: [{ r: 'monthly', t0: s1 + .4, pad: 6 }] },
+  { type: 'screen', shot: 'v-mon-offer2', url: '/dashboard#/billing', t0: 0, t1: s1 - .2, from: { cx: 960, cy: 400, z: 1.45 }, to: { cx: 960, cy: 400, z: 1.55 } },
+  { type: 'screen', shot: 'v-mon-agree2', url: '/dashboard#/billing', t0: s1 - .2, t1: 99, move: 'none', from: { cx: 900, cy: 460, z: 1.55 }, hl: [{ r: 'monthly', t0: s1 + .4, pad: 6 }] },
 ] };
 const r1 = S('refresh', 1);
 const refresh = { id: 'refresh', lead: LEAD, dur: dur('refresh'), chapter: '02', name: 'Monthly refresh', tag: true, beats: [
@@ -23,13 +23,14 @@ const refresh = { id: 'refresh', lead: LEAD, dur: dur('refresh'), chapter: '02',
 const send = { id: 'send', lead: LEAD, dur: dur('send'), chapter: '03', name: 'Check and send', tag: true, beats: [
   { type: 'screen', shot: 'v-mon-send', url: '/dashboard', t0: 0, t1: 99, move: 'none', from: { cx: 960, cy: 300, z: 1.6 }, hl: [{ r: 'button', t0: S('send', 1), pad: 6 }], cursor: [[S('send', 1) - .4, 1200, 520], [S('send', 1) + 1.4, 'r:button', 'r:button', true]] },
 ] };
-const since = { id: 'since', lead: LEAD, dur: dur('since'), chapter: '04', name: 'Since last report', tag: true, beats: [
-  { type: 'screen', shot: 'v-mon-results-since', url: '/dashboard', t0: 0, t1: 99, from: { cx: 960, cy: 400, z: 1.45 }, to: { cx: 960, cy: 700, z: 1.45 }, moveAt: S('since', 5) - .5, moveTo: S('since', 5) + .8,
-    hl: [{ r: 'tabs', t0: S('since', 1), pad: 4 }, { r: 'tiles', t0: S('since', 2), pad: 6 }, { r: 'c1', t0: S('since', 3), pad: 6 }, { r: 'table', t0: S('since', 5) + .8, pad: 6 }] },
+const since = { id: 'since', lead: LEAD, dur: dur('since'), chapter: '04', name: 'Changes over time', tag: true, beats: [
+  { type: 'screen', shot: 'v3o-since', url: '/dashboard#/results', t0: 0, t1: S('since', 2) + 3.2, from: { cx: 960, cy: 620, z: 1.3 }, to: { cx: 960, cy: 660, z: 1.45 },
+    hl: [{ r: 'tabs', t0: S('since', 1) - .2, t1: S('since', 2), pad: 4 }, { r: 'tiles', t0: S('since', 2), pad: 6 }] },
+  { type: 'screen', shot: 'v3o-since-trend', url: '/dashboard#/results', t0: S('since', 2) + 3.2, t1: 99, from: { cx: 960, cy: 560, z: 1.35 }, to: { cx: 960, cy: 600, z: 1.5 }, hl: [{ r: 'trend', t0: S('since', 2) + 3.6, pad: 6 }] },
 ] };
-const h1 = S('history', 2);
+const h1 = S('history', 1);
 const history = { id: 'history', lead: LEAD, dur: dur('history'), chapter: '05', name: 'Your history', tag: true, beats: [
-  { type: 'screen', shot: 'v-mon-results-overview', url: '/dashboard', t0: 0, t1: h1 - .2, from: { cx: 960, cy: 380, z: 1.4 }, to: { cx: 960, cy: 420, z: 1.5 } },
+  { type: 'screen', shot: 'v3o-overview', url: '/dashboard', t0: 0, t1: h1 - .2, from: { cx: 960, cy: 380, z: 1.4 }, to: { cx: 960, cy: 420, z: 1.5 } },
   { type: 'screen', shot: 'v-mon-history', url: '/dashboard', t0: h1 - .2, t1: 99, move: 'none', from: { cx: 960, cy: 230, z: 1.7 }, hl: [{ r: 'history', t0: h1 + .4, pad: 8 }] },
 ] };
 const outro = { id: 'outro', lead: LEAD, dur: dur('outro', 2.4), fadeOut: 1.0, beats: [

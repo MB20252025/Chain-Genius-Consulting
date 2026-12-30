@@ -6,8 +6,8 @@
  },
  {
   "id": "subscribe",
-  "text": "After her Stock Diagnostic, Jo can subscribe from her portal, paying by card through Stripe. It's twenty-nine pounds ninety-nine a month, or two hundred and ninety-nine pounds ninety-nine a year. The annual plan gives twelve monthly refreshes across the year, one each month, not twelve at once.",
-  "caption": "After her Stock Diagnostic, Jo can subscribe from her portal, paying by card through Stripe. It's £29.99 a month, or £299.99 a year. The annual plan gives 12 monthly refreshes across the year, one each month, not 12 at once."
+  "text": "S C I E Monitor follows a Diagnostic. After her Stock Diagnostic, Jo subscribes from her portal, paying by card through Stripe: twenty-nine pounds ninety-nine a month, or two hundred and ninety-nine pounds ninety-nine a year. The annual plan gives twelve monthly refreshes across the year, one each month.",
+  "caption": "SCIE Monitor follows a Diagnostic. After her Stock Diagnostic, Jo subscribes from her portal, paying by card through Stripe: £29.99 a month, or £299.99 a year. The annual plan gives 12 monthly refreshes across the year, one each month."
  },
  {
   "id": "refresh",
@@ -21,13 +21,13 @@
  },
  {
   "id": "since",
-  "text": "The report now has a new page: Since last report. It counts what's new, what came back, what's still open, and what was resolved. Top of the list: the dog food risk is still open, two reports in a row. Below, her stock position shows what moved since October.",
-  "caption": "The report now has a new page: Since last report. It counts what's new, what came back, what's still open, and what was resolved. Top of the list: the dog food risk is still open, two reports in a row. Below, her stock position shows what moved since October."
+  "text": "Her results now have a new page: Changes over time. It counts what's new, what came back, what's still open and what was resolved, and tracks her key figures report by report.",
+  "caption": "Her results now have a new page: Changes over time. It counts what's new, what came back, what's still open and what was resolved, and tracks her key figures report by report."
  },
  {
   "id": "history",
-  "text": "Everything else is refreshed too: the written report and every results page. And her portal keeps a running history, report by report.",
-  "caption": "Everything else is refreshed too: the written report and every results page. And her portal keeps a running history, report by report."
+  "text": "Everything else is refreshed too: the written report, every results page and the Excel download.",
+  "caption": "Everything else is refreshed too: the written report, every results page and the Excel download."
  },
  {
   "id": "outro",

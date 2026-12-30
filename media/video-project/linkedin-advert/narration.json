@@ -1,0 +1,12 @@
+[
+ {"id":"hook","text":"Your stock data already knows what's about to go wrong.","caption":"Your stock data already knows what's about to go wrong."},
+ {"id":"problem","text":"A best-seller about to run out. Cash tied up in slow stock. A supplier who keeps delivering late. It's all in your spreadsheets, just not joined up.","caption":"A best-seller about to run out. Cash tied up in slow stock. A supplier who keeps delivering late. It's all in your spreadsheets, just not joined up."},
+ {"id":"intro","text":"Supply Chain Genius, from Chain Genius Consulting, turns the stock, sales, purchasing and supplier data you already have into clear supply-chain intelligence.","caption":"Supply Chain Genius, from Chain Genius Consulting, turns the stock, sales, purchasing and supplier data you already have into clear supply-chain intelligence."},
+ {"id":"position","text":"See your stock position at a glance, and what to deal with first.","caption":"See your stock position at a glance, and what to deal with first."},
+ {"id":"risk","text":"Spot shortages before they happen, and excess stock before it builds.","caption":"Spot shortages before they happen, and excess stock before it builds."},
+ {"id":"buy","text":"Know what to reorder, how much, and when.","caption":"Know what to reorder, how much, and when."},
+ {"id":"demand","text":"Understand demand, with forecasts you can check.","caption":"Understand demand, with forecasts you can check."},
+ {"id":"suppliers","text":"And see which suppliers put your operation at risk.","caption":"And see which suppliers put your operation at risk."},
+ {"id":"value","text":"It suggests. You decide, with the evidence in front of you.","caption":"It suggests. You decide, with the evidence in front of you."},
+ {"id":"end","text":"Smarter decisions. A more resilient supply chain.","caption":"Smarter decisions. A more resilient supply chain."}
+]
