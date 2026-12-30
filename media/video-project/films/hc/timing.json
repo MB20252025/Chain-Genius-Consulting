@@ -173,5 +173,25 @@
     "end": 6.803
    }
   ]
+ },
+ "results": {
+  "duration": 14.77,
+  "sentences": [
+   {
+    "text": "In the portal, Jo also gets her results Overview:",
+    "start": 0.0,
+    "end": 2.858
+   },
+   {
+    "text": "the stock health score, the headline figures, and what needs attention first.",
+    "start": 3.038,
+    "end": 6.963
+   },
+   {
+    "text": "Stock and risk, forecasts, what to buy and suppliers come with the SCIE Diagnostic, with no need to upload again.",
+    "start": 7.283,
+    "end": 14.45
+   }
+  ]
  }
 }

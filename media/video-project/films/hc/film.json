@@ -1,5 +1,8 @@
 {
  "title": "Free Health Check journey",
  "output": "free-health-check-journey",
- "shots": "assets/shots-hc"
+ "shots": [
+  "assets/shots-hc",
+  "assets/shots-hc2"
+ ]
 }

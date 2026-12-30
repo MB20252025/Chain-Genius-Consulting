@@ -101,6 +101,12 @@ const report = { id: 'report', lead: LEAD, dur: dur('report', .4), chapter: '07'
 ] };
 
 // ---- 9. Conclusion ------------------------------------------------------------------------------------------------------------------
+// the free results Overview and a locked page, captured on staging (assets/shots-hc2, 30 Dec 2026)
+const rs1 = S('results', 1), rs2 = S('results', 2);
+const results = { id: 'results', lead: LEAD, dur: dur('results', .5), chapter: '08', name: 'Your results', tag: true, notes: [{ t0: .3, t1: 4.2, text: 'Results pages on our test system: Paws & Claws is fictional' }], beats: [
+  { type: 'screen', shot: 'results-overview', url: '/dashboard#/results', t0: 0, t1: rs2 - .2, from: { cx: 960, cy: 420, z: 1.45 }, to: { cx: 960, cy: 440, z: 1.6 }, hl: [{ r: 'hero', t0: rs1, pad: 8 }] },
+  { type: 'screen', shot: 'results-locked', url: '/dashboard#/results', t0: rs2 - .2, t1: 99, from: { cx: 960, cy: 470, z: 1.4 }, to: { cx: 1100, cy: 500, z: 1.55 }, hl: [{ r: 'tabs', t0: rs2, t1: rs2 + 2.6, pad: 4 }, { r: 'upgrade', t0: rs2 + 2.8, pad: 8 }] },
+] };
 const outro = { id: 'outro', lead: LEAD, dur: dur('outro', 1.4), fadeOut: 1.2, beats: [{ type: 'html', t0: 0, t1: 99,
   build(L, b) {
     b.logo = el('div', 'logo', `<div class="mark">CG</div><div class="word"><b>Chain Genius</b><small>CONSULTING</small></div>`); b.logo.style.cssText = 'position:absolute;left:260px;top:180px;transform:scale(.8);transform-origin:0 50%'; L.appendChild(b.logo);
@@ -112,5 +118,5 @@ const outro = { id: 'outro', lead: LEAD, dur: dur('outro', 1.4), fadeOut: 1.2, b
   draw(L, t, b) { const f = (e, a) => { const k = easeOut(ramp(t, a, a + .7)); e.style.opacity = k; e.style.transform = (e === b.logo ? 'scale(.8) ' : '') + `translateY(${(1 - k) * 22}px)`; };
     f(b.logo, .05); f(b.l1, S('outro', 0) - .1); f(b.l2, S('outro', 1) - .1); f(b.cta, S('outro', 2)); f(b.n, S('outro', 2) + .6); } }] };
 
-window.TIMELINE = { scenes: [intro, discover, choose, register, upload, analyse, understand, report, outro] };
+window.TIMELINE = { scenes: [intro, discover, choose, register, upload, analyse, understand, report, results, outro] };
 })();
