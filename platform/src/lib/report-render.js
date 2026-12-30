@@ -9,7 +9,8 @@
 // It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
 import { collectResults } from './results.js';
-import { compareFindings, withHistory, sinceLastHtml } from './monitor-compare.js';
+import { COVER, coverInPage, mfgSectionInPage } from './package-report.js';
+import { compareFindings, withHistory, sinceLastHtml, stockPosition, attentionNext } from './monitor-compare.js';
 import { deadStockHtml, releasable } from './dead-stock-section.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -216,17 +217,25 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   if (!health && previous && previous.demandTrends && summary.demandTrends && !summary.demandTrends.error) {
     try { summary.demandTrendChanges = await page.evaluate((a, b) => window.SCIE_SHADOW && SCIE_SHADOW.compareTrends ? SCIE_SHADOW.compareTrends(a, b) : null, previous.demandTrends, summary.demandTrends); } catch (e) { summary.demandTrendChanges = null; }
   }
+  let monitorPage = null; // the customer's "Since your last report" page (Monitor), from the same comparison as the PDF
   if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
     try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date, previous.metrics, summary.metrics);
       if (html) { await page.evaluate(h => { const v = document.querySelector('.scie-report'), ex = v && v.querySelector('.scie-report-exec'), d = document.createElement('div'); d.innerHTML = h;
-        if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
+        if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); monitorPage = { prevDate: previous.date || null, counts: { new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount }, unchanged: !!diff.unchanged,
+          rows: diff.rows.slice(0, 25).map(r => ({ change: r.change, title: r.title, tier: r.tier || null, wasTier: r.wasTier || null, urgency: r.urgency || null, streak: r.streak || null, since: r.since || null, lastSeen: r.lastSeen || null, added: (r.productsAdded || []).length, gone: (r.productsGone || []).length })),
+          position: stockPosition(previous.metrics, summary.metrics), next: attentionNext(diff) };
+        summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
     } catch (e) { summary.notes = (summary.notes || []).concat(['comparison with the last report left out: ' + String(e && e.message || e).slice(0, 120)]); }
   }
+  // 30 Dec 2026: each paid report names its package on the cover; the Manufacturing Diagnostic adds "Materials and production"
+  { const pk = prep.job && prep.job.case ? prep.job.case.package : null, cov = !health && (COVER[pk] || (previous ? COVER.monitor : null));
+    try { if (cov) await page.evaluate(coverInPage, pk === 'monitor' ? COVER.monitor : cov); if (!health && pk === 'diagnostic-manufacturing') { const r = await page.evaluate(mfgSectionInPage); if (!r.added) summary.notes = (summary.notes || []).concat(['materials and production section left out: ' + r.why]); } }
+    catch (e) { summary.notes = (summary.notes || []).concat(['package section left out: ' + String(e && e.message || e).slice(0, 120)]); } }
   if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are
   const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
-  const results = await collectResults(page, summary, { health, pkg: prep.job && prep.job.case ? prep.job.case.package : null }).catch(e => ({ v: 1, error: String(e && e.message || e).slice(0, 160) })); // the customer's results pages (lib/results.js)
+  const results = await collectResults(page, summary, { health, pkg: prep.job && prep.job.case ? prep.job.case.package : null, monitor: monitorPage }).catch(e => ({ v: 1, error: String(e && e.message || e).slice(0, 160) })); // the customer's results pages (lib/results.js)
   await page.close();
   summary.pageErrors = errors.slice(0, 5);
   return { pdf: pdf instanceof Uint8Array ? pdf : new Uint8Array(pdf), summary, results };
