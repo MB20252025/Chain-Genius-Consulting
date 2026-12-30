@@ -13,6 +13,14 @@ Four films, each 1080p, 30 fps, narration (Kokoro, open model, Apache-2.0, offli
 The high-quality originals (CRF 17) and the full project with screenshots and audio were handed to the owner on 29 Dec 2026; they are
 not kept in this repository (large binaries would slow every CI checkout).
 
+## Update, 30 Dec 2026 (evening)
+The introduction, Free Health Check, Stock, Manufacturing and SCIE Monitor films were re-cut for the nine-area customer results: new
+narration and footage for every results scene (item tables with search and filters, Money in stock, Your data, Excel download,
+Changes over time, Materials & production, the 12-month kept-until date, SCIE Monitor following a Diagnostic). The new results
+footage was filmed from the portal running the staging commit locally, with the same fictional businesses (staging's browser
+allowance was used up until 00:00 UTC). The consultancy film was reviewed and is unchanged. The LinkedIn advert is separate and is
+not part of the website.
+
 ## What is genuine
 - Portal screens: filmed on staging with fictional businesses by `platform/scripts/video-capture.mjs` (Free Health Check) and
   `platform/scripts/video-capture-diagnostic.mjs` (paid Diagnostics; Stripe TEST checkout, payment notification signed with staging's
