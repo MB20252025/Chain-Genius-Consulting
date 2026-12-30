@@ -13,7 +13,7 @@ jobs:
   run:
     runs-on: ubuntu-latest
     environment: staging
-    timeout-minutes: 70
+    timeout-minutes: 150
     defaults: { run: { working-directory: platform } }
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
@@ -53,7 +53,7 @@ jobs:
           echo "== retry and failure audit lines (last 20)"; Q "SELECT action, substr(detail,1,200) detail, at FROM audit WHERE action IN ('report.build_retry','report.build_failed') ORDER BY at DESC LIMIT 20"
       - name: Guest demonstrations on staging (sets up and tests every guest account and voucher; prints only an encrypted handover)
         if: env.WHAT == 'demo'
-        timeout-minutes: 60
+        timeout-minutes: 120
         env:
           SEED: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
         run: node scripts/demo-seed.mjs

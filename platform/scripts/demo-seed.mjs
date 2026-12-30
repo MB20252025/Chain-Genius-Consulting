@@ -45,7 +45,8 @@ async function upload(c, cid, key, pkg) {
   if (b.snapshot && o.stockDate == null) o.stockDate = b.snapshot;
   return c.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: IN.check(wb, P, o), signatures: IN.signatures(wb, P) });
 }
-const waitReport = async cid => { for (let t = Date.now(); Date.now() - t < 20 * 60e3;) { if (LOCAL) await owner.post('/api/test/queue'); const d = (await owner.get(`/api/admin/cases/${cid}`)).data; const f = d.files && d.files.find(x => x.kind === 'report' && x.source === 'scie'); if (f) return f; await sleep(LOCAL ? 2000 : 10000); } return null; };
+// builds run one at a time and a retried build waits for the 15-minute scheduled run, so a build can take a while to start
+const waitReport = async cid => { for (let t = Date.now(); Date.now() - t < 40 * 60e3;) { if (LOCAL) await owner.post('/api/test/queue'); const d = (await owner.get(`/api/admin/cases/${cid}`)).data; const f = d.files && d.files.find(x => x.kind === 'report' && x.source === 'scie'); if (f) return f; await sleep(LOCAL ? 2000 : 10000); } return null; };
 const release = async (cid, fid) => { await owner.post(`/api/admin/cases/${cid}/reports/${fid}/approve`, { confirm: true }); return owner.post(`/api/admin/cases/${cid}/reports/${fid}/release`); };
 // sign-ins are limited to 30 per address per 15 minutes, so each guest signs in once and keeps that session (a reset keeps sessions)
 const login = async (email, password) => { const c = new Client(), r = await c.post('/api/auth/login', { email, password }); return { c, status: r.status }; }, SESS = new Map();
