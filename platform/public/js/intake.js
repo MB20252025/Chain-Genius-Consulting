@@ -268,6 +268,29 @@
     return { bytes: X.write(out, { type: 'array', bookType: 'xlsx' }), cost };
   }
   const build = (wb, p, opts) => buildDetailed(wb, p, opts).bytes;
+  /* Stock packages (30 Dec 2026, owner decision): a Stock Diagnostic, SCIE Monitor or Quarterly Stock Review analyses products only,
+     whatever the customer ticked, so its report, results and Excel can never hold materials or production. The prepared workbook
+     keeps product rows only: Materials, BOM, Production Orders and the engine's (material) purchase orders are emptied; stock and
+     the reseller's purchase-order and supplier-link rows keep only items that are products (in the product list or sales history)
+     and are not materials. Cells are copied as they are (types and date formats kept). Nothing is calculated. */
+  const STOCK_PACKAGES = ['diagnostic-stock', 'quarterly-stock', 'monitor', 'monitor-monthly', 'monitor-annual'];
+  function stockScope(bytes, info) { // info (optional) receives what was set aside, for the report's scope note
+    const w = X.read(bytes, { type: 'array', cellDates: true }), RS = G.CGResale || {}; // dates stay dates
+    const col = (ws, name) => { const r = X.utils.decode_range(ws['!ref'] || 'A1'); for (let c = r.s.c; c <= r.e.c; c++) { const v = ws[X.utils.encode_cell({ r: r.s.r, c })]; if (v && String(v.v) === name) return c; } return -1; };
+    const vals = (n, name) => { const ws = w.Sheets[n]; if (!ws || !ws['!ref']) return []; const c = col(ws, name), r = X.utils.decode_range(ws['!ref']), out = []; if (c < 0) return out;
+      for (let i = r.s.r + 1; i <= r.e.r; i++) { const v = ws[X.utils.encode_cell({ r: i, c })]; if (v && v.v != null && v.v !== '') out.push(String(v.v)); } return out; };
+    const keep = (n, test) => { const ws = w.Sheets[n]; if (!ws || !ws['!ref']) return; const r = X.utils.decode_range(ws['!ref']), nw = {}; let to = r.s.r;
+      for (let i = r.s.r; i <= r.e.r; i++) { if (i > r.s.r && !test(i, ws)) continue; for (let c = r.s.c; c <= r.e.c; c++) { const a = ws[X.utils.encode_cell({ r: i, c })]; if (a) nw[X.utils.encode_cell({ r: to, c })] = a; } to++; }
+      nw['!ref'] = X.utils.encode_range({ s: r.s, e: { r: Math.max(r.s.r, to - 1), c: r.e.c } }); w.Sheets[n] = nw; };
+    const mats = new Set(vals('Materials', 'Material_ID').concat(vals('BOM', 'Material_ID'))), prods = new Set(vals('Products', 'SKU').concat(vals('Demand History', 'SKU')).filter(x => !mats.has(x)));
+    const byCol = (n, name) => { const ws = w.Sheets[n]; const c = ws && ws['!ref'] ? col(ws, name) : -1; return (i, sh) => { if (c < 0) return true; const v = sh[X.utils.encode_cell({ r: i, c })]; return !!v && prods.has(String(v.v)); }; };
+    if (info) { info.materials = mats.size; info.productionOrders = Math.max(0, vals('Production Orders', 'SKU').length); }
+    for (const n of ['Materials', 'BOM', 'Production Orders', 'Purchase Orders']) keep(n, () => false);
+    keep('Inventory', byCol('Inventory', 'Item_ID'));
+    for (const n of [RS.SHEET, RS.SUPPLIER_SHEET, RS.APPROVAL_SHEET].filter(Boolean)) keep(n, byCol(n, 'SKU'));
+    return new Uint8Array(X.write(w, { type: 'array', bookType: 'xlsx', cellDates: true }));
+  }
+
   function productSupplierLinks(wb, p) { // { column, sheet, rows } when the product list has a clearly named supplier column
     const pr = p.find(q => q.sheet === 'Products'), RS = G.CGResale; if (!RS || !RS.productSuppliers || !pr || !pr.src || pr.src === L.SKIP || !wb.Sheets[pr.src]) return null;
     const sku = (pr.cols.find(c => c.name === 'SKU') || {}).src; if (!sku || (pr.cols.find(c => c.name === 'SKU') || {}).accepted === false) return null;
@@ -297,5 +320,5 @@
   // Heading rules the owner set (admin › Headings): suggestions only, loaded before SCIE proposes matches for a new upload
   let rulesAt = 0;
   async function loadRules() { if (Date.now() - rulesAt < 60000 || !G.CG) return; try { const r = await G.CG.api('/api/heading-rules'); L.setRules(r.rules || []); rulesAt = Date.now(); } catch (e) { /* matching works without rules */ } }
-  G.CGIntake = { loadRules, productSupplierLinks, supplierApprovalLinks, applyWide, openInScie, combine, profile, plan, defaultOpts, matcher, check, showResult, forSave, build, buildDetailed, signatures: (wb, p) => I.signatures(wb, p), exact: L.exactMatch };
+  G.CGIntake = { STOCK_PACKAGES, stockScope, loadRules, productSupplierLinks, supplierApprovalLinks, applyWide, openInScie, combine, profile, plan, defaultOpts, matcher, check, showResult, forSave, build, buildDetailed, signatures: (wb, p) => I.signatures(wb, p), exact: L.exactMatch };
 })(window);

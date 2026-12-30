@@ -67,3 +67,11 @@ export function mfgSectionInPage() {
   const toc = rep.querySelector('.scie-report-toc'); if (toc) { const li = document.createElement('li'); li.textContent = 'Materials and production'; const at = [...toc.children].find(x => /Scope and method/.test(x.textContent)); at ? at.before(li) : toc.appendChild(li); }
   return { added: true, parts: parts.length };
 }
+
+// a Stock package sent data with materials or production (30 Dec 2026): SCIE analysed products only (render.js, CGIntake.stockScope),
+// so the report says why materials and production are absent, where SCIE's own wording says "not supplied"
+export const STOCK_SCOPE_NOTE = 'This is a Stock Diagnostic, so SCIE analysed products only. The materials, bills of materials and production records in your data were set aside and not used; where this report says they were not supplied, that is why. The SCIE Diagnostic: Manufacturing covers them.';
+export function stockScopeNoteInPage(text) {
+  const h = [...document.querySelectorAll('.scie-report h2')].find(x => /Scope and method/i.test(x.textContent)); if (!h) return false;
+  const p = document.createElement('p'); p.className = 'scie-stock-scope'; p.textContent = text; h.insertAdjacentElement('afterend', p); return true;
+}

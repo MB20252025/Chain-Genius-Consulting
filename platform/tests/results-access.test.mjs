@@ -7,7 +7,7 @@
 //   - another business cannot open any of it; owner-only information is never in what customers receive;
 //   - the Excel download holds the complete authorised results; large businesses work;
 //   - each report shows how long it is kept, and the reminder 30 days before deletion is sent once.
-import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs'; import { createRequire } from 'node:module';
+import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine';
 let pass = 0, fail = 0; const ok = (c, m, d) => { c ? pass++ : fail++; console.log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 500))); };
 class Client {
@@ -64,6 +64,7 @@ async function assess(c, pkg, bus, opts = {}) {
 const base = a => `/api/cases/${a.cid}/files/${a.fid}/results`;
 const AREAS = ['stock', 'money', 'forecast', 'buy', 'suppliers', 'make', 'data', 'excel'];
 async function all(c, a) { const main = await c.get(base(a)), out = { main }; for (const x of AREAS) out[x] = await c.get(`${base(a)}/${x}`); return out; }
+const pdfText = buf => { const f = join(tmpdir(), 'cg-ra-' + process.pid + '.pdf'); fs.writeFileSync(f, buf); try { return execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }); } finally { fs.rmSync(f, { force: true }); } };
 const keysDeep = (o, acc = new Set()) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (!Array.isArray(o)) acc.add(k); keysDeep(v, acc); } return acc; };
 
 // --- the businesses and their assessments
@@ -92,9 +93,13 @@ ok(got(rM).join() === AREAS.join() && rM.main.data.kind === 'manufacturing' && r
 // 4. a Stock package never receives manufacturing results, even when its data holds materials
 { const mats = rM.make.data.materials.rows.map(r => String(r[0])), text = AREAS.filter(x => rMS[x].status === 200).map(x => rMS[x].text).join('') + rMS.main.text;
   const leaked = mats.filter(id => new RegExp(`"${id}( |")`).test(text));
+  // the PDF too (30 Dec 2026, owner): a Stock package is analysed as products only, so its report cannot name a material
+  const pS = pdfText((await MS.get(`/api/cases/${aMS.cid}/files/${aMS.fid}/download`)).data), pM = pdfText((await M.get(`/api/cases/${aM.cid}/files/${aM.fid}/download`)).data);
+  const inPdf = mats.filter(id => pS.includes(id)), note = /SCIE analysed products only/.test(pS.replace(/\s+/g, ' ')), mfgPdf = /Materials and production/.test(pM) && mats.some(id => pM.includes(id));
   ok(got(rMS).join() === 'stock,money,forecast,buy,suppliers,data,excel' && rMS.main.data.kind === 'stock' && !rMS.main.data.production && !(rMS.main.data.buy || {}).mrp && !rMS.stock.data.materials && !rMS.main.data.stock.rmCoverLt
-    && rMS.main.data.counts.materials == null && !rMS.excel.data.sheets.some(s => /Material|reconciliation|attainment/i.test(s.name)) && !rMS.suppliers.data.scorecard.columns.some(c => /material/i.test(c)) && leaked.length === 0,
-    'RA5 the manufacturer\'s data sent as a Stock Diagnostic: no materials, MRP, production or reconciliation anywhere, and none of its material codes in anything the customer receives', { got: got(rMS), leaked: leaked.slice(0, 5) }); }
+    && rMS.main.data.counts.materials == null && !rMS.excel.data.sheets.some(s => /Material|reconciliation|attainment/i.test(s.name)) && !rMS.suppliers.data.scorecard.columns.some(c => /material/i.test(c)) && leaked.length === 0
+    && inPdf.length === 0 && !/Materials and production/.test(pS) && /SCIE analysed products only/.test(pS.replace(/\s+/g, ' ')) && mfgPdf,
+    'RA5 the manufacturer\'s data sent as a Stock Diagnostic ("products only" unticked): no materials, MRP, production or reconciliation and none of its material codes in its results, Excel or PDF report, which says the materials were set aside; the same data as a Manufacturing Diagnostic keeps its materials and production section', { got: got(rMS), leaked: leaked.slice(0, 5), inPdf: inPdf.slice(0, 5), note, mfgPdf }); }
 // 5. locked areas: nothing of them is stored or sent
 { const h = rH.main.data;
   ok(got(rH).length === 0 && AREAS.every(x => rH[x].status === 403) && h.locked.join() === 'stock,money,forecast,buy,suppliers,data' && h.areas.length === 0 && !keysDeep(h).has('detail') && !('stock' in h) && !('forecast' in h) && !('buy' in h)

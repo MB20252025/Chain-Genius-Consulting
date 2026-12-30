@@ -9,7 +9,7 @@
 // It returns the PDF and a short summary of the findings for the consultant's review. `browser` is a Puppeteer Browser
 // (@cloudflare/puppeteer in the Worker; puppeteer-core in development tools): only the common API is used.
 import { collectResults } from './results.js';
-import { COVER, coverInPage, mfgSectionInPage } from './package-report.js';
+import { COVER, coverInPage, mfgSectionInPage, STOCK_SCOPE_NOTE, stockScopeNoteInPage } from './package-report.js';
 import { compareFindings, withHistory, sinceLastHtml, stockPosition, attentionNext } from './monitor-compare.js';
 import { deadStockHtml, releasable } from './dead-stock-section.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -231,6 +231,8 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   { const pk = prep.job && prep.job.case ? prep.job.case.package : null, cov = !health && (COVER[pk] || (previous ? COVER.monitor : null));
     try { if (cov) await page.evaluate(coverInPage, pk === 'monitor' ? COVER.monitor : cov); if (!health && (pk === 'diagnostic-manufacturing' || pk === 'quarterly-manufacturing')) { const r = await page.evaluate(mfgSectionInPage); if (!r.added) summary.notes = (summary.notes || []).concat(['materials and production section left out: ' + r.why]); } }
     catch (e) { summary.notes = (summary.notes || []).concat(['package section left out: ' + String(e && e.message || e).slice(0, 120)]); } }
+    // a Stock package whose data held materials or production: say they were set aside (30 Dec 2026)
+    try { const sc = prep.scoped; if (!health && sc && (sc.materials > 0 || sc.productionOrders > 0)) await page.evaluate(stockScopeNoteInPage, STOCK_SCOPE_NOTE); } catch (e) { summary.notes = (summary.notes || []).concat(['stock scope note not added']); }
   if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are

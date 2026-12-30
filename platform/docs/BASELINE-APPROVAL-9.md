@@ -28,7 +28,7 @@ refused before a Diagnostic and is not used up.
 | RA1–RA2 | Each package gets exactly its areas |
 | RA3 | Results are complete: every item, no display limit |
 | RA4 | The Excel results hold the complete engine workbook for the package |
-| RA5 | A Stock package never receives manufacturing results or material codes, even from manufacturing data |
+| RA5 | A Stock package never receives manufacturing results or material codes, even from manufacturing data with "products only" unticked: not in its results pages, its Excel file or its PDF report, which says the materials were set aside. The same data as a Manufacturing Diagnostic keeps its materials and production section |
 | RA6 | The free Health Check is refused every paid area and gets counts only |
 | RA7 | Another business, or nobody signed in, gets nothing |
 | RA8 | No owner-only information is sent |
