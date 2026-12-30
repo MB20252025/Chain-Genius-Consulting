@@ -35,3 +35,4 @@ Run: build status
 Run: video capture diagnostic m
 Run: video capture
 Run: journey
+Run: demo seed
