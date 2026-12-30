@@ -111,8 +111,8 @@ async function customer(job) {
   await sleep(1200); if (await pg.$('#vres')) { await scrollTo('#vres'); await shot('checked', { vres: '#vres' }); }
   // send: payment first (Stripe only)
   await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1200); await scrollTo('#submit');
-  await pg.type('#submit textarea', 'Fictional demonstration data.', { delay: 10 }).catch(() => {}); await shot('send', { submit: '#submit', button: '#submit button' });
-  await pg.click('#submit button'); await pg.waitForSelector('#buynow', { timeout: 20000 }).catch(() => {}); await sleep(800); await scrollTo('#submit'); await shot('buy', { buy: '#buynow', submit: '#submit' });
+  await pg.type('#submit textarea', 'Fictional demonstration data.', { delay: 10 }).catch(() => {}); await shot('send', { submit: '#submit', button: '#submit > button' });
+  await pg.click('#submit > button'); await pg.waitForSelector('#buynow', { timeout: 20000 }).catch(() => {}); await sleep(800); await scrollTo('#submit'); await shot('buy', { buy: '#buynow', submit: '#submit' });
   S.caseId = (pg.url().match(/case\/([\w-]+)/) || [])[1];
   if (await pg.$('#buynow')) { await Promise.all([pg.waitForNavigation({ timeout: 30000 }).catch(() => {}), pg.click('#buynow')]); await sleep(5000);
     if (/stripe\.com/.test(pg.url())) { await pg.waitForNetworkIdle({ idleTime: 800, timeout: 20000 }).catch(() => {}); await sleep(1500); await shot('stripe-checkout', {}, "Stripe's hosted checkout, TEST mode on staging"); } else log(job.key, 'checkout did not open:', pg.url().slice(0, 40)); }
@@ -121,15 +121,15 @@ async function customer(job) {
     if (o && WH) { const ev = { id: 'evt_video_' + Date.now() + job.key, type: 'checkout.session.completed', data: { object: { id: o.s, client_reference_id: o.id, payment_status: 'paid', amount_total: job.pence, currency: 'gbp', payment_intent: null, customer: null, metadata: { order: o.id, product: job.pkg, case: S.caseId } } } }, body = JSON.stringify(ev), ts = Math.floor(Date.now() / 1000);
       const wh = await fetch(BASE + '/api/payments/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${ts},v1=${crypto.createHmac('sha256', WH.value).update(`${ts}.${body}`).digest('hex')}` }, body }); log(job.key, 'payment notification:', wh.status); }
     else log(job.key, 'no order or webhook secret found'); }
-  await go('/dashboard.html#/case/' + S.caseId); await sleep(1000); await scrollTo('#submit'); await shot('paid-send', { submit: '#submit', button: '#submit button' });
+  await go('/dashboard.html#/case/' + S.caseId); await sleep(1000); await scrollTo('#submit'); await shot('paid-send', { submit: '#submit', button: '#submit > button' });
   // the payment notification may still be settling: try the real Send button a few times, logging the portal's own message
   let sent = false;
   for (let i = 0; i < 6 && !sent; i++) {
     if (i) { await sleep(8000); await go('/dashboard.html#/case/' + S.caseId); await sleep(800); }
-    if (!(await pg.$('#submit button'))) { sent = /Analysis in progress|Checking your data|analysing/i.test(await pg.evaluate(() => document.body.innerText)); break; }
+    if (!(await pg.$('#submit > button'))) { sent = /Analysis in progress|Checking your data|analysing/i.test(await pg.evaluate(() => document.body.innerText)); break; }
     // wait for the portal's own answer to Send (30 Dec 2026): reading page text could match the step list and navigate away mid-request
     const answer = pg.waitForResponse(r => /\/api\/cases\/[^/]+\/submit$/.test(r.url().split('?')[0]) && r.request().method() === 'POST', { timeout: 30000 }).catch(() => null);
-    await pg.click('#submit button'); const r = await answer; sent = !!(r && r.ok()); if (sent) await waitText(/Analysis in progress|Checking your data|analysing/i, 15000);
+    await pg.click('#submit > button'); const r = await answer; sent = !!(r && r.ok()); if (sent) await waitText(/Analysis in progress|Checking your data|analysing/i, 15000);
     if (!sent) log(job.key, 'send attempt', i + 1, 'not sent:', (await pg.evaluate(() => (document.getElementById('submit-msg') || {}).textContent || '').catch(() => '')).slice(0, 200));
   }
   log(job.key, 'sent:', sent); if (sent) { await sleep(1200); await pg.evaluate(() => scrollTo(0, 0)); await shot('sent', {}); }

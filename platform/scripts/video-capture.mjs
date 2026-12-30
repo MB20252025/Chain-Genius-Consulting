@@ -123,10 +123,10 @@ try {
   { const d = await pg.$('[data-dord="dmy"]'); if (d) { await d.click(); await sleep(500); } }
   await pg.click('#save'); const saved = await waitText(/Saved \(complete/, 30000); log('matching complete:', saved);
   await sleep(1000); await scrollTo('#vres'); await shot('checked', { vres: '#vres' });
-  await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1200); await scrollTo('#submit'); await shot('send', { submit: '#submit', button: '#submit button' });
+  await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1200); await scrollTo('#submit'); await shot('send', { submit: '#submit', button: '#submit > button' });
   await pg.type('#submit textarea', 'Our main lines are dog and cat food. Fictional demonstration data.', { delay: 15 });
   { const answer = pg.waitForResponse(r => /\/api\/cases\/[^/]+\/submit$/.test(r.url().split('?')[0]) && r.request().method() === 'POST', { timeout: 30000 }).catch(() => null); // the portal's own answer (30 Dec 2026)
-    await pg.click('#submit button'); const r = await answer; log('sent:', !!(r && r.ok())); }
+    await pg.click('#submit > button'); const r = await answer; log('sent:', !!(r && r.ok())); }
   await waitText(/Analysis in progress|Checking your data|analysing/i, 20000); await sleep(1500);
   await pg.evaluate(() => scrollTo(0, 0)); await sleep(500); await shot('sent', { steps: '.cg-steps, .cg-stepper' });
   const cid = (pg.url().match(/case\/([\w-]+)/) || [])[1]; log('case:', cid ? 'created' : 'not found');

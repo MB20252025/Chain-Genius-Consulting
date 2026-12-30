@@ -57,7 +57,7 @@ const GEN = require(APP + '/examples/generate.js'), fdir = fs.mkdtempSync('/tmp/
 const paths = (b, sub) => { fs.mkdirSync(fdir + '/' + sub); return GEN.toBuffers(W.XLSX, b).map(f => { const p = fdir + '/' + sub + '/' + f.name; fs.writeFileSync(p, Buffer.from(f.buf)); return p; }); };
 const octPaths = paths(petShopOctober(GEN), 'oct'), novPaths = paths(GEN.build().find(b => b.id === 'pet-shop'), 'nov');
 const JOBS = [{ key: 'v', pkg: 'diagnostic-stock', name: 'Jo Fletcher', business: 'Paws & Claws Pet Supplies (fictional)', user: 'jo', domain: 'paws-and-claws.example', files: octPaths, pence: 3999 }];
-if (ownerOk) { await owner.req('PUT', '/api/admin/prices/diagnostic-stock', { price: '39.99', available: true }); }
+if (ownerOk) for (const [k, v] of [['diagnostic-stock', '39.99'], ['monitor-monthly', '29.99'], ['monitor-annual', '299.99']]) await owner.req('PUT', '/api/admin/prices/' + k, { price: v, available: true }); // the agreed prices, on staging
 
 // ---- the browser ---------------------------------------------------------------------------------------------------------------------
 const pptr = require('puppeteer-core');
@@ -117,9 +117,12 @@ async function customer(job) {
   await sleep(1200); if (await pg.$('#vres')) { await scrollTo('#vres'); await shot('checked', { vres: '#vres' }); }
   // send: payment first (Stripe only)
   await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1200); await scrollTo('#submit');
-  await pg.type('#submit textarea', 'Fictional demonstration data.', { delay: 10 }).catch(() => {}); await shot('send', { submit: '#submit', button: '#submit button' });
-  await pg.click('#submit button'); await pg.waitForSelector('#buynow', { timeout: 20000 }).catch(() => {}); await sleep(800); await scrollTo('#submit'); await shot('buy', { buy: '#buynow', submit: '#submit' });
-  S.caseId = (pg.url().match(/case\/([\w-]+)/) || [])[1];
+  await pg.type('#submit textarea', 'Fictional demonstration data.', { delay: 10 }).catch(() => {}); await shot('send', { submit: '#submit', button: '#submit > button' });
+  if (LOCAL && ownerOk) { S.caseId = (pg.url().match(/case\/([\w-]+)/) || [])[1]; // local rehearsal only: a demonstration voucher pays, as there is no Stripe here
+    const v = (await owner.post('/api/admin/demo/vouchers', { product: job.pkg, maxUses: 1, note: 'Local rehearsal' })).data; await pg.evaluate(async (code, caseId) => (await fetch('/api/vouchers/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CG-Request': '1' }, body: JSON.stringify({ code, caseId }) })).status, v && v.code, S.caseId); await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1000); }
+
+  if (!LOCAL) await pg.click('#submit > button'); await pg.waitForSelector('#buynow', { timeout: LOCAL ? 1000 : 20000 }).catch(() => {}); await sleep(800); await scrollTo('#submit'); await shot('buy', { buy: '#buynow', submit: '#submit' });
+  S.caseId = S.caseId || (pg.url().match(/case\/([\w-]+)/) || [])[1];
   if (await pg.$('#buynow')) { await Promise.all([pg.waitForNavigation({ timeout: 30000 }).catch(() => {}), pg.click('#buynow')]); await sleep(5000);
     if (/stripe\.com/.test(pg.url())) { await pg.waitForNetworkIdle({ idleTime: 800, timeout: 20000 }).catch(() => {}); await sleep(1500); await shot('stripe-checkout', {}, "Stripe's hosted checkout, TEST mode on staging"); } else log(job.key, 'checkout did not open:', pg.url().slice(0, 40)); }
   // the payment notification, as Stripe delivers it (staging webhook secret), then send
@@ -127,17 +130,15 @@ async function customer(job) {
     if (o && WH) { const ev = { id: 'evt_video_' + Date.now() + job.key, type: 'checkout.session.completed', data: { object: { id: o.s, client_reference_id: o.id, payment_status: 'paid', amount_total: job.pence, currency: 'gbp', payment_intent: null, customer: null, metadata: { order: o.id, product: job.pkg, case: S.caseId } } } }, body = JSON.stringify(ev), ts = Math.floor(Date.now() / 1000);
       const wh = await fetch(BASE + '/api/payments/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Stripe-Signature': `t=${ts},v1=${crypto.createHmac('sha256', WH.value).update(`${ts}.${body}`).digest('hex')}` }, body }); log(job.key, 'payment notification:', wh.status); }
     else log(job.key, 'no order or webhook secret found'); }
-  if (LOCAL && S.caseId && ownerOk) { // local rehearsal only: a demonstration voucher pays, as there is no Stripe here
-    const v = (await owner.post('/api/admin/demo/vouchers', { product: job.pkg, maxUses: 1, note: 'Local rehearsal' })).data; await pg.evaluate(async (code, caseId) => (await fetch('/api/vouchers/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CG-Request': '1' }, body: JSON.stringify({ code, caseId }) })).status, v && v.code, S.caseId); }
-  await go('/dashboard.html#/case/' + S.caseId); await sleep(1000); await scrollTo('#submit'); await shot('paid-send', { submit: '#submit', button: '#submit button' });
+  await go('/dashboard.html#/case/' + S.caseId); await sleep(1000); await scrollTo('#submit'); await shot('paid-send', { submit: '#submit', button: '#submit > button' });
   // the payment notification may still be settling: try the real Send button a few times, logging the portal's own message
   let sent = false;
   for (let i = 0; i < 6 && !sent; i++) {
     if (i) { await sleep(8000); await go('/dashboard.html#/case/' + S.caseId); await sleep(800); }
-    if (!(await pg.$('#submit button'))) { sent = /Analysis in progress|Checking your data|analysing/i.test(await pg.evaluate(() => document.body.innerText)); break; }
+    if (!(await pg.$('#submit > button'))) { sent = /Analysis in progress|Checking your data|analysing/i.test(await pg.evaluate(() => document.body.innerText)); break; }
     // wait for the portal's own answer to Send (30 Dec 2026): reading page text could match the step list and navigate away mid-request
     const answer = pg.waitForResponse(r => /\/api\/cases\/[^/]+\/submit$/.test(r.url().split('?')[0]) && r.request().method() === 'POST', { timeout: 30000 }).catch(() => null);
-    await pg.click('#submit button'); const r = await answer; sent = !!(r && r.ok()); if (sent) await waitText(/Analysis in progress|Checking your data|analysing/i, 15000);
+    await pg.click('#submit > button'); const r = await answer; sent = !!(r && r.ok()); if (sent) await waitText(/Analysis in progress|Checking your data|analysing/i, 15000);
     if (!sent) log(job.key, 'send attempt', i + 1, 'not sent:', (await pg.evaluate(() => (document.getElementById('submit-msg') || {}).textContent || '').catch(() => '')).slice(0, 200));
   }
   log(job.key, 'sent:', sent); if (sent) { await sleep(1200); await pg.evaluate(() => scrollTo(0, 0)); await shot('sent', {}); }
@@ -174,9 +175,9 @@ async function monitorAndConsultancy(S) {
       { const d = await pg.$('[data-dord="dmy"]'); if (d) { await d.click(); await sleep(500); } } }
     if (await pg.$('#save')) await pg.click('#save'); log('monitor matching complete:', await waitText(/Saved \(complete|matching is complete/i, 40000));
     await sleep(1200); if (await pg.$('#vres')) { await scrollTo('#vres'); await shot('mon-checked', { vres: '#vres' }); }
-    await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1200); await scrollTo('#submit'); await shot('mon-send', { submit: '#submit', button: '#submit button' });
+    await pg.reload({ waitUntil: 'networkidle0' }); await sleep(1200); await scrollTo('#submit'); await shot('mon-send', { submit: '#submit', button: '#submit > button' });
     const answer = pg.waitForResponse(r => /\/api\/cases\/[^/]+\/submit$/.test(r.url().split('?')[0]) && r.request().method() === 'POST', { timeout: 30000 }).catch(() => null);
-    await pg.click('#submit button'); const r = await answer; log('monitor sent:', !!(r && r.ok()));
+    await pg.click('#submit > button'); const r = await answer; log('monitor sent:', !!(r && r.ok()));
     if (await release(S, 'monitor')) { await go('/dashboard.html#/case/' + S.caseId); await waitText(/Your report/, 20000); await sleep(1000); await shot('mon-report-ready', { download: 'a[href*="/download"]', results: 'a[data-rs]' });
       const href = await pg.$eval('a[href*="/download"]', a => a.getAttribute('href')).catch(() => null);
       if (href) { const pdf = await pg.evaluate(async u => { const r = await fetch(u); const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }, href); fs.writeFileSync(`${OUT}/mon-report.pdf`, Buffer.from(pdf, 'base64')); }
@@ -194,7 +195,7 @@ async function monitorAndConsultancy(S) {
     await shot('c-ask', { form: '#req', button: '#req button' }); await pg.click('#req button'); await sleep(2000); await shot('c-sent', { view: '#view' });
     const rq = (((await owner.get('/api/admin/requests')).data.requests) || []).find(x => /dog food keeps running short/.test(x.message || ''));
     if (rq) { await owner.post(`/api/admin/requests/${rq.id}/answer`, { response: 'Thank you, Jo. This needs a closer look than an automated report: we would compare your order dates, supplier deliveries and sales week by week, find where the gap opens, and agree the changes with you. I have sent you a written quotation in your portal, under Billing. Nothing is charged unless you accept it.' }); }
-    const org = ((await owner.get(`/api/admin/cases/${S.caseId}`)).data.case || {}).org_id;
+    const org = ((await owner.get(`/api/admin/cases/${S.caseId}`)).data.org || {}).id;
     const q = org ? await owner.post(`/api/admin/orgs/${org}/quotes`, { product: 'problem-investigation', title: 'Problem Investigation: recurring dog food shortages', description: 'Scope: your last 12 months of orders, deliveries and sales for the affected products; where and why the shortages start; agreed changes to reorder points and supplier arrangements; a written summary and a call to go through it.', amount: 350, validDays: 30 }) : null;
     log('answered:', !!rq, 'quote:', q && q.status);
     await go('/dashboard.html#/messages'); await sleep(1500); await shot('c-reply', { view: '#view' });
