@@ -35,7 +35,7 @@ jobs:
       - name: What to run (29 Dec 2026, a last line "Run video capture" films the customer journey instead)
         run: |
           LAST=$(grep -E '^Run:' STAGING-RUN.txt | tail -1 | tr -d '\r')
-          case "$LAST" in "Run: build status"*) echo "WHAT=status" >> "$GITHUB_ENV";; "Run: video capture diagnostic"*) echo "WHAT=video-diag" >> "$GITHUB_ENV";; "Run: video capture"*) echo "WHAT=video" >> "$GITHUB_ENV";; *) echo "WHAT=journey" >> "$GITHUB_ENV";; esac
+          case "$LAST" in "Run: demo seed rebuild"*) echo "WHAT=demo" >> "$GITHUB_ENV"; echo "DEMO_REBUILD=1" >> "$GITHUB_ENV";; "Run: demo seed"*) echo "WHAT=demo" >> "$GITHUB_ENV";; "Run: build status"*) echo "WHAT=status" >> "$GITHUB_ENV";; "Run: video capture diagnostic"*) echo "WHAT=video-diag" >> "$GITHUB_ENV";; "Run: video capture"*) echo "WHAT=video" >> "$GITHUB_ENV";; *) echo "WHAT=journey" >> "$GITHUB_ENV";; esac
       - name: Report build status on staging (read-only; staging database only; no names, emails or data)
         if: env.WHAT == 'status'
         run: |
@@ -51,6 +51,12 @@ jobs:
           echo "== Worker request outcomes 29 Dec 12:52-12:56 (a submission that worked)"; node scripts/staging-invocations.mjs 2026-12-29T12:52:00Z 2026-12-29T12:56:00Z || true
           echo "== builds per UTC day"; Q "SELECT substr(created_at,1,10) day, status, COUNT(*) n FROM render_jobs GROUP BY day, status ORDER BY day DESC LIMIT 20"
           echo "== retry and failure audit lines (last 20)"; Q "SELECT action, substr(detail,1,200) detail, at FROM audit WHERE action IN ('report.build_retry','report.build_failed') ORDER BY at DESC LIMIT 20"
+      - name: Guest demonstrations on staging (sets up and tests every guest account and voucher; prints only an encrypted handover)
+        if: env.WHAT == 'demo'
+        timeout-minutes: 60
+        env:
+          SEED: ${{ secrets.STAGING_CLOUDFLARE_API_TOKEN }}
+        run: node scripts/demo-seed.mjs
       - name: The journey on staging
         if: env.WHAT == 'journey'
         env:

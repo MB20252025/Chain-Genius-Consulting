@@ -97,7 +97,7 @@ export function demoRoutes(r) {
     requireAdmin(ctx); if (!demoOn(ctx.env)) throw off(); const D = ctx.env.DB, u = await guestRow(D, p.id), b = await readJson(ctx.req);
     if (b.confirm !== true) throw bad('Confirm the reset: it removes everything this guest has done.', 'confirm_required');
     const tpl = u.demo === 'ready' ? (u.demo_template ? await D.prepare("SELECT id FROM orgs WHERE id=? AND demo='template'").bind(u.demo_template).first() : await D.prepare("SELECT id FROM orgs WHERE demo='template' AND demo_package=?").bind(u.demo_package).first()) : null;
-    if (u.demo === 'ready' && !tpl) throw bad('There is no saved ready-made demonstration for this package yet: set one up, then "Save as the ready-made demonstration".', 'no_template');
+    // a ready-made guest with no saved demonstration yet is emptied, ready for one to be set up and saved
     const gone = await wipeOrg(ctx.env, u.org_id), back = tpl ? await copyOrg(ctx.env, tpl.id, u.org_id) : null;
     if (tpl) await D.prepare('UPDATE orgs SET demo_template=? WHERE id=?').bind(tpl.id, u.org_id).run();
     await D.prepare('UPDATE users SET failed_logins=0, locked_until=NULL WHERE id=?').bind(u.id).run();

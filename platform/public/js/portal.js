@@ -9,7 +9,10 @@
   const ORDER = { pending: 'Awaiting payment', paid: 'Paid', cancelled: 'Not completed', failed: 'Payment failed', refunded: 'Refunded' };
   const money = (p, cur) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: (cur || 'gbp').toUpperCase() }).format(p / 100);
   const TYPES = { support: 'Support', 'follow-up': 'Follow-up work', deletion: 'Delete my data', question: 'Question' };
-  let DEMO = { demo: null, vouchers: false }; // guest demonstrations and demonstration vouchers: staging only (api/demo/me)
+  let DEMO = { demo: null, vouchers: false };
+  // the fictional files a fresh-journey guest uploads (the same invented businesses as the examples)
+  const SAMPLES = { pet: ['pet-shop', ['Product list.xlsx', 'Stock count Nov 2026.csv', 'Monthly sales.xlsx', 'Purchase orders.xlsx', 'Suppliers.csv']], mfg: ['manufacturer', ['Item master.xlsx', 'Stock 30-11-2026.xlsx', 'Sales by month.csv', 'Bills of materials.csv', 'Works orders.csv', 'Purchase lines.csv', 'Vendors.csv']] };
+  const sampleLinks = pkg => { const [dir, fs] = SAMPLES[/manufacturing/.test(pkg || '') ? 'mfg' : 'pet']; return `<br><span class="cg-demo-files">Sample files: ${fs.map(f => `<a href="/resources/examples/${dir}/${encodeURIComponent(f)}" download>${esc(f)}</a>`).join(' · ')}</span>`; }; // guest demonstrations and demonstration vouchers: staging only (api/demo/me)
   // "Have a voucher code?" (demonstration vouchers, staging only): pays for this package through the normal order code, at £0
   const voucherBox = (key, attrs) => DEMO.vouchers ? `<details class="cg-voucher" ${attrs}><summary>Have a voucher code?</summary><div class="cg-voucher-in"><label>Voucher code <input type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="CG-XXXX-XXXX-XXXX-XXXX" data-vcode="${key}"></label><button type="button" class="cg-btn cg-small" data-vgo="${key}">Use voucher</button></div><p class="cg-hint">Demonstration vouchers from Chain Genius only. No payment is taken.</p><p class="cg-msg" data-vmsg="${key}"></p></details>` : '';
   function wireVouchers(body, done) { view.querySelectorAll('[data-vgo]').forEach(bt => bt.onclick = async () => { const k = bt.dataset.vgo, inp = view.querySelector(`[data-vcode="${k}"]`), m = view.querySelector(`[data-vmsg="${k}"]`);
@@ -440,7 +443,7 @@
     try { CAT = await api('/api/catalog'); } catch (e) { /* the catalogue is optional: assessments still work */ }
     try { DEMO = await api('/api/demo/me'); } catch (e) { /* demonstrations exist on staging only */ }
     if (DEMO.demo) { const d = DEMO.demo, b = document.createElement('div'); b.className = 'cg-demo-banner'; b.setAttribute('role', 'note');
-      b.innerHTML = `<strong>Demonstration account</strong> · ${esc(d.packageName || 'SCIE')} · ${d.kind === 'ready' ? 'Ready-made demonstration: a fictional business with its SCIE results already in place. Explore freely.' : 'Fresh customer journey: start an assessment, upload the fictional sample files and use your voucher at checkout.'}${d.expiresAt ? ` Access until ${esc(date(d.expiresAt))}.` : ''}`;
+      b.innerHTML = `<strong>Demonstration account</strong> · ${esc(d.packageName || 'SCIE')} · ${d.kind === 'ready' ? 'Ready-made demonstration: a fictional business with its SCIE results already in place. Explore freely.' : 'Fresh customer journey: start an assessment, upload the fictional sample files below and use your voucher at checkout.'}${d.kind === 'fresh' ? sampleLinks(d.package) : ''}${d.expiresAt ? ` Access until ${esc(date(d.expiresAt))}.` : ''}`;
       view.parentNode.insertBefore(b, view); }
     nav(); addEventListener('hashchange', route); route();
   })();

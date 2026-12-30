@@ -172,7 +172,7 @@
   // pages by package (30 Dec 2026): Production & materials only where SCIE analysed manufacturing data; Since your last report only for a
   // Monitor report that has an earlier one to compare with
   const PKG = { 'health-check': 'Free Health Check', 'diagnostic-stock': 'SCIE Diagnostic: Stock', 'diagnostic-manufacturing': 'SCIE Diagnostic: Manufacturing', monitor: 'SCIE Monitor', 'quarterly-stock': 'Quarterly Stock Review', 'quarterly-manufacturing': 'Quarterly Stock Review' };
-  const PAGES = R => [['overview', 'Overview'], ...(R.monitor ? [['since', 'Since last report']] : []), ['stock', 'Stock & risk'], ['money', 'Money in stock'], ['forecast', 'Forecasts'], ['buy', 'What to buy'], ['suppliers', 'Suppliers'], ...(R.kind === 'manufacturing' && !(R.locked || []).length ? [['make', 'Production & materials']] : [])];
+  const PAGES = R => [['overview', 'Overview'], ...(R.monitor ? [['since', /^quarterly/.test(R.pkg || '') ? 'Since last review' : 'Since last report']] : []), ['stock', 'Stock & risk'], ['money', 'Money in stock'], ['forecast', 'Forecasts'], ['buy', 'What to buy'], ['suppliers', 'Suppliers'], ...(R.kind === 'manufacturing' && !(R.locked || []).length ? [['make', 'Production & materials']] : [])];
   async function show(view, caseId, fileId, tab) {
     view.innerHTML = '<p class="cg-hint">Loading your results…</p>'; CHART_W = Math.max(320, Math.min(760, (view.clientWidth || 640) - 50));
     const [R, cd] = await Promise.all([api(`/api/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/results`), api(`/api/cases/${encodeURIComponent(caseId)}`).catch(() => null)]);

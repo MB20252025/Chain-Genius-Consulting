@@ -9,6 +9,8 @@
 export const COVER = {
   'diagnostic-stock': ['Stock Diagnostic', 'A Supply Chain Diagnostic for businesses that buy in and sell stock: what will run out, what to reorder, where cash is tied up, and which suppliers to rely on.'],
   'diagnostic-manufacturing': ['Manufacturing Diagnostic', 'A Supply Chain Diagnostic for manufacturers: finished products and the materials behind them, what to buy through your bills of materials, and whether production can be supplied.'],
+  'quarterly-stock': ['Quarterly Stock Review', 'A Supply Chain Diagnostic repeated each quarter with your saved matching: what has changed since your last review, and what needs attention now.'],
+  'quarterly-manufacturing': ['Quarterly Stock Review', 'A Supply Chain Diagnostic for manufacturers, repeated each quarter: what has changed since your last review, including materials, and what needs attention now.'],
   monitor: ['SCIE Monitor report', 'A Supply Chain Diagnostic of your stock, refreshed with your latest data: what has changed since your last report, and what needs attention now.'],
 };
 

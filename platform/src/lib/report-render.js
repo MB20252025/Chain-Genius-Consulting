@@ -229,7 +229,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   }
   // 30 Dec 2026: each paid report names its package on the cover; the Manufacturing Diagnostic adds "Materials and production"
   { const pk = prep.job && prep.job.case ? prep.job.case.package : null, cov = !health && (COVER[pk] || (previous ? COVER.monitor : null));
-    try { if (cov) await page.evaluate(coverInPage, pk === 'monitor' ? COVER.monitor : cov); if (!health && pk === 'diagnostic-manufacturing') { const r = await page.evaluate(mfgSectionInPage); if (!r.added) summary.notes = (summary.notes || []).concat(['materials and production section left out: ' + r.why]); } }
+    try { if (cov) await page.evaluate(coverInPage, pk === 'monitor' ? COVER.monitor : cov); if (!health && (pk === 'diagnostic-manufacturing' || pk === 'quarterly-manufacturing')) { const r = await page.evaluate(mfgSectionInPage); if (!r.added) summary.notes = (summary.notes || []).concat(['materials and production section left out: ' + r.why]); } }
     catch (e) { summary.notes = (summary.notes || []).concat(['package section left out: ' + String(e && e.message || e).slice(0, 120)]); } }
   if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');

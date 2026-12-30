@@ -191,3 +191,4 @@ th{color:var(--navy);font-weight:600}
 .cg-voucher{margin:12px 0 0;border-top:1px dashed #C9D4CD;padding-top:10px}.cg-voucher summary{cursor:pointer;font-weight:600;color:#2F5233}
 .cg-voucher-in{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}.cg-voucher-in label{flex:1 1 240px;margin:0}.cg-voucher-in input{font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase}
 .cg-warn{color:#9B2C1C}.cg-actions{white-space:normal}.cg-actions .cg-btn{margin:2px 0}.cg-inline{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.cg-inline label{flex:1 1 180px;margin:0}
+.cg-demo-files{font-size:13.5px}.cg-demo-files a{color:#5A4208;font-weight:600}
