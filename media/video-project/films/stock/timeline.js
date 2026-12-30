@@ -78,9 +78,13 @@ const portal = sc('portal', 'Your portal', '14', [
   { type: 'screen', shot: 's-portal-messages', url: '/dashboard#/messages', t0: pq, t1: 2 * pq, move: 'none', from: { cx: 960, cy: 380, z: 1.4 } },
   { type: 'screen', shot: 's-portal-billing', url: '/dashboard#/billing', t0: 2 * pq, t1: 3 * pq, move: 'none', from: { cx: 960, cy: 440, z: 1.3 } },
   { type: 'screen', shot: 's-portal-account', url: '/dashboard#/account', t0: 3 * pq, t1: pe, move: 'none', from: { cx: 960, cy: 440, z: 1.3 } },
-  { type: 'html', t0: pe, t1: 99, build(L, b) { b.l = el('div', 'title', 'SCIE Diagnostic: Stock'); b.l.style.cssText += 'left:260px;top:300px;font-size:84px'; b.p = el('div', 'title', '<em>£39.99</em> <span style="font-size:34px;font-weight:500;color:#C3D1D7">fixed price, shown before you buy</span>'); b.p.style.cssText += 'left:260px;top:420px;font-size:64px';
-      b.c = el('div', '', '<span class="cta">Start with a free Health Check →</span>'); b.c.style.cssText = 'position:absolute;left:260px;top:580px'; b.n = el('div', 'note', 'Paws &amp; Claws Pet Supplies is a fictional business. Payment shown in Stripe test mode on our test system.'); b.n.style.cssText += 'left:262px;top:720px;font-size:19px'; L.append(b.l, b.p, b.c, b.n); },
-    draw(L, t, b) { const a = pe; fadeUp(b.l, t, a + .1); fadeUp(b.p, t, a + .5); fadeUp(b.c, t, a + 1.0); fadeUp(b.n, t, a + 1.6, 10); } },
+  // end card (owner brief 30 Dec 2026, section 9): the paid Diagnostic first, a clear OR, then the free Health Check, with room between price and buttons
+  { type: 'html', t0: pe, t1: 99, build(L, b) { b.l = el('div', 'title', 'SCIE Diagnostic: Stock'); b.l.style.cssText += 'left:260px;top:220px;font-size:80px'; b.p = el('div', 'title', '<em>£39.99</em> <span style="font-size:32px;font-weight:500;color:#C3D1D7">fixed price, shown before you buy</span>'); b.p.style.cssText += 'left:260px;top:335px;font-size:60px';
+      b.c = el('div', '', '<span class="cta">Buy the Diagnostic →</span>'); b.c.style.cssText = 'position:absolute;left:260px;top:500px';
+      b.o = el('div', '', '<span style="display:inline-flex;align-items:center;gap:22px;font-size:26px;font-weight:700;letter-spacing:.16em;color:#9CC3A0"><span style="width:90px;height:2px;background:#4A6B5A"></span>OR<span style="width:90px;height:2px;background:#4A6B5A"></span></span>'); b.o.style.cssText = 'position:absolute;left:262px;top:622px';
+      b.f = el('div', '', '<span class="cta" style="background:transparent;border:2px solid #8DAE90;box-shadow:none;color:#E7F0E8">Start with a free Health Check</span>'); b.f.style.cssText = 'position:absolute;left:260px;top:690px';
+      b.n = el('div', 'note', 'Paws &amp; Claws Pet Supplies is a fictional business. Payment shown in Stripe test mode on our test system.'); b.n.style.cssText += 'left:262px;top:860px;font-size:19px'; L.append(b.l, b.p, b.c, b.o, b.f, b.n); },
+    draw(L, t, b) { const a = pe, q = S('portal', 2); fadeUp(b.l, t, a + .1); fadeUp(b.p, t, a + .5); fadeUp(b.c, t, a + 1.0); fadeUp(b.o, t, q - .2); fadeUp(b.f, t, q + .1); fadeUp(b.n, t, q + 1.0, 10); } },
 ], { dur: dur('portal', 1.6), fadeOut: 1.0 });
 window.TIMELINE = { scenes: [intro, understand, register, upload, validate, pay, analyse, ready, overview, stock, forecast, buy, suppliers, findings, portal] };
 })();

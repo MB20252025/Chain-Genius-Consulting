@@ -1,72 +1,72 @@
 [
  {
   "id": "intro",
-  "text": "S C I E Diagnostic: Manufacturing is for businesses that make products from materials. It includes everything in the Stock Diagnostic, and adds bills of materials, materials planning, purchasing and production. Here it is with a fictional manufacturer, Northstar Industrial Components.",
-  "caption": "SCIE Diagnostic: Manufacturing is for businesses that make products from materials. It includes everything in the Stock Diagnostic, and adds bills of materials, materials planning, purchasing and production. Here it is with a fictional manufacturer, Northstar Industrial Components."
+  "text": "For a manufacturer, one missing material can stop a whole product. The S C I E Manufacturing Diagnostic follows every bill of materials, so that shows up before it happens. Here it is with a fictional manufacturer, Northstar Industrial Components.",
+  "caption": "For a manufacturer, one missing material can stop a whole product. The SCIE Manufacturing Diagnostic follows every bill of materials, so that shows up before it happens. Here it is with a fictional manufacturer, Northstar Industrial Components."
  },
  {
   "id": "understand",
-  "text": "Northstar makes fifty products from a hundred materials, bought from fifteen suppliers. A shortage of one material can stop a product being made: that is why a manufacturer needs more than a stock analysis.",
-  "caption": "Northstar makes 50 products from 100 materials, bought from 15 suppliers. A shortage of one material can stop a product being made: that is why a manufacturer needs more than a stock analysis."
+  "text": "Northstar makes fifty products from a hundred materials, bought from fifteen suppliers. A stock report alone can't see that link: this one can.",
+  "caption": "Northstar makes 50 products from 100 materials, bought from 15 suppliers. A stock report alone can't see that link: this one can."
  },
  {
   "id": "register",
-  "text": "Sam creates an account, and chooses S C I E Diagnostic: Manufacturing.",
-  "caption": "Sam creates an account, and chooses SCIE Diagnostic: Manufacturing."
+  "text": "Sam signs up and picks the Manufacturing Diagnostic.",
+  "caption": "Sam signs up and picks the Manufacturing Diagnostic."
  },
  {
   "id": "upload",
-  "text": "He uploads one workbook, prepared with the Chain Genius data template: products, materials, bills of materials, purchase orders and production history. S C I E recognises every sheet.",
-  "caption": "He uploads one workbook, prepared with the Chain Genius data template: products, materials, bills of materials, purchase orders and production history. SCIE recognises every sheet."
+  "text": "He sends one workbook, from the Chain Genius data template, with products, materials, recipes, purchase orders and production history. S C I E recognises every sheet.",
+  "caption": "He sends one workbook, from the Chain Genius data template, with products, materials, recipes, purchase orders and production history. SCIE recognises every sheet."
  },
  {
   "id": "validate",
-  "text": "All twelve analyses are ready, including bills of materials, and production and material requirements, which the Stock Diagnostic does not include.",
-  "caption": "All twelve analyses are ready, including bills of materials, and production and material requirements, which the Stock Diagnostic does not include."
+  "text": "All twelve analyses are ready, including the materials and production analyses a stock business doesn't need.",
+  "caption": "All 12 analyses are ready, including the materials and production analyses a stock business doesn't need."
  },
  {
   "id": "pay",
-  "text": "The Manufacturing Diagnostic is fifty-nine pounds ninety-nine, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system, and the analysis time is shortened.",
-  "caption": "The Manufacturing Diagnostic is £59.99, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system, and the analysis time is shortened."
+  "text": "The price is fixed, fifty-nine pounds ninety-nine, paid by card before sending. This is Stripe's test mode on our test system, and the wait is shortened.",
+  "caption": "The price is fixed, £59.99, paid by card before sending. This is Stripe's test mode on our test system, and the wait is shortened."
  },
  {
   "id": "ready",
-  "text": "Once a consultant has checked the first report, it's released. Sam gets two things in the portal: the written Diagnostic to download, and his own results pages to explore.",
-  "caption": "Once a consultant has checked the first report, it's released. Sam gets two things in the portal: the written Diagnostic to download, and his own results pages to explore."
+  "text": "A consultant checks the first report before it's released. Then Sam gets two things: the full written report, and results pages he can explore, including one for production and materials.",
+  "caption": "A consultant checks the first report before it's released. Then Sam gets two things: the full written report, and results pages he can explore, including one for production and materials."
  },
  {
   "id": "overview",
-  "text": "The Overview gives the health score and headline figures for all a hundred and fifty products and materials, then what needs doing first, in the same order as the report.",
-  "caption": "The Overview gives the health score and headline figures for all a hundred and fifty products and materials, then what needs doing first, in the same order as the report."
+  "text": "The Overview shows the health of all a hundred and fifty products and materials, and what to deal with first.",
+  "caption": "The Overview shows the health of all a hundred and 50 products and materials, and what to deal with first."
  },
  {
   "id": "stock",
-  "text": "Stock and risk compares days of cover with lead times, for finished products and for materials. Four materials have no stock left, against lead times of up to thirty-seven days.",
-  "caption": "Stock and risk compares days of cover with lead times, for finished products and for materials. Four materials have no stock left, against lead times of up to thirty-seven days."
+  "text": "Stock and risk sets days of cover against lead times, for products and for materials. Four materials have already run out, and some take over a month to replace.",
+  "caption": "Stock and risk sets days of cover against lead times, for products and for materials. 4 materials have already run out, and some take over a month to replace."
  },
  {
   "id": "forecast",
-  "text": "The Forecasts page shows the sales history of every product, and a twelve-month forecast with its likely range and the method S C I E chose.",
-  "caption": "The Forecasts page shows the sales history of every product, and a twelve-month forecast with its likely range and the method SCIE chose."
+  "text": "Forecasts project each product's demand twelve months ahead, and that demand is what drives the materials plan.",
+  "caption": "Forecasts project each product's demand 12 months ahead, and that demand is what drives the materials plan."
  },
  {
   "id": "buy",
-  "text": "What to buy follows demand through every bill of materials. Forty-two materials need ordering now, each with its supplier and quantity.",
-  "caption": "What to buy follows demand through every bill of materials. Forty-two materials need ordering now, each with its supplier and quantity."
+  "text": "What to buy works back from demand through every recipe. Forty-two materials need ordering now, each with its supplier and quantity, so production isn't left waiting.",
+  "caption": "What to buy works back from demand through every recipe. 42 materials need ordering now, each with its supplier and quantity, so production isn't left waiting."
  },
  {
   "id": "suppliers",
-  "text": "Materials and suppliers compares promised and actual lead times, scores every supplier on delivery, and shows production against plan.",
-  "caption": "Materials and suppliers compares promised and actual lead times, scores every supplier on delivery, and shows production against plan."
+  "text": "Materials and suppliers shows whose promises hold, and how production is tracking against plan.",
+  "caption": "Materials and suppliers shows whose promises hold, and how production is tracking against plan."
  },
  {
   "id": "findings",
-  "text": "The written report sets out eight findings, from two products at critical risk to over a hundred thousand pounds of excess stock, with the evidence for each.",
-  "caption": "The written report sets out eight findings, from two products at critical risk to over a hundred thousand pounds of excess stock, with the evidence for each."
+  "text": "The written report adds a section on materials and production that the Stock Diagnostic doesn't have, with the evidence behind every finding.",
+  "caption": "The written report adds a section on materials and production that the Stock Diagnostic doesn't have, with the evidence behind every finding."
  },
  {
   "id": "portal",
-  "text": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check, and upgrade without uploading again.",
-  "caption": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check, and upgrade without uploading again."
+  "text": "Reports, messages and billing stay in one portal, and files are deleted thirty days after release. For the full picture, buy the Manufacturing Diagnostic. Or, to look first, start with a free Health Check, and upgrade without uploading again.",
+  "caption": "Reports, messages and billing stay in one portal, and files are deleted 30 days after release. For the full picture, buy the Manufacturing Diagnostic. Or, to look first, start with a free Health Check, and upgrade without uploading again."
  }
 ]

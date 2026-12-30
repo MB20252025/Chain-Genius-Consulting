@@ -1,77 +1,77 @@
 [
  {
   "id": "intro",
-  "text": "S C I E Diagnostic: Stock is the full analysis for businesses that buy and sell finished products: retailers, wholesalers and online shops. Here it is from start to finish, with a fictional pet shop, Paws and Claws.",
-  "caption": "SCIE Diagnostic: Stock is the full analysis for businesses that buy and sell finished products: retailers, wholesalers and online shops. Here it is from start to finish, with a fictional pet shop, Paws & Claws."
+  "text": "Most of what a stock business needs to know is already in its own spreadsheets, just not joined up. Here is the S C I E Stock Diagnostic doing that for a fictional pet shop, Paws and Claws.",
+  "caption": "Most of what a stock business needs to know is already in its own spreadsheets, just not joined up. Here is the SCIE Stock Diagnostic doing that for a fictional pet shop, Paws and Claws."
  },
  {
   "id": "understand",
-  "text": "The demonstration page shows what it covers, and what you provide: a product list, a stock count and monthly sales, plus supplier lists and purchase orders if you have them.",
-  "caption": "The demonstration page shows what it covers, and what you provide: a product list, a stock count and monthly sales, plus supplier lists and purchase orders if you have them."
+  "text": "It works from what the shop's systems already export, so there is nothing new to set up or install.",
+  "caption": "It works from what the shop's systems already export, so there is nothing new to set up or install."
  },
  {
   "id": "register",
-  "text": "Jo creates an account in the customer portal, and chooses S C I E Diagnostic: Stock.",
-  "caption": "Jo creates an account in the customer portal, and chooses SCIE Diagnostic: Stock."
+  "text": "Jo, the owner, signs up in a couple of minutes and picks the Stock Diagnostic.",
+  "caption": "Jo, the owner, signs up in a couple of minutes and picks the Stock Diagnostic."
  },
  {
   "id": "upload",
-  "text": "She uploads the shop's five spreadsheets, exactly as its systems produce them. S C I E recognises each file and matches the columns, saying how sure it is, and why.",
-  "caption": "She uploads the shop's five spreadsheets, exactly as its systems produce them. SCIE recognises each file and matches the columns, saying how sure it is, and why."
+  "text": "She drops in five files, exactly as they came out of her systems. S C I E works out which file is which, matches the columns, and says how sure it is.",
+  "caption": "She drops in five files, exactly as they came out of her systems. SCIE works out which file is which, matches the columns, and says how sure it is."
  },
  {
   "id": "validate",
-  "text": "Before anything is sent, S C I E checks what the data can support. Ten analyses are ready, and the two that need bills of materials don't apply to a shop.",
-  "caption": "Before anything is sent, SCIE checks what the data can support. Ten analyses are ready, and the two that need bills of materials don't apply to a shop."
+  "text": "Nothing is sent blind. Before she pays, she can see what her data supports, and which analyses don't apply to a shop.",
+  "caption": "Nothing is sent blind. Before she pays, she can see what her data supports, and which analyses don't apply to a shop."
  },
  {
   "id": "pay",
-  "text": "The Diagnostic is a fixed price of thirty-nine pounds ninety-nine, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system.",
-  "caption": "The Diagnostic is a fixed price of £39.99, paid by card through Stripe before sending. Here, Stripe's test mode is shown, on our test system."
+  "text": "The price is fixed and shown up front, thirty-nine pounds ninety-nine, paid securely by card. What you see here is Stripe's test mode, on our test system.",
+  "caption": "The price is fixed and shown up front, £39.99, paid securely by card. What you see here is Stripe's test mode, on our test system."
  },
  {
   "id": "analyse",
-  "text": "S C I E then analyses stock cover, demand and forecasts, reordering, excess stock and suppliers. In this video, the analysis time is shortened.",
-  "caption": "SCIE then analyses stock cover, demand and forecasts, reordering, excess stock and suppliers. In this video, the analysis time is shortened."
+  "text": "S C I E then works through every product, from stock cover and demand to reordering, excess stock and suppliers. The wait is shortened for this video.",
+  "caption": "SCIE then works through every product, from stock cover and demand to reordering, excess stock and suppliers. The wait is shortened for this video."
  },
  {
   "id": "ready",
-  "text": "When the report is ready, a consultant checks the first one before it's released. Jo then gets two things in her portal: the written Diagnostic to download, and her own results pages to explore.",
-  "caption": "When the report is ready, a consultant checks the first one before it's released. Jo then gets two things in her portal: the written Diagnostic to download, and her own results pages to explore."
+  "text": "A consultant checks the first report before it's released. Then Jo gets two things: the full written report, and results pages she can explore herself.",
+  "caption": "A consultant checks the first report before it's released. Then Jo gets two things: the full written report, and results pages she can explore herself."
  },
  {
   "id": "overview",
-  "text": "The Overview starts with the stock health score and the headline figures. Below them is what needs doing first, in the same order as the report, and where the business is exposed.",
-  "caption": "The Overview starts with the stock health score and the headline figures. Below them is what needs doing first, in the same order as the report, and where the business is exposed."
+  "text": "The Overview answers the first question, how healthy is the stock? Underneath, what to deal with first is already in order of urgency.",
+  "caption": "The Overview answers the first question, how healthy is the stock? Underneath, what to deal with first is already in order of urgency."
  },
  {
   "id": "stock",
-  "text": "Stock and risk shows when each product runs out. The grain-free dog food has about six days of stock against a seven-day lead time, and nothing on order.",
-  "caption": "Stock and risk shows when each product runs out. The grain-free dog food has about six days of stock against a seven-day lead time, and nothing on order."
+  "text": "This is where a stockout shows up before it happens. The grain-free dog food will run out about a day before a new delivery could arrive, and nothing is on order.",
+  "caption": "This is where a stockout shows up before it happens. The grain-free dog food will run out about a day before a new delivery could arrive, and nothing is on order."
  },
  {
   "id": "forecast",
-  "text": "Forecasts shows two years of sales and a twelve-month forecast for every product, with its likely range. Jo can pick any product. She sees which method S C I E chose, and how far to rely on it.",
-  "caption": "Forecasts shows two years of sales and a twelve-month forecast for every product, with its likely range. Jo can pick any product. She sees which method SCIE chose, and how far to rely on it."
+  "text": "Forecasts help her buy the right amount. Every product gets twelve months ahead, built from its own sales, with a likely range. And she can see how far to trust each one.",
+  "caption": "Forecasts help her buy the right amount. Every product gets 12 months ahead, built from its own sales, with a likely range. And she can see how far to trust each one."
  },
  {
   "id": "buy",
-  "text": "What to buy lists what to reorder, how much, and by when. The dog food needs twenty-five units now: about seven hundred and eighty-eight pounds. S C I E suggests; Jo decides.",
-  "caption": "What to buy lists what to reorder, how much, and by when. The dog food needs twenty-five units now: about seven hundred and eighty-eight pounds. SCIE suggests; Jo decides."
+  "text": "What to buy turns all of that into an order list. The dog food needs twenty-five units now: about seven hundred and eighty-eight pounds of purchasing. S C I E suggests; Jo decides.",
+  "caption": "What to buy turns all of that into an order list. The dog food needs 25 units now: about £788 of purchasing. SCIE suggests; Jo decides."
  },
  {
   "id": "suppliers",
-  "text": "Suppliers compares promised and actual delivery. Bright Paw Wholesale delivers on time on only fifty-eight per cent of orders.",
-  "caption": "Suppliers compares promised and actual delivery. Brightpaw Wholesale delivers on time on only fifty-eight per cent of orders."
+  "text": "Suppliers shows who she can rely on. Bright Paw Wholesale delivers on time for only fifty-eight per cent of orders, so the products it supplies need a bigger buffer.",
+  "caption": "Suppliers shows who she can rely on. Brightpaw Wholesale delivers on time for only 58% of orders, so the products it supplies need a bigger buffer."
  },
  {
   "id": "findings",
-  "text": "The written report sets out every finding with its value, the products affected and the evidence, ready to share.",
-  "caption": "The written report sets out every finding with its value, the products affected and the evidence, ready to share."
+  "text": "The written report holds every finding with the evidence behind it, ready to share with her team or her accountant.",
+  "caption": "The written report holds every finding with the evidence behind it, ready to share with her team or her accountant."
  },
  {
   "id": "portal",
-  "text": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check on the same files, and upgrade when you're ready.",
-  "caption": "Reports, messages, billing and account details are all in the same portal, and files are deleted thirty days after release. Start with a free Health Check on the same files, and upgrade when you're ready."
+  "text": "Her reports, messages and billing stay together in one portal, and her files are deleted thirty days after release. For the full picture, buy the Stock Diagnostic. Or, to look first, start with a free Health Check on the same files.",
+  "caption": "Her reports, messages and billing stay together in one portal, and her files are deleted 30 days after release. For the full picture, buy the Stock Diagnostic. Or, to look first, start with a free Health Check on the same files."
  }
 ]
