@@ -156,7 +156,7 @@ th{color:var(--navy);font-weight:600}
 .rs-line{width:100%;height:auto;display:block}.rs-gl{stroke:#E2E8E4}.rs-tk{fill:#5B6B7A;font-size:11px;font-family:Inter,system-ui,sans-serif}.rs-tk-fc{fill:#2F5233;font-weight:600}
 .rs-band{fill:#9CC3A0;opacity:.35}.rs-split{stroke:#B9C6CF;stroke-dasharray:4 4}.rs-hist{fill:none;stroke:#10283B;stroke-width:2.2;stroke-linejoin:round}.rs-fc{fill:none;stroke:#4E7A52;stroke-width:2.6;stroke-dasharray:6 4}
 .rs-dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0}.rs-dl div{padding:10px 12px;border-radius:10px;background:#F3F7F4}.rs-dl dt{font-size:12px;color:#5B6B7A}.rs-dl dd{margin:2px 0 0;font-weight:650;color:#10283B}
-.rs-tw{overflow-x:auto}.rs-table{width:100%}.rs-table th{white-space:nowrap}.rs-table td{vertical-align:top;min-width:70px}.rs-table td:first-child{min-width:120px}
+.rs-tw{overflow-x:auto}.rs-table{width:100%}.rs-table th{white-space:nowrap}.rs-table td{vertical-align:top;min-width:70px}.rs-table td:first-child{min-width:120px}@media(min-width:601px){.rs-tw .rs-table{display:table}}.rs-table td.rs-tt{min-width:170px}.rs-table td.rs-tl{min-width:280px}
 .rs-locked{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0;border-radius:18px;overflow:hidden;border:1px solid #E2E8E4;background:#fff}
 .rs-locked-img{position:relative;background:#F3F7F4}.rs-locked-img img{width:100%;height:100%;object-fit:cover;display:block;filter:blur(2.5px) saturate(.8);opacity:.85}
 .rs-demo-tag{position:absolute;left:14px;top:14px;background:#10283B;color:#fff;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:8px}
@@ -179,6 +179,7 @@ th{color:var(--navy);font-weight:600}
  .rs-table thead{display:none}.rs-table,.rs-table tbody,.rs-table tr,.rs-table td{display:block;width:100%}
  .rs-table tr{border:1px solid #E2E8E4;border-radius:12px;padding:8px 12px;margin:0 0 10px;background:#fff}
  .rs-table td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;min-width:0;text-align:right;white-space:normal}
+ .rs-table td.rs-tt,.rs-table td.rs-tl{min-width:0}
  .rs-table td:before{content:attr(data-label);font-weight:600;color:#5B6B7A;text-align:left;flex:0 0 42%}
  .rs-table td:first-child{display:block;text-align:left;font-size:15px;padding-bottom:6px;border-bottom:1px solid #EEF2EF;margin-bottom:4px}.rs-table td:first-child:before{display:none}
  .rs-tw{overflow:visible}

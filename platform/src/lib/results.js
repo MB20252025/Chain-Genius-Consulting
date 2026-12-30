@@ -152,6 +152,14 @@ function scrubItems(v, mats) {
   return walk(v);
 }
 const MFG_WORDS = /\b(materials?|BOM|bill of materials|production|MRP|routing)\b/i;
+// SCIE-calculated safety stock is unapproved (shadow) and stays out of every customer table and sheet, with the reorder points
+// and differences worked from it (owner's approved access design, 30 Dec 2026); the reorder-point verdicts themselves stay
+const SHADOW_COL = /SCIE-calculated|\((?:recommended|calculated)\)|^Difference$|^SafetyRecalc$|^ROPRecalc$/i, SHADOW_TXT = /;?\s*calculated ROP is [\d.,]+\.?/gi;
+const unShadowTable = t => { const keep = t.columns.map((c, i) => (SHADOW_COL.test(String(c)) ? -1 : i)).filter(i => i >= 0);
+  const cell = c => (typeof c === 'string' ? c.replace(SHADOW_TXT, '.').replace(/\.\.$/, '.') : c);
+  return { ...t, columns: keep.map(i => t.columns[i]), rows: (t.rows || []).map(r => (Array.isArray(r) ? keep.map(i => cell(r[i])) : r)) }; };
+export const noShadow = o => { if (Array.isArray(o)) return o.map(noShadow); if (!o || typeof o !== 'object') return o;
+  if (Array.isArray(o.columns) && Array.isArray(o.rows)) return unShadowTable(o); const r = {}; for (const [k, v] of Object.entries(o)) r[k] = noShadow(v); return r; };
 // the engine workbook's sheets a customer receives, with customer names; manufacturing sheets only for a Manufacturing package
 const SHEETS = [['ENG_FG', 'Products'], ['ENG_RM', 'Materials', true], ['ENG_Forecast', 'Forecast'], ['ENG_ForecastCredibility', 'Forecast accuracy'], ['ENG_Suppliers', 'Suppliers'],
   ['ENG_Attainment', 'Production attainment', true], ['ENG_POReconciliation', 'On-order reconciliation', true], ['ENG_DataQuality', 'Data issues'], ['ENG_Confidence', 'Data confidence']];
@@ -183,15 +191,16 @@ export function packageResults(all, pkg) {
     data: { issues: noMfg(D.dataIssues), duplicates: D.duplicates, gaps: D.gaps, questions: noMfg(D.questions), confidence: noMfg(D.confidence), assumptions: D.assumptions },
     excel: { sheets: workbookFor(D.workbook, mfg), assumptions: D.assumptions },
   };
-  const areas = {}; for (const a of list) if (A[a]) areas[a] = { v: RESULTS_VERSION, area: a, pkg, kind, ...A[a] };
-  return { main, areas };
+  const areas = {}; for (const a of list) if (A[a]) areas[a] = noShadow({ v: RESULTS_VERSION, area: a, pkg, kind, ...A[a] });
+  return { main: noShadow(main), areas };
 }
 
 // what the customer receives from the main file. Version 3: already cut to the package when stored, checked again here.
 // Versions 1-2 (built before 30 Dec 2026): everything for a Diagnostic or Monitor; the Overview only for the free Health Check
 export const LOCKED_PAGES = ['stock', 'money', 'forecast', 'buy', 'suppliers'];
 export const lockedFor = (r) => [...LOCKED_PAGES, ...(r && r.v >= 3 ? ['data'] : []), ...(r && r.v >= 3 && r.kind === 'manufacturing' ? ['make'] : [])];
-export function forCustomer(r, pkg) {
+export function forCustomer(r, pkg) { return noShadow(forCustomer0(r, pkg)); } // never a calculated safety stock, whatever the version
+function forCustomer0(r, pkg) {
   if (!r || r.error) return null;
   // the free Health Check shows what its own report shows: SCIE's top five findings (none of the Diagnostic's), and the areas of
   // exposure with their priority and product count but no amount (the Diagnostic puts the value on each)
