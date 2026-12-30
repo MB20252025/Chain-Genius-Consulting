@@ -1,6 +1,6 @@
 {
-  "note": "Expected results of the platform tests. Proposed baseline 8 (29 Dec 2026, docs/BASELINE-APPROVAL-8.md): baseline 7 (37 suites, 912 checks) plus the customer results pages checks (report 74) and the submission-safety checks (retry 9): 37 suites, 917 checks. The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
-  "approvedTag": "platform-tests-approved-8",
+  "note": "Expected results of the platform tests. Proposed baseline 9 (30 Dec 2026, docs/BASELINE-APPROVAL-9.md): baseline 8 (37 suites, 917 checks) plus the guest demonstrations and demonstration vouchers suite (demo 23): 38 suites, 940 checks. The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
+  "approvedTag": "platform-tests-approved-9",
   "suites": {
     "tests/static.test.mjs": 11,
     "tests/links.test.mjs": 18,
@@ -38,6 +38,7 @@
     "tests/monitor-refunds.test.mjs": 10,
     "tests/capacity.test.mjs": 20,
     "tests/quotes.test.mjs": 17,
-    "tests/test-centre.test.mjs": 44
+    "tests/test-centre.test.mjs": 44,
+    "tests/demo.test.mjs": 23
   }
 }
