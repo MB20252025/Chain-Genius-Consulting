@@ -16,7 +16,7 @@ swap(/^name = "chain-genius"$/m, 'name = "chain-genius-staging"', 'Worker name l
 swap(/^database_name = "chain-genius"$/m, 'database_name = "chain-genius-staging"', 'database_name line');
 swap(/^database_id = "[^"]*"(.*)$/m, `database_id = "${id}"   # the staging database (never the live one)`, 'database_id line');
 swap(/^crons = \[.*\].*$/m, 'crons = ["17 3 * * *", "*/15 * * * *"]   # staging: the daily job and every 15 minutes', 'crons line');
-swap(/^\[vars\]$/m, '[vars]\nENVIRONMENT = "staging"\nADMIN_EMAIL = "owner@chain-genius-staging.internal"', '[vars] section');
+swap(/^\[vars\]$/m, '[vars]\nENVIRONMENT = "staging"\nADMIN_EMAIL = "owner@chain-genius-staging.internal"\nDEMO_MODE = "on"   # guest demonstrations and demonstration vouchers: staging only (src/lib/demo.js)', '[vars] section');
 // safety: nothing may point at live resources
 if (/^name = "chain-genius"$/m.test(t) || /^database_name = "chain-genius"$/m.test(t)) die('the staging configuration still names a live resource.');
 if (/\[\[r2_buckets\]\]/.test(t.replace(/^#.*$/gm, ''))) die('staging must not bind file storage shared with live.');

@@ -15,7 +15,7 @@ export async function loadSession(ctx) {
   const h = await sha256Hex(token);
   const s = await ctx.env.DB.prepare('SELECT * FROM sessions WHERE id_hash=?').bind(h).first(); if (!s) return;
   if (Date.parse(s.expires_at) < Date.now()) { await ctx.env.DB.prepare('DELETE FROM sessions WHERE id_hash=?').bind(h).run(); return; }
-  const u = await ctx.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(s.user_id).first(); if (!u || u.disabled_at) return;
+  const u = await ctx.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(s.user_id).first(); if (!u || u.disabled_at || (u.expires_at && Date.parse(u.expires_at) <= Date.now())) return;
   ctx.session = s; ctx.sessionHash = h; ctx.user = u;
   if (Date.now() - Date.parse(s.last_seen) > 5 * 60e3) await ctx.env.DB.prepare('UPDATE sessions SET last_seen=? WHERE id_hash=?').bind(now(), h).run();
   await loadTestSession(ctx);

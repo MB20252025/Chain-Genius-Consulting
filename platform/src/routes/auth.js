@@ -90,7 +90,7 @@ export function authRoutes(r) {
     const u = email ? await ctx.env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first() : null;
     const fail = () => { throw denied('That email address and password do not match.'); };
     if (!u) { await hashPassword(pw || 'x', null, targetIter(ctx.env), ctx.env.PASSWORD_PEPPER || null); fail(); } // spend the same time as a real check
-    if (u.disabled_at || await isTestUser(ctx.env, u.id)) fail();
+    if (u.disabled_at || (u.expires_at && Date.parse(u.expires_at) <= Date.now()) || await isTestUser(ctx.env, u.id)) fail(); // expires_at: guest demonstration accounts (30 Dec 2026)
     if (u.locked_until && Date.parse(u.locked_until) > Date.now()) throw new HttpError(429, 'This account is locked for 15 minutes after several failed attempts.', 'locked');
     if (!await verifyPassword(pw, u, ctx.env)) {
       const n = u.failed_logins + 1;
@@ -169,6 +169,7 @@ export function authRoutes(r) {
   r.on('POST', '/api/auth/password', async ctx => {
     const u = requireUser(ctx), b = await readJson(ctx.req);
     if (ctx.testMode) throw bad('The Test Centre business has no password of its own.');
+    if (u.guest_label) throw bad('Demonstration account passwords are set by Chain Genius, so the details you were given keep working. Ask us if you need a new one.', 'guest_password');
     if (!await verifyPassword(String(b.current || ''), u, ctx.env)) throw bad('Your current password is not right.', 'password');
     const pp = passwordProblem(b.password, u.email); if (pp) throw bad(pp, 'password');
     if (u.must_change_pw && String(b.password) === String(b.current)) throw bad('Choose a new password, different from the one you were given.', 'password');

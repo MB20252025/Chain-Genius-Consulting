@@ -10,7 +10,7 @@
   const badge = s => `<span class="cg-status cg-s-${esc(s)}">${esc(STATUS[s] || s)}</span>`;
   const enc = encodeURIComponent;
   function nav() {
-    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/payments|Payments', '#/prices|Prices', '#/system|System', '#/customers|Customers', '#/showcase|Showcase', '#/test-centre|Test Centre', '#/headings|Headings', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
+    document.getElementById('topnav').innerHTML = ['#/|Work', '#/business|Business', '#/payments|Payments', '#/prices|Prices', '#/system|System', '#/customers|Customers', '#/showcase|Showcase', '#/demo|Guests & vouchers', '#/test-centre|Test Centre', '#/headings|Headings', '#/requests|Requests', '#/retention|Retention', '#/outbox|Outbox', '#/audit|Audit', '#/account|Account']
       .map(x => { const [h, t] = x.split('|'); return `<a href="${h}">${t}</a>`; }).join('') + '<button type="button" class="cg-link" id="out">Sign out</button>';
     document.getElementById('out').onclick = async () => { await api('/api/auth/logout?area=owner', { method: 'POST' }); location.href = 'index.html'; };
   }
@@ -409,6 +409,60 @@
     const pb = document.getElementById('sc-pw'); if (pb) pb.onclick = async () => { if (!confirm('Give the showcase account a new initial password? It will be signed out everywhere.')) return; show(await api('/api/admin/showcase/password', { method: 'POST' })); };
   }
 
+  // ---- Guest demonstrations and demonstration vouchers (30 Dec 2026, staging only) -----------------------------------------------
+  async function demo() {
+    const d = await api('/api/admin/demo');
+    if (!d.on) { view.innerHTML = '<h1>Guests &amp; vouchers</h1><p class="cg-msg">Guest demonstrations and vouchers exist on the staging site only. They are switched off here, so nothing can be given away on the live service.</p>'; return; }
+    const ST = { active: 'cg-s-released', expired: 'cg-s-more-data', revoked: 'cg-s-closed', 'used up': 'cg-s-draft' };
+    const day = x => x ? new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No expiry';
+    const pkgOpts = (voucherOnly) => d.packages.filter(p => !voucherOnly || p.voucher).map(p => `<option value="${esc(p.key)}">${esc(p.label)}</option>`).join('');
+    const tplFor = k => d.templates.find(t => t.demo_package === k);
+    const g = x => `<tr><td><strong>${esc(x.label)}</strong><br><code class="cg-key">${esc(x.email)}</code><br><span class="cg-hint">${esc(x.guestFor === 'internal' ? 'Your own testing' : 'Shared with: ' + x.guestFor)}</span></td>
+      <td>${esc(x.packageName)}<br><span class="cg-hint">${esc(x.kindName)}${x.kind === 'ready' ? (tplFor(x.package) ? '' : ' · no saved demonstration yet') : ''}</span></td>
+      <td><span class="cg-status ${ST[x.state] || ''}">${esc(x.state)}</span>${x.expiresSoon ? '<br><strong class="cg-warn">Expires within 7 days</strong>' : ''}<br><span class="cg-hint">${esc(day(x.expiresAt))}</span></td>
+      <td><span class="cg-hint">${x.lastLogin ? 'Last sign-in ' + esc(dateTime(x.lastLogin)) : 'Not signed in yet'} · ${x.cases} assessment${x.cases === 1 ? '' : 's'}</span></td>
+      <td class="cg-actions"><button type="button" class="cg-btn cg-small cg-ghost" data-g="password" data-id="${esc(x.id)}">New password</button> <button type="button" class="cg-btn cg-small cg-ghost" data-g="expiry" data-id="${esc(x.id)}">Expiry</button>
+        ${x.state === 'revoked' ? `<button type="button" class="cg-btn cg-small cg-ghost" data-g="restore" data-id="${esc(x.id)}">Restore access</button>` : `<button type="button" class="cg-btn cg-small cg-ghost" data-g="revoke" data-id="${esc(x.id)}">Revoke now</button>`}
+        <button type="button" class="cg-btn cg-small" data-g="reset" data-id="${esc(x.id)}" data-kind="${esc(x.kind)}">Reset demonstration</button>${x.kind === 'ready' && x.cases ? ` <button type="button" class="cg-btn cg-small cg-ghost" data-g="save-template" data-id="${esc(x.id)}" data-pkg="${esc(x.packageName)}">Save as the ready-made demonstration</button>` : ''}</td></tr>`;
+    const v = x => `<tr><td><code class="cg-key">${esc(x.hint)}</code><br><span class="cg-hint">${esc(x.label)}${x.note ? ' · ' + esc(x.note) : ''}</span></td><td>${esc(x.productName)}</td><td>${x.uses} of ${x.maxUses} used</td>
+      <td><span class="cg-status ${ST[x.state] || ''}">${esc(x.state)}</span>${x.expiresSoon ? '<br><strong class="cg-warn">Expires within 7 days</strong>' : ''}<br><span class="cg-hint">${esc(day(x.expiresAt))}</span></td>
+      <td class="cg-actions">${x.state === 'revoked' ? '' : `<button type="button" class="cg-btn cg-small cg-ghost" data-v="revoke" data-id="${esc(x.id)}">Revoke</button> <button type="button" class="cg-btn cg-small cg-ghost" data-v="expiry" data-id="${esc(x.id)}">Expiry</button> `}<button type="button" class="cg-btn cg-small cg-ghost" data-v="regenerate" data-id="${esc(x.id)}">New code</button></td></tr>`;
+    const soon = d.guests.filter(x => x.expiresSoon).length + d.vouchers.filter(x => x.expiresSoon).length;
+    view.innerHTML = `<h1>Guests &amp; vouchers</h1><p class="cg-hint">Staging only. Guest accounts are ordinary customer accounts in their own fictional demonstration business: they see exactly what a customer of that package sees, with the same restrictions, and nothing of yours or anyone else's. Vouchers pay for one package through the normal order code at £0; they never count as revenue and cannot work on the live site. Passwords and codes are shown once: only a secure hash is stored.</p>
+      ${soon ? `<p class="cg-msg cg-err">${soon} guest account${soon === 1 ? '' : 's'} or voucher${soon === 1 ? '' : 's'} expire${soon === 1 ? 's' : ''} within 7 days.</p>` : ''}
+      <div id="demo-out" aria-live="polite"></div>
+      <section class="cg-card"><h2>Guest accounts</h2><p class="cg-hint"><strong>Ready-made</strong>: a fictional business with its SCIE results in place, restored from the saved demonstration. <strong>Fresh journey</strong>: starts empty; the guest uploads the fictional sample files and pays with a voucher. Reset puts an account back to its starting point without changing its username or password.</p>
+        <div class="cg-tw"><table class="cg-table"><thead><tr><th>Guest</th><th>Package</th><th>Access</th><th>Activity</th><th>Actions</th></tr></thead><tbody>${d.guests.map(g).join('') || '<tr><td colspan="5">No guest accounts yet.</td></tr>'}</tbody></table></div>
+        <h3>Add a guest account</h3><form id="g-new" class="cg-inline"><label>Package <select name="package">${pkgOpts(false)}</select></label><label>Experience <select name="kind"><option value="ready">Ready-made demonstration</option><option value="fresh">Fresh customer journey</option></select></label>
+          <label>Shared with (leave empty for your own testing) <input name="guestFor" maxlength="100" placeholder="for example Chris"></label><label>Expires (optional) <input name="expiresAt" type="date"></label><button class="cg-btn">Create guest account</button></form></section>
+      <section class="cg-card"><h2>Demonstration vouchers</h2>
+        <div class="cg-tw"><table class="cg-table"><thead><tr><th>Code</th><th>Pays for</th><th>Uses</th><th>State</th><th>Actions</th></tr></thead><tbody>${d.vouchers.map(v).join('') || '<tr><td colspan="5">No vouchers yet.</td></tr>'}</tbody></table></div>
+        <h3>Create a voucher</h3><form id="v-new" class="cg-inline"><label>Pays for <select name="product">${pkgOpts(true)}</select></label><label>Uses <input name="maxUses" type="number" min="1" max="100" value="1"></label><label>Expires (optional) <input name="expiresAt" type="date"></label><label>Note <input name="note" maxlength="300" placeholder="who it is for"></label><button class="cg-btn">Create voucher</button></form></section>
+      <section class="cg-card"><h2>Saved ready-made demonstrations</h2><p class="cg-hint">What a ready-made guest is reset to. Save one from a ready-made guest once its report has been released.</p><ul class="cg-plain">${d.packages.map(p => { const t = tplFor(p.key); return `<li><strong>${esc(p.label)}</strong>: ${t ? `${t.cases} assessment${t.cases === 1 ? '' : 's'}, ${t.reports} released report${t.reports === 1 ? '' : 's'}, saved ${esc(dateTime(t.created_at))}` : 'not saved yet'}</li>`; }).join('')}</ul></section>`;
+    const out = document.getElementById('demo-out'), copyBtn = t => `<button type="button" class="cg-btn cg-small cg-ghost" data-copy="${esc(t)}">Copy</button>`;
+    const shown = (title, rows) => { out.innerHTML = `<section class="cg-card cg-banner"><h2>${esc(title)}: shown once</h2>${rows.map(([k, val]) => `<p>${esc(k)}: <code class="cg-key">${esc(val)}</code> ${copyBtn(val)}</p>`).join('')}<p class="cg-hint">Copy these now and keep them somewhere private. They are not stored and cannot be shown again: if lost, make a new one.</p></section>`;
+      out.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy)); out.scrollIntoView({ behavior: 'smooth' }); };
+    const ask = (q, def) => { const a = prompt(q, def || ''); return a === null ? undefined : a; };
+    document.getElementById('g-new').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/admin/demo/guests', { method: 'POST', body: form(e.target) }); await demo(); shown('New guest account', [['Username (email)', r.email], ['Password', r.password]]); } catch (err) { alert(err.message); } };
+    document.getElementById('v-new').onsubmit = async e => { e.preventDefault(); try { const r = await api('/api/admin/demo/vouchers', { method: 'POST', body: form(e.target) }); await demo(); shown('New voucher', [['Voucher code (' + r.productName + ')', r.code]]); } catch (err) { alert(err.message); } };
+    view.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => { const act = b.dataset.g, idv = b.dataset.id, base = `/api/admin/demo/guests/${encodeURIComponent(idv)}/${act}`;
+      try {
+        if (act === 'password') { if (!confirm('Make a new password for this guest? It is signed out everywhere and the old password stops working.')) return; const r = await api(base, { method: 'POST' }); await demo(); return shown('New password', [['Username (email)', r.email], ['Password', r.password]]); }
+        if (act === 'expiry') { const a = ask('Expiry date (YYYY-MM-DD). Leave empty for no expiry.'); if (a === undefined) return; await api(base, { method: 'POST', body: { expiresAt: a || null } }); return demo(); }
+        if (act === 'revoke' && !confirm('Revoke this guest now? It cannot sign in and every session ends at once. You can restore it later.')) return;
+        if (act === 'reset' && !confirm(b.dataset.kind === 'ready' ? 'Reset this guest to the ready-made demonstration? Everything it has done is removed and the saved demonstration is restored. Its username and password stay the same. Only this guest is affected.' : 'Reset this guest to an empty account for a fresh journey? Everything it has done is removed. Its username and password stay the same. Only this guest is affected.')) return;
+        if (act === 'save-template' && !confirm(`Save this guest's business as the ready-made demonstration for ${b.dataset.pkg}? Ready-made guests of this package are reset to it from now on.`)) return;
+        await api(base, { method: 'POST', body: ['reset', 'save-template'].includes(act) ? { confirm: true } : {} }); await demo();
+      } catch (err) { alert(err.message); } });
+    view.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => { const act = b.dataset.v, base = `/api/admin/demo/vouchers/${encodeURIComponent(b.dataset.id)}/${act}`;
+      try {
+        if (act === 'expiry') { const a = ask('Expiry date (YYYY-MM-DD). Leave empty for no expiry.'); if (a === undefined) return; await api(base, { method: 'POST', body: { expiresAt: a || null } }); return demo(); }
+        if (act === 'revoke' && !confirm('Revoke this voucher? It stops working at once.')) return;
+        if (act === 'regenerate' && !confirm('Make a new code with the same settings? The old code stops working.')) return;
+        const r = await api(base, { method: 'POST' }); await demo(); if (act === 'regenerate') shown('New voucher', [['Voucher code (' + r.productName + ')', r.code]]);
+      } catch (err) { alert(err.message); } });
+  }
+
   // ---- Product Test Centre (27 Dec 2026): owner-only £1 live tests of each package through the real customer journey ----------
   async function testCentre() {
     const d = await api('/api/admin/test-centre'), RES = { passed: 'cg-s-released', 'needs attention': 'cg-s-more-data', 'in progress': 'cg-s-analysing', 'not started': 'cg-s-draft' };
@@ -459,7 +513,7 @@
     const h = location.hash || '#/'; let m;
     try {
       if (h.startsWith('#/outbox')) await outbox(); else if (h.startsWith('#/payments')) await payments(); else if ((m = h.match(/^#\/case\/([\w-]+)$/))) await casePage(m[1]); else if ((m = h.match(/^#\/customer\/([\w-]+)$/))) await customer(m[1]);
-      else ({ '#/business': business, '#/payments': payments, '#/prices': prices, '#/showcase': showcase, '#/test-centre': testCentre, '#/headings': headings, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
+      else ({ '#/business': business, '#/payments': payments, '#/prices': prices, '#/showcase': showcase, '#/demo': demo, '#/test-centre': testCentre, '#/headings': headings, '#/system': system, '#/customers': customers, '#/requests': requests, '#/retention': retention, '#/outbox': outbox, '#/audit': audit, '#/account': () => account(false) }[h] || work)();
     } catch (e) { if (e.status === 401) location.href = 'index.html'; else view.innerHTML = `<p class="cg-msg cg-err">${esc(e.message)}</p>`; }
   }
   (async () => {

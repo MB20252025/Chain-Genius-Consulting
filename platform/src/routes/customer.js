@@ -139,7 +139,7 @@ export function customerRoutes(r) {
     return json({ members: rows.map(r => ({ id: r.id, name: r.name, email: r.email, confirmed: !!r.email_verified_at, role: r.role, since: r.created_at, you: r.id === u.id })) });
   });
   r.on('POST', '/api/team/invite', async ctx => {
-    const u = requireCustomer(ctx); readyToSend(u); const orgs = await orgIdsOf(ctx.env, u), org = orgs[0] && await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgs[0]).first(); if (!org) throw notFound('Business not found.');
+    const u = requireCustomer(ctx); readyToSend(u); if (u.guest_label) throw forbidden('A demonstration account cannot invite other people: ask Chain Genius for another guest account.'); // 30 Dec 2026 const orgs = await orgIdsOf(ctx.env, u), org = orgs[0] && await ctx.env.DB.prepare('SELECT * FROM orgs WHERE id=?').bind(orgs[0]).first(); if (!org) throw notFound('Business not found.');
     const email = String((await readJson(ctx.req)).email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw bad('Enter a valid email address.');
     if (!await hit(ctx.env, 'team:' + org.id, 10, 86400)) throw new HttpError(429, 'Too many invitations today. Please try again tomorrow.', 'rate');
     if (await ctx.env.DB.prepare('SELECT 1 FROM users x JOIN memberships m ON m.user_id=x.id WHERE x.email=? AND m.org_id=?').bind(email, org.id).first()) throw bad('That person is already in your team.');

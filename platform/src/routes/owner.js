@@ -62,7 +62,7 @@ export function ownerRoutes(r) {
     const where = st && ['pending', 'paid', 'failed', 'refunded', 'cancelled'].includes(st) ? 'WHERE o.status=?' : '';
     const q = ctx.env.DB.prepare(`SELECT o.id, o.product, o.mode, o.status, o.amount_pence, o.refunded_pence, o.currency, o.created_at, o.paid_at, o.receipt_url, o.invoice_url, o.provider_payment, o.case_id, o.test, g.name org_name, g.id org_id, g.showcase, u.email FROM orders o JOIN orgs g ON g.id=o.org_id LEFT JOIN users u ON u.id=o.user_id ${where} ORDER BY o.created_at DESC LIMIT 500`);
     const rows = (await (where ? q.bind(st) : q).all()).results;
-    const totals = (await ctx.env.DB.prepare("SELECT o.status, o.currency, count(*) n, sum(o.amount_pence) pence, sum(COALESCE(o.refunded_pence,0)) refunded FROM orders o JOIN orgs g ON g.id=o.org_id WHERE g.showcase=0 AND g.test=0 AND o.test=0 GROUP BY o.status, o.currency").all()).results;
+    const totals = (await ctx.env.DB.prepare("SELECT o.status, o.currency, count(*) n, sum(o.amount_pence) pence, sum(COALESCE(o.refunded_pence,0)) refunded FROM orders o JOIN orgs g ON g.id=o.org_id WHERE g.showcase=0 AND g.test=0 AND g.demo IS NULL AND o.test=0 GROUP BY o.status, o.currency").all()).results;
     return json({ payments: rows.map(o => ({ ...o, name: (CATALOG[o.product] || {}).name || o.product, refundable: o.status === 'paid' && !!o.provider_payment && (o.refunded_pence || 0) < (o.amount_pence || 0) })), totals, live: paymentsOn(ctx.env) && /^sk_live_/.test(ctx.env.STRIPE_SECRET_KEY || ''), online: paymentsOn(ctx.env), keySet: !!ctx.env.STRIPE_SECRET_KEY });
   });
   // subscriptions at a glance (20 Dec 2026): plan, paid period, renewal or end, a scheduled switch, a failed payment and its

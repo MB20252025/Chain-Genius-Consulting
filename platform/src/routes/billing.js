@@ -21,7 +21,7 @@ async function membersEmail(env, orgId, subject, body) {
   const ms = (await env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.disabled_at IS NULL').bind(orgId).all()).results;
   for (const m of ms) await sendMail(env, m.email, subject, `Hello ${m.name},\n\n${body}\n\nChain Genius Consulting`);
 }
-async function paidOrder(env, o, extra) { // an order is paid: what it buys becomes available
+export async function paidOrder(env, o, extra) { // an order is paid: what it buys becomes available
   if (o.status === 'paid') return; const p = CATALOG[o.product] || {}, t = now();
   await env.DB.prepare("UPDATE orders SET status='paid', paid_at=?, updated_at=?, amount_pence=COALESCE(?,amount_pence), currency=COALESCE(?,currency), provider_payment=COALESCE(?,provider_payment), provider_customer=COALESCE(?,provider_customer), provider_subscription=COALESCE(?,provider_subscription), provider_invoice=COALESCE(?,provider_invoice) WHERE id=?")
     .bind(t, t, extra.amount ?? null, extra.currency ?? null, extra.payment ?? null, extra.customer ?? null, extra.subscription ?? null, extra.invoice ?? null, o.id).run();
@@ -165,6 +165,8 @@ export function billingRoutes(r) {
     if (!paymentsOn(ctx.env)) throw bad('Online payments are not available.', 'payments_off');
     const sub = orgId && await monitorOf(ctx.env, orgId);
     if (!sub || !['active', 'past_due', 'trialing'].includes(sub.status)) throw notFound('Your business does not have an active SCIE Monitor subscription.');
+    // a demonstration subscription (from a voucher, staging only) is never sent to Stripe: it runs one period and never renews or charges
+    if (String(sub.id).startsWith('demo_')) throw bad(`This is a demonstration subscription from a voucher: it ends on ${longDate(sub.paid_until)} and never renews or charges. Plan changes are not part of the demonstration.`, 'demo_subscription');
     return { u, orgId, sub };
   }
   r.on('POST', '/api/billing/monitor/switch', async ctx => {
