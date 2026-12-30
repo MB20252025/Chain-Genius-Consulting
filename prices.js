@@ -4,6 +4,8 @@
   var lines = document.querySelectorAll('[data-price]'); if (!lines.length || !window.fetch) return;
   fetch('/api/prices', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || !d.prices) return; var by = {}; d.prices.forEach(function (p) { by[p.key] = p; });
+    // SCIE Monitor's comparison column, like its card, appears once Monitor can be bought
+    if (by['monitor-monthly'] && by['monitor-monthly'].available) document.documentElement.classList.add('monitor-on');
     var fmt = function (v) { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); };
     lines.forEach(function (el) { var p = by[el.getAttribute('data-price')]; if (!p) return;
       var card = el.closest('article'), fb = el.getAttribute('data-price-fallback');

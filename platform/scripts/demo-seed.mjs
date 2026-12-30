@@ -107,6 +107,7 @@ for (const g of creds) { const s = await signIn(g.email, g.password), me = s.sta
   const fr = g.kind === 'ready' ? await firstReport(s.c) : null; let res = null, pdf = null;
   if (fr) { const cs = (await s.c.get('/api/cases')).data.cases, last = cs.filter(y => y.status === 'report-ready').map(y => y.id)[0];
     const f = (await s.c.get(`/api/cases/${last}`)).data.files.find(y => y.kind === 'report'); res = (await s.c.get(`/api/cases/${last}/files/${f.id}/results`)); pdf = await s.c.get(`/api/cases/${last}/files/${f.id}/download`); seen[g.id] = { cid: last, fid: f.id }; }
+  if (LOCAL && process.env.DEMO_DUMP && res && res.status === 200) fs.writeFileSync(`${process.env.DEMO_DUMP}/${g.package}.json`, JSON.stringify(res.data)); // local rehearsal only: fictional results for the website
   const good = s.status === 200 && me && me.kind === g.kind && me.package === g.package && (g.kind === 'fresh' ? !(await s.c.get('/api/cases')).data.cases.length : res && res.status === 200 && EXPECT[g.package](res.data) && pdf.data.slice(0, 4).toString() === '%PDF');
   ok(good, `S3 ${g.label}: signs in and sees ${g.kind === 'ready' ? 'its ready-made results and PDF, with the pages its package includes' : 'an empty account ready for the fresh journey'}`, { status: s.status, me, res: res && res.status, locked: res && res.data.locked }); }
 // isolation: no guest can open another guest's report

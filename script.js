@@ -140,21 +140,17 @@ document.addEventListener("DOMContentLoaded", function () {
     window.location.pathname.split("/").pop() || "index.html"
   ).toLowerCase();
 
-  document.querySelectorAll(".nav-links a[data-page]").forEach(
-    function (link) {
-
-      const linkPage = link.dataset.page.toLowerCase();
-
-      if (linkPage === currentPage) {
-        link.classList.add("active");
-        link.setAttribute("aria-current", "page");
-      } else {
-        link.classList.remove("active");
-        link.removeAttribute("aria-current");
-      }
-
-    }
-  );
+  // data-page: the link's own page first, then the pages inside its section (platform/scripts/site-nav.mjs)
+  document.querySelectorAll(".nav-links a[data-page]").forEach(function (link) {
+    const pages = link.dataset.page.toLowerCase().split(/\s+/);
+    const own = pages[0] === currentPage, inside = pages.indexOf(currentPage) > 0;
+    link.classList.toggle("active", own || inside);
+    if (own) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  });
+  // a section heading is also marked when you are on one of its sub-pages
+  document.querySelectorAll(".nav-links .nav-group").forEach(function (group) {
+    if (group.querySelector(".nav-sub a.active")) group.firstElementChild.classList.add("active");
+  });
 
 
   /* FOOTER YEAR */

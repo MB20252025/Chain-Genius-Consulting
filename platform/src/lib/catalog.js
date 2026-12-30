@@ -48,16 +48,18 @@ export const FEATURES = [
   ['headline', 'Headline figures and stock health'], ['findings', 'Priority findings'], ['risk', 'Highest-risk products'],
   ['forecast', 'Forecasts and when to reorder'], ['excess', 'Excess and slow-moving stock, with its value'],
   ['suppliers', 'Supplier lead times and reliability'], ['manufacturing', 'Materials, bills of materials and production'],
-  ['quality', 'Data-quality review and action plan'], ['report', 'Written report'], ['pages', 'Results pages in the portal (charts and forecasts)'], ['repeat', 'Repeated each quarter, with progress on actions'],
+  ['quality', 'Data-quality review and action plan'], ['report', 'Written report'], ['pages', 'Results pages in the portal (charts and forecasts)'], ['repeat', 'Repeated, showing what changed since the last report'],
   ['consultant', 'Consultant review and written commentary'], ['call', 'Findings call with your consultant (up to 90 minutes)']];
-const DIAG = { headline: true, findings: 'All, with evidence', risk: true, forecast: true, excess: true, suppliers: true, manufacturing: false, quality: true, report: 'Full report', pages: 'All five pages', repeat: false, consultant: 'addon', call: 'addon' };
+const DIAG = { headline: true, findings: 'All, with evidence', risk: true, forecast: true, excess: true, suppliers: true, manufacturing: false, quality: true, report: 'Full report', pages: 'Six pages', repeat: false, consultant: 'addon', call: 'addon' };
+const MON = { ...DIAG, pages: 'Seven pages (adds what changed since last month)', repeat: 'Every month', consultant: false, call: false };
 export const INCLUDES = {
-  'health-check': { headline: true, findings: 'Top 5', risk: true, forecast: false, excess: false, suppliers: false, manufacturing: false, quality: 'Confidence only', report: 'Short summary', pages: 'Overview', repeat: false, consultant: false, call: 'addon' },
+  'health-check': { headline: true, findings: 'Top 5', risk: true, forecast: false, excess: false, suppliers: false, manufacturing: false, quality: 'Confidence only', report: 'Short summary', pages: 'Overview, with previews of five more', repeat: false, consultant: false, call: 'addon' },
   'diagnostic-stock': DIAG,
-  'diagnostic-manufacturing': { ...DIAG, manufacturing: true },
-  'quarterly-stock': { ...DIAG, repeat: true },
-  'quarterly-manufacturing': { ...DIAG, manufacturing: true, repeat: true },
-  'monitor-monthly': { ...DIAG, repeat: 'Every month' }, 'monitor-annual': { ...DIAG, repeat: 'Every month' }, 'monitor': { ...DIAG, repeat: 'Every month' },
+  'diagnostic-manufacturing': { ...DIAG, manufacturing: true, pages: 'Seven pages (adds production and materials)' },
+  'quarterly-stock': { ...DIAG, repeat: 'Each quarter, with progress on actions' },
+  'quarterly-manufacturing': { ...DIAG, manufacturing: true, pages: 'Seven pages (adds production and materials)', repeat: 'Each quarter, with progress on actions' },
+  // SCIE Monitor: the automated stock service, refreshed monthly; no consultant services of any kind (agreed terms)
+  'monitor-monthly': MON, 'monitor-annual': MON, 'monitor': MON,
   'consultant-review': { consultant: true }, 'findings-review': { call: true } };
 export const MONITOR_PLANS = ['monitor-monthly', 'monitor-annual'];
 export const isMonitorPlan = k => MONITOR_PLANS.includes(k);

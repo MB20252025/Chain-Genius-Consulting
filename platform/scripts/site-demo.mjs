@@ -103,12 +103,22 @@ export function mfgFindings() {
   return `<ol class="dc-findings">${M.findings.map(f => `<li><span class="tier ${tierCls(f.tier)}">${esc(f.tier)}</span><div class="dc-f-main"><b>${esc(f.title)}</b><span>${esc(f.impact)}</span></div><div class="dc-f-amt dc-f-conf">${esc(f.confidence)} confidence</div></li>`).join('')}</ol>`;
 }
 // homepage cards: one headline figure each
+// homepage cards (owner brief 30 Dec 2026, section 2): what each fictional business would face without acting, in SCIE's own
+// figures and SCIE's own wording about what a figure is (sales at risk, not a loss; an upper bound, not a saving)
 export function homeCards() {
-  const S = J('stock.json'), M = J('manufacturing.json'), c0 = S.coverVsLeadTime.rows[0], st = M.materialStatus;
+  const S = J('stock.json'), M = J('manufacturing.json'), c0 = S.coverVsLeadTime.rows[0], st = M.materialStatus, sup = S.supplier;
+  const f1 = M.findings[0].impact.match(/about (£[\d,]+) a month/), worst = [...M.supplierOnTime.rows].sort((a, b) => a.onTime - b.onTime)[0];
   const mini = (rows, max) => `<div class="dc-mini" aria-hidden="true">${rows.map(r => `<span class="${r.bad ? 'dc-bad' : ''}" style="height:${pct(r.v, max)}%"></span>`).join('')}</div>`;
+  const cons = items => `<ul class="demo-cons">${items.map(([b, t]) => `<li><b>${b}</b> ${t}</li>`).join('')}</ul>`;
   return `<div class="demo-cards">
-<a class="demo-card" href="stock-diagnostic.html"><span class="demo-kicker">SCIE Diagnostic: Stock</span><h3>For businesses that buy and sell stock</h3>${mini(S.coverVsLeadTime.rows.map(r => ({ v: r.cover, bad: r.cover < r.lead })), 70)}<p>Follow ${esc(S.business)} (fictional): their spreadsheets, SCIE's charts and findings, and the finished report. ${esc(c0.name)}: ${nf(c0.cover)} days of stock against a ${nf(c0.lead)}-day lead time.</p><span class="demo-go">See the Stock demonstration <span aria-hidden="true">→</span></span></a>
-<a class="demo-card" href="manufacturing-diagnostic.html"><span class="demo-kicker">SCIE Diagnostic: Manufacturing</span><h3>For manufacturers with materials and bills of materials</h3>${mini(M.materialCover.rows.map(r => ({ v: Math.max(r.cover, .6), bad: r.cover < r.lead })), 40)}<p>Follow ${esc(M.business)} (fictional): ${st.values[0]} of 100 materials need ordering now, unreliable suppliers, and the full manufacturing report.</p><span class="demo-go">See the Manufacturing demonstration <span aria-hidden="true">→</span></span></a>
+<a class="demo-card" href="stock-diagnostic.html"><span class="demo-kicker">SCIE Diagnostic: Stock</span><h3>${esc(S.business)} <small>(fictional pet shop)</small></h3>${mini(S.coverVsLeadTime.rows.map(r => ({ v: r.cover, bad: r.cover < r.lead })), 70)}<p class="demo-if">What they would face without acting:</p>${cons([
+    ['Runs out first:', `${esc(c0.name)} has ${nf(c0.cover)} days of stock but new stock takes ${nf(c0.lead)} days. Order now or its sales are at risk.`],
+    [`${gbp(sup.salesRelying)} of yearly sales`, `rely on one supplier that is ${esc(sup.lateRule)} on ${sup.lateShare}% of orders.`],
+    [`${gbp(S.headline.excess)} of cash`, 'sits in stock beyond 90 days of need: hold back on buying more of it.']])}<span class="demo-go">See the Stock demonstration <span aria-hidden="true">→</span></span></a>
+<a class="demo-card" href="manufacturing-diagnostic.html"><span class="demo-kicker">SCIE Diagnostic: Manufacturing</span><h3>${esc(M.business)} <small>(fictional manufacturer)</small></h3>${mini(M.materialCover.rows.map(r => ({ v: Math.max(r.cover, .6), bad: r.cover < r.lead })), 40)}<p class="demo-if">What they would face without acting:</p>${cons([
+    [`${st.values[0]} of 100 materials`, `need ordering now.${f1 ? ` Products using them sell about ${f1[1]} a month: sales at risk if supply runs short.` : ''}`],
+    [`${nf(worst.onTime)}% on time:`, `${esc(worst.name)}, the least reliable supplier, so its lead times need a buffer.`],
+    [`${gbp(M.headline.excess)} of stock`, 'is above need (an upper bound, not a saving).']])}<span class="demo-go">See the Manufacturing demonstration <span aria-hidden="true">→</span></span></a>
 </div>`;
 }
 export const BLOCKS = { 'stock-charts': stockCharts, 'stock-findings': stockFindings, 'mfg-charts': mfgCharts, 'mfg-findings': mfgFindings, 'home-cards': homeCards };
