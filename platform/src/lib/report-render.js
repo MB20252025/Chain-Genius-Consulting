@@ -56,6 +56,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/exposure.js' });
   await page.addScriptTag({ url: base + '/vendor/investigate.js' }); // why the urgent problems happen (31 Dec 2026)
+  await page.addScriptTag({ url: base + '/vendor/sensitivity.js' }); // could a data gap change an ordering decision (31 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/change-explain.js' }); // why figures changed since the last report (31 Dec 2026)
   await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/demand-trend-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
@@ -96,7 +97,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
             const sb = S.supplierBehaviourShadow(rows, { atRisk, products: res0.fg });
             out.supplierBehaviour = { behaviours: sb.behaviours.slice(0, 60), insufficient: sb.insufficient.slice(0, 60) }; } }
         catch (e) { out.arrivalRisk = out.arrivalRisk || { error: String(e && e.message || e).slice(0, 120) }; }
-        const a = RS.analyse(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
+        const a = ((r0, rw, op) => { window.__cgResaleIn = { rows: rw, opts: op }; return RS.analyse(r0, rw, op); })(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
         // the consultant's case page lists the alternative suppliers seen for single-sourced products, to review and approve
         const supName = id => ((a.suppliers || []).find(x => x.id === id) || {}).name || null;
         // the customer's results pages (29 Dec 2026): the same rows as the report's 'Products to reorder' table
@@ -232,6 +233,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     try { summary.demandTrendChanges = await page.evaluate((a, b) => window.SCIE_SHADOW && SCIE_SHADOW.compareTrends ? SCIE_SHADOW.compareTrends(a, b) : null, previous.demandTrends, summary.demandTrends); } catch (e) { summary.demandTrendChanges = null; }
   }
   if (health) delete summary.changeSnap; // the Free Health Check is never compared (31 Dec 2026)
+  // decision sensitivity (31 Dec 2026): paid reports only (never the Free Health Check, to keep its browser time small); at most five
+  // ordering decisions a data gap could change, after the investigation section
+  if (!health) { try { const v = await page.evaluate(() => { const S = window.CGSensitivity, I = window.__cgResaleIn; if (!S || !window.__cgResale || !I) return null;
+      const v = S.check({ engine: CGEngine.current().result, resale: window.__cgResale, poRows: I.rows, opts: I.opts, analyse: CGResale.analyse }), h = v && S.reportHtml(v);
+      if (h) { const rep = document.querySelector('.scie-report'), at = rep && (rep.querySelector('.scie-investigation') || rep.querySelector('.scie-exposure')), d = document.createElement('div'); d.innerHTML = h;
+        if (at) at.after(d.firstElementChild); else if (rep) rep.appendChild(d.firstElementChild); }
+      return v; });
+    summary.sensitivity = v ? { checked: v.checked, changed: v.changed, more: v.more, items: v.items } : null;
+  } catch (e) { summary.notes = (summary.notes || []).concat(['decision check left out: ' + String(e && e.message || e).slice(0, 120)]); } }
   let monitorPage = null; // the customer's "Since your last report" page (Monitor), from the same comparison as the PDF
   if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
     try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date, previous.metrics, summary.metrics);

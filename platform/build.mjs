@@ -14,6 +14,7 @@ cpSync(join(app, 'js', 'resale', 'resale-ordering.js'), join(dist, 'vendor', 're
 cpSync(join(app, 'js', 'analysis', 'demand-signals.js'), join(dist, 'vendor', 'demand-signals.js'));
 cpSync(join(app, 'js', 'analysis', 'exposure.js'), join(dist, 'vendor', 'exposure.js'));
 cpSync(join(app, 'js', 'analysis', 'investigate.js'), join(dist, 'vendor', 'investigate.js')); // root cause and consequence investigator (31 Dec 2026)
+cpSync(join(app, 'js', 'analysis', 'sensitivity.js'), join(dist, 'vendor', 'sensitivity.js')); // decision-sensitivity checker (31 Dec 2026)
 cpSync(join(app, 'js', 'analysis', 'change-explain.js'), join(dist, 'vendor', 'change-explain.js')); // why figures changed between reports (31 Dec 2026)
 // the customer data guide and blank template from the website, so the portal's own help links work; links to website pages
 // are pointed at the portal's equivalents (terms and data handling, How it works)
