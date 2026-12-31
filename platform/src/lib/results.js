@@ -155,9 +155,12 @@ const MFG_WORDS = /\b(materials?|BOM|bill of materials|production|MRP|routing)\b
 // SCIE-calculated safety stock is unapproved (shadow) and stays out of every customer table and sheet, with the reorder points
 // and differences worked from it (owner's approved access design, 30 Dec 2026); the reorder-point verdicts themselves stay
 const SHADOW_COL = /SCIE-calculated|\((?:recommended|calculated)\)|^Difference$|^SafetyRecalc$|^ROPRecalc$/i, SHADOW_TXT = /;?\s*calculated ROP is [\d.,]+\.?/gi;
-const unShadowTable = t => { const keep = t.columns.map((c, i) => (SHADOW_COL.test(String(c)) ? -1 : i)).filter(i => i >= 0);
-  const cell = c => (typeof c === 'string' ? c.replace(SHADOW_TXT, '.').replace(/\.\.$/, '.') : c);
-  return { ...t, columns: keep.map(i => t.columns[i]), rows: (t.rows || []).map(r => (Array.isArray(r) ? keep.map(i => cell(r[i])) : r)) }; };
+const unShadowTable = t => { const keep = t.columns.map((c, i) => (SHADOW_COL.test(String(c)) ? -1 : i)).filter(i => i >= 0), rows = t.rows || [];
+  // CPU (Workers Free, 10 ms): a table with no restricted column and no restricted wording is returned as it is, without copying
+  const hasTxt = rows.some(r => Array.isArray(r) && r.some(c => typeof c === 'string' && c.indexOf('calculated ROP') >= 0));
+  if (keep.length === t.columns.length && !hasTxt) return t;
+  const cell = c => (typeof c === 'string' && c.indexOf('calculated ROP') >= 0 ? c.replace(SHADOW_TXT, '.').replace(/\.\.$/, '.') : c);
+  return { ...t, columns: keep.map(i => t.columns[i]), rows: rows.map(r => (Array.isArray(r) ? keep.map(i => cell(r[i])) : r)) }; };
 export const noShadow = o => { if (Array.isArray(o)) return o.map(noShadow); if (!o || typeof o !== 'object') return o;
   if (Array.isArray(o.columns) && Array.isArray(o.rows)) return unShadowTable(o); const r = {}; for (const [k, v] of Object.entries(o)) r[k] = noShadow(v); return r; };
 // the engine workbook's sheets a customer receives, with customer names; manufacturing sheets only for a Manufacturing package

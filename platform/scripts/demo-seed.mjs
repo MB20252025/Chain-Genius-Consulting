@@ -14,7 +14,10 @@ let pass = 0, fail = 0; const log = (...a) => console.log(...a), ok = (c, m, d) 
 const d1 = sql => { try { return JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'chain-genius-staging', '--remote', '--json', '--config', 'wrangler.staging.toml', '--command', sql], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[0].results; } catch (e) { return null; } };
 const esc = s => String(s).replace(/'/g, "''"), hmac = k => crypto.createHmac('sha256', SEED).update(k).digest('base64url'), sleep = ms => new Promise(r => setTimeout(r, ms));
 class Client { constructor() { this.cookie = ''; }
-  async req(method, path, body, raw = false) { const h = { 'X-CG-Request': '1' }; if (this.cookie) h.Cookie = this.cookie; let b = body; if (body !== undefined && !raw) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }
+  // Workers Free stops a request over its CPU allowance with a 503 page (Cloudflare "exceededResources"): a read or a sign-in is
+  // asked again after a pause, at most three times, and logged; a change is never repeated (it may already have happened)
+  async req(method, path, body, raw = false) { for (let i = 0; ; i++) { const r = await this.req1(method, path, body, raw); if (r.status !== 503 || i >= 3 || !(method === 'GET' || path === '/api/auth/login')) return r; log(`RETRY ${method} ${path.replace(/[A-Z]{2}-\d{8}-\w{4}/g, ':case')} after a 503 (Cloudflare stopped it)`); await sleep(20000); } }
+  async req1(method, path, body, raw = false) { const h = { 'X-CG-Request': '1' }; if (this.cookie) h.Cookie = this.cookie; let b = body; if (body !== undefined && !raw) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }
     const r = await fetch(BASE + path, { method, headers: h, body: b, redirect: 'manual' }), sc = r.headers.get('set-cookie'); if (sc) { const v = sc.split(';')[0]; this.cookie = v.endsWith('=') ? '' : v; }
     const ct = r.headers.get('content-type') || ''; return { status: r.status, data: ct.includes('json') ? await r.json().catch(() => ({})) : Buffer.from(await r.arrayBuffer()) }; }
   get(p) { return this.req('GET', p); } post(p, b) { return this.req('POST', p, b ?? {}); } put(p, b) { return this.req('PUT', p, b); } }
@@ -46,7 +49,7 @@ async function upload(c, cid, key, pkg) {
   return c.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: IN.check(wb, P, o), signatures: IN.signatures(wb, P) });
 }
 // builds run one at a time and a retried build waits for the 15-minute scheduled run, so a build can take a while to start
-const waitReport = async cid => { for (let t = Date.now(); Date.now() - t < 40 * 60e3;) { if (LOCAL) await owner.post('/api/test/queue'); const d = (await owner.get(`/api/admin/cases/${cid}`)).data; const f = d.files && d.files.find(x => x.kind === 'report' && x.source === 'scie'); if (f) return f; await sleep(LOCAL ? 2000 : 10000); } return null; };
+const waitReport = async cid => { for (let t = Date.now(); Date.now() - t < 40 * 60e3;) { if (LOCAL) await owner.post('/api/test/queue'); const d = (await owner.get(`/api/admin/cases/${cid}`)).data; const f = d.files && d.files.find(x => x.kind === 'report' && x.source === 'scie'); if (f) return f; await sleep(LOCAL ? 2000 : 20000); } return null; };
 const release = async (cid, fid) => { await owner.post(`/api/admin/cases/${cid}/reports/${fid}/approve`, { confirm: true }); return owner.post(`/api/admin/cases/${cid}/reports/${fid}/release`); };
 // sign-ins are limited to 30 per address per 15 minutes, so each guest signs in once and keeps that session (a reset keeps sessions)
 const login = async (email, password) => { const c = new Client(), r = await c.post('/api/auth/login', { email, password }); return { c, status: r.status }; }, SESS = new Map();
@@ -106,6 +109,7 @@ for (const g of creds.filter(x => x.kind === 'ready' && !BUILT.has(x.id))) await
 for (const g of creds.filter(x => x.kind === 'fresh')) await owner.post(`/api/admin/demo/guests/${g.id}/reset`, { confirm: true });
 // ---- 3. what each ready-made guest sees ---------------------------------------------------------------------------------------------
 const HC_LOCKED = r => ['stock', 'money', 'forecast', 'buy', 'suppliers', 'data'].every(k => (r.locked || []).includes(k)) && !r.money; // the Free Health Check: overview only, every deeper area locked (Your data too, since the nine areas)
+const SHADOW = /SCIE-calculated|ROP \((?:recommended|calculated)\)|SafetyRecalc|ROPRecalc|calculated ROP is|"Difference"/;
 const EXPECT = { 'health-check': HC_LOCKED, 'diagnostic-stock': r => !r.locked.length && r.kind === 'stock' && !!r.money, 'diagnostic-manufacturing': r => !r.locked.length && r.kind === 'manufacturing' && !!r.production,
   'monitor-monthly': r => !r.locked.length && !!r.monitor && r.pkg === 'monitor', 'quarterly-stock': r => !r.locked.length && !!r.monitor && r.pkg === 'quarterly-stock' };
 const firstReport = async c => { const cs = (await c.get('/api/cases')).data.cases || []; for (const x of cs.filter(y => y.status === 'report-ready')) { const f = (await c.get(`/api/cases/${x.id}`)).data.files.find(y => y.kind === 'report'); if (f) return { cid: x.id, fid: f.id, pkg: x.package, n: cs.length }; } return null; };
@@ -114,9 +118,14 @@ for (const g of creds) { const s = await signIn(g.email, g.password), me = s.sta
   const fr = g.kind === 'ready' ? await firstReport(s.c) : null; let res = null, pdf = null;
   if (fr) { const cs = (await s.c.get('/api/cases')).data.cases, last = cs.filter(y => y.status === 'report-ready').map(y => y.id)[0];
     const f = (await s.c.get(`/api/cases/${last}`)).data.files.find(y => y.kind === 'report'); res = (await s.c.get(`/api/cases/${last}/files/${f.id}/results`)); pdf = await s.c.get(`/api/cases/${last}/files/${f.id}/download`); seen[g.id] = { cid: last, fid: f.id }; }
+  // calculated safety stock and the reorder points worked from it never reach a guest: saved results, every area (Excel included), history and PDF
+  let shadow = null; if (res && res.status === 200 && pdf) { let txt = JSON.stringify(res.data) + JSON.stringify((await s.c.get('/api/history')).data);
+    for (const a of res.data.areas || []) { const ar = await s.c.get(`/api/cases/${seen[g.id].cid}/files/${seen[g.id].fid}/results/${a}`); txt += JSON.stringify(ar.data); }
+    let ptxt = ''; try { const pf = `/tmp/cg-seed-${process.pid}.pdf`; fs.writeFileSync(pf, pdf.data); ptxt = execFileSync('pdftotext', ['-layout', pf, '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }); fs.rmSync(pf, { force: true }); } catch { ptxt = null; }
+    shadow = SHADOW.test(txt) || ptxt === null || /SCIE-calculated|ROP \((?:recommended|calculated)\)|calculated ROP is/i.test(ptxt); }
   if (LOCAL && process.env.DEMO_DUMP && res && res.status === 200) fs.writeFileSync(`${process.env.DEMO_DUMP}/${g.package}.json`, JSON.stringify(res.data)); // local rehearsal only: fictional results for the website
-  const good = s.status === 200 && me && me.kind === g.kind && me.package === g.package && (g.kind === 'fresh' ? !(await s.c.get('/api/cases')).data.cases.length : res && res.status === 200 && EXPECT[g.package](res.data) && pdf.data.slice(0, 4).toString() === '%PDF');
-  ok(good, `S3 ${g.label}: signs in and sees ${g.kind === 'ready' ? 'its ready-made results and PDF, with the pages its package includes' : 'an empty account ready for the fresh journey'}`, { status: s.status, me, res: res && res.status, locked: res && res.data.locked }); }
+  const good = s.status === 200 && me && me.kind === g.kind && me.package === g.package && (g.kind === 'fresh' ? !(await s.c.get('/api/cases')).data.cases.length : res && res.status === 200 && EXPECT[g.package](res.data) && pdf.data.slice(0, 4).toString() === '%PDF' && shadow === false);
+  ok(good, `S3 ${g.label}: signs in and sees ${g.kind === 'ready' ? 'its ready-made results and PDF, with the pages its package includes and no calculated safety stock anywhere' : 'an empty account ready for the fresh journey'}`, { status: s.status, me, res: res && res.status, locked: res && res.data.locked, shadow }); }
 // isolation: no guest can open another guest's report
 const rg = creds.filter(x => x.kind === 'ready' && seen[x.id]);
 for (let i = 0; i < rg.length; i++) { const a = rg[i], b2 = rg[(i + 1) % rg.length]; if (a.id === b2.id) continue; const c = (await signIn(a.email, a.password)).c;
