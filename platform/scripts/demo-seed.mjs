@@ -76,9 +76,12 @@ const byPkg = (pkg, kind) => creds.filter(x => x.package === pkg && x.kind === k
 
 // ---- 2. each package's ready-made demonstration, through the real journey ----------------------------------------------------------
 state = (await owner.get('/api/admin/demo')).data; const FORCE = process.env.DEMO_REBUILD === '1', BUILT = new Set();
+// "Run: demo seed rebuild: pkg, pkg" rebuilds only those packages (the rest keep their saved demonstrations)
+const ONLY = (() => { try { const l = fs.readFileSync('STAGING-RUN.txt', 'utf8').split('\n').filter(x => /^Run:/.test(x)).pop() || ''; const m = l.match(/^Run: demo seed rebuild:\s*(.+)$/); return m ? m[1].split(/[,\s]+/).filter(Boolean) : null; } catch { return null; } })();
 for (const [pkg] of PLAN) {
-  if (state.templates.some(t => t.demo_package === pkg) && !FORCE) { log(`STEP template ${pkg}: already saved`); continue; }
-  const b = byPkg(pkg, 'ready')[0]; await owner.post(`/api/admin/demo/guests/${b.id}/reset`, { confirm: true }); const c = (await signIn(b.email, b.password)).c, steps = [];
+  if (state.templates.some(t => t.demo_package === pkg) && (!FORCE || (ONLY && !ONLY.includes(pkg)))) { log(`STEP template ${pkg}: already saved`); continue; }
+  // a rebuild starts from an empty guest, never on top of the old demonstration
+  const b = byPkg(pkg, 'ready')[0]; await owner.post(`/api/admin/demo/guests/${b.id}/reset`, { confirm: true, empty: true }); const c = (await signIn(b.email, b.password)).c, steps = [];
   if (pkg === 'health-check') steps.push(await journey(c, 'health-check', 'nov', null, 'Free Health Check'));
   if (pkg === 'diagnostic-stock') steps.push(await journey(c, 'diagnostic-stock', 'nov', (await voucher('diagnostic-stock', 1, 'Seeding: ready-made build')).code, 'Stock Diagnostic, November 2026'));
   if (pkg === 'diagnostic-manufacturing') steps.push(await journey(c, 'diagnostic-manufacturing', 'mfg', (await voucher('diagnostic-manufacturing', 1, 'Seeding: ready-made build')).code, 'Manufacturing Diagnostic, November 2026'));
@@ -99,6 +102,8 @@ for (const [pkg] of PLAN) {
 // every other ready-made guest is restored from its saved demonstration (the builders already hold theirs)
 for (const g of creds.filter(x => x.kind === 'ready' && !BUILT.has(x.id))) await owner.post(`/api/admin/demo/guests/${g.id}/reset`, { confirm: true });
 
+// fresh-journey guests start empty, whatever an earlier run left behind
+for (const g of creds.filter(x => x.kind === 'fresh')) await owner.post(`/api/admin/demo/guests/${g.id}/reset`, { confirm: true });
 // ---- 3. what each ready-made guest sees ---------------------------------------------------------------------------------------------
 const HC_LOCKED = r => ['stock', 'money', 'forecast', 'buy', 'suppliers', 'data'].every(k => (r.locked || []).includes(k)) && !r.money; // the Free Health Check: overview only, every deeper area locked (Your data too, since the nine areas)
 const EXPECT = { 'health-check': HC_LOCKED, 'diagnostic-stock': r => !r.locked.length && r.kind === 'stock' && !!r.money, 'diagnostic-manufacturing': r => !r.locked.length && r.kind === 'manufacturing' && !!r.production,

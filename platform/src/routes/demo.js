@@ -98,8 +98,9 @@ export function demoRoutes(r) {
     if (b.confirm !== true) throw bad('Confirm the reset: it removes everything this guest has done.', 'confirm_required');
     const tpl = u.demo === 'ready' ? (u.demo_template ? await D.prepare("SELECT id FROM orgs WHERE id=? AND demo='template'").bind(u.demo_template).first() : await D.prepare("SELECT id FROM orgs WHERE demo='template' AND demo_package=?").bind(u.demo_package).first()) : null;
     // a ready-made guest with no saved demonstration yet is emptied, ready for one to be set up and saved
-    const gone = await wipeOrg(ctx.env, u.org_id), back = tpl ? await copyOrg(ctx.env, tpl.id, u.org_id) : null;
-    if (tpl) await D.prepare('UPDATE orgs SET demo_template=? WHERE id=?').bind(tpl.id, u.org_id).run();
+    // empty: true (owner, rebuilding a ready-made demonstration): the guest is emptied rather than restored from the old one
+    const keep = tpl && b.empty !== true ? tpl : null, gone = await wipeOrg(ctx.env, u.org_id), back = keep ? await copyOrg(ctx.env, keep.id, u.org_id) : null;
+    if (keep) await D.prepare('UPDATE orgs SET demo_template=? WHERE id=?').bind(tpl.id, u.org_id).run();
     await D.prepare('UPDATE users SET failed_logins=0, locked_until=NULL WHERE id=?').bind(u.id).run();
     await audit(ctx.env, ctx, 'demo.guest_reset', { org: u.org_id, detail: `${u.email}: removed ${gone.cases} assessment(s); ${back ? `restored ${back.cases} from the ready-made demonstration` : 'empty, ready for a fresh journey'}` });
     return json({ ok: true, removed: gone, restored: back });
