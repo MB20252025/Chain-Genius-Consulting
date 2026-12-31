@@ -40,3 +40,4 @@ Run: build status
 Run: demo seed
 Run: demo seed rebuild
 Run: demo seed rebuild: health-check, diagnostic-manufacturing, monitor-monthly
+Run: demo seed rebuild: health-check, diagnostic-manufacturing, monitor-monthly
