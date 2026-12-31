@@ -21,6 +21,10 @@ footage was filmed from the portal running the staging commit locally, with the 
 allowance was used up until 00:00 UTC). The consultancy film was reviewed and is unchanged. The LinkedIn advert is separate and is
 not part of the website.
 
+**Outstanding improvement:** the Manufacturing film mixes two fictional datasets. Its sign-up, upload and matching screens
+show the small Northstar workbook (50 products, 100 materials); its results screens show the larger demonstration manufacturer
+(2,500 items). The narration states no counts, so nothing said is wrong, but the journey should be re-filmed with one dataset.
+
 ## What is genuine
 - Portal screens: filmed on staging with fictional businesses by `platform/scripts/video-capture.mjs` (Free Health Check) and
   `platform/scripts/video-capture-diagnostic.mjs` (paid Diagnostics; Stripe TEST checkout, payment notification signed with staging's
