@@ -56,6 +56,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/exposure.js' });
   await page.addScriptTag({ url: base + '/vendor/investigate.js' }); // why the urgent problems happen (31 Dec 2026)
+  await page.addScriptTag({ url: base + '/vendor/change-explain.js' }); // why figures changed since the last report (31 Dec 2026)
   await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/demand-trend-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost, alts) => {
@@ -69,6 +70,9 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const crit = (out.findingsDetail || []).filter(f => /CRITICAL/.test(f.id)).reduce((a, f) => a.concat(f.products || []), []);
       out.metrics = { snap: +r.snap > 0 ? new Date(+r.snap).toISOString().slice(0, 10) : null, items: cv.n ?? null, valued: cv.valued ?? null, stockValue: rnd((r.fgV || 0) + (r.rmV || 0)), excessValue: rnd(r.exV),
         criticalProducts: new Set(crit).size, demandLast3: months >= 6 ? rnd(dem(-3)) : null, demandPrev3: months >= 6 ? rnd(dem(-6, -3)) : null, months }; } catch (e) { out.metrics = null; }
+    // 31 Dec 2026: a small snapshot of figures SCIE already calculated (stock, orders, sales, cost; no safety stock or reorder point), so the next
+    // report can say why figures changed without running the engine again
+    try { out.changeSnap = window.CGChange ? CGChange.snapshot(CGEngine.current().result, window.__cgResale || null, { findings: out.findingsDetail || [] }) : null; } catch (e) { out.changeSnap = null; }
     // owner-only (28 Dec 2026): how demand for each product is moving, from SCIE's own monthly history; kept for Monitor comparisons
     try { const r = CGEngine.current().result, S = window.SCIE_SHADOW || {}; if (S.demandTrendShadow) { const dt = S.demandTrendShadow(r.fg, r.months, { snapshot: +r.snap > 0 ? +r.snap : undefined });
       out.demandTrends = { items: dt.items.slice(0, 80), counts: dt.counts, notes: dt.notes, monthsUsed: dt.monthsUsed }; } } catch (e) { out.demandTrends = { error: String(e && e.message || e).slice(0, 120) }; }
@@ -227,6 +231,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   if (!health && previous && previous.demandTrends && summary.demandTrends && !summary.demandTrends.error) {
     try { summary.demandTrendChanges = await page.evaluate((a, b) => window.SCIE_SHADOW && SCIE_SHADOW.compareTrends ? SCIE_SHADOW.compareTrends(a, b) : null, previous.demandTrends, summary.demandTrends); } catch (e) { summary.demandTrendChanges = null; }
   }
+  if (health) delete summary.changeSnap; // the Free Health Check is never compared (31 Dec 2026)
   let monitorPage = null; // the customer's "Since your last report" page (Monitor), from the same comparison as the PDF
   if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
     try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date, previous.metrics, summary.metrics);
@@ -234,7 +239,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
         if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); monitorPage = { prevDate: previous.date || null, counts: { new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount }, unchanged: !!diff.unchanged,
           rows: diff.rows.slice(0, 25).map(r => ({ change: r.change, title: r.title, tier: r.tier || null, wasTier: r.wasTier || null, urgency: r.urgency || null, streak: r.streak || null, since: r.since || null, lastSeen: r.lastSeen || null, added: (r.productsAdded || []).length, gone: (r.productsGone || []).length })),
           position: stockPosition(previous.metrics, summary.metrics), next: attentionNext(diff) };
-        summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
+        summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged };
+        // why it changed (31 Dec 2026): traced from the two reports' stored snapshots, after "Since your last report"; the engine is not run again
+        if (previous.changeSnap && summary.changeSnap) { try {
+          const why = await page.evaluate((a, b, rows) => { if (!window.CGChange) return null; const x = CGChange.explain(a, b, rows), h = x && CGChange.html(x);
+            if (h) { const s = document.querySelector('.scie-since-last'), d = document.createElement('div'); d.innerHTML = h; if (s) s.appendChild(d.firstElementChild); } return x; },
+            previous.changeSnap, summary.changeSnap, diff.rows.map(r => ({ id: r.id, title: r.title, tier: r.tier, change: r.change, productsAdded: r.productsAdded || [], productsGone: r.productsGone || [], products: ((summary.findingsDetail || []).find(f => f.id === r.id) || {}).products || [] })));
+          if (why) { monitorPage.why = { figures: why.figures, findings: why.findings.slice(0, 6), suppliers: why.suppliers.slice(0, 6), data: why.data, note: why.note };
+            summary.changeExplain = { figures: why.figures.length, findings: why.findings.length, suppliers: why.suppliers.length, data: why.data.length }; }
+        } catch (e) { summary.notes = (summary.notes || []).concat(['why figures changed left out: ' + String(e && e.message || e).slice(0, 120)]); } } }
     } catch (e) { summary.notes = (summary.notes || []).concat(['comparison with the last report left out: ' + String(e && e.message || e).slice(0, 120)]); }
   }
   // 30 Dec 2026: each paid report names its package on the cover; the Manufacturing Diagnostic adds "Materials and production"

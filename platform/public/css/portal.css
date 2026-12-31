@@ -210,3 +210,8 @@ th{color:var(--navy);font-weight:600}
 
 /* why the urgent problems are happening (31 Dec 2026) */
 .rs-inv-p{padding:12px 0;border-top:1px solid var(--line,#e3e8e6)}.rs-inv-p:first-child{border-top:0;padding-top:0}.rs-inv-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rs-inv-names{display:block;color:#5b6b66;margin:4px 0 0}.rs-inv-f{list-style:none;margin:8px 0;padding:0}.rs-inv-f li{margin:4px 0;line-height:1.4}.rs-k{display:inline-block;font-size:.78em;font-weight:600;border-radius:4px;padding:1px 6px;margin-right:6px;white-space:nowrap}.rs-k-cause{background:#fde8e6;color:#8a2a1f}.rs-k-contrib{background:#fff3dc;color:#7a5200}.rs-k-risk{background:#eef1f0;color:#3d4b47}.rs-inv-c{margin:6px 0 0}.rs-inv-c small{color:#5b6b66}.rs-inv-link{margin:12px 0 4px}
+
+/* why it changed (31 Dec 2026) */
+.rs-chg{list-style:none;margin:.2rem 0 .8rem;padding:0}
+.rs-chg li{margin:.35rem 0;line-height:1.45;overflow-wrap:anywhere}
+.rs-k-demand,.rs-k-on-order{background:#e8f0fe;color:#1a4fa0}.rs-k-supply,.rs-k-stock{background:#fdecea;color:#a32121}.rs-k-data,.rs-k-other{background:#eef0f2;color:#444}
