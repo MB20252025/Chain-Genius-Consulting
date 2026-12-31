@@ -13,6 +13,7 @@ cpSync(join(app, 'js', 'import', 'data-intel.js'), join(dist, 'vendor', 'data-in
 cpSync(join(app, 'js', 'resale', 'resale-ordering.js'), join(dist, 'vendor', 'resale-ordering.js'));
 cpSync(join(app, 'js', 'analysis', 'demand-signals.js'), join(dist, 'vendor', 'demand-signals.js'));
 cpSync(join(app, 'js', 'analysis', 'exposure.js'), join(dist, 'vendor', 'exposure.js'));
+cpSync(join(app, 'js', 'analysis', 'investigate.js'), join(dist, 'vendor', 'investigate.js')); // root cause and consequence investigator (31 Dec 2026)
 // the customer data guide and blank template from the website, so the portal's own help links work; links to website pages
 // are pointed at the portal's equivalents (terms and data handling, How it works)
 mkdirSync(join(dist, 'resources'), { recursive: true });

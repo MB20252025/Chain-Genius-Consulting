@@ -55,6 +55,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/exposure.js' });
+  await page.addScriptTag({ url: base + '/vendor/investigate.js' }); // why the urgent problems happen (31 Dec 2026)
   await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/demand-trend-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost, alts) => {
@@ -134,6 +135,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const s = X && X.summarise({ engine: CGEngine.current().result, resale: window.__cgResale || null, demand: dm ? dm.analyse(CGEngine.current().result, { onOrder: oo2 }) : null });
       if (s && s.items.length) { const first = rep.querySelector('.scie-report-sec'), holder = document.createElement('div'); holder.innerHTML = X.reportHtml(s); first ? first.before(holder.firstElementChild) : rep.appendChild(holder.firstElementChild); }
       window.__cgExposure = s || null; // the Free Health Check shows its short version
+      // why the urgent problems are happening (31 Dec 2026): rule-based, from the results above; its section follows the exposure summary
+      try { const IV = window.CGInvestigate, fz = (() => { try { return typeof feas === 'function' ? feas() : null; } catch (e) { return null; } })();
+        const v = IV && IV.investigate({ engine: CGEngine.current().result, resale: window.__cgResale || null, demand: dm ? dm.analyse(CGEngine.current().result, { onOrder: oo2 }) : null, feasibility: fz });
+        if (v && v.problems.length) { const ex = rep.querySelector('.scie-exposure'), first = rep.querySelector('.scie-report-sec'), holder = document.createElement('div'); holder.innerHTML = IV.reportHtml(v);
+          ex ? ex.after(holder.firstElementChild) : first ? first.before(holder.firstElementChild) : rep.appendChild(holder.firstElementChild); }
+        out.investigation = v && v.problems.length ? { problems: v.problems.map(p => ({ key: p.key, area: p.area, tier: p.tier, title: p.title, names: p.names ? p.names.slice(0, 20) : null, products: p.products.length,
+          factors: p.factors.map(f => ({ kind: f.kind, text: f.text })), consequence: { text: p.consequence.text, value: p.consequence.value, measure: p.consequence.measure, basis: p.consequence.basis } })),
+          connections: v.connections.map(c => ({ name: c.name, problems: c.problems.map(k => (v.problems.find(p => p.key === k) || {}).title).filter(Boolean) })) } : null;
+      } catch (e) { out.notes.push('The investigation could not be added: ' + String(e && e.message || e)); }
       out.exposure = s ? s.items.map(i => ({ key: i.key, tier: i.tier, value: i.value, basis: i.basis, products: i.products })) : null;
     } catch (e) { out.notes.push('The exposure summary could not be added: ' + String(e && e.message || e)); }
     // 2. a scope line that is true for the hosted service
