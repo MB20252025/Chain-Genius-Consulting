@@ -155,14 +155,29 @@ const MFG_WORDS = /\b(materials?|BOM|bill of materials|production|MRP|routing)\b
 // SCIE-calculated safety stock is unapproved (shadow) and stays out of every customer table and sheet, with the reorder points
 // and differences worked from it (owner's approved access design, 30 Dec 2026); the reorder-point verdicts themselves stay
 const SHADOW_COL = /SCIE-calculated|\((?:recommended|calculated)\)|^Difference$|^SafetyRecalc$|^ROPRecalc$/i, SHADOW_TXT = /;?\s*calculated ROP is [\d.,]+\.?/gi;
-const unShadowTable = t => { const keep = t.columns.map((c, i) => (SHADOW_COL.test(String(c)) ? -1 : i)).filter(i => i >= 0), rows = t.rows || [];
-  // CPU (Workers Free, 10 ms): a table with no restricted column and no restricted wording is returned as it is, without copying
-  const hasTxt = rows.some(r => Array.isArray(r) && r.some(c => typeof c === 'string' && c.indexOf('calculated ROP') >= 0));
-  if (keep.length === t.columns.length && !hasTxt) return t;
-  const cell = c => (typeof c === 'string' && c.indexOf('calculated ROP') >= 0 ? c.replace(SHADOW_TXT, '.').replace(/\.\.$/, '.') : c);
-  return { ...t, columns: keep.map(i => t.columns[i]), rows: rows.map(r => (Array.isArray(r) ? keep.map(i => cell(r[i])) : r)) }; };
-export const noShadow = o => { if (Array.isArray(o)) return o.map(noShadow); if (!o || typeof o !== 'object') return o;
-  if (Array.isArray(o.columns) && Array.isArray(o.rows)) return unShadowTable(o); const r = {}; for (const [k, v] of Object.entries(o)) r[k] = noShadow(v); return r; };
+// the same figures under other names a table, row or field could carry them by (engine field names, camel or snake case)
+// (SCIE's own: ssR, ropR, ropGap in its view-models; SafetyRecalc, ROPRecalc in its workbook)
+const SHADOW_KEY = /^(?:ssR|ropR|ropGap|ssGap)$|^(?:ss|rop|safety(?:stock)?)[_ ]?(?:re)?calc(?:ulated)?$|^(?:calc(?:ulated)?|recommended)[_ ]?(?:ss|rop|safety(?:stock)?)$|^rop[_ ]?recommended$/;
+const SHADOW_KEY_I = /^(?:ss|rop|safety(?:stock)?)[_ ]?(?:re)?calc(?:ulated)?$|^(?:calc(?:ulated)?|recommended)[_ ]?(?:ss|rop|safety(?:stock)?)$|^rop[_ ]?recommended$/i;
+const name = c => (typeof c === 'string' ? c : c && typeof c === 'object' ? String(c.label ?? c.name ?? c.key ?? c.title ?? '') : String(c ?? ''));
+const SEEN = new Map(), isShadow = n => { let v = SEEN.get(n); if (v === undefined) { v = SHADOW_COL.test(n) || SHADOW_KEY.test(n) || SHADOW_KEY_I.test(n); if (SEEN.size < 5000) SEEN.set(n, v); } return v; };
+// wording, in any case: a cheap native search first (every cell of a large table), the pattern only where it could match
+const hasTxt = c => typeof c === 'string' && c.indexOf('alculated') >= 0 && /calculated ROP is/i.test(c);
+const cleanTxt = c => (hasTxt(c) ? c.replace(SHADOW_TXT, '.').replace(/\.\.$/, '.') : c);
+const unShadowTable = t => { const keep = t.columns.map((c, i) => (isShadow(name(c)) ? -1 : i)).filter(i => i >= 0), rows = t.rows;
+  // CPU (Workers Free, 10 ms): a table with no restricted column, no row held as an object and no restricted wording is returned
+  // as it is, without copying; anything else is copied without the restricted parts
+  let plain = keep.length === t.columns.length;
+  for (let i = 0; plain && i < rows.length; i++) { const r = rows[i]; if (!Array.isArray(r)) { if (r && typeof r === 'object' || hasTxt(r)) plain = false; continue; }
+    for (let j = 0; j < r.length; j++) { const c = r[j]; if (typeof c === 'string' ? c.indexOf('alculated') >= 0 && hasTxt(c) : c && typeof c === 'object') { plain = false; break; } } }
+  if (plain) return noShadowRest(t);
+  const cell = c => (typeof c === 'string' ? cleanTxt(c) : c && typeof c === 'object' ? noShadow(c) : c);
+  return { ...noShadowRest(t), columns: keep.map(i => t.columns[i]), rows: rows.map(r => (Array.isArray(r) ? keep.map(i => cell(r[i])) : noShadow(r))) }; };
+// a table's other fields (title, notes, totals) get the same rule
+const noShadowRest = t => { const r = {}; for (const [k, v] of Object.entries(t)) if (k === 'columns' || k === 'rows') r[k] = v; else if (!isShadow(k)) r[k] = noShadow(v); return r; };
+export const noShadow = o => { if (typeof o === 'string') return cleanTxt(o); if (Array.isArray(o)) return o.map(noShadow); if (!o || typeof o !== 'object') return o;
+  if (Array.isArray(o.columns) && Array.isArray(o.rows)) return unShadowTable(o);
+  const r = {}; for (const [k, v] of Object.entries(o)) if (!isShadow(k)) r[k] = noShadow(v); return r; };
 // the engine workbook's sheets a customer receives, with customer names; manufacturing sheets only for a Manufacturing package
 const SHEETS = [['ENG_FG', 'Products'], ['ENG_RM', 'Materials', true], ['ENG_Forecast', 'Forecast'], ['ENG_ForecastCredibility', 'Forecast accuracy'], ['ENG_Suppliers', 'Suppliers'],
   ['ENG_Attainment', 'Production attainment', true], ['ENG_POReconciliation', 'On-order reconciliation', true], ['ENG_DataQuality', 'Data issues'], ['ENG_Confidence', 'Data confidence']];

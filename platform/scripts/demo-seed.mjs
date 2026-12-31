@@ -109,7 +109,7 @@ for (const g of creds.filter(x => x.kind === 'ready' && !BUILT.has(x.id))) await
 for (const g of creds.filter(x => x.kind === 'fresh')) await owner.post(`/api/admin/demo/guests/${g.id}/reset`, { confirm: true });
 // ---- 3. what each ready-made guest sees ---------------------------------------------------------------------------------------------
 const HC_LOCKED = r => ['stock', 'money', 'forecast', 'buy', 'suppliers', 'data'].every(k => (r.locked || []).includes(k)) && !r.money; // the Free Health Check: overview only, every deeper area locked (Your data too, since the nine areas)
-const SHADOW = /SCIE-calculated|ROP \((?:recommended|calculated)\)|SafetyRecalc|ROPRecalc|calculated ROP is|"Difference"/;
+const SHADOW = /SCIE-calculated|ROP \((?:recommended|calculated)\)|SafetyRecalc|ROPRecalc|[Cc]alculated ROP is|"Difference"|"(?:ssR|ropR|ropGap)"/;
 const EXPECT = { 'health-check': HC_LOCKED, 'diagnostic-stock': r => !r.locked.length && r.kind === 'stock' && !!r.money, 'diagnostic-manufacturing': r => !r.locked.length && r.kind === 'manufacturing' && !!r.production,
   'monitor-monthly': r => !r.locked.length && !!r.monitor && r.pkg === 'monitor', 'quarterly-stock': r => !r.locked.length && !!r.monitor && r.pkg === 'quarterly-stock' };
 const firstReport = async c => { const cs = (await c.get('/api/cases')).data.cases || []; for (const x of cs.filter(y => y.status === 'report-ready')) { const f = (await c.get(`/api/cases/${x.id}`)).data.files.find(y => y.kind === 'report'); if (f) return { cid: x.id, fid: f.id, pkg: x.package, n: cs.length }; } return null; };
