@@ -38,3 +38,4 @@ Run: journey
 Run: demo seed
 Run: build status
 Run: demo seed
+Run: demo seed rebuild
