@@ -27,6 +27,24 @@ every results area, report history and PDF text were searched: none held a restr
 `ssR`/`ropR`/`ropGap`, or the stored change snapshot). The Health Check showed none of the three capabilities. The new cards were
 checked at 1280 and 390 px wide, with no overflow.
 
+## Portal script syntax guard (owner approval 31 Dec, 21:31)
+
+`platform/tests/static.test.mjs` has a new check, G10. Every script in `public/js` (8 files) must parse as the classic browser script it
+is loaded as. It uses Node's built-in `vm.Script`, which compiles a script without running it, so there is no new dependency and no
+extra test stage; it runs in the existing static suite.
+
+Evidence (local):
+- With the code as committed, the suite passed 12/12.
+- With the earlier defect put back into `results.js` (the template closed one line early), G10 failed with
+  "results.js: Unexpected identifier '$'".
+- After restoring the file (git shows no difference), the suite passed 12/12 again.
+
+It catches a syntax error that would stop a portal script loading. It does not catch runtime errors, or clashes between scripts
+loaded on the same page.
+
+Integration note: this adds one check to platform-static (11 to 12), so the baseline guard's expected counts will differ from tag
+`platform-tests-approved-9` until a new approved tag is set through the existing process.
+
 ## How each one keeps to the brief
 
 - **Rule-based.** No model, no Workers AI and no external AI service is used, and no customer data leaves the portal.
