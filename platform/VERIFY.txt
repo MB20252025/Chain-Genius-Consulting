@@ -13,3 +13,5 @@ Request: post-deploy check
 Request: post-deploy check
 pre-release read-only check: queue, open builds and payments state before release 2 (1 Jan 2027)
 Request: post-deploy check
+paid-order origin check (read-only, owner request 1 Jan 19:44)
+Request: post-deploy check

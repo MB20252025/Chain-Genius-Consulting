@@ -31,4 +31,14 @@ step('real orders by status (counts only, test orders excluded)', d1("SELECT sta
 // submission), and every build still open; case ids, packages and dates only (no names), read-only
 step('cases the scheduled repair would build (ids only)', d1("SELECT c.id, c.package, c.submitted_at, o.test, o.showcase FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status='analysing' AND c.example IS NULL AND c.submitted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM render_jobs j WHERE j.case_id=c.id AND (j.status IN ('queued','running') OR j.created_at >= c.submitted_at))") || 'not read');
 step('builds still open', d1("SELECT id, case_id, status, attempts, created_at, substr(error,1,80) error FROM render_jobs WHERE status IN ('queued','running')") || 'not read');
+// 1 Jan 2027 (owner request): the origin of each real paid order. Ids, products, amounts, dates and audit actions only: no names,
+// emails or addresses. Audit detail is cut to 60 characters and any address in it is masked.
+const mask = t => String(t == null ? '' : t).replace(/[^\s@]+@[^\s@]+/g, '***@***').slice(0, 60);
+const paid = d1("SELECT o.id, o.org_id, o.product, o.mode, o.provider, o.status, o.amount_pence, o.currency, o.created_at, o.paid_at, o.case_id, o.quote_id, (o.provider_payment IS NOT NULL) has_provider_payment, (o.provider_session IS NOT NULL) has_provider_session, g.test org_test, g.showcase org_showcase, g.created_at org_created FROM orders o JOIN orgs g ON g.id=o.org_id WHERE o.test=0 AND o.status='paid'") || [];
+step('real paid orders: origin (no names)', paid);
+for (const o of paid) {
+  step(`entitlements for ${o.id}`, d1(`SELECT id, product, uses_total, uses_left, status, created_at FROM entitlements WHERE order_id='${o.id.replace(/'/g, '')}'`) || []);
+  step(`audit for the business of ${o.id} (actions, no names)`, (d1(`SELECT at, action, case_id, detail, (user_id IS NOT NULL) by_user FROM audit WHERE org_id='${o.org_id.replace(/'/g, '')}' ORDER BY at`) || []).map(r => ({ ...r, detail: mask(r.detail) })));
+}
+step('provider (Stripe) events ever received (count, types)', d1("SELECT type, COUNT(*) n, MAX(received_at) last FROM payment_events GROUP BY type") || 'not read');
 step('cases by status (counts only, test and showcase businesses excluded)', d1("SELECT c.status, COUNT(*) n FROM cases c JOIN orgs o ON o.id=c.org_id WHERE o.test=0 AND o.showcase=0 AND c.example IS NULL GROUP BY c.status") || 'not read');
