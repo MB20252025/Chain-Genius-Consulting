@@ -51,3 +51,4 @@ Run: demo seed rebuild: diagnostic-stock, diagnostic-manufacturing
 Run: demo seed
 Run: demo seed
 Run: build status
+Run: journey
