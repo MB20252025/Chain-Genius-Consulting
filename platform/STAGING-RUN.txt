@@ -43,3 +43,6 @@ Run: demo seed rebuild: health-check, diagnostic-manufacturing, monitor-monthly
 Run: demo seed rebuild: health-check, diagnostic-manufacturing, monitor-monthly
 Run: build status
 Run: build status
+Run: demo seed rebuild: monitor-monthly
+Run: demo seed
+Run: journey
