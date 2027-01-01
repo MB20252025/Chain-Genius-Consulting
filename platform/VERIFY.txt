@@ -21,3 +21,5 @@ two-business investigation, corrected query (production has no demo column yet)
 Request: post-deploy check
 two-business investigation, corrected query (second push)
 Request: post-deploy check
+owner approval 1 Jan 2027 22:16: mark the two verification businesses as test
+Request: mark verification businesses as test
