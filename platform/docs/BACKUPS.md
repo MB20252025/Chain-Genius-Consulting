@@ -167,7 +167,7 @@ This writes `restore.sql`, already prepared for D1's statement limit.
 
 - **Backups taken:** 4 live encrypted backups, all on 23 Dec 2026 (ledger above).
 - **Restore tests completed:** 4 of 4, each matching every table count, plus an independent re-check of the first backup's stored copy (51311120072).
-- **Monthly schedule:** configured on main (`cron: '23 2 1 * *'`, the 1st of each month at 02:23 UTC); GitHub lists the workflow as **active**. **The first scheduled monthly backup has not run yet: it is due 1 Jan 2027.** A check of it is booked for 05:00 UTC that day. A failure opens a GitHub issue, which emails the owner.
+- **Monthly schedule:** configured on main (`cron: '23 2 1 * *'`, the 1st of each month at 02:23 UTC); GitHub lists the workflow as **active**. **The first scheduled monthly backup did not run:** GitHub did not start the 1 Jan 2027 02:23 UTC run (checked 05:11 UTC: no run with the event "schedule" exists; the workflow is active and the cron line is unchanged). GitHub does not guarantee scheduled runs and can drop them under load, most often at the start of a month. The last backup remains the owner's run of 26 Dec 2026 (run 51993618312, success). Next scheduled attempt: 1 Feb 2027 02:23 UTC.** A check of it is booked for 05:00 UTC that day. A failure opens a GitHub issue, which emails the owner.
 - **Retention:** 90 days per backup (`retention-days: 90`).
 
 ## Public repository: what anyone can see (recorded 24 Dec 2026; no change made)
