@@ -466,5 +466,5 @@ table.scie-cases td { overflow-wrap: anywhere; }
 @media print {
   body.scie-print-findings tr { break-inside: avoid; page-break-inside: avoid; }
   body.scie-print-findings thead { display: table-header-group; }
-  body.scie-print-findings .scie-resale-ref { grid-column: 1 / -1; margin: 10px 0 0; padding: 8px 12px; background: #F3F6F4; border-radius: 6px; font-size: 11px; line-height: 1.45; }
+  body.scie-print-findings p.scie-resale-ref { grid-column: 1 / -1; margin: 10px 0 0; padding: 8px 12px; background: #F3F6F4; border-radius: 6px; font-size: 11px; line-height: 1.45; }
 }
