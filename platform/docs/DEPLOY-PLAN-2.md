@@ -66,9 +66,13 @@ approves the deploy run in GitHub.
 - **Real cases** (test and showcase businesses excluded): 2, both report-ready.
 - **Payments are closed:** 0 Stripe settings stored and 0 live price links. The catalogue shows the Free Health Check (free),
   Stock £39.99 and Manufacturing £59.99 as "ask", and Quarterly Stock Review as "ask".
-- **Real orders:** 1, paid. Stripe cannot have recorded it, since no webhook secret or Stripe settings exist, so it was entered by
-  the owner: a payment recorded by hand, or an entitlement granted. Check it in Owner area › Business before launch, and mark it as a
-  test if it was one, so it stays out of the revenue figures.
+- **Real orders:** 1, paid. Traced by the read-only run 53189937474: order `ord_f884…e4b8` is a Free Health Check, amount none,
+  mode and provider "manual", belonging to the **showcase business**. It was created on 14 Dec 2026 at 09:57 UTC by the owner's
+  "entitlement.granted health-check x1", when the showcase account was set up. Its one entitlement is active and unused. No Stripe
+  event has ever reached production. No money was received. The owner area's revenue excludes showcase and test businesses, so it
+  is not counted. Left unchanged.
+- **Businesses marked test: 0.** The 2 "real" report-ready cases are in businesses that are neither test nor showcase. If they are
+  the owner's December verification businesses, the owner may mark them as test before launch (owner decision; nothing changed).
 - **Home page sharing tags:** `og:image` was missing. The candidate now has a sharing image on every public page.
 
 ## Release steps
