@@ -82,7 +82,8 @@ jobs:
       - name: Account check (read-only)
         run: |
           echo "== D1 databases already in this account"; npx wrangler d1 list 2>&1 || true
-          echo "== R2 (not used: files are kept in the database; listed so you can see what exists)"; npx wrangler r2 bucket list 2>&1 | head -20 || true
+          # 1 Jan 2027: no R2 listing. Files are kept in D1 and the token deliberately has no R2 permission; listing buckets only
+          # printed Cloudflare error 10000, which read like a token fault. Least privilege: Workers Scripts Edit, D1 Edit, Account Settings Read.
           echo "== Workers already in this account (Workers Free allows 5 scheduled triggers per account; Chain Genius uses 2)"
           curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);if(!j.success){console.log('Could not list Workers: '+JSON.stringify(j.errors));return}console.log(j.result.length?j.result.map(w=>'- '+w.id).join('\\n'):'(none)')}catch(e){console.log('Could not list Workers.')}})"
           echo "== workers.dev address"; curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.success&&j.result&&j.result.subdomain?'The site will be at https://chain-genius.'+j.result.subdomain+'.workers.dev':'No workers.dev subdomain yet: open Workers & Pages once in the Cloudflare dashboard to choose one.')}catch(e){console.log('Could not read the workers.dev subdomain.')}})"
