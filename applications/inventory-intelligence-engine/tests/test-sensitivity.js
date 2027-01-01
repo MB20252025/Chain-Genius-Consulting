@@ -82,19 +82,23 @@ console.log('-- 4b. Materials (Manufacturing): SCIE\'s own MRP results, checked 
   const stFor = (ltOf) => { const R2 = Object.assign({}, R0, { rm: R0.rm.map(x => ltOf(x) != null ? Object.assign({}, x, { lt: ltOf(x) }) : x) }); delete R2.memo; ctx.__setR(R2); const m = new Map(ctx.mrp().map(r => [r.x.id, r.st])); ctx.__setR(R0); return m; };
   const v0 = SN.check({ engine: R0, mrpRows: rows0 });
   ok(() => v0 && v0.checked > 0 && v0.checked <= 40 && v0.items.length === 0, `SN21 the manufacturer's material lead times are all supplied by its suppliers, with no measured deliveries: ${v0 && v0.checked} material decisions checked, none reported (nothing in the records to test them against)`, v0);
-  // measured deliveries for every material supplier: 5 days faster than the supplier's average lead time SCIE used
+  // measured deliveries for every material supplier: 40% faster than the supplier's average lead time SCIE used
   const sup = R0.sup.map(q => Object.assign({}, q, { ltA: null, nLt: 8 })), avgLt = new Map(); R0.rm.forEach(x => { if (x.sup) avgLt.set(x.sup, (avgLt.get(x.sup) || []).concat(x.lt)); });
-  sup.forEach(q => { const l = avgLt.get(q.id); if (l) q.ltA = Math.max(1, Math.round(l.reduce((t, n) => t + n, 0) / l.length) - 5); });
+  sup.forEach(q => { const l = avgLt.get(q.id); if (l) q.ltA = Math.max(1, Math.round(l.reduce((t, n) => t + n, 0) / l.length * 0.6)); });
   const R1 = Object.assign({}, R0, { sup }), v1 = SN.check({ engine: R1, mrpRows: rows0 }), ltA = new Map(sup.map(q => [q.id, q.ltA]));
-  const after = stFor(x => ltA.get(x.sup) ?? null), cands = rows0.filter(r => r.x && typeof r.obDays === 'number' && r.obDays <= 28 && r.st && r.st !== 'Covered' && !r.nc)
+  const after = stFor(x => (ltA.get(x.sup) != null && Math.abs(ltA.get(x.sup) - x.lt) >= Math.max(3, 0.2 * x.lt) ? ltA.get(x.sup) : null)), cands = rows0.filter(r => r.x && typeof r.obDays === 'number' && r.obDays <= 28 && r.st && r.st !== 'Covered' && !r.nc)
     .map(r => ({ r, v: (MO(r.st) ? r.val || 0 : 0) + (r.x.exposed || 0) / 52 })).sort((a, b) => b.v - a.v).slice(0, 40).map(c => c.r);
   ok(() => v1.items.length > 0 && v1.items.length <= 5 && v1.items.every(i => i.area === 'make' && MO(after.get(i.id)) === (i.could === 'order now')), `SN22 with measured material lead times, each reported change is the one SCIE's MRP makes when recalculated with that lead time (${v1.changed} of ${v1.checked})`, v1.items);
-  { const expect = new Set(cands.filter(r => Math.round(ltA.get(r.x.sup)) !== Math.round(r.x.lt) && MO(after.get(r.x.id)) !== MO(r.st)).map(r => r.x.id));
+  { const big = r => Math.abs(ltA.get(r.x.sup) - r.x.lt) >= Math.max(3, 0.2 * r.x.lt), expect = new Set(cands.filter(r => big(r) && MO(after.get(r.x.id)) !== MO(r.st)).map(r => r.x.id));
     ok(() => v1.changed === expect.size && v1.items.every(i => expect.has(i.id)) && v1.more === v1.changed - v1.items.length, `SN23 every checked material decision that the recalculated MRP changes is found: ${expect.size} expected, ${v1.changed} found (${v1.items.length} shown, the rest counted)`, { expect: [...expect], found: v1.changed }); }
   { const R3 = Object.assign({}, R0, { rm: R0.rm.map(x => Object.assign({}, x, { ltInfo: Object.assign({}, x.ltInfo, { source: 'Assumed' }) })) }), v3 = SN.check({ engine: R3, mrpRows: rows0.map(r => Object.assign({}, r, { x: R3.rm.find(q => q.id === r.x.id) || r.x })) });
     const as = v3.items.filter(i => i.kind === 'assumed lead time');
     ok(() => as.length > 0 && as.every(i => { const n = +i.text.match(/really (\d+) days/)[1], other = MO(i.now) ? n + 1 : n - 1, at = stFor(x => x.id === i.id ? n : null).get(i.id), nx = stFor(x => x.id === i.id ? other : null).get(i.id);
       return MO(at) === (i.could === 'order now') && MO(nx) === MO(i.now); }), 'SN24 an assumed material lead time names exactly the lead time where SCIE\'s MRP changes the decision (recalculated one day either side)', as); }
+  { const R4 = Object.assign({}, R0, { sup: R0.sup.map(q => Object.assign({}, q, { ltA: null, nLt: 8 })) }); avgLt.forEach((l, id) => { const q = R4.sup.find(z => z.id === id); if (q) q.ltA = Math.round(l.reduce((t, n) => t + n, 0) / l.length) - 1; });
+    ok(() => SN.check({ engine: R4, mrpRows: rows0 }).items.length === 0, 'SN26 a measured lead time a day away from the one SCIE used is not a decision change (3+ days and 20%+ needed)'); }
+  { const R5 = Object.assign({}, R1, { rm: R0.rm.map(x => Object.assign({}, x, { ltInfo: Object.assign({}, x.ltInfo, { source: 'Measured' }) })) }), v5 = SN.check({ engine: R5, mrpRows: rows0.map(r => Object.assign({}, r, { x: R5.rm.find(q => q.id === r.x.id) || r.x })) });
+    ok(() => v5.items.length === 0, 'SN27 a material whose own lead time is measured is not second-guessed with its supplier\'s average'); }
   ok(() => !/safety stock|reorder point|ssU|ropR|ssR/i.test(JSON.stringify(v1) + SN.reportHtml(v1)), 'SN25 the material results show no safety stock or reorder point'); }
 
 console.log('-- 5. Report section');

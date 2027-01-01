@@ -19,13 +19,16 @@
   const fin = v => typeof v === 'number' && isFinite(v), ORDER = s => s === 'Act now' || s === 'Act this week', MAX = 5, CANDIDATES = 40, HORIZON = 28;
   const days = n => `${Math.round(n)} day${Math.round(n) === 1 ? '' : 's'}`, gbp = v => '£' + Math.round(v).toLocaleString('en-GB');
   const decision = s => (ORDER(s) ? 'order now' : 'not order yet');
+  // 1 Jan 2027: a lead-time alternative counts only when it differs materially (3+ days and 20%+): a day either way is noise, not a decision
+  const material = (alt, used) => Math.abs(alt - used) >= Math.max(3, 0.2 * used);
   // the act-by margin and the status it gives: the reseller analysis's own boundaries (0, 7 and 14 days before the act-by date)
   const statusAt = (ob, coveredOrPlan) => (ob <= 0 ? 'Act now' : ob <= 7 ? 'Act this week' : ob <= 14 ? 'Monitor' : coveredOrPlan);
 
   // materials (1 Jan 2027, Manufacturing): SCIE's own MRP results (mrp(): status, order-by margin obDays, lead time). The MRP order-by
   // margin moves day for day with the lead time (it is the days until stock reaches its buffer, less the lead time), and the statuses
   // change at 0 and 14 days, so a different lead time is read from the margin, as for bought-in products. Alternatives come only from
-  // the material supplier's MEASURED lead time (5+ measured deliveries); an assumed lead time gets the point where the decision changes.
+  // the material supplier's MEASURED lead time (5+ measured deliveries), used only when the material's own lead time is not measured and the two differ by 3+ days and 20%+;
+  // an assumed lead time gets the point where the decision changes.
   const MORDER = s => s === 'ORDER NOW' || s === 'Order soon', mstatusAt = (ob, net) => (ob <= 0 ? 'ORDER NOW' : ob <= 14 ? 'Order soon' : net <= 0 ? 'Covered' : 'Plan');
   const mdecision = s => (MORDER(s) ? 'order now' : 'not order yet');
   function materials(R, rows) {
@@ -39,7 +42,8 @@
             text: MORDER(r.st) ? `this material's lead time is assumed (${days(x.lt)}); if it is really ${days(Math.ceil(at) - 1)} or less, it would not need ordering yet`
               : `this material's lead time is assumed (${days(x.lt)}); if it is really ${days(Math.ceil(at))} or more, it would need ordering now`, check: 'Confirm the lead time with the supplier', value });
         continue; }
-      if (!s || !fin(s.ltA) || !(s.nLt >= 5) || Math.round(s.ltA) === Math.round(x.lt)) continue;
+      // the material's own measured lead time is better evidence than its supplier's average across every material
+      if (/measured|actual|purchase order/i.test(src) || !s || !fin(s.ltA) || !(s.nLt >= 5) || !material(s.ltA, x.lt)) continue;
       const st = mstatusAt(r.obDays - (s.ltA - x.lt), r.net);
       if (MORDER(st) !== MORDER(r.st)) out.push({ id: x.id, name, area: 'make', now: r.st, could: mdecision(st), kind: 'lead time',
         text: `SCIE used a ${Math.round(x.lt)}-day lead time; ${s.name || s.id}'s ${s.nLt} measured deliveries took ${days(s.ltA)} on average, which would make it ${MORDER(st) ? 'need ordering now' : 'not need ordering yet'}`,
@@ -68,8 +72,8 @@
               : `its lead time is assumed (${days(r.lt)}); if it is really ${days(Math.ceil(at))} or more, it would need ordering now`,
             check: 'Confirm the lead time with the supplier', value: value(r) });
         continue; }
-      if (s && fin(s.recentMedianLeadDays) && s.recentN >= 4 && s.recentMedianLeadDays !== r.lt) alts.push({ lt: s.recentMedianLeadDays, ev: `${s.name || s.id}'s last ${s.recentN} deliveries took ${days(s.recentMedianLeadDays)} (median)` });
-      if (s && fin(s.p90LeadDays) && s.leadN >= 8 && s.p90LeadDays > r.lt) alts.push({ lt: s.p90LeadDays, ev: `1 in 10 deliveries from ${s.name || s.id} took ${days(s.p90LeadDays)} or more` });
+      if (s && fin(s.recentMedianLeadDays) && s.recentN >= 4 && material(s.recentMedianLeadDays, r.lt)) alts.push({ lt: s.recentMedianLeadDays, ev: `${s.name || s.id}'s last ${s.recentN} deliveries took ${days(s.recentMedianLeadDays)} (median)` });
+      if (s && fin(s.p90LeadDays) && s.leadN >= 8 && s.p90LeadDays > r.lt && material(s.p90LeadDays, r.lt)) alts.push({ lt: s.p90LeadDays, ev: `1 in 10 deliveries from ${s.name || s.id} took ${days(s.p90LeadDays)} or more` });
       for (const a of alts) { const st = statusAt(r.actByDays - (a.lt - r.lt), r.status === 'Covered' ? 'Covered' : 'Plan');
         if (ORDER(st) !== ORDER(r.status)) { out.push({ id: r.id, name: r.name, now: r.status, could: decision(st), kind: 'lead time',
           text: `SCIE used a ${Math.round(r.lt)}-day lead time; ${a.ev}, which would make it ${ORDER(st) ? 'need ordering now' : 'not need ordering yet'}`,
