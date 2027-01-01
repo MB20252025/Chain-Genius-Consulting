@@ -59,13 +59,15 @@
     // 1. stock value: stock sold, deliveries received, cost changes, and what the records cannot explain
     { const dv = sum(per, x => fin(x.c.val) && fin(x.p.val) ? x.c.val - x.p.val : null);
       if (comparable && per.length) {
-        const sales = -sum(per, x => x.sold != null && fin(x.cost) ? x.sold * x.cost : null);
+        let sales = -sum(per, x => x.sold != null && fin(x.cost) ? x.sold * x.cost : null);
         const useRec = per.some(x => x.rec != null), recv = per.filter(x => x.received != null && x.received > 0.5 && fin(x.cost));
         const recvOrdered = useRec ? recv.filter(x => x.rec != null) : recv.filter(x => x.due > 0), recvUnrec = useRec ? [] : recv.filter(x => x.received > x.due + 0.5);
-        const deliveries = useRec ? sum(recvOrdered, x => x.rec * x.cost) : sum(recvOrdered, x => Math.min(x.received, x.due) * x.cost), unrecorded = useRec ? 0 : sum(recv, x => x.received * x.cost) - deliveries;
-        const gaps = per.filter(x => x.countGap != null && Math.abs(x.countGap) >= 0.5 && fin(x.cost)), counted = sum(gaps, x => x.countGap * x.cost);
-        const valuation = sum(per.filter(x => x.costChanged && fin(x.c.oh)), x => x.c.oh * (x.c.cost - x.p.cost));
-        const drivers = [];
+        let deliveries = useRec ? sum(recvOrdered, x => x.rec * x.cost) : sum(recvOrdered, x => Math.min(x.received, x.due) * x.cost), unrecorded = useRec ? 0 : sum(recv, x => x.received * x.cost) - deliveries;
+        const gaps = per.filter(x => x.countGap != null && Math.abs(x.countGap) >= 0.5 && fin(x.cost));
+        let counted = sum(gaps, x => x.countGap * x.cost);
+        let valuation = sum(per.filter(x => x.costChanged && fin(x.c.oh)), x => x.c.oh * (x.c.cost - x.p.cost));
+        const drivers = [], r1 = v => Math.round(v), sales0 = sales, deliveries0 = deliveries, counted0 = counted, valuation0 = valuation, unrecorded0 = unrecorded;
+        { const q = [sales0, deliveries0, counted0, valuation0, unrecorded0].map(r1); [sales, deliveries, counted, valuation, unrecorded] = q; }
         const usual = sum(per.filter(x => x.sold != null), x => fin(x.c.usual) && fin(x.cost) ? x.c.usual * after.length * x.cost : null), vs = usual > 0 ? -sales / usual - 1 : null;
         if (Math.abs(sales) >= 1) drivers.push({ cause: 'demand', value: rnd(sales), text: `stock sold: ${gbp(sales)} at cost${vs != null && Math.abs(vs) >= 0.1 ? `, ${Math.round(Math.abs(vs) * 100)}% ${vs > 0 ? 'more' : 'less'} than in a usual month` : ''}` });
         if (Math.abs(deliveries) >= 1) drivers.push({ cause: 'on-order', value: rnd(deliveries), text: useRec ? `deliveries recorded on your purchase orders: ${gbp(deliveries)} at cost (${plural(recvOrdered.filter(x => x.rec > 0).length, 'product')})`
