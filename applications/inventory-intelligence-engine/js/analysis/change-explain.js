@@ -20,23 +20,23 @@
 
   /* what each report keeps for the next comparison: [id, name, onHand, onOrder, cost, value, excessValue, risk level, supplier,
      usual monthly sales, sales in each of the last MONTHS months]; plus supplier on-time shares and a few data facts */
-  function snapshot(R, A, facts) {
-    if (!R || !Array.isArray(R.fg)) return null;
-    const months = (R.months || []).map(monthKey).slice(-MONTHS), rows = new Map(((A && A.rows) || []).map(r => [r.id, r]));
+  function snapshot(RES, A, facts) {
+    if (!RES || !Array.isArray(RES.fg)) return null;
+    const months = (RES.months || []).map(monthKey).slice(-MONTHS), rows = new Map(((A && A.rows) || []).map(r => [r.id, r]));
     const named = new Set(((facts && facts.findings) || []).flatMap(f => f.products || []));
-    const fg = R.fg.filter(x => !x.disc), score = x => Math.max(num(x.val) || 0, num(x.exVal) || 0, (num(x.d) || 0) * 30.4 * (num(x.price) || num(x.cost) || 0));
+    const fg = RES.fg.filter(x => !x.disc), score = x => Math.max(num(x.val) || 0, num(x.exVal) || 0, (num(x.d) || 0) * 30.4 * (num(x.price) || num(x.cost) || 0));
     const pick = fg.filter(x => named.has(String(x.id))).concat(fg.filter(x => !named.has(String(x.id))).sort((a, b) => score(b) - score(a))).slice(0, MAX_ITEMS);
     // units received to date on the customer's purchase orders (1 Jan 2027), so the next report can use recorded deliveries rather than work
     // them out from stock: facts.lines are CGResale.lines() of the purchase-order file
-    const snapT = R.snap instanceof Date ? +R.snap : null, lines = snapT != null && Array.isArray(facts && facts.lines) ? facts.lines : null, rc = new Map(); let poFrom = null;
+    const snapT = RES.snap instanceof Date ? +RES.snap : null, lines = snapT != null && Array.isArray(facts && facts.lines) ? facts.lines : null, rc = new Map(); let poFrom = null;
     if (lines) for (const l of lines) { const t = [l.od, l.rec].filter(fin); if (t.length) poFrom = Math.min(poFrom == null ? Infinity : poFrom, ...t);
       if (fin(l.rec) && l.rec <= snapT && !/cancel|void|reject/i.test(l.status || '')) rc.set(l.sku, (rc.get(l.sku) || 0) + (fin(l.rq) ? l.rq : fin(l.q) ? l.q : 0)); }
     const items = pick.map(x => { const r = rows.get(x.id) || {}, h = (x.h || []).slice(-months.length);
       return [String(x.id), String(x.name || '').slice(0, 60), rnd(num(x.oh)), rnd(num(r.onOrder) ?? num(x.ooI)), rnd(num(x.cost), 2), rnd(num(x.val)), rnd(num(x.exVal)), fin(x.sev) ? x.sev : null,
         r.onlySupplier || r.supplier || null, rnd(num(x.m), 1), h.map(v => rnd(num(v), 1)), lines ? rnd(rc.get(String(x.id)) || 0, 1) : null]; });
     const suppliers = ((A && A.suppliers) || []).filter(s => s.orders > 0).slice(0, 40).map(s => [s.id, String(s.name || s.id).slice(0, 60), num(s.onTimePct), s.orders, num(s.medianLeadDays)]);
-    return { v: VERSION, snap: R.snap instanceof Date && +R.snap > 0 ? R.snap.toISOString().slice(0, 10) : null, months, products: fg.length, kept: items.length,
-      valued: (R.cov && num(R.cov.valued)) ?? null, poFrom: poFrom != null && isFinite(poFrom) ? new Date(poFrom).toISOString().slice(0, 10) : null, items, suppliers, dataIssues: (R.dq || []).filter(d => d.sev === 'High').length };
+    return { v: VERSION, snap: RES.snap instanceof Date && +RES.snap > 0 ? RES.snap.toISOString().slice(0, 10) : null, months, products: fg.length, kept: items.length,
+      valued: (RES.cov && num(RES.cov.valued)) ?? null, poFrom: poFrom != null && isFinite(poFrom) ? new Date(poFrom).toISOString().slice(0, 10) : null, items, suppliers, dataIssues: (RES.dq || []).filter(d => d.sev === 'High').length };
   }
   const unpack = a => ({ id: a[0], name: a[1], oh: a[2], oo: a[3], cost: a[4], val: a[5], ex: a[6], sev: a[7], sup: a[8], usual: a[9], h: a[10] || [], rc: fin(a[11]) ? a[11] : null });
   const gbp = v => '£' + Math.round(Math.abs(v)).toLocaleString('en-GB'), sign = v => (v < 0 ? 'down ' : 'up ') + gbp(v), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;

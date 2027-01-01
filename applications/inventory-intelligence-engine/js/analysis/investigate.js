@@ -26,8 +26,8 @@
   const assumedLt = x => /^Assumed/i.test(String((x && (x.ltSrc || (x.ltInfo && x.ltInfo.source))) || ''));
 
   function investigate(o) {
-    const R = (o && o.engine) || {}, A = (o && o.resale) || { rows: [], suppliers: [], findings: [] }, D = (o && o.demand) || { findings: [] }, feas = (o && o.feasibility) || null;
-    const fgById = new Map((R.fg || []).filter(x => !x.disc).map(x => [x.id, x])), rmById = new Map((R.rm || []).map(x => [x.id, x]));
+    const RES = (o && o.engine) || {}, A = (o && o.resale) || { rows: [], suppliers: [], findings: [] }, D = (o && o.demand) || { findings: [] }, feas = (o && o.feasibility) || null;
+    const fgById = new Map((RES.fg || []).filter(x => !x.disc).map(x => [x.id, x])), rmById = new Map((RES.rm || []).map(x => [x.id, x]));
     const rowById = new Map((A.rows || []).map(r => [r.id, r])), F = id => (A.findings || []).concat(D.findings || []).find(f => f.id === id);
     const ids = id => new Set(((F(id) || {}).items || []).map(i => i.id)), item = (id, pid) => ((F(id) || {}).items || []).find(i => i.id === pid);
     const supById = new Map((A.suppliers || []).map(s => [s.id, s])), late = ids('RS-SUPPLIER-LATE'), rising = ids('DM-RISING'), spikes = ids('DM-SPIKE');
@@ -61,7 +61,7 @@
     // 1. products that will run short: stock-outs before replenishment, then critical stock, then purchases due now
     const short = [];
     ((gap && gap.items) || []).forEach(g => short.push({ id: g.id, tier: 'Act now', rank: 0, g }));
-    (R.fg || []).filter(x => x.sev === 3 && !x.disc).forEach(x => short.push({ id: x.id, tier: 'Act now', rank: 1 }));
+    (RES.fg || []).filter(x => x.sev === 3 && !x.disc).forEach(x => short.push({ id: x.id, tier: 'Act now', rank: 1 }));
     (A.rows || []).filter(r => r.tier === 'Act now' && r.qty > 0).forEach(r => short.push({ id: r.id, tier: 'Act now', rank: 2 }));
     short.sort((a, b) => a.rank - b.rank || ((a.g && a.g.firstDay) || 999) - ((b.g && b.g.firstDay) || 999));
     for (const s of short) {
@@ -91,7 +91,7 @@
       const byMat = new Map(); feas.rows.filter(w => w.status === 'Material shortage').forEach(w => (w.bl || []).forEach(b => { if (!byMat.has(b.id)) byMat.set(b.id, []); byMat.get(b.id).push(w); }));
       const mats = [...byMat].map(([id, ws]) => ({ m: rmById.get(id), ws })).filter(v => v.m).sort((a, b) => b.ws.length - a.ws.length || (a.m.cover || 0) - (b.m.cover || 0)).slice(0, LIMIT.materials);
       for (const { m, ws } of mats) {
-        const skus = [...new Set(ws.map(w => w.o && w.o.sku).filter(Boolean))], sup = (R.sup || []).find(s => s.id === m.sup), factors = [];
+        const skus = [...new Set(ws.map(w => w.o && w.o.sku).filter(Boolean))], sup = (RES.sup || []).find(s => s.id === m.sup), factors = [];
         factors.push({ kind: 'cause', text: `${ws.length} production order${ws.length === 1 ? ' is' : 's are'} held up waiting for it (${skus.length} product${skus.length === 1 ? '' : 's'})`, from: ['production feasibility'] });
         if (fin(m.cover) && fin(m.lt) && m.cover < m.lt) factors.push({ kind: assumedLt(m) ? 'risk' : 'cause', text: `Stock covers about ${days(r0(m.cover))} of use against a ${r0(m.lt)}-day lead time${assumedLt(m) ? ' (assumed lead time)' : ''}`, from: ['stock and lead time'] });
         if (!(m.ooI > 0)) factors.push({ kind: 'cause', text: 'No purchase order is open for it', from: ['open purchase orders'] });
@@ -105,7 +105,7 @@
       }
     }
     // 3. cash tied up: excess stock that is still growing (an order on the way) or selling more slowly (sales falling)
-    const cash = (R.fg || []).filter(x => !x.disc && fin(x.exVal) && x.exVal > 0 && !used.has(x.id) && (into.some(l => l.id === x.id) || falling.has(x.id))).sort((a, b) => b.exVal - a.exVal).slice(0, LIMIT.cash);
+    const cash = (RES.fg || []).filter(x => !x.disc && fin(x.exVal) && x.exVal > 0 && !used.has(x.id) && (into.some(l => l.id === x.id) || falling.has(x.id))).sort((a, b) => b.exVal - a.exVal).slice(0, LIMIT.cash);
     for (const x of cash) {
       const ord = into.filter(l => l.id === x.id), factors = [{ kind: 'cause', text: 'Stock is above 90 days of sales at the 12-month average', from: ['excess stock'] }];
       if (ord.length) factors.push({ kind: 'cause', text: `An open order adds ${ord.reduce((q, l) => q + (l.qty || 0), 0)} more`, from: ['RS-ORDER-INTO-EXCESS'] });
@@ -117,7 +117,7 @@
     problems.sort((a, b) => TIER[a.tier] - TIER[b.tier]); problems.splice(8);
     // 4. how problems connect: one supplier behind several of them (only where the records link the supplier to each product)
     const keyOf = new Map(); problems.forEach(p => p.products.forEach(id => { if (!keyOf.has(id)) keyOf.set(id, p.key); }));
-    const connections = [...supplierLinks].map(([sup, set]) => ({ supplier: sup, name: supName(sup) || ((R.sup || []).find(s => s.id === sup) || {}).name || sup, problems: [...new Set([...set].map(id => keyOf.get(id)).filter(Boolean))] }))
+    const connections = [...supplierLinks].map(([sup, set]) => ({ supplier: sup, name: supName(sup) || ((RES.sup || []).find(s => s.id === sup) || {}).name || sup, problems: [...new Set([...set].map(id => keyOf.get(id)).filter(Boolean))] }))
       .filter(c => c.problems.length >= 2).sort((a, b) => b.problems.length - a.problems.length);
     return { problems, connections, note: 'Amounts are the ones SCIE shows elsewhere in this report, each with its own measure; they are not added together.' };
   }
