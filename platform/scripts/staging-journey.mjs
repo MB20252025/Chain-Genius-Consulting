@@ -37,6 +37,12 @@ let me = (await owner.get('/api/auth/me')).data;
 if (me && me.user && !me.user.totpEnabled && !(me.user.mfa)) { const sec = (await owner.post('/api/auth/mfa/setup')).data.secret; if (sec) await owner.post('/api/auth/mfa/enable', { code: totp(sec) }); }
 if ((await owner.get('/api/admin/overview')).status !== 200) { const row = (d1(`SELECT totp_secret FROM users WHERE email='${esc(OE)}'`) || [])[0]; if (row && row.totp_secret) await owner.post('/api/auth/mfa', { code: totp(row.totp_secret) }); }
 ok((await owner.get('/api/admin/overview')).status === 200, 'E1 the staging owner signs in with two-step verification');
+// browser budget (1 Jan 2027): the journey builds three reports (Health Check, Diagnostic, Monitor refresh). It is the most important staging
+// check, so it runs whole or not at all: when today's browser allowance cannot cover three builds it is deferred before anything is created
+{ const bg = await owner.get('/api/admin/browser-budget'), b = bg.status === 200 ? bg.data : null;
+  log(b ? `BUDGET: report builds today used ${Math.round(b.usedMs / 1000)} s of ${Math.round(b.limitMs / 1000)} s (${b.builds} builds, about ${Math.round(b.avgBuildMs / 1000)} s each)${b.exhausted ? '; the allowance is used up until 00:00 UTC' : ''}` : 'BUDGET: not available (older portal)');
+  if (b && (b.exhausted || b.remainingMs < 3 * b.avgBuildMs * 1.3)) { log(`DEFERRED: the staging journey needs three report builds (about ${Math.round(3 * b.avgBuildMs * 1.3 / 1000)} s of browser time) and today's allowance has ${Math.round(b.remainingMs / 1000)} s left; nothing was created. It runs when the allowance resets at 00:00 UTC.`);
+    log(`staging-journey: ${pass} passed, ${fail} failed, deferred (browser allowance)`); process.stdout.write('', () => process.exit(fail ? 1 : 0)); await new Promise(() => {}); } }
 await owner.put('/api/admin/prices/diagnostic-stock', { price: '39.99', available: true }); await owner.put('/api/admin/prices/diagnostic-manufacturing', { price: '59.99', available: true });
 
 // ---- 2. a fictional customer ------------------------------------------------------------------------------------------------

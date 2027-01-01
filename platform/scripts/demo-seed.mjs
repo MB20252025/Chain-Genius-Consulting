@@ -10,7 +10,9 @@ import { petShopOctober } from './demo-data.mjs';
 const require = createRequire(import.meta.url), BASE = process.env.PORTAL_URL, APP = new URL('../../', import.meta.url).pathname + 'applications/inventory-intelligence-engine', SEED = process.env.SEED;
 const LOCAL = process.env.DEMO_SEED_LOCAL === '1' && /^http:\/\/127\.0\.0\.1:/.test(BASE || ''); // a local rehearsal against the test portal only
 if (!LOCAL && !/chain-genius-staging\./.test(BASE || '')) { console.log('STOP: PORTAL_URL is not the staging address'); process.exit(1); }
-let pass = 0, fail = 0; const log = (...a) => console.log(...a), ok = (c, m, d) => { c ? pass++ : fail++; log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 300))); };
+let pass = 0, fail = 0, deferred = 0; const log = (...a) => console.log(...a), ok = (c, m, d) => { c ? pass++ : fail++; log((c ? 'PASS: ' : 'FAIL: ') + m + (c || d === undefined ? '' : '  >> ' + JSON.stringify(d).slice(0, 300))); };
+// 1 Jan 2027: a check whose report build today's browser allowance cannot cover is DEFERRED (not passed, not failed) and runs another day
+const defer = (m, d) => { deferred++; log('DEFERRED: ' + m + '  >> ' + JSON.stringify(d).slice(0, 200)); }, okOrDefer = (j, c, m, d) => (j && j.deferred ? defer(m, { reason: 'browser allowance', step: j.step }) : ok(c, m, d));
 const d1 = sql => { try { return JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'chain-genius-staging', '--remote', '--json', '--config', 'wrangler.staging.toml', '--command', sql], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[0].results; } catch (e) { return null; } };
 const esc = s => String(s).replace(/'/g, "''"), hmac = k => crypto.createHmac('sha256', SEED).update(k).digest('base64url'), sleep = ms => new Promise(r => setTimeout(r, ms));
 class Client { constructor() { this.cookie = ''; }
@@ -49,7 +51,12 @@ async function upload(c, cid, key, pkg) {
   return c.put(`/api/cases/${cid}/mapping`, { plan: IN.forSave(P), result: IN.check(wb, P, o), signatures: IN.signatures(wb, P) });
 }
 // builds run one at a time and a retried build waits for the 15-minute scheduled run, so a build can take a while to start
-const waitReport = async cid => { for (let t = Date.now(); Date.now() - t < 40 * 60e3;) { if (LOCAL) await owner.post('/api/test/queue'); const d = (await owner.get(`/api/admin/cases/${cid}`)).data; const f = d.files && d.files.find(x => x.kind === 'report' && x.source === 'scie'); if (f) return f; await sleep(LOCAL ? 2000 : 20000); } return null; };
+// browser budget (1 Jan 2027): today's report-build browser time, from the portal itself
+const budget = async () => { const r = await owner.get('/api/admin/browser-budget'); return r.status === 200 ? r.data : null; };
+const canBuild = async (n = 1) => { if (LOCAL) return true; const b = await budget(); return !b || (!b.exhausted && b.remainingMs >= n * b.avgBuildMs * 1.3); };
+const waitReport = async cid => { for (let t = Date.now(), k = 0; Date.now() - t < 40 * 60e3; k++) { if (LOCAL) await owner.post('/api/test/queue'); const d = (await owner.get(`/api/admin/cases/${cid}`)).data; const f = d.files && d.files.find(x => x.kind === 'report' && x.source === 'scie'); if (f) return f;
+  if (!LOCAL && k % 3 === 2) { const b = await budget(); if (b && b.exhausted) return 'deferred'; } await sleep(LOCAL ? 2000 : 20000); } return null; };
+if (!LOCAL) { const b = await budget(); log(b ? `BUDGET: report builds today used ${Math.round(b.usedMs / 1000)} s of ${Math.round(b.limitMs / 1000)} s (${b.builds} builds, about ${Math.round(b.avgBuildMs / 1000)} s each)${b.exhausted ? '; the allowance is used up until 00:00 UTC' : ''}; builds that do not fit are deferred, most important first` : 'BUDGET: not available (older portal): builds run as before'); }
 const release = async (cid, fid) => { await owner.post(`/api/admin/cases/${cid}/reports/${fid}/approve`, { confirm: true }); return owner.post(`/api/admin/cases/${cid}/reports/${fid}/release`); };
 // sign-ins are limited to 30 per address per 15 minutes, so each guest signs in once and keeps that session (a reset keeps sessions)
 const login = async (email, password) => { const c = new Client(), r = await c.post('/api/auth/login', { email, password }); return { c, status: r.status }; }, SESS = new Map();
@@ -60,8 +67,9 @@ async function journey(c, pkg, dataKey, voucherCode, title, message) {
   const cr = await c.post('/api/cases', { package: pkg, title }); if (cr.status !== 201) return { ok: false, step: 'start', r: cr.data };
   const cid = cr.data.id, m = await upload(c, cid, dataKey, pkg === 'monitor' ? 'diagnostic-stock' : pkg); if (!m || m.status !== 200 || m.data.status !== 'complete') return { ok: false, step: 'matching', cid, r: m && m.data };
   if (voucherCode && pkg !== 'monitor') { const v = await c.post('/api/vouchers/redeem', { code: voucherCode, caseId: cid }); if (v.status !== 200) return { ok: false, step: 'voucher', cid, r: v.data }; }
+  if (!(await canBuild())) return { ok: false, deferred: true, step: 'budget', cid }; // not sent: nothing is left waiting for tomorrow
   const s = await c.post(`/api/cases/${cid}/submit`, message ? { message } : {}); if (s.status !== 200) return { ok: false, step: 'send', cid, r: s.data };
-  const rep = await waitReport(cid); if (!rep) return { ok: false, step: 'build', cid };
+  const rep = await waitReport(cid); if (rep === 'deferred') return { ok: false, deferred: true, step: 'build', cid }; if (!rep) return { ok: false, step: 'build', cid };
   const rl = await release(cid, rep.id); return { ok: rl.status === 200, step: 'release', cid, rep: rep.id, r: rl.data };
 }
 
@@ -110,7 +118,8 @@ for (const [pkg] of PLAN) {
     steps.push({ ok: q.status === 201 || q.status === 200, step: 'enquiry', r: q.status });
     steps.push(await journey(c, 'quarterly-stock', 'nov', (await voucher('quarterly-stock', 1, 'Seeding: ready-made build')).code, 'Quarterly Stock Review, Q4 2026')); }
   BUILT.add(b.id); const allOk = steps.every(s => s.ok), sv = allOk ? await owner.post(`/api/admin/demo/guests/${b.id}/save-template`, { confirm: true }) : { status: 0 };
-  ok(allOk && sv.status === 200, `S2 ${pkg}: the ready-made demonstration is built through the real journey and saved`, steps.map(s => `${s.step}:${s.ok}`).concat(allOk ? [] : [JSON.stringify(steps.find(s => !s.ok))]));
+  const dfr = steps.find(x => x.deferred);
+  okOrDefer(dfr, allOk && sv.status === 200, `S2 ${pkg}: the ready-made demonstration is built through the real journey and saved`, steps.map(s => `${s.step}:${s.ok}`).concat(allOk ? [] : [JSON.stringify(steps.find(s => !s.ok))]));
 }
 // every other ready-made guest is restored from its saved demonstration (the builders already hold theirs)
 for (const g of creds.filter(x => x.kind === 'ready' && !BUILT.has(x.id))) await owner.post(`/api/admin/demo/guests/${g.id}/reset`, { confirm: true });
@@ -163,13 +172,14 @@ sealHandover({ generated: new Date().toISOString(), staging: BASE, signIn: BASE 
   vouchers: Object.entries(HV).map(([p, v]) => ({ package: p, label: v.productName, code: v.code, maxUses: v.maxUses, expires: v.expiresAt })) }, 'HANDOVER-S5');
 const FJ = { 'health-check': ['health-check', 'nov', null], 'diagnostic-stock': ['diagnostic-stock', 'nov', HV['diagnostic-stock'].code], 'diagnostic-manufacturing': ['diagnostic-manufacturing', 'mfg', HV['diagnostic-manufacturing'].code],
   'monitor-monthly': ['monitor', 'nov', null], 'quarterly-stock': ['quarterly-stock', 'nov', HV['quarterly-stock'].code] };
-for (const g of creds.filter(x => x.kind === 'fresh')) { const c = (await signIn(g.email, g.password)).c, [pkg, data, code] = FJ[g.package];
+const PRIORITY = ['health-check', 'diagnostic-stock', 'diagnostic-manufacturing', 'quarterly-stock', 'monitor-monthly'];
+for (const g of creds.filter(x => x.kind === 'fresh').sort((a, b) => PRIORITY.indexOf(a.package) - PRIORITY.indexOf(b.package))) { const c = (await signIn(g.email, g.password)).c, [pkg, data, code] = FJ[g.package];
   // SCIE Monitor follows a SCIE Diagnostic (30 Dec 2026): the fresh Monitor journey starts with a Stock Diagnostic on October's data
   let pre = { ok: true }; if (g.package === 'monitor-monthly') { const d = await journey(c, 'diagnostic-stock', 'oct', HV['diagnostic-stock'].code, 'Stock Diagnostic, October 2026');
-    const r = d.ok ? await c.post('/api/vouchers/redeem', { code: HV['monitor-monthly'].code, product: 'monitor' }) : { status: 0, data: d }; pre = { ok: r.status === 200, r: r.data }; }
+    const r = d.ok ? await c.post('/api/vouchers/redeem', { code: HV['monitor-monthly'].code, product: 'monitor' }) : { status: 0, data: d }; pre = d.deferred ? d : { ok: r.status === 200, r: r.data }; }
   const j = pre.ok ? await journey(c, pkg, data, code, `Fresh journey check: ${g.label}`) : pre;
   const res = j.ok ? await c.get(`/api/cases/${j.cid}/files/${j.rep}/results`) : null;
-  ok(j.ok && res.status === 200 && (g.package === 'health-check' ? HC_LOCKED(res.data) : res.data.locked.length === 0), `S6 fresh journey, ${g.label}: register-to-report with ${code || g.package === 'monitor-monthly' ? 'the handover voucher (no card)' : 'no payment (free)'}, real SCIE, released, results visible`, j.ok ? null : j); }
+  okOrDefer(j, j.ok && res.status === 200 && (g.package === 'health-check' ? HC_LOCKED(res.data) : res.data.locked.length === 0), `S6 fresh journey, ${g.label}: register-to-report with ${code || g.package === 'monitor-monthly' ? 'the handover voucher (no card)' : 'no payment (free)'}, real SCIE, released, results visible`, j.ok ? null : j); }
 { const hcFresh = byPkg('health-check', 'fresh')[0], h = (await signIn(hcFresh.email, hcFresh.password)).c, refused = await h.post('/api/vouchers/redeem', { code: HV['monitor-annual'].code, product: 'monitor' });
   const st = byPkg('diagnostic-stock', 'fresh')[0], c = (await signIn(st.email, st.password)).c, r = await c.post('/api/vouchers/redeem', { code: HV['monitor-annual'].code, product: 'monitor' }), m = (await c.get('/api/catalog')).data.monitor;
   ok(refused.data && refused.data.code === 'diagnostic_first' && r.status === 200 && m && m.plan === 'monitor-annual' && m.refresh, 'S7 SCIE Monitor follows a Diagnostic: refused for a guest without one; after a Diagnostic the annual voucher starts an annual subscription with this month\'s refresh only (12 monthly refreshes over the year, not at once)', { r: r.data, m }); }
@@ -202,4 +212,4 @@ const handover = { generated: new Date().toISOString(), staging: BASE, signIn: B
   guests: creds.map(({ package: p, kind, label, email, password }) => ({ package: p, kind, label, username: email, password, ...(p === 'monitor-monthly' && kind === 'fresh' ? { howTo: 'SCIE Monitor follows a Diagnostic: first send a Stock Diagnostic with a Stock voucher, then enter the Monitor voucher under Billing.' } : {}) })),
   vouchers: Object.entries(HV).map(([p, v]) => ({ package: p, label: v.productName, code: v.code, maxUses: v.maxUses, usedByChecks: use(v.id), expires: v.expiresAt })) };
 sealHandover(handover, 'HANDOVER');
-log(`\ndemo seed: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+log(`\ndemo seed: ${pass} passed, ${fail} failed${deferred ? `, ${deferred} deferred (browser allowance; they run when it resets at 00:00 UTC)` : ''}`); process.exit(fail ? 1 : 0);

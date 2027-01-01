@@ -1,5 +1,6 @@
 import { supplierTrends } from '../lib/supplier-history.js';
 import { measure } from '../lib/capacity.js';
+import { browserUsage } from '../lib/build-limits.js';
 import { now, id, caseId as newCaseId, str, oneOf, isEmail, bad, notFound, sha256Hex, PACKAGES, STATUSES, HttpError } from '../lib/util.js';
 import { commentaryStale, sameCommentary } from '../lib/commentary.js';
 import { json, readJson } from '../lib/http.js';
@@ -106,6 +107,8 @@ export function adminRoutes(r) {
   });
 
   // system health (13 Dec 2026): scheduled runs, builds waiting and failed, recent server errors; failed builds can be retried
+  // today's report-build browser time (1 Jan 2027): read by the staging checks before they build anything
+  r.on('GET', '/api/admin/browser-budget', async ctx => { requireAdmin(ctx); return json(await browserUsage(ctx.env)); });
   r.on('GET', '/api/admin/system', async ctx => {
     requireAdmin(ctx); const D = ctx.env.DB;
     return json({ heartbeats: (await D.prepare('SELECT * FROM heartbeats ORDER BY name').all()).results,
