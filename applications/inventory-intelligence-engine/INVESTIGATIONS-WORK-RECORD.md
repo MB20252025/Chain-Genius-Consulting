@@ -174,3 +174,34 @@ check G10. The baseline guard's expected counts therefore change, and a new appr
 - Staging verification of the three capabilities, after a separate integration decision.
 - Supplier-level lead-time evidence is an average across a supplier's products. It is used only for a product or material whose
   own lead time isn't measured.
+
+## 1 January 2027 (morning): integration, staging and portal work
+
+### Integration (owner approval, 1 Jan 03:49)
+- `feature/scie-investigations` merged into `development/v0.7` (6764103).
+- Accepted counts recorded, pending the owner's tags:
+  - platform-static 12;
+  - the new investigations suite 100;
+  - engine test-a1-static 53 (one per-file check for each of the three new modules).
+- The engine static check found the three modules using the engine-state name `R`; they now use `RES` (6fa3505).
+
+### CI
+On the merged portal code (c73f649):
+- Platform tests: 40 suites, 1,055 passed, 0 failed.
+- Platform guard: 0 failed, 2 pending.
+- v0.7 engine tests: 85 passed, 0 failed.
+- Engine guard: pending test-a1-static 50 → 53.
+
+### Staging: actual results
+- **Journey on a616a9b: 27 of 28 passed.** The check that failed (I6) was too strict. It required an investigation even though the journey's garden centre has no urgent problems. The Diagnostic correctly showed the decision check in the portal and PDF. The Monitor refresh showed "why it changed" in the portal and PDF. The Free Health Check showed neither, and nothing restricted appeared anywhere. I6 now requires the investigation only when the report has urgent stock or cash problems; it has not been re-run yet.
+- **Rebuild of the Stock and Manufacturing demonstrations (4442ab7): 31 passed, 0 failed before the run was stopped.**
+  - S3b passed for both Stock Diagnostics and both Manufacturing Diagnostics: investigation and decision check in portal and PDF, materials included.
+  - Fresh journeys passed for the Health Check, Stock and Manufacturing.
+  - The run stalled at the Monitor fresh journey because Cloudflare's daily browser allowance had run out, and was cancelled.
+- **The seed now hands over the encrypted passwords and vouchers straight after S1 and S5.** A stopped run had left the guests' new passwords undelivered. Rehearsed locally (38/38); recovered on staging (run 53095431761, stopped after S6). The private register was rebuilt at 05:42 UTC and sent.
+- Staging now runs the merged portal work (4295090).
+
+### Still to prove on staging (scheduled for 2 Jan, 00:20 UTC, after the browser allowance resets)
+- The journey with I6 (conditional) and I7 (PDF fonts TrueType only).
+- A rebuild of the Monitor and Quarterly demonstrations.
+- S7–S12 of the demo seed.
