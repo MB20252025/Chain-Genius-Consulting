@@ -461,3 +461,10 @@ table.scie-cases td { overflow-wrap: anywhere; }
   /* a short heading-plus-table block (such as "At a glance") is kept together instead of leaving its heading behind */
   body.scie-print-findings .scie-report-sec .scie-head, body.scie-print-findings .scie-report-sec > p:first-of-type { break-after: avoid; }
 }
+
+/* PDF reports (1 Jan 2027): table rows never split across pages, and the note added to a finding stays inside its card */
+@media print {
+  body.scie-print-findings tr { break-inside: avoid; page-break-inside: avoid; }
+  body.scie-print-findings thead { display: table-header-group; }
+  body.scie-print-findings .scie-resale-ref { grid-column: 1 / -1; margin: 10px 0 0; padding: 8px 12px; background: #F3F6F4; border-radius: 6px; font-size: 11px; line-height: 1.45; }
+}
