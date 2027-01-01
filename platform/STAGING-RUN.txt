@@ -49,3 +49,4 @@ Run: journey
 Run: journey
 Run: demo seed rebuild: diagnostic-stock, diagnostic-manufacturing
 Run: demo seed
+Run: demo seed
