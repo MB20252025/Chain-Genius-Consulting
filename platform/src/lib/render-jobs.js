@@ -72,6 +72,19 @@ export async function queueBuild(env, c, { reason, by }) {
   const jid = id('j_'); await env.DB.prepare("INSERT INTO render_jobs (id,case_id,org_id,status,reason,requested_by,created_at) VALUES (?,?,?,'queued',?,?,?)").bind(jid, c.id, c.org_id, reason, by || 'system', now()).run();
   return jid;
 }
+// Whether a submitted build should start straight away, inside the request's extra time (Workers end that time 30 seconds after the
+// response). A build that cannot finish in it is cut off silently, holds its place for 15 minutes and costs browser time for nothing
+// (1 Jan 2027: staging Manufacturing builds). Longer builds go to the scheduled run, which has no such limit: packages with materials,
+// and any package whose recent builds took more than 22 seconds or was cut off in the last week. The scheduled run still picks up every build.
+const LONG_PACKAGES = ['diagnostic-manufacturing', 'quarterly-manufacturing'];
+export async function startsInline(env, pkg) {
+  if (!pkg || LONG_PACKAGES.includes(pkg)) return false;
+  try { const rows = (await env.DB.prepare("SELECT j.status, j.attempts, j.error, j.started_at, j.finished_at FROM render_jobs j JOIN cases c ON c.id=j.case_id WHERE c.package=? AND j.created_at > ? ORDER BY j.created_at DESC LIMIT 5")
+      .bind(pkg, new Date(Date.now() - 7 * 864e5).toISOString()).all()).results || [];
+    if (rows.some(r => r.attempts > 1 && !r.error)) return false; // an earlier attempt was cut off without an error of its own
+    return !rows.some(r => r.status === 'done' && Date.parse(r.finished_at) - Date.parse(r.started_at) > 22000); } catch (e) { return true; }
+}
+
 export function buildReady(env) {
   if (!env.BROWSER) return 'Automatic PDF reports need Cloudflare Browser Rendering (the BROWSER binding), which is not set up for this portal. Upload the PDF by hand, or ask the owner to turn it on.';
   if (!knownSite(env)) return 'Automatic PDF reports need the portal\'s address: set APP_URL, or open the portal once so it records its address.';

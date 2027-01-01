@@ -21,8 +21,8 @@ export async function browserUsage(env, at = new Date()) {
   // stalled without Cloudflare's daily-limit message, so waiting for that message alone held checks for up to two hours)
   const open = ((await env.DB.prepare("SELECT case_id, status, created_at, started_at, error FROM render_jobs WHERE status IN ('queued','running')").all()).results || [])
     .map(j => ({ caseId: j.case_id, status: j.status, ageS: Math.round((at.getTime() - Date.parse(j.created_at)) / 1000), error: j.error ? String(j.error).slice(0, 160) : null }));
-  // builds are picked up every 5 minutes and a running build is reclaimed after 15, so only a build open longer than that counts
-  const stallS = Math.max(900, Math.round(avgMs * 10 / 1000)), stalled = open.filter(j => j.ageS > stallS).length;
+  // builds are picked up every 5 minutes and a running build is reclaimed after 15, (staging every 15), so only a build open longer than 20 minutes counts
+  const stallS = Math.max(1200, Math.round(avgMs * 10 / 1000)), stalled = open.filter(j => j.ageS > stallS).length;
   const blocked = exhausted || stalled > 0;
   return { day, limitMs, usedMs, remainingMs: blocked ? 0 : Math.max(0, limitMs - usedMs), builds, avgBuildMs: avgMs, exhausted: blocked, limitMessage: exhausted, stalled, stallAfterS: stallS, open, waitingForTomorrow: waiting, resetsAt: nextUtcDay(at).slice(0, 11) + '00:00:00.000Z' };
 }

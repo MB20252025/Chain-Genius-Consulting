@@ -13,7 +13,7 @@ import { sniff, maxBytes, cleanName, keyFor, store, download } from '../lib/file
 import { parseLink, fetchShared } from '../lib/links.js';
 import { sendMail } from '../lib/mail.js';
 import { TERMS_VERSION, createInvite } from './auth.js';
-import { queueBuild, buildReady, runQueue, submitWithBuild } from '../lib/render-jobs.js';
+import { queueBuild, buildReady, runQueue, submitWithBuild, startsInline } from '../lib/render-jobs.js';
 import { canSend } from '../lib/entitlements.js';
 import { CATALOG, paymentsOn, retired } from '../lib/catalog.js';
 import { monitorOf, reconcileOrg } from '../lib/monitor.js';
@@ -299,7 +299,7 @@ export function customerRoutes(r) {
     if (lacking.length) { const ms = (await ctx.env.DB.prepare('SELECT u.email, u.name FROM users u JOIN memberships mm ON mm.user_id=u.id WHERE mm.org_id=? AND u.disabled_at IS NULL').bind(c.org_id).all()).results;
       for (const x of ms) await sendMail(ctx.env, x.email, `More information needed: ${c.title}`, `Hello ${x.name},\n\nSCIE checked your data for "${c.title}" and needs a little more before it can prepare your report:\n\n${lacking.map(i => `- ${i.name}: ${i.says}${i.improve && i.improve.length ? ' Add: ' + i.improve.join(', ') + '.' : ''}`).join('\n')}\n\nUpload the extra files to the same assessment, check the matching and send it again. Nothing has been charged twice: sending again uses the same purchase.\n\nChain Genius Consulting`);
       await ctx.env.DB.prepare('UPDATE cases SET hold_rules=? WHERE id=?').bind('R-READINESS', c.id).run(); }
-    if (auto) { if (ctx.exec && !buildReady(ctx.env)) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); } // started now; the scheduled run picks it up if this one cannot finish
+    if (auto) { if (ctx.exec && !buildReady(ctx.env) && await startsInline(ctx.env, c.package)) ctx.exec.waitUntil(runQueue(ctx.env, { limit: 1, budgetMs: 25000 }).catch(() => null)); } // a short build starts now; longer ones, and any this cannot finish, go to the scheduled run
     await notifyConsultant(ctx, `Data received: ${c.id}`, `${u.name} (${u.email}) sent data for ${c.title} (${c.id}).${msg ? '\n\nMessage:\n' + msg : ''}\n\n` +
       (lacking.length ? 'The customer was asked automatically for more data (SCIE says the main analyses need it). Nothing for you to do.' : auto ? (buildReady(ctx.env) ? `The matching is complete. Automatic reports are not set up (${buildReady(ctx.env)}), so analyse it in SCIE from the admin area.` : 'The matching is complete: SCIE is preparing the report now. If it passes every quality rule and automatic release is on, it goes to the customer without you; otherwise it is held for you with the reasons.') : `Needs you: ${why}. Open the case in the admin area.`));
     return json({ ok: true, status: st });

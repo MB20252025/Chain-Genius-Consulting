@@ -16,22 +16,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function renderReport(browser, { base, token, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
   const hdr = { 'X-CG-Render': token }, errors = [];
+  const T0 = Date.now(), T = {}, mark = k => { T[k] = Date.now() - T0; }; // seconds per stage, kept with the build (browser time is the daily limit)
   const p1 = await browser.newPage();
   await p1.setExtraHTTPHeaders(hdr);
   await p1.goto(base + '/render.html', { waitUntil: 'load', timeout: 30000 });
   await p1.waitForFunction(() => !!(window.CGRender && window.CGIntake), { timeout: 15000 });
   const prep = await p1.evaluate(t => window.CGRender.prepare(t).catch(e => ({ error: String(e && e.message || e) })), token);
-  await p1.close();
+  await p1.close(); mark('prepared');
   if (!prep || prep.error) throw new Error('The files could not be prepared for SCIE: ' + (prep && prep.error || 'unknown reason'));
-  return renderPrepared(browser, { base, headers: hdr, prep, customerName, commentary, consultant, alternativesApproved, previous, timeoutMs });
+  return renderPrepared(browser, { base, headers: hdr, prep, customerName, commentary, consultant, alternativesApproved, previous, timeoutMs, T0, T });
 }
 
 /* The second half: SCIE analyses an already prepared workbook and prints its report. Also used by the read-only checks
    (scripts/verify-report.mjs) to render a report from the same code without creating anything in the portal.
    prep = { b64, name, job: { case: { id, package } }, cost }. */
 const MFG_SENS = ['diagnostic-manufacturing', 'quarterly-manufacturing']; // 1 Jan 2027: material decisions are checked only for a package that includes materials
-export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
-  const hdr = headers, errors = [];
+export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000, T0 = Date.now(), T = {} }) {
+  const hdr = headers, errors = [], mark = k => { T[k] = Date.now() - T0; }; // milliseconds since the build opened its first page
   const page = await browser.newPage();
   page.on('pageerror', e => errors.push(String(e && e.message || e).slice(0, 300)));
   await page.setExtraHTTPHeaders(hdr);
@@ -50,7 +51,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   }
   await page.evaluate(() => { const b = document.querySelector('[data-go="reports/report"]'); if (b) b.click(); }); await sleep(700);
   await page.evaluate(() => { const b = document.querySelector('[data-act="doc-diagnostic"]'); if (b) b.click(); }); await sleep(1000);
-  const has = await page.evaluate(() => !!document.querySelector('.scie-report .scie-report-cover'));
+  mark('analysed'); const has = await page.evaluate(() => !!document.querySelector('.scie-report .scie-report-cover'));
   if (!has) throw new Error('SCIE did not open its Diagnostic report.');
   if (customerName) await page.evaluate(n => { const el = document.querySelector('input[data-report-for]'); if (el) { el.value = n; el.dispatchEvent(new Event('input', { bubbles: true })); } }, String(customerName).slice(0, 120));
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
@@ -61,7 +62,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/change-explain.js' }); // why figures changed since the last report (31 Dec 2026)
   await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/demand-trend-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
-  const summary = await page.evaluate((comment, who, cost, alts) => {
+  mark('report-opened'); const summary = await page.evaluate((comment, who, cost, alts) => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const rep = document.querySelector('.scie-report'), out = { resale: null, notes: [] };
     // 28 Dec 2026: SCIE's findings, kept with the report so the next SCIE Monitor refresh can say what changed (types, urgency, amount, products)
@@ -237,12 +238,12 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   if (health) delete summary.changeSnap; // the Free Health Check is never compared (31 Dec 2026)
   // decision sensitivity (31 Dec 2026): paid reports only (never the Free Health Check, to keep its browser time small); at most five
   // ordering decisions a data gap could change, after the investigation section
-  if (!health) { try { const withMaterials = MFG_SENS.includes((prep.job.case || {}).package); const v = await page.evaluate((withMaterials) => { const S = window.CGSensitivity, I = window.__cgResaleIn; if (!S || (!withMaterials && (!window.__cgResale || !I))) return null;
+  mark('summary'); if (!health) { try { const withMaterials = MFG_SENS.includes((prep.job.case || {}).package); const v = await page.evaluate((withMaterials) => { const S = window.CGSensitivity, I = window.__cgResaleIn; if (!S || (!withMaterials && (!window.__cgResale || !I))) return null;
       const v = S.check({ engine: CGEngine.current().result, resale: window.__cgResale || null, poRows: I && I.rows, opts: I && I.opts, analyse: window.CGResale && CGResale.analyse, mrpRows: withMaterials && typeof mrp === 'function' ? mrp() : null }), h = v && S.reportHtml(v);
       if (h) { const rep = document.querySelector('.scie-report'), at = rep && (rep.querySelector('.scie-investigation') || rep.querySelector('.scie-exposure')), d = document.createElement('div'); d.innerHTML = h;
         if (at) at.after(d.firstElementChild); else if (rep) rep.appendChild(d.firstElementChild); }
       return v; }, withMaterials);
-    summary.sensitivity = v ? { checked: v.checked, changed: v.changed, more: v.more, items: v.items } : null;
+    mark('sensitivity'); summary.sensitivity = v ? { checked: v.checked, changed: v.changed, more: v.more, items: v.items } : null;
   } catch (e) { summary.notes = (summary.notes || []).concat(['decision check left out: ' + String(e && e.message || e).slice(0, 120)]); } }
   let monitorPage = null; // the customer's "Since your last report" page (Monitor), from the same comparison as the PDF
   if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
@@ -268,15 +269,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
     catch (e) { summary.notes = (summary.notes || []).concat(['package section left out: ' + String(e && e.message || e).slice(0, 120)]); } }
     // a Stock package whose data held materials or production: say they were set aside (30 Dec 2026)
     try { const sc = prep.scoped; if (!health && sc && (sc.materials > 0 || sc.productionOrders > 0)) await page.evaluate(stockScopeNoteInPage, STOCK_SCOPE_NOTE); } catch (e) { summary.notes = (summary.notes || []).concat(['stock scope note not added']); }
-  if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
+  mark('investigations'); if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are
   // 1 Jan 2027: the fixed-weight print font is used only in print, so load it before printing (otherwise the PDF could fall back to the variable font)
   await page.emulateMediaType('print').catch(() => null);
   await page.evaluate(() => Promise.all([400, 500, 600, 700].flatMap(w => [document.fonts.load(`${w} 12px "Inter Print"`), document.fonts.load(`${w} 12px "Inter"`)])).catch(() => null));
-  const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+  mark('print-ready'); const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true }); mark('pdf');
   const results = await collectResults(page, summary, { health, pkg: prep.job && prep.job.case ? prep.job.case.package : null, monitor: monitorPage }).catch(e => ({ v: 1, error: String(e && e.message || e).slice(0, 160) })); // the customer's results pages (lib/results.js)
   await page.close();
-  summary.pageErrors = errors.slice(0, 5);
+  mark('results'); summary.pageErrors = errors.slice(0, 5); summary.timings = T;
   return { pdf: pdf instanceof Uint8Array ? pdf : new Uint8Array(pdf), summary, results };
 }
