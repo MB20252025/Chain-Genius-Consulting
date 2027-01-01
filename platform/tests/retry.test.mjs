@@ -53,7 +53,7 @@ for (let i = 0; i < 3; i++) { await admin.post('/api/test/jobs-due'); await admi
   const h = await admin.post('/api/test/heal'), d2 = (await admin.get(`/api/admin/cases/${g2.cid}`)).data, again = (await admin.post('/api/test/heal')).data;
   ok(h.data.healed >= 1 && d2.timeline.some(e => e.action === 'report.build_requeued') && (await admin.get('/api/admin/overview')).data.queue.some(q => q.caseId === g2.cid && q.kind === 'building') && again.healed === 0,
     'T8 a case left "analysing" with no build (request cut off) is given its build by the scheduled run, once', { h: h.data, again, t: d2.timeline.slice(-2) }); }
-{ const { DAILY_LIMIT, nextUtcDay } = await import('../src/lib/build-limits.js');
-  ok(DAILY_LIMIT.test('Unable to create new browser: code: 429: message: Browser time limit exceeded for today') && !DAILY_LIMIT.test('The report could not be built: connection refused') && nextUtcDay(new Date('2026-12-29T23:59:00Z')) === '2026-12-30T00:05:00.000Z',
-    'T9 Cloudflare\'s daily browser-time answer is recognised (and ordinary failures are not): such a build waits for 00:05 UTC without using an attempt'); }
+{ const { DAILY_LIMIT, RATE_LIMIT, nextUtcDay } = await import('../src/lib/build-limits.js');
+  ok(DAILY_LIMIT.test('Unable to create new browser: code: 429: message: Browser time limit exceeded for today') && !DAILY_LIMIT.test('The report could not be built: connection refused') && !DAILY_LIMIT.test('Unable to create new browser: code: 429: message: Rate limit exceeded') && RATE_LIMIT.test('Unable to create new browser: code: 429: message: Rate limit exceeded') && !RATE_LIMIT.test('The report could not be built: connection refused') && nextUtcDay(new Date('2026-12-29T23:59:00Z')) === '2026-12-30T00:05:00.000Z',
+    'T9 Cloudflare\'s daily browser-time answer is recognised (and ordinary failures and its one-browser-per-20-seconds limit are not): such a build waits for 00:05 UTC without using an attempt'); }
 console.log(`\nretry: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

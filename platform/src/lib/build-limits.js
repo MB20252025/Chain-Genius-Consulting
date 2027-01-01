@@ -1,6 +1,9 @@
 // Workers Free browser rendering: 10 browser-minutes a day per Cloudflare account, back at 00:00 UTC (29 Dec 2026).
 // Cloudflare's answer when the day's time is used: "Unable to create new browser: code: 429: message: Browser time limit exceeded for today".
-export const DAILY_LIMIT = /time limit exceeded|\b429\b/i;
+export const DAILY_LIMIT = /time limit exceeded/i;
+// Workers Free also allows one new browser every 20 seconds; past that Cloudflare answers "code: 429: message: Rate limit exceeded".
+// That is not the daily allowance (1 Jan 2027: treating it as one queued two staging builds until the next day): wait and try again.
+export const RATE_LIMIT = /rate limit exceeded|\b429\b/i;
 // a build that met the limit is queued for five minutes past the next UTC midnight
 export const nextUtcDay = (d = new Date()) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5)).toISOString();
 
@@ -15,7 +18,7 @@ export async function browserUsage(env, at = new Date()) {
   for (const r of rows) { const a = Date.parse(r.started_at), b = r.status === 'running' ? at.getTime() : Date.parse(r.finished_at || r.started_at);
     if (!(a > 0 && b >= a)) continue; const ms = Math.min(b - a, 15 * 60e3); usedMs += ms; builds++; if (r.status === 'done') { done++; doneMs += ms; } }
   const waiting = ((await env.DB.prepare("SELECT count(*) n FROM render_jobs WHERE status='queued' AND next_attempt_at > ? AND error IS NOT NULL").bind(nowIso).first()) || {}).n || 0;
-  const exhausted = !!(await env.DB.prepare("SELECT 1 FROM render_jobs WHERE status='queued' AND next_attempt_at > ? AND (error LIKE '%time limit exceeded%' OR error LIKE '%429%') LIMIT 1").bind(nowIso).first());
+  const exhausted = !!(await env.DB.prepare("SELECT 1 FROM render_jobs WHERE status='queued' AND next_attempt_at > ? AND error LIKE '%time limit exceeded%' LIMIT 1").bind(nowIso).first());
   const avgMs = done ? Math.round(doneMs / done) : 60e3;
   // a build still open long after builds normally finish is treated as blocked (1 Jan 2027: when the allowance ran out, builds on staging
   // stalled without Cloudflare's daily-limit message, so waiting for that message alone held checks for up to two hours)

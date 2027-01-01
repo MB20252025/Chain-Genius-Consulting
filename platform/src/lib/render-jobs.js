@@ -18,7 +18,7 @@ async function putResults(env, key, results, pkg) {
   await store(env, resultsKey(key), enc(main), 'application/json');
   for (const a of AREAS) { if (areas[a]) await store(env, areaKey(key, a), enc(areas[a]), 'application/json'); else await env.FILES.delete(areaKey(key, a)).catch(() => {}); }
 }
-import { DAILY_LIMIT, nextUtcDay } from './build-limits.js';
+import { DAILY_LIMIT, RATE_LIMIT, nextUtcDay } from './build-limits.js';
 import puppeteer from '@cloudflare/puppeteer';
 import { approvedAlternatives } from './alternatives.js';
 import { paymentHold, priceText } from './payment-gate.js';
@@ -102,7 +102,7 @@ async function claim(env) {
 }
 
 // Runs one job now (already claimed, or claimed here). Returns { file, summary, qc } or throws with a plain reason.
-export async function runJob(env, jid, { launch } = {}) {
+export async function runJob(env, jid, { launch, waitForRate = true } = {}) {
   let j = await env.DB.prepare('SELECT * FROM render_jobs WHERE id=?').bind(jid).first(); if (!j) throw new HttpError(404, 'Job not found.');
   if (j.status !== 'running') { await env.DB.prepare("UPDATE render_jobs SET status='running', expires_at=?, started_at=?, attempts=attempts+1 WHERE id=?").bind(minutesFrom(now(), TOKEN_MINUTES), now(), jid).run(); j = await env.DB.prepare('SELECT * FROM render_jobs WHERE id=?').bind(jid).first(); }
   const c = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(j.case_id).first();
@@ -110,6 +110,9 @@ export async function runJob(env, jid, { launch } = {}) {
     if (kind !== 'permanent' && DAILY_LIMIT.test(msg)) { // Workers Free: 10 browser-minutes a day, back at 00:00 UTC; this is not the job's fault, so no attempt is used
       await env.DB.prepare("UPDATE render_jobs SET status='queued', finished_at=?, error=?, error_kind='transient', token_hash=NULL, next_attempt_at=?, attempts=MAX(attempts-1,0) WHERE id=?").bind(now(), msg.slice(0, 500), nextUtcDay(), jid).run();
       await audit(env, null, 'report.build_waiting', { org: j.org_id, case: j.case_id, detail: 'daily browser allowance used; queued for ' + nextUtcDay() });
+      return new HttpError(422, msg, 'build_retry'); }
+    if (kind !== 'permanent' && RATE_LIMIT.test(msg)) { // a new browser too soon after the last one: tried again within a minute, no attempt used
+      await env.DB.prepare("UPDATE render_jobs SET status='queued', finished_at=?, error=?, error_kind='transient', token_hash=NULL, next_attempt_at=?, attempts=MAX(attempts-1,0) WHERE id=?").bind(now(), msg.slice(0, 500), minutesFrom(now(), 1), jid).run();
       return new HttpError(422, msg, 'build_retry'); }
     const transient = kind !== 'permanent' && !PERMANENT.test(msg) && j.attempts < MAX_ATTEMPTS;
     await env.DB.prepare(`UPDATE render_jobs SET status=?, finished_at=?, error=?, error_kind=?, token_hash=NULL, next_attempt_at=? WHERE id=?`)
@@ -125,7 +128,10 @@ export async function runJob(env, jid, { launch } = {}) {
   const prev = await draftOf(env, c.id), org = await env.DB.prepare('SELECT name FROM orgs WHERE id=?').bind(c.org_id).first();
   let browser = null, out;
   try {
-    browser = launch ? await launch() : await puppeteer.launch(env.BROWSER);
+    const open = () => (launch ? launch() : puppeteer.launch(env.BROWSER));
+    try { browser = await open(); } catch (e) { // one new browser per 20 seconds on Workers Free: a build that can wait tries once more
+      const m = String(e && e.message || e); if (!waitForRate || DAILY_LIMIT.test(m) || !RATE_LIMIT.test(m)) throw e;
+      await new Promise(r => setTimeout(r, 21000)); browser = await open(); }
     out = await renderReport(browser, { base: knownSite(env), token, customerName: c.example ? null : org && org.name,
       commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting', alternativesApproved: c.example ? {} : await approvedAlternatives(env, c.org_id), previous: await lastReleasedSummary(env, c) });
   } catch (e) { throw await fail('The report could not be built: ' + String(e && e.message || e).slice(0, 400)); }
@@ -203,7 +209,7 @@ export async function runQueue(env, { launch, limit = 5, budgetMs = 240000 } = {
   const done = [], t0 = Date.now();
   while (done.length < limit && Date.now() - t0 < budgetMs) {
     const j = await claim(env); if (!j) break;
-    try { const r = await runJob(env, j.id, { launch }); done.push({ job: j.id, ok: true, qc: r.qc.level, outcome: r.outcome }); }
+    try { const r = await runJob(env, j.id, { launch, waitForRate: budgetMs > 60000 }); done.push({ job: j.id, ok: true, qc: r.qc.level, outcome: r.outcome }); }
     catch (e) { done.push({ job: j.id, ok: false, error: e.message, retry: e.code === 'build_retry' });
       const c = await env.DB.prepare('SELECT * FROM cases WHERE id=?').bind(j.case_id).first();
       if (c && e.code !== 'build_retry' && !c.example) { // the customer hears once, plainly, that the report is delayed and nothing is needed from them

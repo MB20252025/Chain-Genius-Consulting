@@ -24,6 +24,11 @@ Cloudflare. A staging check uses the allowance only when it asks staging to buil
   - whether builds are blocked: a build has met Cloudflare's daily limit and is queued for 00:05 UTC, or a build has been open for
     more than 20 minutes (the scheduled run picks builds up every 15 minutes on staging and reclaims a stuck one after 15);
   - the builds still open, and how long each has been open.
+- **Two different 429 answers.** Cloudflare answers 429 both when the day's 10 minutes are used ("Browser time limit exceeded for
+  today") and when a new browser is asked for within 20 seconds of the last ("Rate limit exceeded"). Only the first waits for the next
+  day. On the second, a build that can wait (an owner rebuild, the scheduled run) tries again after 21 seconds; one started straight
+  after submission is queued again for a minute later. Neither uses one of the build's three attempts. Before 1 Jan 2027 both were
+  treated as the daily limit, which queued two staging builds until the next day.
 - **Stage timings.** Every build records how long each stage took (prepare, analyse, summary, investigations, PDF) with its results,
   so a slow build shows where its browser time went.
 - **Long builds go to the scheduled run.** A build started straight after submission has to finish within the 30 seconds Cloudflare
