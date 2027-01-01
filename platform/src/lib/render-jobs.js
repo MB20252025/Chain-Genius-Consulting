@@ -131,7 +131,9 @@ export async function runJob(env, jid, { launch, waitForRate = true } = {}) {
     const open = () => (launch ? launch() : puppeteer.launch(env.BROWSER));
     try { browser = await open(); } catch (e) { // one new browser per 20 seconds on Workers Free: a build that can wait tries once more
       const m = String(e && e.message || e); if (!waitForRate || DAILY_LIMIT.test(m) || !RATE_LIMIT.test(m)) throw e;
-      await new Promise(r => setTimeout(r, 21000)); browser = await open(); }
+      await new Promise(r => setTimeout(r, 21000));
+      try { browser = await open(); } catch (e2) { const m2 = String(e2 && e2.message || e2); // refused again with no other build running: the account is not giving out browsers now
+        throw RATE_LIMIT.test(m2) && !DAILY_LIMIT.test(m2) ? new Error('new browsers refused twice, 21 seconds apart (' + m2.slice(0, 200) + ')') : e2; } }
     out = await renderReport(browser, { base: knownSite(env), token, customerName: c.example ? null : org && org.name,
       commentary: prev && prev.commentary, consultant: env.CONSULTANT_NAME || 'Chain Genius Consulting', alternativesApproved: c.example ? {} : await approvedAlternatives(env, c.org_id), previous: await lastReleasedSummary(env, c) });
   } catch (e) { throw await fail('The report could not be built: ' + String(e && e.message || e).slice(0, 400)); }

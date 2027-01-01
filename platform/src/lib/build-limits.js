@@ -26,6 +26,9 @@ export async function browserUsage(env, at = new Date()) {
     .map(j => ({ caseId: j.case_id, status: j.status, ageS: Math.round((at.getTime() - Date.parse(j.created_at)) / 1000), error: j.error ? String(j.error).slice(0, 160) : null }));
   // builds are picked up every 5 minutes and a running build is reclaimed after 15, (staging every 15), so only a build open longer than 20 minutes counts
   const stallS = Math.max(1200, Math.round(avgMs * 10 / 1000)), stalled = open.filter(j => j.ageS > stallS).length;
-  const blocked = exhausted || stalled > 0;
-  return { day, limitMs, usedMs, remainingMs: blocked ? 0 : Math.max(0, limitMs - usedMs), builds, avgBuildMs: avgMs, exhausted: blocked, limitMessage: exhausted, stalled, stallAfterS: stallS, open, waitingForTomorrow: waiting, resetsAt: nextUtcDay(at).slice(0, 11) + '00:00:00.000Z' };
+  // 1 Jan 2027: from 14:32 UTC staging's account refused every new browser with "Rate limit exceeded", also 21 seconds after the last
+  // attempt and with nothing else running, while builds had recorded 229 s; a build refused twice in the last 20 minutes counts as blocked
+  const refused = !!(await env.DB.prepare("SELECT 1 FROM render_jobs WHERE status='queued' AND error LIKE '%refused twice%' AND finished_at > ? LIMIT 1").bind(new Date(at.getTime() - 20 * 60e3).toISOString()).first());
+  const blocked = exhausted || stalled > 0 || refused;
+  return { day, limitMs, usedMs, remainingMs: blocked ? 0 : Math.max(0, limitMs - usedMs), builds, avgBuildMs: avgMs, exhausted: blocked, limitMessage: exhausted || refused, refusedTwice: refused, stalled, stallAfterS: stallS, open, waitingForTomorrow: waiting, resetsAt: nextUtcDay(at).slice(0, 11) + '00:00:00.000Z' };
 }
