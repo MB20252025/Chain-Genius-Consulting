@@ -79,3 +79,98 @@ pauses whenever it would compete for the same resources: staging deploys, GitHub
 ## Blockers
 
 None for the branch work. The shadow-behaviour review cannot start until suitable real customer data exists.
+
+## 1 January 2027: targeted checks, materials, combined checks (after the staging run)
+
+All of this is **local evidence only**: unit checks, the platform suites run locally and a local portal seeded from clean. None of
+it has been on staging.
+
+The branch was brought up to date with `development/v0.7` (commit 79503c3). That includes tonight's file-store fix, which the
+staging run proved.
+
+### Root Cause & Consequence Investigator
+- New check IV17 covers all four demo businesses. Every confirmed cause, contributing factor and risk is traced to the record it
+  names, for every product in its problem:
+  - the finding's own items;
+  - stock against lead time;
+  - no open order;
+  - the reorder-point verdict;
+  - excess stock;
+  - the feasibility rows;
+  - the material supplier's record.
+- Existing checks still pass:
+  - no product appears in two problems;
+  - no grand total of different kinds of money;
+  - the stock-out exposure equals the exposure summary;
+  - sentinel values in every restricted field never reach the output.
+- `tests/test-investigate.js`: 29/29.
+
+### Monitor Change Explainer
+- The genuine before-and-after check (the pet shop's October and November data, run through SCIE as the portal does) found two
+  real problems. Both are fixed:
+  - **Deliveries were worked out from stock and sales.** That meant a stock-count error could be read as a delivery. Snapshots now
+    keep the units received to date from the customer's purchase-order lines. Deliveries are those recorded receipts (£1,559 across
+    9 products, exactly as the purchase-order file shows). A stock count that doesn't match receipts and sales is reported as a data
+    question ("Grain-free dog food 12kg −3; check those counts").
+    - If the newer purchase-order file doesn't reach back to the last report, deliveries are worked out from stock and sales, and
+      the report says so.
+  - **In the report build, the snapshot was taken before the reseller analysis**, so stored snapshots had no open orders or
+    suppliers. It is now taken last.
+- The causes listed now always add up exactly to the change; anything left over is shown as unexplained.
+- Each amount is rounded once, so the words always match the figure.
+- Confirmed with snapshots made from the real engine results:
+  - no restricted fields (sentinel check);
+  - the comparison never runs SCIE again.
+- `tests/test-change-explain.js`: 45/45.
+
+### Decision-Sensitivity Checker
+- Limits confirmed:
+  - at most 40 decisions checked;
+  - at most 5 reported, with the rest counted;
+  - urgent decisions first;
+  - every reported change is one SCIE's own analysis makes.
+- A lead-time alternative must now differ by 3+ days and 20%+. A single day either way is noise, not a decision change.
+- **Manufacturing materials: implemented, reusing SCIE's own MRP results** (no new calculation).
+  - An MRP order-by date moves day for day with the lead time.
+  - Alternatives come only from a material supplier's measured deliveries (5+), and only where the material's own lead time is
+    not measured.
+  - An assumed lead time gets the exact point where the decision changes.
+  - Verified against the MRP recalculated with the other lead time:
+    - all 36 expected changes found;
+    - the assumed-lead-time threshold exact to the day.
+  - Materials are checked only for packages that include materials (Manufacturing Diagnostic and Quarterly Manufacturing Review).
+    Material decisions are removed from Stock packages as a second safeguard.
+- On the demo manufacturer's data, 40 material decisions were checked and none can change. Its measured lead times don't differ
+  materially from those SCIE used.
+- `tests/test-sensitivity.js`: 26/26.
+
+### CI coverage
+The three capabilities' tests were engine test files that CI doesn't run. A new platform suite, `tests/investigations.test.mjs`,
+runs them: 100 checks in one suite. At integration this adds one suite and 100 checks to the platform counts, on top of the static
+check G10. The baseline guard's expected counts therefore change, and a new approved tag is needed through the normal process.
+
+### Combined checks (local)
+- All platform suites on the branch: 38 suites, 911 passed, 0 failed, before the new suite was added (static 12/12, results-access
+  11/11, report 74/74).
+- Local portal seeded from clean: 38/38. This covers registration, release gates, packages, vouchers, isolation and the
+  restricted-string scan.
+- Per ready-made guest, the portal results, every allowed area (Excel included), report history and the PDF text were checked:
+
+| Report | Why these problems | How sure | Why it changed |
+| --- | --- | --- | --- |
+| Free Health Check | no | no | no |
+| Stock Diagnostic | yes | yes | no |
+| Manufacturing Diagnostic | yes | yes (40 material decisions checked) | no |
+| Monitor | yes | yes | yes |
+| Quarterly Stock Review | yes | yes | yes |
+
+- In every report:
+  - nothing restricted appeared;
+  - no area outside the package opened;
+  - the portal and PDF tell the same story.
+- The cards were checked at 1280 and 390 px wide, with no overflow.
+
+### Still outstanding
+- Staging verification of the three capabilities, after a separate integration decision.
+- Supplier-level lead-time evidence is an average across a supplier's products. It is used only for a product or material whose
+  own lead time isn't measured.
