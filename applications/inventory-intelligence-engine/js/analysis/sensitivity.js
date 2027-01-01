@@ -31,8 +31,8 @@
   // an assumed lead time gets the point where the decision changes.
   const MORDER = s => s === 'ORDER NOW' || s === 'Order soon', mstatusAt = (ob, net) => (ob <= 0 ? 'ORDER NOW' : ob <= 14 ? 'Order soon' : net <= 0 ? 'Covered' : 'Plan');
   const mdecision = s => (MORDER(s) ? 'order now' : 'not order yet');
-  function materials(R, rows) {
-    const sup = new Map((R.sup || []).map(s => [s.id, s])), out = [];
+  function materials(RES, rows) {
+    const sup = new Map((RES.sup || []).map(s => [s.id, s])), out = [];
     const cand = (rows || []).filter(r => r && r.x && fin(r.obDays) && r.obDays <= HORIZON && r.st && r.st !== 'Covered' && !r.nc && fin(r.x.lt))
       .map(r => ({ r, value: (MORDER(r.st) ? r.val || 0 : 0) + (r.x.exposed || 0) / 52 })).sort((a, b) => b.value - a.value).slice(0, CANDIDATES);
     for (const { r, value } of cand) { const x = r.x, src = String((x.ltInfo && x.ltInfo.source) || ''), s = sup.get(x.sup), name = x.name || x.id;
@@ -56,8 +56,8 @@
     if (!engine || (!mat && (!resale || !Array.isArray(resale.rows) || typeof analyse !== 'function'))) return null;
     if (!resale || !Array.isArray(resale.rows) || typeof analyse !== 'function') { const items = mat.items.sort((a, b) => MORDER(b.now) - MORDER(a.now) || b.value - a.value), max = Math.max(1, Math.min(MAX, cap || MAX));
       return { checked: mat.checked, changed: items.length, items: items.slice(0, max).map(({ value: v, ...o }) => o), more: Math.max(0, items.length - max) }; }
-    const R = engine, byId = new Map((R.fg || []).map(x => [x.id, x])), sup = new Map((resale.suppliers || []).map(s => [s.id, s]));
-    const t0 = +R.snap > 0 ? +R.snap : null, max = Math.max(1, Math.min(MAX, cap || MAX));
+    const RES = engine, byId = new Map((RES.fg || []).map(x => [x.id, x])), sup = new Map((resale.suppliers || []).map(s => [s.id, s]));
+    const t0 = +RES.snap > 0 ? +RES.snap : null, max = Math.max(1, Math.min(MAX, cap || MAX));
     const value = r => (ORDER(r.status) ? r.valueGBP || 0 : 0) + (r.gapSalesGBP || 0) + (r.salesYearGBP || 0) / 52;
     const cand = resale.rows.filter(r => r.status && r.status !== 'Not assessed' && fin(r.actByDays) && r.actByDays <= HORIZON && byId.has(r.id))
       .sort((a, b) => value(b) - value(a)).slice(0, CANDIDATES);
@@ -80,7 +80,7 @@
           check: ORDER(st) ? 'Check when an order placed now would arrive' : 'Check whether the faster recent deliveries will continue', value: value(r) }); break; } } }
     // 2 and 3: the reseller analysis run again for the candidates on their own
     const seen = new Set(out.map(o => o.id)), rest = cand.filter(r => !seen.has(r.id)), rerun = (fg, rows) => {
-      try { return new Map(analyse(Object.assign({}, R, { fg }), rows, opts).rows.map(r => [r.id, r])); } catch (e) { return new Map(); } };
+      try { return new Map(analyse(Object.assign({}, RES, { fg }), rows, opts).rows.map(r => [r.id, r])); } catch (e) { return new Map(); } };
     const swing = x => (fin(x.cv) && x.cv > 0.05 && (x.h || []).filter(fin).length >= 6 ? Math.min(0.6, x.cv) : null);
     const dem = rest.filter(r => swing(byId.get(r.id)) != null);
     if (dem.length) { const scale = k => dem.map(r => { const x = byId.get(r.id), f = 1 + k * swing(x); return Object.assign({}, x, { d: x.d * f, m: x.m * f }); });
