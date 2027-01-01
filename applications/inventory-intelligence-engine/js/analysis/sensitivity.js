@@ -22,8 +22,36 @@
   // the act-by margin and the status it gives: the reseller analysis's own boundaries (0, 7 and 14 days before the act-by date)
   const statusAt = (ob, coveredOrPlan) => (ob <= 0 ? 'Act now' : ob <= 7 ? 'Act this week' : ob <= 14 ? 'Monitor' : coveredOrPlan);
 
-  function check({ engine, resale, poRows, opts, analyse, cap }) {
-    if (!engine || !resale || !Array.isArray(resale.rows) || typeof analyse !== 'function') return null;
+  // materials (1 Jan 2027, Manufacturing): SCIE's own MRP results (mrp(): status, order-by margin obDays, lead time). The MRP order-by
+  // margin moves day for day with the lead time (it is the days until stock reaches its buffer, less the lead time), and the statuses
+  // change at 0 and 14 days, so a different lead time is read from the margin, as for bought-in products. Alternatives come only from
+  // the material supplier's MEASURED lead time (5+ measured deliveries); an assumed lead time gets the point where the decision changes.
+  const MORDER = s => s === 'ORDER NOW' || s === 'Order soon', mstatusAt = (ob, net) => (ob <= 0 ? 'ORDER NOW' : ob <= 14 ? 'Order soon' : net <= 0 ? 'Covered' : 'Plan');
+  const mdecision = s => (MORDER(s) ? 'order now' : 'not order yet');
+  function materials(R, rows) {
+    const sup = new Map((R.sup || []).map(s => [s.id, s])), out = [];
+    const cand = (rows || []).filter(r => r && r.x && fin(r.obDays) && r.obDays <= HORIZON && r.st && r.st !== 'Covered' && !r.nc && fin(r.x.lt))
+      .map(r => ({ r, value: (MORDER(r.st) ? r.val || 0 : 0) + (r.x.exposed || 0) / 52 })).sort((a, b) => b.value - a.value).slice(0, CANDIDATES);
+    for (const { r, value } of cand) { const x = r.x, src = String((x.ltInfo && x.ltInfo.source) || ''), s = sup.get(x.sup), name = x.name || x.id;
+      if (/assumed/i.test(src)) { const at = x.lt + r.obDays - 14;
+        if (Math.abs(r.obDays - 14) <= 7 && (MORDER(r.st) ? Math.ceil(at) - 1 >= 1 : true))
+          out.push({ id: x.id, name, area: 'make', now: r.st, could: MORDER(r.st) ? 'not order yet' : 'order now', kind: 'assumed lead time',
+            text: MORDER(r.st) ? `this material's lead time is assumed (${days(x.lt)}); if it is really ${days(Math.ceil(at) - 1)} or less, it would not need ordering yet`
+              : `this material's lead time is assumed (${days(x.lt)}); if it is really ${days(Math.ceil(at))} or more, it would need ordering now`, check: 'Confirm the lead time with the supplier', value });
+        continue; }
+      if (!s || !fin(s.ltA) || !(s.nLt >= 5) || Math.round(s.ltA) === Math.round(x.lt)) continue;
+      const st = mstatusAt(r.obDays - (s.ltA - x.lt), r.net);
+      if (MORDER(st) !== MORDER(r.st)) out.push({ id: x.id, name, area: 'make', now: r.st, could: mdecision(st), kind: 'lead time',
+        text: `SCIE used a ${Math.round(x.lt)}-day lead time; ${s.name || s.id}'s ${s.nLt} measured deliveries took ${days(s.ltA)} on average, which would make it ${MORDER(st) ? 'need ordering now' : 'not need ordering yet'}`,
+        check: MORDER(st) ? 'Check when an order placed now would arrive' : 'Check the lead time the supplier now quotes', value }); }
+    return { checked: cand.length, items: out };
+  }
+
+  function check({ engine, resale, poRows, opts, analyse, cap, mrpRows }) {
+    const mat = engine && Array.isArray(mrpRows) ? materials(engine, mrpRows) : null;
+    if (!engine || (!mat && (!resale || !Array.isArray(resale.rows) || typeof analyse !== 'function'))) return null;
+    if (!resale || !Array.isArray(resale.rows) || typeof analyse !== 'function') { const items = mat.items.sort((a, b) => MORDER(b.now) - MORDER(a.now) || b.value - a.value), max = Math.max(1, Math.min(MAX, cap || MAX));
+      return { checked: mat.checked, changed: items.length, items: items.slice(0, max).map(({ value: v, ...o }) => o), more: Math.max(0, items.length - max) }; }
     const R = engine, byId = new Map((R.fg || []).map(x => [x.id, x])), sup = new Map((resale.suppliers || []).map(s => [s.id, s]));
     const t0 = +R.snap > 0 ? +R.snap : null, max = Math.max(1, Math.min(MAX, cap || MAX));
     const value = r => (ORDER(r.status) ? r.valueGBP || 0 : 0) + (r.gapSalesGBP || 0) + (r.salesYearGBP || 0) / 52;
@@ -69,8 +97,10 @@
         if (a && a.status && a.status !== 'Not assessed' && ORDER(a.status)) out.push({ id: r.id, name: r.name, now: r.status, could: 'order now', kind: 'overdue order',
           text: `${r.overdueOrders > 1 ? `${r.overdueOrders} orders` : 'an order'} past ${r.overdueOrders > 1 ? 'their' : 'its'} due date ${r.overdueOrders > 1 ? 'are' : 'is'} counted as on the way; if ${r.overdueOrders > 1 ? 'they do' : 'it does'} not arrive, it would need ordering now`,
           check: 'Ask the supplier for a delivery date', value: value(r) }); } }
-    out.sort((a, b) => (b.now === 'Act now') - (a.now === 'Act now') || b.value - a.value);
-    return { checked: cand.length, changed: out.length, items: out.slice(0, max).map(({ value: v, ...o }) => o), more: Math.max(0, out.length - max) };
+    if (mat) out.push(...mat.items);
+    const urgent = i => i.now === 'Act now' || i.now === 'ORDER NOW';
+    out.sort((a, b) => urgent(b) - urgent(a) || b.value - a.value);
+    return { checked: cand.length + (mat ? mat.checked : 0), changed: out.length, items: out.slice(0, max).map(({ value: v, ...o }) => o), more: Math.max(0, out.length - max) };
   }
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -79,7 +109,7 @@
     const body = v.items.length ? `<ul class="scie-sens-list">${v.items.map(i => `<li><strong>${esc(i.name || i.id)}</strong> (now: ${esc(i.now)}; could be: ${esc(i.could)}): ${esc(i.text)}. <em>${esc(i.check)}.</em></li>`).join('')}</ul>`
       : '<p>None of them would change: each holds whichever way the lead times, sales and late orders in your records go.</p>';
     return `<section class="scie-report-sec scie-sens"><h2 class="scie-report-h">How sure are the ordering decisions?</h2>
-      <p>SCIE checked the ${v.checked} most important ordering decisions against the uncertainties in your own records: lead times, sales that vary from month to month and orders that are late.
+      <p>SCIE checked the ${v.checked} most important ordering decisions against the uncertainties in your own records: lead times, sales that vary from month to month and orders that are late (for materials: lead times).
       ${v.items.length ? `${v.changed > v.items.length ? `${v.changed} could change; the ${v.items.length} that matter most are below.` : `${v.items.length === 1 ? 'One' : v.items.length} could change:`}` : ''}</p>${body}
       <p class="scie-note">The rest hold under every check. A decision that could change is not wrong: it is the one worth confirming before acting.</p></section>`;
   }

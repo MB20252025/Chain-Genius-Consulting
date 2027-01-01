@@ -29,6 +29,7 @@ export async function renderReport(browser, { base, token, customerName, comment
 /* The second half: SCIE analyses an already prepared workbook and prints its report. Also used by the read-only checks
    (scripts/verify-report.mjs) to render a report from the same code without creating anything in the portal.
    prep = { b64, name, job: { case: { id, package } }, cost }. */
+const MFG_SENS = ['diagnostic-manufacturing', 'quarterly-manufacturing']; // 1 Jan 2027: material decisions are checked only for a package that includes materials
 export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
   const hdr = headers, errors = [];
   const page = await browser.newPage();
@@ -71,9 +72,6 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const crit = (out.findingsDetail || []).filter(f => /CRITICAL/.test(f.id)).reduce((a, f) => a.concat(f.products || []), []);
       out.metrics = { snap: +r.snap > 0 ? new Date(+r.snap).toISOString().slice(0, 10) : null, items: cv.n ?? null, valued: cv.valued ?? null, stockValue: rnd((r.fgV || 0) + (r.rmV || 0)), excessValue: rnd(r.exV),
         criticalProducts: new Set(crit).size, demandLast3: months >= 6 ? rnd(dem(-3)) : null, demandPrev3: months >= 6 ? rnd(dem(-6, -3)) : null, months }; } catch (e) { out.metrics = null; }
-    // 31 Dec 2026: a small snapshot of figures SCIE already calculated (stock, orders, sales, cost; no safety stock or reorder point), so the next
-    // report can say why figures changed without running the engine again
-    try { out.changeSnap = window.CGChange ? CGChange.snapshot(CGEngine.current().result, window.__cgResale || null, { findings: out.findingsDetail || [] }) : null; } catch (e) { out.changeSnap = null; }
     // owner-only (28 Dec 2026): how demand for each product is moving, from SCIE's own monthly history; kept for Monitor comparisons
     try { const r = CGEngine.current().result, S = window.SCIE_SHADOW || {}; if (S.demandTrendShadow) { const dt = S.demandTrendShadow(r.fg, r.months, { snapshot: +r.snap > 0 ? +r.snap : undefined });
       out.demandTrends = { items: dt.items.slice(0, 80), counts: dt.counts, notes: dt.notes, monthsUsed: dt.monthsUsed }; } } catch (e) { out.demandTrends = { error: String(e && e.message || e).slice(0, 120) }; }
@@ -178,6 +176,10 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       impact: (li.querySelector('.scie-fimpact') || {}).textContent || '', confidence: ((li.querySelector('.scie-fconf') || {}).textContent || '').replace(/^Data confidence:\s*/, ''), status: (li.querySelector('.scie-fstatus') || {}).textContent || null }));
     out.sections = [...rep.querySelectorAll('.scie-report-sec > h2')].map(h => h.textContent.trim()).filter(Boolean); // the sections' own headings, not headings inside panels
     out.cover = ((rep.querySelector('.scie-report-cover [data-cover-for]') || {}).textContent || '').trim();
+    // 31 Dec 2026: a small snapshot of figures SCIE already calculated (stock, orders, sales, cost; no safety stock or reorder point), so the next
+    // report can say why figures changed without running the engine again. 1 Jan 2027: taken last, after the reseller analysis (it holds the
+    // open orders and suppliers), with the units received to date from the customer's purchase-order lines
+    try { out.changeSnap = window.CGChange ? CGChange.snapshot(CGEngine.current().result, window.__cgResale || null, { findings: out.findingsDetail || [], lines: window.__cgResaleIn && window.CGResale ? CGResale.lines(window.__cgResaleIn.rows) : null }) : null; } catch (e) { out.changeSnap = null; }
     return out;
   }, commentary || '', consultant || '', prep.cost || null, alternativesApproved || {});
 
@@ -235,11 +237,11 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   if (health) delete summary.changeSnap; // the Free Health Check is never compared (31 Dec 2026)
   // decision sensitivity (31 Dec 2026): paid reports only (never the Free Health Check, to keep its browser time small); at most five
   // ordering decisions a data gap could change, after the investigation section
-  if (!health) { try { const v = await page.evaluate(() => { const S = window.CGSensitivity, I = window.__cgResaleIn; if (!S || !window.__cgResale || !I) return null;
-      const v = S.check({ engine: CGEngine.current().result, resale: window.__cgResale, poRows: I.rows, opts: I.opts, analyse: CGResale.analyse }), h = v && S.reportHtml(v);
+  if (!health) { try { const withMaterials = MFG_SENS.includes((prep.job.case || {}).package); const v = await page.evaluate((withMaterials) => { const S = window.CGSensitivity, I = window.__cgResaleIn; if (!S || (!withMaterials && (!window.__cgResale || !I))) return null;
+      const v = S.check({ engine: CGEngine.current().result, resale: window.__cgResale || null, poRows: I && I.rows, opts: I && I.opts, analyse: window.CGResale && CGResale.analyse, mrpRows: withMaterials && typeof mrp === 'function' ? mrp() : null }), h = v && S.reportHtml(v);
       if (h) { const rep = document.querySelector('.scie-report'), at = rep && (rep.querySelector('.scie-investigation') || rep.querySelector('.scie-exposure')), d = document.createElement('div'); d.innerHTML = h;
         if (at) at.after(d.firstElementChild); else if (rep) rep.appendChild(d.firstElementChild); }
-      return v; });
+      return v; }, withMaterials);
     summary.sensitivity = v ? { checked: v.checked, changed: v.changed, more: v.more, items: v.items } : null;
   } catch (e) { summary.notes = (summary.notes || []).concat(['decision check left out: ' + String(e && e.message || e).slice(0, 120)]); } }
   let monitorPage = null; // the customer's "Since your last report" page (Monitor), from the same comparison as the PDF

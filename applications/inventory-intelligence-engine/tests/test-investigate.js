@@ -68,4 +68,20 @@ ok(() => { const v = ex['garden-centre'].run(); return Array.isArray(v.problems)
 { const h = IV.reportHtml(ex['pet-shop'].run());
   ok(/Why these problems are happening/.test(h) && /Confirmed cause/.test(h) && /Contributing factor/.test(h) && /Possible risk/.test(h) && /not added together/.test(h), 'IV15 the report section explains the three kinds of factor and that amounts are not added together');
   ok(IV.reportHtml({ problems: [], connections: [] }) === '', 'IV16 nothing to explain: no section'); }
+console.log('-- Every factor traced back to the record it names (1 Jan 2027)');
+for (const [id, e] of Object.entries(ex)) { const v = e.run(), rows = new Map(((e.A && e.A.rows) || []).map(r => [r.id, r])), fg = new Map((e.R.fg || []).concat(e.R.rm || []).map(x => [x.id, x]));
+  const finds = ((e.A && e.A.findings) || []).concat((e.D && e.D.findings) || []), F = k => finds.find(f => f.id === k), sup = pid => { const r = rows.get(pid); return r && (r.onlySupplier || r.supplier); };
+  const bad = [];
+  for (const p of v.problems) for (const f of p.factors) for (const src of f.from) { const mat = p.area === 'make' ? p.key.replace(/^material-/, '') : null, ps = mat ? [mat] : p.products || [];
+    let okk;
+    if (/^(RS|DM)-/.test(src)) { const fi = F(src); okk = !!fi && ps.every(pid => (fi.items || []).some(i => i.id === pid || (sup(pid) && (i.id === sup(pid) || i.supplier === sup(pid))))); }
+    else if (src === 'stock and lead time') okk = ps.every(pid => { const x = fg.get(pid), r = rows.get(pid) || {}, lt = r.lt != null ? r.lt : x && x.lt; return x && x.d > 0 && lt > 0 && x.av / x.d < lt + 0.5; });
+    else if (src === 'open purchase orders') okk = ps.every(pid => { const r = rows.get(pid), x = fg.get(pid); return mat ? !!x && !(x.ooI > 0) : !!r && !(r.onOrder > 0) && !(r.openOrders > 0); });
+    else if (src === 'reorder-point check') okk = ps.every(pid => (fg.get(pid) || {}).verdict === 'Existing ROP insufficient');
+    else if (src === 'excess stock') okk = ps.every(pid => (fg.get(pid) || {}).exVal > 0);
+    else if (src === 'production feasibility') okk = ps.every(mid => ((e.feas && e.feas.rows) || []).some(o => o.status === 'Material shortage' && (o.bl || []).some(b => b.id === mid)));
+    else if (src === 'supplier performance') okk = ps.every(mid => { const m = fg.get(mid), s2 = m && (e.R.sup || []).find(q => q.id === m.sup); return !!s2 && s2.otd < 0.8 && s2.nOtd >= 5; });
+    else okk = false;
+    if (!okk) bad.push([p.key, f.kind, src, f.text.slice(0, 60)]); }
+  ok(() => !bad.length, `IV17 ${id}: every confirmed cause, contributing factor and risk is backed by the record it names, for every product in its problem (${v.problems.reduce((n, p) => n + p.factors.length, 0)} factors)`, bad); }
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

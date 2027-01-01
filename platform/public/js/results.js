@@ -69,7 +69,7 @@
   // how sure the ordering decisions are (31 Dec 2026): the report's decision check, in the same words
   function sensitivity(v) {
     const head = `<p class="rs-text">${n0(v.checked)} ordering decisions checked: ${v.changed ? `${n0(v.changed)} could change${v.more ? `; the ${v.items.length} that matter most are below` : ''}.` : 'none would change, whichever way the lead times, sales and late orders in your records go.'}</p>`;
-    return head + (v.items.length ? `<ul class="rs-chg">${v.items.map(i => `<li><b>${esc(i.name || i.id)}</b> <span class="rs-tier ${i.now === 'Act now' ? 'rs-now' : i.now === 'Act this week' ? 'rs-week' : 'rs-mon'}">${esc(i.now)}</span> could be <b>${esc(i.could)}</b>: ${esc(i.text)}. <small>${esc(i.check)}.</small></li>`).join('')}</ul>` : '');
+    return head + (v.items.length ? `<ul class="rs-chg">${v.items.map(i => `<li><b>${esc(i.name || i.id)}</b> <span class="rs-tier ${i.now === 'Act now' || i.now === 'ORDER NOW' ? 'rs-now' : i.now === 'Act this week' || i.now === 'Order soon' ? 'rs-week' : 'rs-mon'}">${esc(i.now)}</span> could be <b>${esc(i.could)}</b>: ${esc(i.text)}. <small>${esc(i.check)}.</small></li>`).join('')}</ul>` : '');
   }
   // why the urgent problems are happening (31 Dec 2026): the investigation SCIE's report makes, in the same words
   const KIND = { cause: ['Confirmed cause', 'rs-k-cause'], contributing: ['Contributing factor', 'rs-k-contrib'], risk: ['Possible risk', 'rs-k-risk'] };

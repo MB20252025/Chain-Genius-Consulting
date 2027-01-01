@@ -135,6 +135,7 @@ function stockOnly(m) {
   o.buy = { ...m.buy, mrp: null }; o.production = null;
   o.suppliers = m.suppliers ? { ...m.suppliers, rows: dropCols(m.suppliers.rows, /material/i) } : m.suppliers;
   if (o.overview) o.overview = { ...o.overview, group: null, investigation: o.overview.investigation ? { ...o.overview.investigation, problems: o.overview.investigation.problems.filter(p => p.area !== 'make'), connections: (o.overview.investigation.connections || []).map(c => ({ ...c, problems: c.problems.filter(t => o.overview.investigation.problems.some(p => p.area !== 'make' && p.title === t)) })).filter(c => c.problems.length >= 2) } : o.overview.investigation }; // materials holding up production: Manufacturing only
+  if (o.overview && o.overview.sensitivity) { const sv = o.overview.sensitivity, items = (sv.items || []).filter(i => i.area !== 'make'); o.overview = { ...o.overview, sensitivity: { ...sv, items, changed: Math.max(items.length, (sv.changed || 0) - ((sv.items || []).length - items.length)) } }; } // 1 Jan 2027: no material decisions for a Stock package (defence in depth: the report checks materials only for Manufacturing packages)
   if (o.counts) o.counts = { ...o.counts, materials: null, materialsToOrder: null, materialReorderPointsToReview: null };
   if (m.reliance) o.reliance = dropRows(m.reliance, MFG_WORDS); // materials and production rows belong to the Manufacturing Diagnostic
   return o;
