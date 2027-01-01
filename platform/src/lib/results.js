@@ -93,7 +93,7 @@ export async function collectResults(page, summary, { health, pkg, monitor = nul
   const s = summary || {};
   const all = { v: RESULTS_VERSION, kind: mfgData ? 'manufacturing' : 'stock', health: !!health, snap: (s.metrics && s.metrics.snap) || (s.facts && String(s.facts.snapshot || '').slice(0, 10)) || null,
     overview: { health: p.health, stockValue: p.stockValue, items: p.items, highRisk: p.highRisk, excess: p.excess, orderNow: p.orderNow, riskMix: p.riskMix, family: p.family, group: p.group, valueSplit: p.valueSplit, coverFg: p.coverFg,
-      exposure: Array.isArray(s.exposure) ? s.exposure : null, findings: Array.isArray(s.findings) ? s.findings.slice(0, 12).map(f => ({ rank: f.rank, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence, ...(resaleTitles.has(f.title) ? { diagnostic: true } : {}) })) : null },
+      exposure: Array.isArray(s.exposure) ? s.exposure : null, investigation: s.investigation && Array.isArray(s.investigation.problems) ? s.investigation : null, sensitivity: s.sensitivity && Array.isArray(s.sensitivity.items) ? s.sensitivity : null, findings: Array.isArray(s.findings) ? s.findings.slice(0, 12).map(f => ({ rank: f.rank, tier: f.tier, title: f.title, impact: f.impact, confidence: f.confidence, ...(resaleTitles.has(f.title) ? { diagnostic: true } : {}) })) : null },
     stock: { fgCoverLt: p.fgCoverLt, rmCoverLt: p.rmCoverLt, coverRm: p.coverRm, arrival: s.arrivalRisk && Array.isArray(s.arrivalRisk.items) ? s.arrivalRisk.items.slice(0, 30) : null, excessClasses: p.excessClasses, excessItems: p.excessItems, abc: p.abc,
       dead: s.shadowInsights && Array.isArray(s.shadowInsights.dead) ? s.shadowInsights.dead.filter(d => (s.deadBoughtShown || []).includes(d.id)).slice(0, 20) : null },
     forecast: p.forecast,
@@ -134,7 +134,8 @@ function stockOnly(m) {
   o.money = m.money ? { ...m.money, rmValue: null, abcRm: null, abcRmTable: null } : m.money;
   o.buy = { ...m.buy, mrp: null }; o.production = null;
   o.suppliers = m.suppliers ? { ...m.suppliers, rows: dropCols(m.suppliers.rows, /material/i) } : m.suppliers;
-  if (o.overview) o.overview = { ...o.overview, group: null };
+  if (o.overview) o.overview = { ...o.overview, group: null, investigation: o.overview.investigation ? { ...o.overview.investigation, problems: o.overview.investigation.problems.filter(p => p.area !== 'make'), connections: (o.overview.investigation.connections || []).map(c => ({ ...c, problems: c.problems.filter(t => o.overview.investigation.problems.some(p => p.area !== 'make' && p.title === t)) })).filter(c => c.problems.length >= 2) } : o.overview.investigation }; // materials holding up production: Manufacturing only
+  if (o.overview && o.overview.sensitivity) { const sv = o.overview.sensitivity, items = (sv.items || []).filter(i => i.area !== 'make'); o.overview = { ...o.overview, sensitivity: { ...sv, items, changed: Math.max(items.length, (sv.changed || 0) - ((sv.items || []).length - items.length)) } }; } // 1 Jan 2027: no material decisions for a Stock package (defence in depth: the report checks materials only for Manufacturing packages)
   if (o.counts) o.counts = { ...o.counts, materials: null, materialsToOrder: null, materialReorderPointsToReview: null };
   if (m.reliance) o.reliance = dropRows(m.reliance, MFG_WORDS); // materials and production rows belong to the Manufacturing Diagnostic
   return o;

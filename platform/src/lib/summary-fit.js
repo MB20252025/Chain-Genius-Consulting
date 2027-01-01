@@ -12,6 +12,7 @@ export function fitSummary(summary, limit = 60000) {
     () => { if (o.supplierBehaviour && Array.isArray(o.supplierBehaviour.behaviours) && o.supplierBehaviour.behaviours.length > 20) { o.supplierBehaviour.behaviours = o.supplierBehaviour.behaviours.slice(0, 20); return 'supplier behaviours to 20'; } },
     () => { if (Array.isArray(o.alternatives) && o.alternatives.length > 30) { o.alternatives = o.alternatives.slice(0, 30); return 'alternative suppliers to 30'; } },
     () => { if (Array.isArray(o.findingsDetail) && o.findingsDetail.some(f => (f.products || []).length > 50)) { o.findingsDetail.forEach(f => { if ((f.products || []).length > 50) f.products = f.products.slice(0, 50); }); return 'products per finding to 50'; } },
+    () => { if (o.changeSnap && Array.isArray(o.changeSnap.items) && o.changeSnap.items.length > 40) { o.changeSnap.items = o.changeSnap.items.slice(0, 40); o.changeSnap.kept = 40; return 'change snapshot to 40 products'; } },
     () => { let n = 0; for (const k of ['demandTrends', 'arrivalRisk', 'materialArrival', 'supplierBehaviour', 'shadowInsights', 'alternatives']) if (o[k] != null) { o[k] = null; n++; } return n ? 'owner-only checks left out' : undefined; },
     () => { if (Array.isArray(o.findings) && o.findings.length > 40) { o.findings = o.findings.slice(0, 40); return 'findings list to 40'; } },
   ];

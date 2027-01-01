@@ -29,6 +29,7 @@ export async function renderReport(browser, { base, token, customerName, comment
 /* The second half: SCIE analyses an already prepared workbook and prints its report. Also used by the read-only checks
    (scripts/verify-report.mjs) to render a report from the same code without creating anything in the portal.
    prep = { b64, name, job: { case: { id, package } }, cost }. */
+const MFG_SENS = ['diagnostic-manufacturing', 'quarterly-manufacturing']; // 1 Jan 2027: material decisions are checked only for a package that includes materials
 export async function renderPrepared(browser, { base, headers = {}, prep, customerName, commentary, consultant, alternativesApproved, previous = null, timeoutMs = 120000 }) {
   const hdr = headers, errors = [];
   const page = await browser.newPage();
@@ -55,6 +56,9 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   await page.addScriptTag({ url: base + '/vendor/resale-ordering.js' });
   await page.addScriptTag({ url: base + '/vendor/demand-signals.js' }); // changes in demand (19 Dec 2026)
   await page.addScriptTag({ url: base + '/vendor/exposure.js' });
+  await page.addScriptTag({ url: base + '/vendor/investigate.js' }); // why the urgent problems happen (31 Dec 2026)
+  await page.addScriptTag({ url: base + '/vendor/sensitivity.js' }); // could a data gap change an ordering decision (31 Dec 2026)
+  await page.addScriptTag({ url: base + '/vendor/change-explain.js' }); // why figures changed since the last report (31 Dec 2026)
   await page.addScriptTag({ url: base + '/scie/js/shadow/insights-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/supplier-behaviour-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/arrival-risk-shadow.js' }).catch(() => null); await page.addScriptTag({ url: base + '/scie/js/shadow/demand-trend-shadow.js' }).catch(() => null); // owner-only supplier behaviour and arrival risk (28 Dec 2026) // SHADOW indicators (28 Dec 2026): kept for the owner only, never printed // the exposure summary at the start of the report (20 Dec 2026)
 
   const summary = await page.evaluate((comment, who, cost, alts) => {
@@ -91,7 +95,7 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
             const sb = S.supplierBehaviourShadow(rows, { atRisk, products: res0.fg });
             out.supplierBehaviour = { behaviours: sb.behaviours.slice(0, 60), insufficient: sb.insufficient.slice(0, 60) }; } }
         catch (e) { out.arrivalRisk = out.arrivalRisk || { error: String(e && e.message || e).slice(0, 120) }; }
-        const a = RS.analyse(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
+        const a = ((r0, rw, op) => { window.__cgResaleIn = { rows: rw, opts: op }; return RS.analyse(r0, rw, op); })(CGEngine.current().result, rows, RS.optionsFromBook ? Object.assign(RS.optionsFromBook(wb, XLSX), { consultantApproved: alts || {} }) /* alternatives the consultant approved (20 Dec 2026) */ : ((b, X) => { const o = { supplierLead: {}, supplierNames: {}, productSupplier: {} }; (b.Sheets.Suppliers ? X.utils.sheet_to_json(b.Sheets.Suppliers, { defval: null }) : []).forEach(r => { if (r.Supplier_ID != null) { o.supplierLead[r.Supplier_ID] = r.Standard_Lead_Time_Days; o.supplierNames[r.Supplier_ID] = r.Supplier_Name; } }); (b.Sheets[RS.SUPPLIER_SHEET] ? X.utils.sheet_to_json(b.Sheets[RS.SUPPLIER_SHEET], { defval: null }) : []).forEach(r => { if (r.SKU != null) o.productSupplier[String(r.SKU).trim()] = r.Supplier; }); return o; })(wb, XLSX) /* the reading before 20 Dec 2026, for checks of older builds */); window.__cgResale = a; // its open orders feed the demand section below
         // the consultant's case page lists the alternative suppliers seen for single-sourced products, to review and approve
         const supName = id => ((a.suppliers || []).find(x => x.id === id) || {}).name || null;
         // the customer's results pages (29 Dec 2026): the same rows as the report's 'Products to reorder' table
@@ -134,6 +138,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       const s = X && X.summarise({ engine: CGEngine.current().result, resale: window.__cgResale || null, demand: dm ? dm.analyse(CGEngine.current().result, { onOrder: oo2 }) : null });
       if (s && s.items.length) { const first = rep.querySelector('.scie-report-sec'), holder = document.createElement('div'); holder.innerHTML = X.reportHtml(s); first ? first.before(holder.firstElementChild) : rep.appendChild(holder.firstElementChild); }
       window.__cgExposure = s || null; // the Free Health Check shows its short version
+      // why the urgent problems are happening (31 Dec 2026): rule-based, from the results above; its section follows the exposure summary
+      try { const IV = window.CGInvestigate, fz = (() => { try { return typeof feas === 'function' ? feas() : null; } catch (e) { return null; } })();
+        const v = IV && IV.investigate({ engine: CGEngine.current().result, resale: window.__cgResale || null, demand: dm ? dm.analyse(CGEngine.current().result, { onOrder: oo2 }) : null, feasibility: fz });
+        if (v && v.problems.length) { const ex = rep.querySelector('.scie-exposure'), first = rep.querySelector('.scie-report-sec'), holder = document.createElement('div'); holder.innerHTML = IV.reportHtml(v);
+          ex ? ex.after(holder.firstElementChild) : first ? first.before(holder.firstElementChild) : rep.appendChild(holder.firstElementChild); }
+        out.investigation = v && v.problems.length ? { problems: v.problems.map(p => ({ key: p.key, area: p.area, tier: p.tier, title: p.title, names: p.names ? p.names.slice(0, 20) : null, products: p.products.length,
+          factors: p.factors.map(f => ({ kind: f.kind, text: f.text })), consequence: { text: p.consequence.text, value: p.consequence.value, measure: p.consequence.measure, basis: p.consequence.basis } })),
+          connections: v.connections.map(c => ({ name: c.name, problems: c.problems.map(k => (v.problems.find(p => p.key === k) || {}).title).filter(Boolean) })) } : null;
+      } catch (e) { out.notes.push('The investigation could not be added: ' + String(e && e.message || e)); }
       out.exposure = s ? s.items.map(i => ({ key: i.key, tier: i.tier, value: i.value, basis: i.basis, products: i.products })) : null;
     } catch (e) { out.notes.push('The exposure summary could not be added: ' + String(e && e.message || e)); }
     // 2. a scope line that is true for the hosted service
@@ -163,6 +176,10 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
       impact: (li.querySelector('.scie-fimpact') || {}).textContent || '', confidence: ((li.querySelector('.scie-fconf') || {}).textContent || '').replace(/^Data confidence:\s*/, ''), status: (li.querySelector('.scie-fstatus') || {}).textContent || null }));
     out.sections = [...rep.querySelectorAll('.scie-report-sec > h2')].map(h => h.textContent.trim()).filter(Boolean); // the sections' own headings, not headings inside panels
     out.cover = ((rep.querySelector('.scie-report-cover [data-cover-for]') || {}).textContent || '').trim();
+    // 31 Dec 2026: a small snapshot of figures SCIE already calculated (stock, orders, sales, cost; no safety stock or reorder point), so the next
+    // report can say why figures changed without running the engine again. 1 Jan 2027: taken last, after the reseller analysis (it holds the
+    // open orders and suppliers), with the units received to date from the customer's purchase-order lines
+    try { out.changeSnap = window.CGChange ? CGChange.snapshot(CGEngine.current().result, window.__cgResale || null, { findings: out.findingsDetail || [], lines: window.__cgResaleIn && window.CGResale ? CGResale.lines(window.__cgResaleIn.rows) : null }) : null; } catch (e) { out.changeSnap = null; }
     return out;
   }, commentary || '', consultant || '', prep.cost || null, alternativesApproved || {});
 
@@ -217,6 +234,16 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   if (!health && previous && previous.demandTrends && summary.demandTrends && !summary.demandTrends.error) {
     try { summary.demandTrendChanges = await page.evaluate((a, b) => window.SCIE_SHADOW && SCIE_SHADOW.compareTrends ? SCIE_SHADOW.compareTrends(a, b) : null, previous.demandTrends, summary.demandTrends); } catch (e) { summary.demandTrendChanges = null; }
   }
+  if (health) delete summary.changeSnap; // the Free Health Check is never compared (31 Dec 2026)
+  // decision sensitivity (31 Dec 2026): paid reports only (never the Free Health Check, to keep its browser time small); at most five
+  // ordering decisions a data gap could change, after the investigation section
+  if (!health) { try { const withMaterials = MFG_SENS.includes((prep.job.case || {}).package); const v = await page.evaluate((withMaterials) => { const S = window.CGSensitivity, I = window.__cgResaleIn; if (!S || (!withMaterials && (!window.__cgResale || !I))) return null;
+      const v = S.check({ engine: CGEngine.current().result, resale: window.__cgResale || null, poRows: I && I.rows, opts: I && I.opts, analyse: window.CGResale && CGResale.analyse, mrpRows: withMaterials && typeof mrp === 'function' ? mrp() : null }), h = v && S.reportHtml(v);
+      if (h) { const rep = document.querySelector('.scie-report'), at = rep && (rep.querySelector('.scie-investigation') || rep.querySelector('.scie-exposure')), d = document.createElement('div'); d.innerHTML = h;
+        if (at) at.after(d.firstElementChild); else if (rep) rep.appendChild(d.firstElementChild); }
+      return v; }, withMaterials);
+    summary.sensitivity = v ? { checked: v.checked, changed: v.changed, more: v.more, items: v.items } : null;
+  } catch (e) { summary.notes = (summary.notes || []).concat(['decision check left out: ' + String(e && e.message || e).slice(0, 120)]); } }
   let monitorPage = null; // the customer's "Since your last report" page (Monitor), from the same comparison as the PDF
   if (!health && previous && previous.findings && summary.findingsDetail) { // SCIE Monitor: "Since your last report", after the executive summary
     try { const diff = withHistory(compareFindings(previous.findings, summary.findingsDetail), previous.history || [previous]), html = sinceLastHtml(diff, previous.date, previous.metrics, summary.metrics);
@@ -224,7 +251,15 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
         if (ex) ex.after(d.firstElementChild); else if (v) v.prepend(d.firstElementChild); }, html); monitorPage = { prevDate: previous.date || null, counts: { new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount }, unchanged: !!diff.unchanged,
           rows: diff.rows.slice(0, 25).map(r => ({ change: r.change, title: r.title, tier: r.tier || null, wasTier: r.wasTier || null, urgency: r.urgency || null, streak: r.streak || null, since: r.since || null, lastSeen: r.lastSeen || null, added: (r.productsAdded || []).length, gone: (r.productsGone || []).length })),
           position: stockPosition(previous.metrics, summary.metrics), next: attentionNext(diff) };
-        summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged }; }
+        summary.sinceLast = { from: previous.caseId || null, new: diff.newCount, back: diff.backCount || 0, continuing: diff.continuingCount, gone: diff.goneCount, unchanged: diff.unchanged };
+        // why it changed (31 Dec 2026): traced from the two reports' stored snapshots, after "Since your last report"; the engine is not run again
+        if (previous.changeSnap && summary.changeSnap) { try {
+          const why = await page.evaluate((a, b, rows) => { if (!window.CGChange) return null; const x = CGChange.explain(a, b, rows), h = x && CGChange.html(x);
+            if (h) { const s = document.querySelector('.scie-since-last'), d = document.createElement('div'); d.innerHTML = h; if (s) s.appendChild(d.firstElementChild); } return x; },
+            previous.changeSnap, summary.changeSnap, diff.rows.map(r => ({ id: r.id, title: r.title, tier: r.tier, change: r.change, productsAdded: r.productsAdded || [], productsGone: r.productsGone || [], products: ((summary.findingsDetail || []).find(f => f.id === r.id) || {}).products || [] })));
+          if (why) { monitorPage.why = { figures: why.figures, findings: why.findings.slice(0, 6), suppliers: why.suppliers.slice(0, 6), data: why.data, note: why.note };
+            summary.changeExplain = { figures: why.figures.length, findings: why.findings.length, suppliers: why.suppliers.length, data: why.data.length }; }
+        } catch (e) { summary.notes = (summary.notes || []).concat(['why figures changed left out: ' + String(e && e.message || e).slice(0, 120)]); } } }
     } catch (e) { summary.notes = (summary.notes || []).concat(['comparison with the last report left out: ' + String(e && e.message || e).slice(0, 120)]); }
   }
   // 30 Dec 2026: each paid report names its package on the cover; the Manufacturing Diagnostic adds "Materials and production"
