@@ -167,7 +167,18 @@ This writes `restore.sql`, already prepared for D1's statement limit.
 
 - **Backups taken:** 4 live encrypted backups, all on 23 Dec 2026 (ledger above).
 - **Restore tests completed:** 4 of 4, each matching every table count, plus an independent re-check of the first backup's stored copy (51311120072).
-- **Monthly schedule:** configured on main (`cron: '23 2 1 * *'`, the 1st of each month at 02:23 UTC); GitHub lists the workflow as **active**. **The first scheduled monthly backup did not run:** GitHub did not start the 1 Jan 2027 02:23 UTC run (checked 05:11 UTC: no run with the event "schedule" exists; the workflow is active and the cron line is unchanged). GitHub does not guarantee scheduled runs and can drop them under load, most often at the start of a month. The last backup remains the owner's run of 26 Dec 2026 (run 51993618312, success). Next scheduled attempt: 1 Feb 2027 02:23 UTC.** A check of it is booked for 05:00 UTC that day. A failure opens a GitHub issue, which emails the owner.
+- **Monthly schedule:** configured on main (`cron: '23 2 1 * *'`, the 1st of each month at 02:23 UTC); GitHub lists the workflow as **active**. **The first scheduled monthly backup ran, 7 h 31 min late, and passed; a separate restore of the kept copy also passed.**
+
+| Run | What | Result |
+| --- | --- | --- |
+| 53122040848 (schedule, due 1 Jan 2027 02:23 UTC, started 09:53 UTC) | Live database exported read-only, encrypted with BACKUP_KEY, kept 90 days (expires 1 Apr 2027), restored into a scratch database | 29 tables, 371 rows, 18 stored file parts (6,623,482 bytes of uploaded files): every table count and total matches; scratch deleted; key shown only as ***; failure notice skipped |
+| 53142095613 (owner-area "verify a kept backup", 1 Jan 2027 13:01 UTC) | The KEPT copy downloaded, decrypted, restored into a new scratch database | SHA-256 matches the manifest; record fingerprints match for users, orgs, cases, orders, subscriptions, entitlements, file_meta and file_blobs; every table count and total matches; scratch deleted |
+
+Uploaded files are stored in the database itself (file_blobs), so the database backup and restore cover them.
+
+**Why it was late:** GitHub starts scheduled workflows on a best-effort basis: at busy times, above all at the top of the hour and on the 1st of the month, a run can start hours late or be skipped. It was not a fault in the workflow. The live site's uptime check shows the same irregular scheduled starts.
+
+**Catch-up (proposed, needs the owner's approval to merge into main):** pull request #4 adds a daily check from the 2nd to the 28th at 04:47 UTC that takes the month's backup only if none is kept yet, so a late or skipped schedule no longer means a missed month, and there is still one backup a month.** A check of it is booked for 05:00 UTC that day. A failure opens a GitHub issue, which emails the owner.
 - **Retention:** 90 days per backup (`retention-days: 90`).
 
 ## Public repository: what anyone can see (recorded 24 Dec 2026; no change made)
