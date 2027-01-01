@@ -68,8 +68,8 @@ const SC = [
    draw(L, t, b) { up(b.a, t, .1); up(b.b, t, S('value', 1) - .1); up(b.c, t, S('value', 1) + .9, 20); } },
  { id: 'end', tail: 2.6, build(L, b) { b.l = el('div', '', '<span class="logo">CG</span>', 'position:absolute;left:480px;top:250px');
      b.a = el('div', 'big', 'Smarter Decisions.', 'top:480px;font-size:90px;text-align:center'); b.b = el('div', 'big', 'A More Resilient<br>Supply Chain.', 'top:600px;font-size:90px;text-align:center;color:var(--sage)');
-     b.u = el('div', '', '<span style="display:inline-block;background:var(--green-2);padding:24px 40px;border-radius:16px;font-size:40px;font-weight:700">chain-genius-consulting.pages.dev</span>', 'position:absolute;left:0;right:0;top:900px;text-align:center');
-     b.n = el('div', '', 'Chain Genius Consulting · Supply Chain Genius', 'position:absolute;left:0;right:0;top:1040px;text-align:center;font-size:26px;color:var(--mist)'); L.append(b.l, b.a, b.b, b.u, b.n); },
+     b.u = el('div', '', '<span style="display:inline-block;background:var(--green-2);padding:24px 40px;border-radius:16px;font-size:40px;font-weight:700">Start with a free Health Check</span><div style="margin-top:22px;font-size:30px;color:var(--mist)">chain-genius.mckinlay-benn.workers.dev</div>', 'position:absolute;left:0;right:0;top:880px;text-align:center');
+     b.n = el('div', '', 'Chain Genius Consulting · Supply Chain Genius', 'position:absolute;left:0;right:0;top:1120px;text-align:center;font-size:26px;color:var(--mist)'); L.append(b.l, b.a, b.b, b.u, b.n); },
    draw(L, t, b) { up(b.l, t, .05); up(b.a, t, .2); up(b.b, t, S('end', 1) - .1); up(b.u, t, S('end', 1) + 1.0); up(b.n, t, S('end', 1) + 1.5, 10); } },
 ];
 SC.filter(s => ['position', 'risk', 'buy', 'demand', 'suppliers', 'why'].includes(s.id)).forEach(s => { const b0 = s.build; s.build = (L, b) => { b0(L, b); L.appendChild(el('div', 'tag', 'Real product · fictional demonstration business')); }; });
