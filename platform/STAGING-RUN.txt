@@ -46,3 +46,4 @@ Run: build status
 Run: demo seed rebuild: monitor-monthly
 Run: demo seed
 Run: journey
+Run: journey

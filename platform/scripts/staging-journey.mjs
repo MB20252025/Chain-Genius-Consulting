@@ -143,7 +143,22 @@ const pdfTxt = buf => { const f = '/tmp/stg-' + Date.now() + '.pdf'; try { fs.wr
   const want = { since: /Since your last report/, position: /Your stock position/, excess: /Excess stock value/ }, missing = Object.keys(want).filter(k => !(mT && want[k].test(mT)));
   ok(g.status === 201 && n === af.length && mm.data.status === 'complete' && sm.status === 200 && mT && !missing.length,
     'I4 a Monitor refresh is built on staging and compares itself with the released Diagnostic, including the stock position', { g: g.status, n, m: mm.data.status, s: sm.status, built: !!mrep, pdf: !!mT, missing, sinceLast: mrep && mrep.summary && mrep.summary.sinceLast, metrics: mrep && mrep.summary && mrep.summary.metrics, at: mT ? mT.slice(Math.max(0, mT.indexOf('Since') - 50), mT.indexOf('Since') + 400) : null });
-  ok(MA.demandChanges && MA.demandChanges.comparable === false && /same months/.test(MA.demandChanges.reason) && mT && !/Demand trends|no trend claimed/.test(mT), 'I5 Monitor demand trends are compared internally only, and with the same files claim no change ("same months")', MA.demandChanges); }
+  ok(MA.demandChanges && MA.demandChanges.comparable === false && /same months/.test(MA.demandChanges.reason) && mT && !/Demand trends|no trend claimed/.test(mT), 'I5 Monitor demand trends are compared internally only, and with the same files claim no change ("same months")', MA.demandChanges);
+  // I6 (1 Jan 2027): the investigation capabilities on staging, as the customer receives them: the Diagnostic carries the root-cause
+  // investigation and the decision check, the Monitor refresh explains why figures changed, the Free Health Check carries none, and no
+  // restricted calculation or the stored snapshot reaches any results page, history or PDF
+  const RESTRICTED = /SCIE-calculated|ROP \((?:recommended|calculated)\)|SafetyRecalc|ROPRecalc|[Cc]alculated ROP is|"(?:ssR|ropR|ropGap|ssU|ropU)"|changeSnap/;
+  const res1 = async (c) => { const f = ((await cu.get(`/api/cases/${c}`)).data.files || []).filter(x => x.kind === 'report').at(-1); if (!f) return {};
+    const m = await cu.get(`/api/cases/${c}/files/${f.id}/results`), pdf = await cu.get(`/api/cases/${c}/files/${f.id}/download`); let areas = '';
+    for (const a of ['stock', 'money', 'forecast', 'buy', 'suppliers', 'data', 'excel']) { const r0 = await cu.get(`/api/cases/${c}/files/${f.id}/results/${a}`); if (r0.status === 200) areas += JSON.stringify(r0.data); }
+    return { j: m.data || {}, raw: JSON.stringify(m.data || {}) + areas, t: pdf.status === 200 ? pdfTxt(pdf.data) : null }; };
+  const H = await res1(hc), D = await res1(dg), M = await res1(mc), hist = JSON.stringify((await cu.get('/api/history')).data || {});
+  const ov = x => (x.j && x.j.overview) || {}, has = (x, k) => k === 'inv' ? !!(ov(x).investigation && (ov(x).investigation.problems || []).length) : k === 'sens' ? !!(ov(x).sensitivity && ov(x).sensitivity.checked) : !!(x.j && x.j.monitor && x.j.monitor.why);
+  const pdfHas = (x, re) => !!(x.t && re.test(x.t)), INV = /Why these problems are happening/, SENS = /How sure are the ordering decisions/, WHY = /Why it changed/;
+  const got = { hc: [has(H, 'inv'), has(H, 'sens'), pdfHas(H, INV), pdfHas(H, SENS)], dg: [has(D, 'inv'), has(D, 'sens'), pdfHas(D, INV), pdfHas(D, SENS)], mon: [has(M, 'why'), pdfHas(M, WHY)],
+    leak: [H, D, M].some(x => RESTRICTED.test(x.raw || '') || (x.t && /SCIE-calculated|ROP \((?:recommended|calculated)\)|[Cc]alculated ROP is/.test(x.t))) || RESTRICTED.test(hist) };
+  ok(got.hc.every(v => !v) && got.dg.every(Boolean) && got.mon.every(Boolean) && !got.leak,
+    'I6 investigations on staging: the Diagnostic shows why the urgent problems happen and how sure its ordering decisions are (portal and PDF), the Monitor refresh explains why figures changed, the Free Health Check has none, and nothing restricted reaches results, history or PDFs', got); }
 
 // ---- 7. screens: phone and desktop ------------------------------------------------------------------------------------------
 let br; try { const pptr = require('puppeteer-core'); br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
