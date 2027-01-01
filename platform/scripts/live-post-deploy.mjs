@@ -27,3 +27,8 @@ const home = await fetch(BASE + '/', { redirect: 'follow' }).then(r => r.text())
 step('home page sharing tags', { title: (home.match(/<title>([^<]*)/) || [])[1], canonical: (home.match(/rel="canonical" href="([^"]+)"/) || [])[1], ogTitle: /property="og:title"/.test(home), ogImage: /property="og:image"/.test(home), twitter: /name="twitter:card"/.test(home) });
 step('live price links stored (count only)', ((d1("SELECT COUNT(*) n FROM prices WHERE stripe_price IS NOT NULL AND stripe_price<>''") || [])[0] || {}).n ?? 'not read');
 step('real orders by status (counts only, test orders excluded)', d1("SELECT status, COUNT(*) n FROM orders WHERE test=0 GROUP BY status") || []);
+// release 2 pre-check (1 Jan 2027): the cases the new scheduled repair would give a build (analysing, submitted, no build since
+// submission), and every build still open; case ids, packages and dates only (no names), read-only
+step('cases the scheduled repair would build (ids only)', d1("SELECT c.id, c.package, c.submitted_at, o.test, o.showcase FROM cases c JOIN orgs o ON o.id=c.org_id WHERE c.status='analysing' AND c.example IS NULL AND c.submitted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM render_jobs j WHERE j.case_id=c.id AND (j.status IN ('queued','running') OR j.created_at >= c.submitted_at))") || 'not read');
+step('builds still open', d1("SELECT id, case_id, status, attempts, created_at, substr(error,1,80) error FROM render_jobs WHERE status IN ('queued','running')") || 'not read');
+step('cases by status (counts only, test and showcase businesses excluded)', d1("SELECT c.status, COUNT(*) n FROM cases c JOIN orgs o ON o.id=c.org_id WHERE o.test=0 AND o.showcase=0 AND c.example IS NULL GROUP BY c.status") || 'not read');
