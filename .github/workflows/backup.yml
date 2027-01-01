@@ -8,7 +8,8 @@
 # workflow on any other branch cannot obtain the credentials.
 #
 # Runs:
-#   - schedule: the 1st of every month at 02:23 UTC: LIVE database, exported read-only, encrypted with BACKUP_KEY, kept 90 days,
+#   - schedule: the 1st of every month at 02:23 UTC, and a catch-up check each day from the 2nd to the 28th at 04:47 UTC that takes
+#     the month's backup only if none is kept yet (GitHub can start a scheduled run late or skip it): LIVE database, exported read-only, encrypted with BACKUP_KEY, kept 90 days,
 #     restore-tested in a separate scratch database, then the scratch database is deleted;
 #   - "Run workflow" (GitHub app: Actions > Encrypted backup > Run workflow, branch main): "backup live now", or
 #     "verify a kept backup" (with the run id): a separate run downloads that kept backup, decrypts it, restores it into a new
@@ -21,6 +22,9 @@ name: Encrypted backup
 on:
   schedule:
     - cron: '23 2 1 * *'
+    # catch-up (1 Jan 2027): GitHub can start a scheduled run hours late or skip it when busy (1 Jan 2027: 7 h 31 min late), so each
+    # day from the 2nd to the 28th a quiet-minute run checks whether this month's backup exists and takes it only if it does not
+    - cron: '47 4 2-28 * *'
   workflow_dispatch:
     inputs:
       action:
@@ -57,9 +61,15 @@ jobs:
         env:
           ACTION: ${{ github.event.inputs.action }}
           RUN_ID: ${{ github.event.inputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           case "$GITHUB_EVENT_NAME" in
-            schedule) MODE=live; echo "Scheduled monthly backup of the live database.";;
+            schedule) MODE=live
+              # one backup a month: if this month's encrypted backup is already kept (as a download of this workflow), there is nothing to do
+              MONTH=$(date -u +%Y-%m); HAVE=$(node -e "const [m]=process.argv.slice(1),h={Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},api='https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY;(async()=>{const r=await (await fetch(api+'/actions/workflows/backup.yml/runs?status=success&per_page=50&created=%3E%3D'+m+'-01',{headers:h})).json();if(!Array.isArray(r.workflow_runs))throw 0;for(const run of r.workflow_runs||[]){const a=await (await fetch(api+'/actions/runs/'+run.id+'/artifacts',{headers:h})).json();const k=(a.artifacts||[]).find(x=>!x.expired&&x.name.startsWith('cg-backup-chain-genius-'+m));if(k){console.log(k.name);return}}console.log('')})().catch(()=>{console.log('check-failed')})" "$MONTH")
+              if [ "$HAVE" = check-failed ]; then echo "Could not list this month's backups: taking one to be safe.";
+              elif [ -n "$HAVE" ]; then MODE=none; echo "This month's backup is already kept ($HAVE): nothing to do.";
+              else echo "Monthly backup of the live database (no backup kept yet for $MONTH)."; fi;;
             workflow_dispatch) if [ "$ACTION" = "verify a kept backup" ]; then MODE=stored; FROM="$RUN_ID"; else MODE=live; fi;;
             push) LAST=$(grep -E '^Request:' CANDIDATE-REQUEST.txt | tail -1 | tr -d '\r')
                   case "$LAST" in "Request: backup live") MODE=live;; "Request: verify stored backup "*) MODE=stored; FROM="${LAST#Request: verify stored backup }";; *) MODE=none;; esac;;
