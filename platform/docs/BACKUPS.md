@@ -133,6 +133,15 @@ node platform\scripts\backup.mjs decrypt cg-backup-...cgbk restore.sql
 
 This writes `restore.sql`, already prepared for D1's statement limit.
 
+## Before every production release (required: the terms promise backups "before major updates")
+
+1. On the day of the deploy, before approving it: Actions › Encrypted backup › Run workflow (branch main) › "backup live now".
+2. Wait until the run is green. It restore-tests the backup itself; its log shows the table and row counts and "restore test matched".
+3. Record the run id in that release's deploy plan (for example `docs/DEPLOY-PLAN-2.md`), then approve the deploy.
+
+What has been done so far: releases #35 and #36 (26–27 Dec 2026) followed backups 51991566243 and 51993618312, both kept until 26 Mar 2027.
+A backup taken this way also counts as that month's backup for the catch-up check (PR #4), so it never leads to a duplicate.
+
 ## Restoring (live: only with the owner's separate explicit approval)
 
 1. Pick the backup, and record which data would be lost: anything changed after the backup time.
