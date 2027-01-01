@@ -75,17 +75,63 @@ approves the deploy run in GitHub.
   the owner's December verification businesses, the owner may mark them as test before launch (owner decision; nothing changed).
 - **Home page sharing tags:** `og:image` was missing. The candidate now has a sharing image on every public page.
 
-## Release steps
+## Reconciliation (1 Jan 2027, 22:15): 147 commits since 19bf1ac
 
-1. **Staging evidence complete:** the journey passes whole (I6 and I7 included) and the demo seed passes, on the candidate commit.
-2. **Test approvals:** `platform-tests-approved-10` and `v0.7-tests-approved-23` are published; both guards show 0 pending.
-3. **Pre-deploy backup:** taken the same day as the deploy (Actions › Encrypted backup › Run workflow › "backup live now"),
-   restore-tested by the run itself.
-4. **Deploy:** add the request line above, then approve the run in GitHub (the production environment needs the owner). Migration
-   0016 is applied by the run.
+The 127 reviewed commits are unchanged. 20 commits came after the review. Five change what customers or the deploy see; each was
+reviewed and checked when it was made:
+
+| Commit | Change | Check |
+|---|---|---|
+| 5e8df6f | Investigations name both lead times when they differ (wording only) | Engine investigation tests 29/29; platform investigations 100/100 |
+| 2f153c0 | Results menu class renamed (rs-bar to rs-nav), so bar charts draw correctly | Local results and browser suites 11 + 53 passed; pages looked at on phone and desktop |
+| 33dcf0f | `deploy.yml` no longer lists R2 buckets (informational step only) | YAML valid; no other deploy step changed |
+| d09eb5c | Sharing image and tags on 22 public pages | Site static 12 and links 18 passed |
+| 768f939 | PDF: shaded note no longer covers text | Locally rebuilt Stock report checked |
+
+The other 15 are documents, the read-only live check script and staging run requests. No migration was added after 0016.
+
+## The two businesses neither test nor showcase (read-only run 53204820278, approved by the owner)
+
+| Business | Created | Evidence | What it is | Customer? | Revenue? |
+|---|---|---|---|---|---|
+| `o_866b…d807` | 20 Dec 2026 11:43 | One member on a fictional `.internal` address; one Health Check of five files; submitted with the message "Live test with fictional data: please treat as a test"; its 5 emails were held as fictional (none sent); no orders, entitlements, subscriptions or quotes | The automated live journey check of 20 Dec (`scripts/live-journey.mjs`) | No | No (no orders) |
+| `o_7127…436d` | 23 Dec 2026 15:07 | One member on the owner's `LIVE_TEST_EMAIL` address; the same five fictional files (identical sizes); report titled "(fictional live email test)"; submitted as "Live email test with fictional data"; its 4 emails were sent to the test address; no orders, entitlements, subscriptions or quotes | The owner-approved controlled email test of 22–23 Dec | No | No (no orders) |
+
+**Effect today:** the owner area counts 2 customers and 2 real report-ready cases; both are these tests. Revenue is unaffected.
+
+**To correct (owner decision, not done):** mark both businesses as test. This needs one approved, read-then-write production database
+update, because the owner area has no "mark as test" button. After it:
+- both are left out of customer counts, the funnel, the weekly summary and revenue;
+- their users can no longer sign in directly, because test-business accounts open only through the owner's Test Centre;
+- the live email test (`VERIFY.txt` "Request: email test") would then need the Test Centre business instead of `LIVE_TEST_EMAIL`;
+- nothing is deleted, and their cases, files and reports stay until the normal retention period ends.
+
+Closing a business does not remove it from the counts, and deleting one would be irreversible, so neither is recommended.
+
+## Release steps (production deploy approved by the owner, 1 Jan 2027 22:07)
+
+1. **Staging evidence on the candidate:** the journey passes whole, including I6 (Investigations) and I7 (TrueType fonts), and the
+   demo seed passes. Staging runs the candidate (0b926d6 or later, product code unchanged since). This runs after staging's browser
+   allowance resets at 00:00 UTC. A product failure stops the release.
+2. **Test approvals:** `platform-tests-approved-10` and `v0.7-tests-approved-23` show as pending, not failed, in both guards. They
+   do not stop a deploy and can be published after it.
+3. **Pre-deploy backup, the same night:** Claude starts Actions › Encrypted backup › "backup live now" on main. The run must be green,
+   with "restore test matched". Its run id is recorded below before the deploy starts.
+4. **Deploy:** Claude adds the line `Request: deploy chain genius with live payments` to `platform/DEPLOY-REQUEST.txt`. The workflow
+   accepts only this exact line while the production `STRIPE_SECRET_KEY` holds a live key, and it keeps that key as it is. **It does
+   not open checkout:** that also needs the webhook secret and linked prices, and neither is stored. The run then waits for the
+   owner's approval of the `production` environment in GitHub, which GitHub does not let Claude give. The run applies migration 0016.
 5. **After the deploy:**
-   - the read-only site check (`platform/SITE-CHECK.txt`);
-   - the read-only database check (`verify.yml`, owner approval);
-   - Owner area › Payments still shows "not connected".
-6. **Rollback if needed:** `platform/ROLLBACK-REQUEST.txt` returns the Worker to the previous version. Migration 0016 is additive,
-   so the previous version runs on the migrated database unchanged.
+   - the read-only site check (`platform/SITE-CHECK.txt`, no approval needed);
+   - the read-only live check (`VERIFY.txt`, owner approval), which must show migrations 0001–0016, the new commit, health 200, the
+     same 2 report-ready cases and the showcase, 0 Stripe settings and 0 price links;
+   - the owner signs in with two-step verification and opens Owner area › Queue and a released report's results pages.
+6. **Rollback if needed:** `Request: roll back chain genius` in `platform/ROLLBACK-REQUEST.txt` (owner approval) returns the Worker to
+   the previous version. Migration 0016 is additive, so the previous version runs on the migrated database. If data were ever damaged,
+   D1 Time Travel or the pre-deploy backup restores it, each only with the owner's separate approval.
+
+## Evidence of this release
+
+- Pre-deploy backup: _to be recorded_
+- Deploy run, commit and Worker version: _to be recorded_
+- Post-deploy checks: _to be recorded_
