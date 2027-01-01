@@ -78,6 +78,23 @@
       <table class="cg-table cg-stack"><thead><tr><th>Report</th><th>Act now</th><th>Act this week</th><th>All findings</th><th>Since the one before</th></tr></thead><tbody>
       ${R.map(r => `<tr><td data-label="Report"><a href="#/case/${esc(r.caseId)}">${esc(dt(r.releasedAt))}</a> · ${esc(r.title || '')}</td><td data-label="Act now">${n(r.actNow)}</td><td data-label="Act this week">${n(r.thisWeek)}</td><td data-label="All findings">${n(r.findings)}</td><td data-label="Since before">${esc(ch(r.change))}</td></tr>`).join('')}</tbody></table></section>`;
   }
+  /* Latest results on sign-in (1 Jan 2027): the newest report with results pages, with a direct link to each results area, so a customer
+     sees what SCIE found and where to look straight away. Areas the package does not include are muted with the package that adds them. */
+  async function latestResults() {
+    const box = document.getElementById('latest-results'); if (!box) return;
+    try {
+      const { reports: rs } = await api('/api/reports'), r = (rs || []).filter(x => x.current && !x.example).sort((a, b) => String(b.releasedAt).localeCompare(String(a.releasedAt)))[0]; if (!r) return;
+      const R = await api(`/api/cases/${r.caseId}/files/${r.id}/results`); if (!R || !(R.v >= 3)) return;
+      const o = R.overview || {}, locked = new Set([...(R.locked || []), ...((R.locked || []).length ? ['why'] : [])]), why = (o.investigation && (o.investigation.problems || []).length) || (o.sensitivity && o.sensitivity.checked);
+      const areas = [['overview', 'Overview'], ...(R.monitor ? [['since', 'Changes over time']] : []), ['why', 'Investigations'], ['stock', 'Stock health & risk'], ['money', 'Money in stock'], ['forecast', 'Forecasts & accuracy'], ['buy', 'What to buy'], ['suppliers', 'Suppliers'], ['make', 'Materials & production'], ['data', 'Your data']]
+        .filter(([k]) => k === 'overview' || k === 'since' || (R.areas || []).includes(k) || locked.has(k) || (k === 'why' && why));
+      const top = (o.findings || [])[0], base = `#/results/${esc(r.caseId)}/${esc(r.id)}/`;
+      box.innerHTML = `<section class="cg-card cg-latest"><div class="cg-latest-head"><div><p class="rs-kicker">Your latest results</p><h2>${esc(r.title)}</h2><p class="cg-hint">${esc(r.packageName)} · released ${date(r.releasedAt)}</p></div>
+        <a class="cg-btn" href="${base}overview">Open your results</a></div>
+        ${top ? `<p class="cg-latest-top"><span class="rs-tier rs-${/now/i.test(top.tier || '') ? 'now' : /week/i.test(top.tier || '') ? 'week' : 'mon'}">${esc(top.tier || '')}</span> <b>${esc(top.title)}</b></p>` : ''}
+        <nav class="cg-latest-areas" aria-label="Results areas">${areas.map(([k, l]) => `<a href="${base}${k}"${locked.has(k) ? ' class="is-more"' : ''}>${esc(l)}${locked.has(k) ? `<small>${k === 'make' ? 'Manufacturing' : 'Diagnostic'}</small>` : ''}</a>`).join('')}</nav></section>`;
+    } catch (e) { /* the rest of the dashboard does not depend on this */ }
+  }
   async function home() {
     const { cases } = await api('/api/cases'), hist = await api('/api/history').catch(() => null);
     /* the next step, always at the top (20 Dec 2026, customer-journey audit): a new customer is pointed to the Free Health Check;
@@ -86,7 +103,7 @@
     const pick = own.find(c => c.status === 'more-data') || own.find(c => c.status === 'report-ready' && c.package === 'health-check' && !own.some(x => x.upgradedFrom === c.id)) || own.find(c => c.status === 'draft');
     const next = !own.length ? `<section class="cg-card cg-next"><h2>Start here: your Free Health Check</h2><p>Send the stock, sales and purchasing exports your system already produces. SCIE checks them and sends you a short report: your headline stock position, where the business is exposed, and the five things to look at first. Free, one per business, no obligation.</p><p><button type="button" class="cg-btn" id="starthc">Start my Free Health Check</button> <a href="help.html" target="_blank" rel="noopener">What to send</a></p><p class="cg-msg" id="starthc-msg"></p></section>`
       : pick ? `<section class="cg-card cg-next"><h2>Your next step</h2><p>${pick.status === 'more-data' ? `SCIE needs a little more information for <strong>${esc(pick.title)}</strong>.` : pick.status === 'report-ready' ? `Your Free Health Check is ready. Read it, then see what the full Diagnostic adds: nothing to upload again.` : `<strong>${esc(pick.title)}</strong> has not been sent yet. Finish the matching and send it when you are ready.`}</p><p><a class="cg-btn" href="#/case/${esc(pick.id)}">${pick.status === 'report-ready' ? 'Open my Health Check' : pick.status === 'more-data' ? 'See what is needed' : 'Continue'}</a></p></section>` : '';
-    view.innerHTML = banners() + next + historyCard(hist) + `<h1>Your assessments</h1>
+    view.innerHTML = banners() + next + '<div id="latest-results"></div>' + historyCard(hist) + `<h1>Your assessments</h1>
       ${CAT.monitor && CAT.monitor.refresh && CAT.monitor.refresh.available && !cases.some(c => c.package === 'monitor' && ['draft', 'more-data'].includes(c.status)) ? `<section class="cg-card cg-next"><h2>Your SCIE Monitor refresh is ready</h2><p>This month's refresh is available until ${date(CAT.monitor.refresh.until)}. Upload your updated stock, sales and purchasing exports: your saved matching is reused, so it takes a few minutes. An unused refresh does not carry over.</p><button type="button" class="cg-btn" id="startmon">Start my SCIE Monitor refresh</button> <span class="cg-msg" id="startmon-msg"></span></section>` : ''}
       ${cases.length ? `<div class="cg-list">${cases.map(c => `<a class="cg-item" href="#/case/${esc(c.id)}"><strong>${esc(c.title)}</strong> ${badge(c.status)}<span class="cg-hint">${esc(c.packageName)} · ${esc(c.id)} · started ${date(c.createdAt)}</span></a>`).join('')}</div>` : '<p>You have no assessments yet.</p>'}
       <section class="cg-card"><h2>Start a new assessment</h2><form id="new"><label>Package <select name="package">${Object.entries(PKG()).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
@@ -103,6 +120,7 @@
         ${b.quality ? `<p class="cg-qc cg-qc-${esc(b.quality.expected)}"><strong>Expected quality: ${esc(b.quality.expected.toUpperCase())}</strong> ${esc(b.quality.why)}</p>` : ''}
         <button type="button" class="cg-btn cg-small" data-ex="${esc(b.id)}">Try this example</button> <span class="cg-msg" id="ex-${esc(b.id)}"></span></article>`).join('')}</div></section>`);
     document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => tryExample(mf.find(x => x.id === b.dataset.ex), b));
+    latestResults();
     wireBanners();
     { const sm = document.getElementById('startmon'); if (sm) sm.onclick = async () => { busy(sm, true); try { const r = await api('/api/cases', { method: 'POST', body: { package: 'monitor' } }); location.hash = '#/case/' + r.id; } catch (e) { msg(document.getElementById('startmon-msg'), e.message, 'err'); busy(sm, false); } }; }
     { const sh = document.getElementById('starthc'); if (sh) sh.onclick = async () => { busy(sh, true); try { const r = await api('/api/cases', { method: 'POST', body: { package: 'health-check', title: 'Free Health Check' } }); location.hash = '#/case/' + r.id; } catch (err) { busy(sh, false); msg(document.getElementById('starthc-msg'), err.message, 'err'); } }; }

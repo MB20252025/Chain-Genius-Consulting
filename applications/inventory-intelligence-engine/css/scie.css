@@ -383,7 +383,7 @@ body.scie-hosted [data-act="record-save"] { display: none !important; }
 @media (max-width: 640px) { .scie-exec-grid { grid-template-columns: 1fr; } }
 @media print {
   body.scie-print-diagnostic .scie-report-exec { break-before: page; } body.scie-print-diagnostic .scie-exec-top tr { break-inside: avoid; } body.scie-print-diagnostic .scie-report table .scie-note { font-size: inherit; }
-  @page { margin: 14mm 12mm 16mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 8pt; color: #4b5a68; } @bottom-left { content: "Chain Genius Consulting · SCIE"; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 8pt; color: #4b5a68; } }
+  @page { margin: 14mm 12mm 16mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: "Inter Print", Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 8pt; color: #4b5a68; } @bottom-left { content: "Chain Genius Consulting · SCIE"; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; font-size: 8pt; color: #4b5a68; } }
 }
 
 .scie-glossary { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 0; } .scie-glossary dt { font-weight: 600; } .scie-glossary dd { margin: 0 0 4px; } @media (max-width: 640px) { .scie-glossary { grid-template-columns: 1fr; } }
@@ -426,8 +426,22 @@ table.scie-cases td { overflow-wrap: anywhere; }
    Diagnostic, Monitor). Layout and wording are unchanged; this sets the brand typeface, a white page, a branded cover on its own page,
    and quieter, more readable tables and headings. The on-screen engine is not affected. */
 @font-face { font-family: "Inter"; src: url("../../resources/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+/* PDF reports (1 Jan 2027): fixed-weight copies of Inter, made from the same variable font. Chrome embeds a variable font in a PDF as Type 3
+   glyphs, which some phone PDF viewers draw badly (the "ff" in "Affected" showed as "Afected") and which double the file size; fixed
+   weights embed as ordinary TrueType. Used for printing only; the screen keeps the variable font. */
+@font-face { font-family: "Inter Print"; src: url("../../resources/fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Inter Print"; src: url("../../resources/fonts/inter-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: block; }
+@font-face { font-family: "Inter Print"; src: url("../../resources/fonts/inter-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: block; }
+@font-face { font-family: "Inter Print"; src: url("../../resources/fonts/inter-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: block; }
+/* and any text that names "Inter" directly: in print, the same fixed weights stand in for the variable font */
 @media print {
-  body.scie-print-findings { --cg-font: "Inter", system-ui, "Segoe UI", Roboto, Arial, sans-serif; --cg-bg: #fff; --cg-line: #dfe6e1;
+  @font-face { font-family: "Inter"; src: url("../../resources/fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: "Inter"; src: url("../../resources/fonts/inter-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: block; }
+  @font-face { font-family: "Inter"; src: url("../../resources/fonts/inter-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: block; }
+  @font-face { font-family: "Inter"; src: url("../../resources/fonts/inter-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: block; }
+}
+@media print {
+  body.scie-print-findings { --cg-font: "Inter Print", "Inter", system-ui, "Segoe UI", Roboto, Arial, sans-serif; --cg-bg: #fff; --cg-line: #dfe6e1;
     font-family: var(--cg-font); background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-feature-settings: "tnum" 1, "cv11" 1; }
   body.scie-print-findings main, body.scie-print-findings .scie-view, body.scie-print-findings #scie-app { background: #fff !important; }
   body.scie-print-findings .scie-card, body.scie-print-findings .scie-report-sec .scie-card { box-shadow: none !important; }
