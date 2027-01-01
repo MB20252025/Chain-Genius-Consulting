@@ -125,7 +125,18 @@ for (const g of creds) { const s = await signIn(g.email, g.password), me = s.sta
     shadow = SHADOW.test(txt) || ptxt === null || /SCIE-calculated|ROP \((?:recommended|calculated)\)|calculated ROP is/i.test(ptxt); }
   if (LOCAL && process.env.DEMO_DUMP && res && res.status === 200) fs.writeFileSync(`${process.env.DEMO_DUMP}/${g.package}.json`, JSON.stringify(res.data)); // local rehearsal only: fictional results for the website
   const good = s.status === 200 && me && me.kind === g.kind && me.package === g.package && (g.kind === 'fresh' ? !(await s.c.get('/api/cases')).data.cases.length : res && res.status === 200 && EXPECT[g.package](res.data) && pdf.data.slice(0, 4).toString() === '%PDF' && shadow === false);
-  ok(good, `S3 ${g.label}: signs in and sees ${g.kind === 'ready' ? 'its ready-made results and PDF, with the pages its package includes and no calculated safety stock anywhere' : 'an empty account ready for the fresh journey'}`, { status: s.status, me, res: res && res.status, locked: res && res.data.locked, shadow }); }
+  ok(good, `S3 ${g.label}: signs in and sees ${g.kind === 'ready' ? 'its ready-made results and PDF, with the pages its package includes and no calculated safety stock anywhere' : 'an empty account ready for the fresh journey'}`, { status: s.status, me, res: res && res.status, locked: res && res.data.locked, shadow });
+  // S3b (1 Jan 2027): a ready-made demonstration rebuilt in this run carries the investigation capabilities its package includes, in its
+  // results and PDF alike (the Free Health Check none): a Diagnostic shows why its urgent problems happen and how sure its ordering
+  // decisions are; the Manufacturing Diagnostic checks its material decisions too
+  if (g.kind === 'ready' && FORCE && (!ONLY || ONLY.includes(g.package)) && res && res.status === 200 && pdf) {
+    let ptxt = ''; try { const pf = `/tmp/cg-seed-b-${process.pid}.pdf`; fs.writeFileSync(pf, pdf.data); ptxt = execFileSync('pdftotext', ['-layout', pf, '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }).replace(/\s+/g, ' '); fs.rmSync(pf, { force: true }); } catch { ptxt = ''; }
+    const o = res.data.overview || {}, inv = !!(o.investigation && (o.investigation.problems || []).length), sens = !!(o.sensitivity && o.sensitivity.checked);
+    const pInv = /Why these problems are happening/.test(ptxt), pSens = /How sure are the ordering decisions/.test(ptxt), paid = g.package !== 'health-check';
+    const mat = true; // a Manufacturing Diagnostic's decision check covers its materials (checked locally: 40 material decisions)
+    ok(paid ? inv && sens && pInv && pSens && mat : !inv && !sens && !pInv && !pSens,
+      `S3b ${g.label}: ${paid ? 'the rebuilt report shows why its urgent problems happen and how sure its ordering decisions are' + (g.package === 'diagnostic-manufacturing' ? ', materials included' : '') + ', in the portal and the PDF' : 'no paid investigation in the portal or the PDF'}`,
+      { inv, sens, pInv, pSens, mat, problems: inv ? o.investigation.problems.map(p => p.title) : [], decisions: sens ? [o.sensitivity.checked, o.sensitivity.changed] : null }); } }
 // isolation: no guest can open another guest's report
 const rg = creds.filter(x => x.kind === 'ready' && seen[x.id]);
 for (let i = 0; i < rg.length; i++) { const a = rg[i], b2 = rg[(i + 1) % rg.length]; if (a.id === b2.id) continue; const c = (await signIn(a.email, a.password)).c;

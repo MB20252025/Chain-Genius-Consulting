@@ -155,10 +155,12 @@ const pdfTxt = buf => { const f = '/tmp/stg-' + Date.now() + '.pdf'; try { fs.wr
   const H = await res1(hc), D = await res1(dg), M = await res1(mc), hist = JSON.stringify((await cu.get('/api/history')).data || {});
   const ov = x => (x.j && x.j.overview) || {}, has = (x, k) => k === 'inv' ? !!(ov(x).investigation && (ov(x).investigation.problems || []).length) : k === 'sens' ? !!(ov(x).sensitivity && ov(x).sensitivity.checked) : !!(x.j && x.j.monitor && x.j.monitor.why);
   const pdfHas = (x, re) => !!(x.t && re.test(x.t)), INV = /Why these problems are happening/, SENS = /How sure are the ordering decisions/, WHY = /Why it changed/;
-  const got = { hc: [has(H, 'inv'), has(H, 'sens'), pdfHas(H, INV), pdfHas(H, SENS)], dg: [has(D, 'inv'), has(D, 'sens'), pdfHas(D, INV), pdfHas(D, SENS)], mon: [has(M, 'why'), pdfHas(M, WHY)],
+  // the investigation covers urgent stock and cash problems: it is required exactly when the Diagnostic's exposure summary holds one
+  const urgentKeys = /^(stockout|critical|purchases|excess|orders-into-excess|overdue)$/, urgent = (ov(D).exposure || []).filter(e => urgentKeys.test(e.key) && /now|week/i.test(e.tier || '')).map(e => e.key + ':' + e.tier);
+  const got = { hc: [has(H, 'inv'), has(H, 'sens'), pdfHas(H, INV), pdfHas(H, SENS)], dg: [has(D, 'inv') === pdfHas(D, INV) && (urgent.length ? has(D, 'inv') : true), has(D, 'sens'), pdfHas(D, SENS)], urgent, investigation: (ov(D).investigation || {}).problems ? ov(D).investigation.problems.map(p => p.title) : 'none', mon: [has(M, 'why'), pdfHas(M, WHY)],
     leak: [H, D, M].some(x => RESTRICTED.test(x.raw || '') || (x.t && /SCIE-calculated|ROP \((?:recommended|calculated)\)|[Cc]alculated ROP is/.test(x.t))) || RESTRICTED.test(hist) };
   ok(got.hc.every(v => !v) && got.dg.every(Boolean) && got.mon.every(Boolean) && !got.leak,
-    'I6 investigations on staging: the Diagnostic shows why the urgent problems happen and how sure its ordering decisions are (portal and PDF), the Monitor refresh explains why figures changed, the Free Health Check has none, and nothing restricted reaches results, history or PDFs', got); }
+    'I6 investigations on staging: the Diagnostic shows how sure its ordering decisions are, and why its urgent problems happen whenever it has any (portal and PDF alike), the Monitor refresh explains why figures changed, the Free Health Check has none, and nothing restricted reaches results, history or PDFs', got); }
 
 // ---- 7. screens: phone and desktop ------------------------------------------------------------------------------------------
 let br; try { const pptr = require('puppeteer-core'); br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });

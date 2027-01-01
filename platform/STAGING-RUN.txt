@@ -47,3 +47,4 @@ Run: demo seed rebuild: monitor-monthly
 Run: demo seed
 Run: journey
 Run: journey
+Run: demo seed rebuild: diagnostic-stock, diagnostic-manufacturing
