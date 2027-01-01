@@ -22,7 +22,9 @@ export const TEST_PACKAGES = ['health-check', 'diagnostic-stock', 'diagnostic-ma
 const alias = email => { const [l, d] = String(email).split('@'); return `${l.split('+')[0]}+cgtest@${d}`; };
 
 async function testBusiness(env) {
-  const org = await env.DB.prepare('SELECT * FROM orgs WHERE test=1 ORDER BY created_at LIMIT 1').first(); if (!org) return null;
+  // the Test Centre's own business only (1 Jan 2027): other businesses marked test by the owner (earlier verification accounts)
+  // stay test records, visible in the owner area, and never become the business the Test Centre opens or charges £1 to
+  const org = await env.DB.prepare('SELECT * FROM orgs WHERE test=1 AND name=? ORDER BY created_at LIMIT 1').bind(TEST_BUSINESS).first(); if (!org) return null;
   const user = await env.DB.prepare("SELECT u.* FROM users u JOIN memberships m ON m.user_id=u.id WHERE m.org_id=? AND u.role='customer' ORDER BY u.created_at LIMIT 1").bind(org.id).first();
   return user ? { org, user } : null;
 }
