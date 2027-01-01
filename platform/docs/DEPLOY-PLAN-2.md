@@ -59,6 +59,18 @@ approves the deploy run in GitHub.
 - **Retention reminders:** they start 11 months after a business's last service, so none are due before November 2027.
 - **Monitor after a Diagnostic:** this affects only new Monitor purchases.
 
+## Live pre-check (read-only run 53164790107, approved by the owner, 1 Jan 2027)
+
+- **Production:** at 19bf1ac with migrations 0001 to 0015, health 200, all public pages 200.
+- **Cases the new scheduled repair would build: none.** Builds still open: none.
+- **Real cases** (test and showcase businesses excluded): 2, both report-ready.
+- **Payments are closed:** 0 Stripe settings stored and 0 live price links. The catalogue shows the Free Health Check (free),
+  Stock £39.99 and Manufacturing £59.99 as "ask", and Quarterly Stock Review as "ask".
+- **Real orders:** 1, paid. Stripe cannot have recorded it, since no webhook secret or Stripe settings exist, so it was entered by
+  the owner: a payment recorded by hand, or an entitlement granted. Check it in Owner area › Business before launch, and mark it as a
+  test if it was one, so it stays out of the revenue figures.
+- **Home page sharing tags:** `og:image` was missing. The candidate now has a sharing image on every public page.
+
 ## Release steps
 
 1. **Staging evidence complete:** the journey passes whole (I6 and I7 included) and the demo seed passes, on the candidate commit.
