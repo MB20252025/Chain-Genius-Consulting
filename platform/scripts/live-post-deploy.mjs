@@ -48,7 +48,7 @@ const GM = String(process.env.GMAIL_ADDRESS || '').trim().toLowerCase(), gmUser 
 const cls = a => { a = String(a || '').toLowerCase(); if (EMAIL && a === EMAIL) return 'LIVE_TEST_EMAIL'; if (GM && a === GM) return 'owner Gmail';
   const [u, d] = a.split('@'); if (GM && d === gmDom && u.split('+')[0] === gmUser) return 'owner Gmail plus-address'; if (/\.(internal|example|test|invalid)$/.test(d || '')) return 'fictional domain (' + d.split('.').pop() + ')'; return 'other address'; };
 const FICT = /fictional|test|demo|sample|northstar|paws|chain.?genius|verification|example|SCIE_/i;
-const realOrgs = d1("SELECT id, created_at, status, last_service_at, name FROM orgs WHERE test=0 AND showcase=0 AND demo IS NULL") || [];
+const realOrgs = d1("SELECT id, created_at, status, last_service_at, name FROM orgs WHERE test=0 AND showcase=0") // no demo column on production before migration 0016 || [];
 step('businesses neither test nor showcase (count)', realOrgs.length);
 for (const g of realOrgs) {
   const q = s => d1(s.replace(/\$ORG/g, g.id.replace(/'/g, ''))) || [];
