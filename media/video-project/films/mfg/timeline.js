@@ -44,35 +44,40 @@ const ready = sc('ready', 'Your report and results', '06', [
 const overview = sc('overview', 'Results: Overview', '07', [
   X('v3m-overview', 0, 99, { cx: 960, cy: 560, z: 1.25 }, { cx: 960, cy: 640, z: 1.45 }, [{ r: 'tabs', t0: .3, t1: 2.2, pad: 4 }, { r: 'hero', t0: 2.2, pad: 8 }]),
 ], { notes: [{ t0: .2, text: RS }] });
-const stock = sc('stock', 'Results: Stock health & risk', '08', [
+const wm1 = S('why', 1);
+const why = sc('why', 'Results: Investigations', '08', [
+  X('v3m-why', 0, wm1 - .2, { cx: 960, cy: 560, z: 1.5 }, { cx: 880, cy: 600, z: 1.65 }, [{ r: 'card1', t0: .5, pad: 6 }]),
+  X('v3m-why-1', wm1 - .2, 99, { cx: 1120, cy: 360, z: 1.7 }, { cx: 1120, cy: 380, z: 1.8 }, [{ r: 'card', t0: wm1 + .3, pad: 6 }]),
+]);
+const stock = sc('stock', 'Results: Stock health & risk', '09', [
   X('v3m-stock', 0, 3.2, { cx: 960, cy: 620, z: 1.3 }, { cx: 960, cy: 660, z: 1.4 }, [{ r: 'card1', t0: .5, pad: 6 }]),
   X('v3m-stock-table', 3.2, 99, { cx: 960, cy: 460, z: 1.35 }, { cx: 960, cy: 440, z: 1.45 }, [{ r: 'ftq', t0: 3.6, pad: 6 }]),
 ]);
-const forecast = sc('forecast', 'Results: Forecasts & accuracy', '09', [
+const forecast = sc('forecast', 'Results: Forecasts & accuracy', '10', [
   X('v3m-forecast', 0, 99, { cx: 960, cy: 640, z: 1.3 }, { cx: 960, cy: 720, z: 1.45 }, [{ r: 'line', t0: .6, pad: 6 }]),
 ]);
-const buy = sc('buy', 'Results: What to buy', '10', [
+const buy = sc('buy', 'Results: What to buy', '11', [
   X('v3m-buy', 0, 4.0, { cx: 960, cy: 600, z: 1.3 }, { cx: 960, cy: 600, z: 1.45 }, [{ r: 'card1', t0: .4, pad: 6 }]),
   X('v3m-buy-table', 4.0, 99, { cx: 960, cy: 420, z: 1.4 }, { cx: 960, cy: 440, z: 1.5 }, [{ r: 'ft', t0: 4.3, pad: 6 }]),
 ]);
-const make = sc('make', 'Results: Materials & production', '11', [
+const make = sc('make', 'Results: Materials & production', '12', [
   X('v3m-make', 0, 5.0, { cx: 960, cy: 620, z: 1.3 }, { cx: 960, cy: 640, z: 1.45 }, [{ r: 'tiles', t0: .4, pad: 6 }]),
   X('v3m-make-1', 5.0, 99, { cx: 960, cy: 500, z: 1.35 }, { cx: 960, cy: 520, z: 1.5 }, [{ r: 'card', t0: 5.3, pad: 6 }]),
 ]);
-const suppliers = sc('suppliers', 'Results: Suppliers', '12', [
+const suppliers = sc('suppliers', 'Results: Suppliers', '13', [
   X('v3m-suppliers', 0, 99, { cx: 960, cy: 560, z: 1.4 }, { cx: 800, cy: 560, z: 1.65 }, [{ r: 'card1', t0: .4, pad: 6 }]),
 ]);
 const d1 = S('data', 1);
-const data = sc('data', 'Results: Your data and Excel', '13', [
+const data = sc('data', 'Results: Your data and Excel', '14', [
   X('v3m-data', 0, d1 - .2, { cx: 960, cy: 600, z: 1.35 }, { cx: 960, cy: 640, z: 1.5 }, [{ r: 'card1', t0: .4, pad: 6 }]),
   X('v3m-overview', d1 - .2, 99, { cx: 960, cy: 300, z: 1.5 }, { cx: 960, cy: 300, z: 1.6 }, [{ r: 'xl', t0: d1 + .3, pad: 8 }], { cursor: [[d1, 1500, 520], [d1 + 1.3, 'r:xl', 'r:xl', true]] }),
 ]);
-const findings = sc('findings', 'The written report', '14', [
+const findings = sc('findings', 'The written report', '15', [
   { type: 'docs', t0: 0, t1: 3.6, pages: [page('m-03.jpg')], keys: [[0, 960, 640, .62], [1.0, 960, 640, .62], [3.0, 960, 60 + 330 * s, 1.35], [3.8, 960, 60 + 340 * s, 1.4]] },
   { type: 'docs', t0: 3.6, t1: 99, pages: [page('m-06.jpg')], keys: [[3.6, 960, 60 + 260 * s, 1.3], [99, 960, 60 + 290 * s, 1.42]] },
 ], { notes: [{ t0: .2, text: 'The Manufacturing Diagnostic SCIE built on our test system' }] });
 const pe = S('portal', 1) - .3, pq = pe / 4;
-const portal = sc('portal', 'Your portal', '15', [
+const portal = sc('portal', 'Your portal', '16', [
   { type: 'screen', shot: 'v3m-portal-reports', url: '/dashboard#/reports', t0: 0, t1: pq, move: 'none', from: { cx: 960, cy: 300, z: 1.45 } },
   { type: 'screen', shot: 'm-portal-messages', url: '/dashboard#/messages', t0: pq, t1: 2 * pq, move: 'none', from: { cx: 960, cy: 380, z: 1.4 } },
   { type: 'screen', shot: 'm-portal-account', url: '/dashboard#/account', t0: 2 * pq, t1: 3 * pq, move: 'none', from: { cx: 960, cy: 440, z: 1.3 } },
@@ -85,5 +90,5 @@ const portal = sc('portal', 'Your portal', '15', [
       b.n = el('div', 'note', 'Northstar Industrial Components is a fictional business. Payment shown in Stripe test mode on our test system.'); b.n.style.cssText += 'left:262px;top:860px;font-size:19px'; L.append(b.l, b.p, b.c, b.o, b.f, b.n); },
     draw(L, t, b) { const a = pe, q = S('portal', 2); fadeUp(b.l, t, a + .1); fadeUp(b.p, t, a + .5); fadeUp(b.c, t, a + 1.0); fadeUp(b.o, t, q - .2); fadeUp(b.f, t, q + .1); fadeUp(b.n, t, q + 1.0, 10); } },
 ], { dur: dur('portal', 1.6), fadeOut: 1.0 });
-window.TIMELINE = { scenes: [intro, understand, register, upload, validate, pay, ready, overview, stock, forecast, buy, make, suppliers, data, findings, portal] };
+window.TIMELINE = { scenes: [intro, understand, register, upload, validate, pay, ready, overview, why, stock, forecast, buy, make, suppliers, data, findings, portal] };
 })();

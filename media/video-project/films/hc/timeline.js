@@ -105,7 +105,7 @@ const report = { id: 'report', lead: LEAD, dur: dur('report', .4), chapter: '07'
 const rs1 = S('results', 1), rs2 = S('results', 2);
 const results = { id: 'results', lead: LEAD, dur: dur('results', .5), chapter: '08', name: 'Your results', tag: true, notes: [{ t0: .3, t1: 4.2, text: 'Results pages on our test system: Paws & Claws is fictional' }], beats: [
   { type: 'screen', shot: 'v3h-overview', url: '/dashboard#/results', t0: 0, t1: rs2 - .2, from: { cx: 960, cy: 600, z: 1.3 }, to: { cx: 960, cy: 640, z: 1.45 }, hl: [{ r: 'hero', t0: rs1, pad: 8 }] },
-  { type: 'screen', shot: 'v3h-locked-stock', url: '/dashboard#/results', t0: rs2 - .2, t1: 99, from: { cx: 960, cy: 600, z: 1.3 }, to: { cx: 1150, cy: 700, z: 1.5 }, hl: [{ r: 'tabs', t0: rs2, t1: rs2 + 2.6, pad: 4 }, { r: 'locked', t0: rs2 + 2.8, pad: 8 }] },
+  { type: 'screen', shot: 'v3h-locked-why', url: '/dashboard#/results', t0: rs2 - .2, t1: 99, from: { cx: 960, cy: 600, z: 1.3 }, to: { cx: 1150, cy: 700, z: 1.5 }, hl: [{ r: 'tabs', t0: rs2, t1: rs2 + 2.6, pad: 4 }, { r: 'locked', t0: rs2 + 2.8, pad: 8 }] },
 ] };
 const outro = { id: 'outro', lead: LEAD, dur: dur('outro', 1.4), fadeOut: 1.2, beats: [{ type: 'html', t0: 0, t1: 99,
   build(L, b) {

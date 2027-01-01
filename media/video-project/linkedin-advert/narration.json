@@ -7,6 +7,7 @@
  {"id":"buy","text":"Know what to reorder, how much, and when.","caption":"Know what to reorder, how much, and when."},
  {"id":"demand","text":"Understand demand, with forecasts you can check.","caption":"Understand demand, with forecasts you can check."},
  {"id":"suppliers","text":"And see which suppliers put your operation at risk.","caption":"And see which suppliers put your operation at risk."},
+ {"id":"why","text":"And see why each problem is happening, traced to your own records.","caption":"And see why each problem is happening, traced to your own records."},
  {"id":"value","text":"It suggests. You decide, with the evidence in front of you.","caption":"It suggests. You decide, with the evidence in front of you."},
  {"id":"end","text":"Smarter decisions. A more resilient supply chain.","caption":"Smarter decisions. A more resilient supply chain."}
 ]

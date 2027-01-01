@@ -51,41 +51,46 @@ const overview = sc('overview', 'Results: Overview', '08', [
   X('v3s-overview', 0, ov1 - .2, { cx: 960, cy: 560, z: 1.25 }, { cx: 960, cy: 600, z: 1.4 }, [{ r: 'tabs', t0: .3, t1: 2.0, pad: 4 }, { r: 'ring', t0: 2.0, pad: 8 }]),
   X('v3s-overview-find', ov1 - .2, 99, { cx: 960, cy: 420, z: 1.45 }, { cx: 960, cy: 460, z: 1.55 }, [{ r: 'find0', t0: ov1 + .3, pad: 6 }]),
 ], { notes: [{ t0: .2, text: RS }] });
+const wy1 = S('why', 1);
+const why = sc('why', 'Results: Investigations', '09', [
+  X('v3s-why', 0, wy1 - .2, { cx: 960, cy: 560, z: 1.5 }, { cx: 880, cy: 600, z: 1.65 }, [{ r: 'card1', t0: .5, pad: 6 }]),
+  X('v3s-why-1', wy1 - .2, 99, { cx: 1120, cy: 420, z: 1.7 }, { cx: 1120, cy: 440, z: 1.8 }, [{ r: 'card', t0: wy1 + .3, pad: 6 }]),
+]);
 const st1 = S('stock', 0) + 2.4, st2 = S('stock', 1);
-const stock = sc('stock', 'Results: Stock health & risk', '09', [
+const stock = sc('stock', 'Results: Stock health & risk', '10', [
   X('v3s-stock', 0, st1 - .2, { cx: 960, cy: 620, z: 1.3 }, { cx: 960, cy: 660, z: 1.4 }, [{ r: 'card1', t0: .5, pad: 6 }]),
   X('v3s-stock-table', st1 - .2, st2 - .2, { cx: 960, cy: 460, z: 1.35 }, { cx: 960, cy: 440, z: 1.45 }, [{ r: 'ftq', t0: st1 + .3, pad: 6 }]),
   X('v3s-stock-search', st2 - .2, 99, { cx: 860, cy: 330, z: 1.65 }, { cx: 860, cy: 330, z: 1.75 }, [{ r: 'ftrow', t0: st2 + .3, pad: 4 }]),
 ]);
 const mn1 = S('money', 1);
-const money = sc('money', 'Results: Money in stock', '10', [
+const money = sc('money', 'Results: Money in stock', '11', [
   X('v3s-money', 0, 99, { cx: 960, cy: 560, z: 1.3 }, { cx: 960, cy: 520, z: 1.55 }, [{ r: 'tiles', t0: .4, pad: 6 }]),
 ]);
 const fc1 = S('forecast', 0) + 2.2;
-const forecast = sc('forecast', 'Results: Forecasts & accuracy', '11', [
+const forecast = sc('forecast', 'Results: Forecasts & accuracy', '12', [
   X('v3s-forecast', 0, fc1 + 1.2, { cx: 960, cy: 640, z: 1.3 }, { cx: 960, cy: 720, z: 1.45 }, [{ r: 'line', t0: .6, pad: 6 }]),
   X('v3s-forecast-1', fc1 + 1.2, 99, { cx: 960, cy: 500, z: 1.35 }, { cx: 960, cy: 520, z: 1.45 }, []),
 ]);
 const by1 = S('buy', 1);
-const buy = sc('buy', 'Results: What to buy', '12', [
+const buy = sc('buy', 'Results: What to buy', '13', [
   X('v3s-buy', 0, by1 + 1.0, { cx: 960, cy: 520, z: 1.4 }, { cx: 960, cy: 500, z: 1.6 }, [{ r: 'card1', t0: .4, pad: 6 }]),
   X('v3s-buy-table', by1 + 1.0, 99, { cx: 960, cy: 420, z: 1.4 }, { cx: 960, cy: 440, z: 1.5 }, [{ r: 'ft', t0: by1 + 1.3, pad: 6 }]),
 ]);
-const suppliers = sc('suppliers', 'Results: Suppliers', '13', [
+const suppliers = sc('suppliers', 'Results: Suppliers', '14', [
   X('v3s-suppliers', 0, 99, { cx: 960, cy: 560, z: 1.4 }, { cx: 760, cy: 560, z: 1.7 }, [{ r: 'card1', t0: .4, pad: 6 }]),
 ]);
-const data = sc('data', 'Results: Your data', '14', [
+const data = sc('data', 'Results: Your data', '15', [
   X('v3s-data', 0, 99, { cx: 960, cy: 600, z: 1.35 }, { cx: 960, cy: 640, z: 1.5 }, [{ r: 'card1', t0: .4, pad: 6 }]),
 ]);
-const excel = sc('excel', 'Download to Excel', '15', [
+const excel = sc('excel', 'Download to Excel', '16', [
   X('v3s-xl-top', 0, 99, { cx: 960, cy: 300, z: 1.5 }, { cx: 960, cy: 300, z: 1.6 }, [{ r: 'xl', t0: .5, pad: 8 }], { cursor: [[.3, 1500, 520], [1.6, 'r:xl', 'r:xl', true]] }),
 ]);
-const findings = sc('findings', 'The written report', '16', [
+const findings = sc('findings', 'The written report', '17', [
   { type: 'docs', t0: 0, t1: 3.2, pages: [page('s-02.jpg')], keys: [[0, 960, 640, .62], [1.2, 960, 640, .62], [3.2, 960, 60 + 300 * s, 1.3]], hl: [{ page: 0, pt: [40, 196, 556, 227], t0: 1.6, pad: 6 }] },
   { type: 'docs', t0: 3.2, t1: 99, pages: [page('s-06.jpg')], keys: [[3.2, 960, 60 + 700 * s, 1.3], [99, 960, 60 + 740 * s, 1.45]], hl: [{ page: 0, pt: [172, 682, 548, 704], t0: 3.8, pad: 6 }] },
 ], { notes: [{ t0: .2, text: 'The Stock Diagnostic SCIE built on our test system' }] });
 const pe = S('portal', 1) - .3, pq = pe / 4;
-const portal = sc('portal', 'Your portal', '17', [
+const portal = sc('portal', 'Your portal', '18', [
   { type: 'screen', shot: 'v3s-portal-reports', url: '/dashboard#/reports', t0: 0, t1: pq, move: 'none', from: { cx: 960, cy: 300, z: 1.45 } },
   { type: 'screen', shot: 's-portal-messages', url: '/dashboard#/messages', t0: pq, t1: 2 * pq, move: 'none', from: { cx: 960, cy: 380, z: 1.4 } },
   { type: 'screen', shot: 'v-mon-offer2', url: '/dashboard#/billing', t0: 2 * pq, t1: 3 * pq, move: 'none', from: { cx: 960, cy: 420, z: 1.3 } },
@@ -98,5 +103,5 @@ const portal = sc('portal', 'Your portal', '17', [
       b.n = el('div', 'note', 'Paws &amp; Claws Pet Supplies is a fictional business. Payment shown in Stripe test mode on our test system.'); b.n.style.cssText += 'left:262px;top:860px;font-size:19px'; L.append(b.l, b.p, b.c, b.o, b.f, b.n); },
     draw(L, t, b) { const a = pe, q = S('portal', 2); fadeUp(b.l, t, a + .1); fadeUp(b.p, t, a + .5); fadeUp(b.c, t, a + 1.0); fadeUp(b.o, t, q - .2); fadeUp(b.f, t, q + .1); fadeUp(b.n, t, q + 1.0, 10); } },
 ], { dur: dur('portal', 1.6), fadeOut: 1.0 });
-window.TIMELINE = { scenes: [intro, understand, register, upload, validate, pay, analyse, ready, overview, stock, money, forecast, buy, suppliers, data, excel, findings, portal] };
+window.TIMELINE = { scenes: [intro, understand, register, upload, validate, pay, analyse, ready, overview, why, stock, money, forecast, buy, suppliers, data, excel, findings, portal] };
 })();

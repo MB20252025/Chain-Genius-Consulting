@@ -26,7 +26,8 @@ const send = { id: 'send', lead: LEAD, dur: dur('send'), chapter: '03', name: 'C
 const since = { id: 'since', lead: LEAD, dur: dur('since'), chapter: '04', name: 'Changes over time', tag: true, beats: [
   { type: 'screen', shot: 'v3o-since', url: '/dashboard#/results', t0: 0, t1: S('since', 2) + 3.2, from: { cx: 960, cy: 620, z: 1.3 }, to: { cx: 960, cy: 660, z: 1.45 },
     hl: [{ r: 'tabs', t0: S('since', 1) - .2, t1: S('since', 2), pad: 4 }, { r: 'tiles', t0: S('since', 2), pad: 6 }] },
-  { type: 'screen', shot: 'v3o-since-trend', url: '/dashboard#/results', t0: S('since', 2) + 3.2, t1: 99, from: { cx: 960, cy: 560, z: 1.35 }, to: { cx: 960, cy: 600, z: 1.5 }, hl: [{ r: 'trend', t0: S('since', 2) + 3.6, pad: 6 }] },
+  { type: 'screen', shot: 'v3o-since-trend', url: '/dashboard#/results', t0: S('since', 2) + 3.2, t1: S('since', 3) - .3, from: { cx: 960, cy: 560, z: 1.35 }, to: { cx: 960, cy: 600, z: 1.5 }, hl: [{ r: 'trend', t0: S('since', 2) + 3.6, pad: 6 }] },
+  { type: 'screen', shot: 'v3o-since-why', url: '/dashboard#/results', t0: S('since', 3) - .3, t1: 99, from: { cx: 960, cy: 420, z: 1.4 }, to: { cx: 960, cy: 460, z: 1.55 }, hl: [{ r: 'chg', t0: S('since', 3), pad: 6 }] },
 ] };
 const h1 = S('history', 1);
 const history = { id: 'history', lead: LEAD, dur: dur('history'), chapter: '05', name: 'Your history', tag: true, beats: [

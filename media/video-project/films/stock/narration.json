@@ -45,6 +45,11 @@
   "caption": "The Overview answers the first question: how healthy is the stock? Underneath, what to deal with first is already in order of urgency."
  },
  {
+  "id": "why",
+  "text": "Investigations explain why each urgent problem is happening, traced to her own records, and what happens if nothing is done. They also check which ordering decisions could change, given the gaps in her data.",
+  "caption": "Investigations explain why each urgent problem is happening, traced to her own records, and what happens if nothing is done. They also check which ordering decisions could change, given the gaps in her data."
+ },
+ {
   "id": "stock",
   "text": "Stock health and risk lists every product, not just the top few, and she can search and filter it. The grain-free dog food has about six days of stock left, and nothing on order.",
   "caption": "Stock health and risk lists every product, not just the top few, and she can search and filter it. The grain-free dog food has about 6 days of stock left, and nothing on order."

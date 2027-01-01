@@ -40,6 +40,11 @@
   "caption": "The Overview shows the health of every product and material, and what to deal with first."
  },
  {
+  "id": "why",
+  "text": "Investigations trace each urgent problem to its cause: here, materials holding up production, and the orders waiting for them. They also check whether any material order could change if a lead time is different.",
+  "caption": "Investigations trace each urgent problem to its cause: here, materials holding up production, and the orders waiting for them. They also check whether any material order could change if a lead time is different."
+ },
+ {
   "id": "stock",
   "text": "Stock health and risk sets days of cover against lead times, for products and materials, item by item, with search and filters.",
   "caption": "Stock health and risk sets days of cover against lead times, for products and materials, item by item, with search and filters."

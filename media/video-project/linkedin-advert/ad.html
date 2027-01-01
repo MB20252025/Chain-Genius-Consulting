@@ -61,6 +61,9 @@ const SC = [
  { id: 'suppliers', build(L, b) { b.h = el('div', 'label', 'Which suppliers<br><em>put you at risk.</em>', 'top:110px'); L.append(b.h);
      b.o = cropCard(L, CROP.suppliers.img, CROP.suppliers.r0, CROP.suppliers.r1, [60, 360, 960, 700]); },
    draw(L, t, b) { up(b.h, t, .05); up(b.o.c, t, .2, 60); drawCrop(b.o, ramp(t, .4, T.suppliers.duration + .3)); } },
+ { id: 'why', build(L, b) { b.h = el('div', 'label', 'Why each problem<br><em>is happening.</em>', 'top:110px'); L.append(b.h);
+     b.o = cropCard(L, CROP.why.img, CROP.why.r0, CROP.why.r1, [60, 360, 960, 700]); },
+   draw(L, t, b) { up(b.h, t, .05); up(b.o.c, t, .2, 60); drawCrop(b.o, ramp(t, .4, T.why.duration + .3)); } },
  { id: 'value', build(L, b) { b.a = el('div', 'big', 'It suggests.', 'top:470px;font-size:110px;color:var(--mist)'); b.b = el('div', 'big', 'You decide.', 'top:620px;font-size:110px'); b.c = el('div', '', 'With the evidence in front of you: every finding shows its value, the items affected and how far the data can be relied on.', 'position:absolute;left:84px;right:84px;top:820px;font-size:34px;line-height:1.35;color:#DCE6EA;font-weight:500'); L.append(b.a, b.b, b.c); },
    draw(L, t, b) { up(b.a, t, .1); up(b.b, t, S('value', 1) - .1); up(b.c, t, S('value', 1) + .9, 20); } },
  { id: 'end', tail: 2.6, build(L, b) { b.l = el('div', '', '<span class="logo">CG</span>', 'position:absolute;left:480px;top:250px');
@@ -69,7 +72,7 @@ const SC = [
      b.n = el('div', '', 'Chain Genius Consulting · Supply Chain Genius', 'position:absolute;left:0;right:0;top:1040px;text-align:center;font-size:26px;color:var(--mist)'); L.append(b.l, b.a, b.b, b.u, b.n); },
    draw(L, t, b) { up(b.l, t, .05); up(b.a, t, .2); up(b.b, t, S('end', 1) - .1); up(b.u, t, S('end', 1) + 1.0); up(b.n, t, S('end', 1) + 1.5, 10); } },
 ];
-SC.filter(s => ['position', 'risk', 'buy', 'demand', 'suppliers'].includes(s.id)).forEach(s => { const b0 = s.build; s.build = (L, b) => { b0(L, b); L.appendChild(el('div', 'tag', 'Real product · fictional demonstration business')); }; });
+SC.filter(s => ['position', 'risk', 'buy', 'demand', 'suppliers', 'why'].includes(s.id)).forEach(s => { const b0 = s.build; s.build = (L, b) => { b0(L, b); L.appendChild(el('div', 'tag', 'Real product · fictional demonstration business')); }; });
 SC.forEach(s => s.dur = +(LEAD + T[s.id].duration + (s.tail ?? TAIL)).toFixed(2));
 let at = 0; SC.forEach(s => { s.at = at; at += s.dur; }); window.TOTAL = at; window.SCENES = SC.map(s => ({ id: s.id, at: s.at, dur: s.dur }));
 const root = document.getElementById('layers'); SC.forEach(s => { s.L = el('div', 'layer'); s.b = {}; s.build(s.L, s.b); root.appendChild(s.L); });
