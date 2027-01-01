@@ -2,7 +2,7 @@
   "note": "Expected results of the platform tests. Proposed baseline 9 (30 Dec 2026, docs/BASELINE-APPROVAL-9.md): baseline 8 (37 suites, 917 checks) plus guest demonstrations (demo 24), complete customer results by package (results-access 11), SCIE Monitor after a Diagnostic (monitor-billing +1) and the Quarterly Stock Review by quotation (quotes +1): 39 suites, 954 checks. The approved version is the one at approvedTag; until the owner creates that tag every suite is PENDING.",
   "approvedTag": "platform-tests-approved-9",
   "suites": {
-    "tests/static.test.mjs": 11,
+    "tests/static.test.mjs": 12,
     "tests/links.test.mjs": 18,
     "tests/api.test.mjs": 163,
     "tests/browser.test.mjs": 53,
@@ -40,6 +40,7 @@
     "tests/quotes.test.mjs": 18,
     "tests/test-centre.test.mjs": 44,
     "tests/demo.test.mjs": 24,
-    "tests/results-access.test.mjs": 11
+    "tests/results-access.test.mjs": 11,
+    "tests/investigations.test.mjs": 100
   }
 }
