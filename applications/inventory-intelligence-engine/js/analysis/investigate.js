@@ -39,9 +39,10 @@
     // the factors behind a product that may run short: each one cites its finding or record
     function productFactors(x, r) {
       const out = [], sup = r && (r.onlySupplier || r.supplier), s = sup && supById.get(sup);
-      // the lead time the customer sees: measured from their own orders where the reseller analysis has it, else the engine's
+      // the lead time the customer sees: measured from their own orders where the reseller analysis has it, else the engine's; when the two
+      // differ, both are named (1 Jan 2027: a finding said 7 days and its investigation 12 for the same product, with no explanation)
       const lt = r && fin(r.lt) ? r.lt : x.lt, ltAss = r && fin(r.lt) ? !!r.ltAssumed : assumedLt(x), measured = r && fin(r.lt) && !r.ltAssumed && /measured/i.test(String(r.ltSource || ''));
-      if (fin(x.cover) && fin(lt) && x.cover < lt) out.push({ kind: ltAss ? 'risk' : 'cause', text: `Stock covers about ${days(r0(x.cover))} of sales against a ${r0(lt)}-day lead time${measured ? ' measured from your own orders' : ''}${ltAss ? ' (the lead time is assumed, not recorded, so this depends on the real lead time)' : ''}`, from: ['stock and lead time'] });
+      if (fin(x.cover) && fin(lt) && x.cover < lt) out.push({ kind: ltAss ? 'risk' : 'cause', text: `Stock covers about ${days(r0(x.cover))} of sales against a ${r0(lt)}-day lead time${measured ? ' measured from your own orders' + (fin(x.lt) && r0(x.lt) !== r0(lt) ? ` (your product list gives ${r0(x.lt)} days, used in the findings)` : '') : ''}${ltAss ? ' (the lead time is assumed, not recorded, so this depends on the real lead time)' : ''}`, from: ['stock and lead time'] });
       if (r && r.openOrders === 0 && !(x.ooI > 0)) out.push({ kind: 'cause', text: 'No purchase order is open for it', from: ['open purchase orders'] });
       if (r && r.tier === 'Act now' && fin(r.actByDays) && r.actByDays <= 0 && !(fin(x.cover) && fin(lt) && x.cover < lt)) out.push({ kind: 'cause', text: 'Its stock has reached the point where an order is due, allowing for the lead time', from: ['RS-REORDER-NOW'] });
       const od = overdue.filter(l => l.id === x.id);
