@@ -162,6 +162,13 @@ const pdfTxt = buf => { const f = '/tmp/stg-' + Date.now() + '.pdf'; try { fs.wr
   ok(got.hc.every(v => !v) && got.dg.every(Boolean) && got.mon.every(Boolean) && !got.leak,
     'I6 investigations on staging: the Diagnostic shows how sure its ordering decisions are, and why its urgent problems happen whenever it has any (portal and PDF alike), the Monitor refresh explains why figures changed, the Free Health Check has none, and nothing restricted reaches results, history or PDFs', got); }
 
+// ---- 6c. PDF fonts (1 Jan 2027): every report PDF built on staging embeds ordinary TrueType fonts, never Type 3 (the variable font was
+// embedded as Type 3 glyphs, which some phone viewers drew badly, "Afected" for "Affected", and which doubled the file size)
+{ const fontsOf = buf => { const f = '/tmp/stg-f-' + Date.now() + '.pdf'; try { fs.writeFileSync(f, buf); return execFileSync('pdffonts', [f], { encoding: 'utf8' }).split('\n').slice(2).filter(Boolean).map(l => l.trim().split(/\s+/).slice(1, 3).join(' ')); } catch { return null; } };
+  const out = {}; for (const [k, c] of [['health-check', hc], ['diagnostic', dg]]) { const f = ((await cu.get(`/api/cases/${c}`)).data.files || []).filter(x => x.kind === 'report').at(-1);
+    const b = f ? (await cu.get(`/api/cases/${c}/files/${f.id}/download`)).data : null; out[k] = b ? { kb: Math.round(b.length / 1024), fonts: [...new Set(fontsOf(b) || ['unreadable'])] } : null; }
+  ok(Object.values(out).every(x => x && x.fonts.length && !x.fonts.some(t => /Type 3|unreadable/.test(t))), 'I7 the staging PDFs embed TrueType fonts only (no Type 3): "Affected" reads correctly on phone PDF viewers', out); }
+
 // ---- 7. screens: phone and desktop ------------------------------------------------------------------------------------------
 let br; try { const pptr = require('puppeteer-core'); br = await pptr.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
   const shot = async (who, name, path, w, h, web) => { const pg = await br.newPage(); if (web) await pg.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await pg.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 }); await pg.setCookie({ name: who.cookie.split('=')[0], value: who.cookie.slice(who.cookie.indexOf('=') + 1), url: BASE + '/', secure: true, path: '/' });

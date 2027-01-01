@@ -271,6 +271,9 @@ export async function renderPrepared(browser, { base, headers = {}, prep, custom
   if (!health) await page.evaluate(() => { window.print = () => {}; document.querySelectorAll('.scie-finding details').forEach(e => { e.open = true; }); document.body.classList.add('scie-print-findings', 'scie-print-diagnostic'); });
   await page.emulateMediaType('print');
   // SCIE's print stylesheet sets the page size, margins and its own footer with page numbers: used as they are
+  // 1 Jan 2027: the fixed-weight print font is used only in print, so load it before printing (otherwise the PDF could fall back to the variable font)
+  await page.emulateMediaType('print').catch(() => null);
+  await page.evaluate(() => Promise.all([400, 500, 600, 700].flatMap(w => [document.fonts.load(`${w} 12px "Inter Print"`), document.fonts.load(`${w} 12px "Inter"`)])).catch(() => null));
   const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
   const results = await collectResults(page, summary, { health, pkg: prep.job && prep.job.case ? prep.job.case.package : null, monitor: monitorPage }).catch(e => ({ v: 1, error: String(e && e.message || e).slice(0, 160) })); // the customer's results pages (lib/results.js)
   await page.close();

@@ -215,3 +215,39 @@ th{color:var(--navy);font-weight:600}
 .rs-chg{list-style:none;margin:.2rem 0 .8rem;padding:0}
 .rs-chg li{margin:.35rem 0;line-height:1.45;overflow-wrap:anywhere}.rs-chg li small{display:block;color:#5b6b66;margin-top:2px}
 .rs-k-demand,.rs-k-on-order{background:#e8f0fe;color:#1a4fa0}.rs-k-supply,.rs-k-stock{background:#fdecea;color:#a32121}.rs-k-data,.rs-k-other{background:#eef0f2;color:#444}
+/* results navigation (1 Jan 2027): a bar of its own directly under the portal header, kept in view while scrolling; on a phone it scrolls
+   sideways with a soft edge. Areas the package does not include are muted and carry a small package label instead of a padlock. */
+.rs-bar{position:sticky;top:0;z-index:30;margin:0 calc(50% - 50vw) 20px;padding:0 calc(50vw - 50%);background:#fff;border-bottom:1px solid #E2E8E4;box-shadow:0 2px 10px rgba(16,40,59,.06)}
+.rs-bar-in{display:flex;align-items:center;gap:6px;max-width:1120px;margin:0 auto}
+.rs-bar-home{flex:0 0 auto;padding:14px 14px 14px 0;margin-right:4px;border-right:1px solid #E2E8E4;color:#10283B;font-weight:700;font-size:14px;text-decoration:none;letter-spacing:.02em}
+.rs-bar-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent);padding:0 12px}
+.rs-bar-tabs::-webkit-scrollbar{display:none}
+.rs-bar-tabs a{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:15px 12px 13px;color:#33475A;font-weight:600;font-size:14.5px;text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+.rs-bar-tabs a:hover{color:#10283B;border-bottom-color:#C9D6CC}
+.rs-bar-tabs a.is-on{color:#10283B;border-bottom-color:#4E7A52}
+.rs-bar-tabs a.is-more{color:#7A8896;font-weight:500}
+.rs-bar-tabs a:focus-visible,.rs-bar-home:focus-visible{outline:3px solid #4E7A52;outline-offset:-3px;border-radius:6px}
+.rs-bar-pkg{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6B7B72;background:#F1F4F2;border:1px solid #E2E8E4;border-radius:999px;padding:1px 7px}
+@media(max-width:600px){.rs-bar-home{display:none}.rs-bar-tabs{padding:0 8px}.rs-bar-tabs a{padding:13px 10px 11px;font-size:14px}}
+/* the old tab row is gone; the header is shorter so the first results are nearer the top */
+.rs-head{padding:20px 24px;align-items:center}.rs-head h1{font-size:25px}
+@media(max-width:560px){.rs-head{padding:16px}.rs-head h1{font-size:21px}.rs-dl-btns .cg-btn{padding:10px 12px;font-size:14px}}
+.rs-kept{margin:18px 0 0}
+/* areas a package does not include: a plain sample with a label, no blur and no padlock */
+.rs-locked-img img{filter:none;opacity:1}
+.rs-pkg{display:inline-block;margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4E7A52}
+.rs-unlock a{border-style:solid;border-color:#E2E8E4;background:#fff}.rs-unlock small.rs-pkg{margin-top:auto;padding-top:6px;font-size:11px}
+/* the overview's pointer to the investigation */
+.rs-teaser{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}.rs-teaser li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rs-teaser b{color:#10283B}.rs-hint2{color:#6B7B72;font-size:13px}.rs-more{font-weight:700;color:#2F5D3A}.rs-more::after{content:" →"}
+/* latest results on the dashboard (1 Jan 2027) */
+.cg-latest{border-left:4px solid #4E7A52}.cg-latest-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}.cg-latest-head h2{margin:2px 0}
+.cg-latest-top{margin:12px 0 4px}.cg-latest-areas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cg-latest-areas a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid #D5DED8;background:#F7FAF8;color:#10283B;font-weight:600;font-size:14px;text-decoration:none}
+.cg-latest-areas a:hover,.cg-latest-areas a:focus-visible{border-color:#4E7A52;background:#EEF5EF}
+.cg-latest-areas a.is-more{color:#7A8896;font-weight:500;background:#fff}.cg-latest-areas small{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#6B7B72}
+@media(max-width:600px){.cg-latest-areas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.cg-latest-areas a{flex:0 0 auto}}
+
+/* with the results open, the bar sits directly under the header (main's top padding removed); a demonstration banner keeps a gap */
+body.rs-open main{padding-top:0}body.rs-open main>:not(#view):first-child{margin-top:14px}
