@@ -17,5 +17,12 @@ export async function browserUsage(env, at = new Date()) {
   const waiting = ((await env.DB.prepare("SELECT count(*) n FROM render_jobs WHERE status='queued' AND next_attempt_at > ? AND error IS NOT NULL").bind(nowIso).first()) || {}).n || 0;
   const exhausted = !!(await env.DB.prepare("SELECT 1 FROM render_jobs WHERE status='queued' AND next_attempt_at > ? AND (error LIKE '%time limit exceeded%' OR error LIKE '%429%') LIMIT 1").bind(nowIso).first());
   const avgMs = done ? Math.round(doneMs / done) : 60e3;
-  return { day, limitMs, usedMs, remainingMs: exhausted ? 0 : Math.max(0, limitMs - usedMs), builds, avgBuildMs: avgMs, exhausted, waitingForTomorrow: waiting, resetsAt: nextUtcDay(at).slice(0, 11) + '00:00:00.000Z' };
+  // a build still open long after builds normally finish is treated as blocked (1 Jan 2027: when the allowance ran out, builds on staging
+  // stalled without Cloudflare's daily-limit message, so waiting for that message alone held checks for up to two hours)
+  const open = ((await env.DB.prepare("SELECT case_id, status, created_at, started_at, error FROM render_jobs WHERE status IN ('queued','running')").all()).results || [])
+    .map(j => ({ caseId: j.case_id, status: j.status, ageS: Math.round((at.getTime() - Date.parse(j.created_at)) / 1000), error: j.error ? String(j.error).slice(0, 160) : null }));
+  // builds are picked up every 5 minutes and a running build is reclaimed after 15, so only a build open longer than that counts
+  const stallS = Math.max(900, Math.round(avgMs * 10 / 1000)), stalled = open.filter(j => j.ageS > stallS).length;
+  const blocked = exhausted || stalled > 0;
+  return { day, limitMs, usedMs, remainingMs: blocked ? 0 : Math.max(0, limitMs - usedMs), builds, avgBuildMs: avgMs, exhausted: blocked, limitMessage: exhausted, stalled, stallAfterS: stallS, open, waitingForTomorrow: waiting, resetsAt: nextUtcDay(at).slice(0, 11) + '00:00:00.000Z' };
 }
