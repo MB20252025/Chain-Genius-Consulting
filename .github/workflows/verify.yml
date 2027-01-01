@@ -2,6 +2,8 @@
 #   "Request: email test"  scripts/live-email-test.mjs: the controlled email test approved on 22 Dec 2026 (one fictional account at
 #                          LIVE_TEST_EMAIL, one fictional Free Health Check, the three customer emails; nothing paid).
 #   "Request: journey check" scripts/live-journey.mjs: the 20 Dec 2026 journey check (owner instruction).
+#   "Request: mark verification businesses as test" scripts/live-mark-test.mjs: owner approval 1 Jan 2027 22:16; marks the two
+#                          verification businesses as test (one guarded UPDATE + audit entries), with before/after checks.
 #   "Request: post-deploy check" scripts/live-post-deploy.mjs: read-only; deployed version, migrations, health, pages, and the
 #                          deferred report-ready email diagnosis (23 Dec 2026).
 #   anything else          nothing runs.
@@ -51,5 +53,6 @@ jobs:
             "Request: report email fix") node scripts/live-report-email-fix.mjs;;
             "Request: journey check") node scripts/live-journey.mjs;;
             "Request: post-deploy check") node scripts/live-post-deploy.mjs;;
+            "Request: mark verification businesses as test") node scripts/live-mark-test.mjs;;
             *) echo "Nothing to do ($LAST): no live check runs without an explicit request line.";;
           esac
