@@ -41,4 +41,25 @@ for (const o of paid) {
   step(`audit for the business of ${o.id} (actions, no names)`, (d1(`SELECT at, action, case_id, detail, (user_id IS NOT NULL) by_user FROM audit WHERE org_id='${o.org_id.replace(/'/g, '')}' ORDER BY at`) || []).map(r => ({ ...r, detail: mask(r.detail) })));
 }
 step('provider (Stripe) events ever received (count, types)', d1("SELECT type, COUNT(*) n, MAX(received_at) last FROM payment_events GROUP BY type") || 'not read');
+// 1 Jan 2027 (owner request): who the businesses are that are neither test nor showcase. The repository is public, so no names
+// or addresses are printed: each address is classed only (the fictional test address, the owner's own Gmail or a plus-address of it,
+// a fictional domain, or another address); business and file names are shown only as whether they read as fictional or test data.
+const GM = String(process.env.GMAIL_ADDRESS || '').trim().toLowerCase(), gmUser = GM.split('@')[0], gmDom = GM.split('@')[1];
+const cls = a => { a = String(a || '').toLowerCase(); if (EMAIL && a === EMAIL) return 'LIVE_TEST_EMAIL'; if (GM && a === GM) return 'owner Gmail';
+  const [u, d] = a.split('@'); if (GM && d === gmDom && u.split('+')[0] === gmUser) return 'owner Gmail plus-address'; if (/\.(internal|example|test|invalid)$/.test(d || '')) return 'fictional domain (' + d.split('.').pop() + ')'; return 'other address'; };
+const FICT = /fictional|test|demo|sample|northstar|paws|chain.?genius|verification|example|SCIE_/i;
+const realOrgs = d1("SELECT id, created_at, status, last_service_at, name FROM orgs WHERE test=0 AND showcase=0 AND demo IS NULL") || [];
+step('businesses neither test nor showcase (count)', realOrgs.length);
+for (const g of realOrgs) {
+  const q = s => d1(s.replace(/\$ORG/g, g.id.replace(/'/g, ''))) || [];
+  step(`business ${g.id}`, { created: g.created_at, status: g.status, lastService: g.last_service_at, nameReadsFictionalOrTest: FICT.test(g.name || ''), nameLength: String(g.name || '').length });
+  step(`members of ${g.id}`, q("SELECT u.email, u.role, m.role member_role, u.created_at, u.email_verified_at IS NOT NULL verified, u.disabled_at FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.org_id='$ORG'").map(r => ({ address: cls(r.email), role: r.role, memberRole: r.member_role, created: r.created_at, verified: !!r.verified, disabled: r.disabled_at })));
+  step(`cases of ${g.id}`, q("SELECT id, package, status, created_at, submitted_at, entitlement_id IS NOT NULL has_entitlement FROM cases WHERE org_id='$ORG' ORDER BY created_at"));
+  step(`files of ${g.id} (names classed only)`, q("SELECT case_id, kind, name, uploaded_at, released_at, deleted_at FROM files WHERE org_id='$ORG' ORDER BY uploaded_at").map(r => ({ case: r.case_id, kind: r.kind, nameReadsFictionalOrTest: FICT.test(r.name || ''), uploaded: r.uploaded_at, released: r.released_at, deleted: r.deleted_at })));
+  step(`orders of ${g.id}`, q("SELECT id, product, mode, provider, status, amount_pence, test, created_at, paid_at FROM orders WHERE org_id='$ORG'"));
+  step(`entitlements of ${g.id}`, q("SELECT id, product, uses_total, uses_left, status, created_at FROM entitlements WHERE org_id='$ORG'"));
+  step(`subscriptions and quotes of ${g.id}`, { subscriptions: q("SELECT id, product, status, updated_at FROM subscriptions WHERE org_id='$ORG'"), quotes: q("SELECT id, product, status, created_at FROM quotes WHERE org_id='$ORG'") });
+  step(`audit of ${g.id} (actions, addresses masked)`, q("SELECT at, action, case_id, detail, user_id IS NOT NULL by_user FROM audit WHERE org_id='$ORG' ORDER BY at").map(r => ({ at: r.at, action: r.action, case: r.case_id, detail: mask(r.detail).replace(/\"name\":\"[^\"]*/g, '"name":"…'), byUser: !!r.by_user })));
+  step(`emails to ${g.id} (subjects only, first 40 characters)`, q("SELECT o.created_at, o.sent_at IS NOT NULL sent, o.error IS NOT NULL failed, substr(o.subject,1,40) subject FROM outbox o JOIN users u ON lower(u.email)=lower(o.to_email) JOIN memberships m ON m.user_id=u.id WHERE m.org_id='$ORG' ORDER BY o.created_at"));
+}
 step('cases by status (counts only, test and showcase businesses excluded)', d1("SELECT c.status, COUNT(*) n FROM cases c JOIN orgs o ON o.id=c.org_id WHERE o.test=0 AND o.showcase=0 AND c.example IS NULL GROUP BY c.status") || 'not read');
