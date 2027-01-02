@@ -77,7 +77,7 @@ approves the deploy run in GitHub.
 
 ## Reconciliation (1 Jan 2027, 22:15): 147 commits since 19bf1ac
 
-The 127 reviewed commits are unchanged. 20 commits came after the review. Five change what customers or the deploy see; each was
+The 127 reviewed commits are unchanged. The commits after the review include six that change what customers or the deploy see; each was
 reviewed and checked when it was made:
 
 | Commit | Change | Check |
@@ -87,6 +87,7 @@ reviewed and checked when it was made:
 | 33dcf0f | `deploy.yml` no longer lists R2 buckets (informational step only) | YAML valid; no other deploy step changed |
 | d09eb5c | Sharing image and tags on 22 public pages | Site static 12 and links 18 passed |
 | 768f939 | PDF: shaded note no longer covers text | Locally rebuilt Stock report checked |
+| db583da | Test Centre opens only its own named test business (so businesses the owner marks as test never become the £1 test business) | Test Centre suite 44/44 locally |
 
 The other 15 are documents, the read-only live check script and staging run requests. No migration was added after 0016.
 
