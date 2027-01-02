@@ -28,7 +28,7 @@ export async function browserUsage(env, at = new Date()) {
     .map(j => { const since = j.status === 'running' ? (j.started_at || j.created_at) : (j.next_attempt_at || j.created_at), due = Date.parse(since) <= at.getTime();
       return { caseId: j.case_id, status: j.status, ageS: due ? Math.round((at.getTime() - Date.parse(since)) / 1000) : 0, waitingUntil: due ? null : since, error: j.error ? String(j.error).slice(0, 160) : null }; });
   // builds are picked up every 5 minutes and a running build is reclaimed after 15, (staging every 15), so only a build open longer than 20 minutes counts
-  const stallS = Math.max(1200, Math.round(avgMs * 10 / 1000)), stalled = open.filter(j => j.ageS > stallS).length;
+  const stallS = Math.max(1200, Math.round(avgMs * 10 / 1000)), stalled = open.filter(j => j.status === 'running' && j.ageS > stallS).length; // a queued build left waiting means the scheduler is behind, not that browsers are refused; each check still watches its own build
   // 1 Jan 2027: from 14:32 UTC staging's account refused every new browser with "Rate limit exceeded", also 21 seconds after the last
   // attempt and with nothing else running, while builds had recorded 229 s; a build refused twice in the last 20 minutes counts as blocked
   const refused = !!(await env.DB.prepare("SELECT 1 FROM render_jobs WHERE status='queued' AND error LIKE '%refused twice%' AND finished_at > ? LIMIT 1").bind(new Date(at.getTime() - 20 * 60e3).toISOString()).first());
