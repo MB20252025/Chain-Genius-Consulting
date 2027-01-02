@@ -143,6 +143,6 @@ Closing a business does not remove it from the counts, and deleting one would be
 
 ## Evidence of this release
 
-- Pre-deploy backup: _to be recorded_
+- Pre-deploy backup: run 53232002811 (2 Jan 2027 01:52 UTC), 29 tables, 374 rows, encrypted and kept 90 days; restore test: every table count and total matches, record fingerprints compared.
 - Deploy run, commit and Worker version: _to be recorded_
 - Post-deploy checks: _to be recorded_
