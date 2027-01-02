@@ -23,3 +23,5 @@ two-business investigation, corrected query (second push)
 Request: post-deploy check
 owner approval 1 Jan 2027 22:16: mark the two verification businesses as test
 Request: mark verification businesses as test
+post-deploy check after the approved 2 Jan 2027 release (92dd570)
+Request: post-deploy check
