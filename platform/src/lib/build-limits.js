@@ -22,8 +22,11 @@ export async function browserUsage(env, at = new Date()) {
   const avgMs = done ? Math.round(doneMs / done) : 60e3;
   // a build still open long after builds normally finish is treated as blocked (1 Jan 2027: when the allowance ran out, builds on staging
   // stalled without Cloudflare's daily-limit message, so waiting for that message alone held checks for up to two hours)
-  const open = ((await env.DB.prepare("SELECT case_id, status, created_at, started_at, error FROM render_jobs WHERE status IN ('queued','running')").all()).results || [])
-    .map(j => ({ caseId: j.case_id, status: j.status, ageS: Math.round((at.getTime() - Date.parse(j.created_at)) / 1000), error: j.error ? String(j.error).slice(0, 160) : null }));
+  // age = how long a build has been due and not finished: a running build from its start, a queued one from when it became due
+  // (its retry time, else its creation). 2 Jan 2027: measuring from creation counted a build waiting for a planned retry as stuck.
+  const open = ((await env.DB.prepare("SELECT case_id, status, created_at, started_at, next_attempt_at, error FROM render_jobs WHERE status IN ('queued','running')").all()).results || [])
+    .map(j => { const since = j.status === 'running' ? (j.started_at || j.created_at) : (j.next_attempt_at || j.created_at), due = Date.parse(since) <= at.getTime();
+      return { caseId: j.case_id, status: j.status, ageS: due ? Math.round((at.getTime() - Date.parse(since)) / 1000) : 0, waitingUntil: due ? null : since, error: j.error ? String(j.error).slice(0, 160) : null }; });
   // builds are picked up every 5 minutes and a running build is reclaimed after 15, (staging every 15), so only a build open longer than 20 minutes counts
   const stallS = Math.max(1200, Math.round(avgMs * 10 / 1000)), stalled = open.filter(j => j.ageS > stallS).length;
   // 1 Jan 2027: from 14:32 UTC staging's account refused every new browser with "Rate limit exceeded", also 21 seconds after the last
