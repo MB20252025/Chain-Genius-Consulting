@@ -144,5 +144,10 @@ Closing a business does not remove it from the counts, and deleting one would be
 ## Evidence of this release
 
 - Pre-deploy backup: run 53232002811 (2 Jan 2027 01:52 UTC), 29 tables, 374 rows, encrypted and kept 90 days; restore test: every table count and total matches, record fingerprints compared.
-- Deploy run, commit and Worker version: _to be recorded_
-- Post-deploy checks: _to be recorded_
+- Deploy run 53233477726 (owner-approved, 2 Jan 2027 02:17 UTC): commit 92dd570, Worker version 3a477cae-28e0-4368-b414-8516ad280ea2; migration 0016_demo applied (16 in sequence); scheduled triggers 17 3 * * * and */5; existing live key kept; pepper unchanged; email secrets unchanged.
+- Post-deploy checks:
+  - Site check run 53234873145: hosted smoke 29 passed, 0 failed (headers, separation, renderer refuses strangers, pages, approved prices £39.99/£59.99, Test Centre owner-only, test routes absent, robots, sitemap, sharing tags).
+  - Read-only live check run 53234873167 (owner-approved): migrations 0001–0016; health 200 (db true, production); pages 200; Test Centre 401 signed out and present in the owner area; 2 test businesses, 0 test orders; 0 Stripe settings; 0 live price links; 0 Stripe events; 0 stuck or open builds; 0 genuine customers; the one paid order is still the 14 Dec showcase grant (no money); sitemap 21 URLs; og:image present.
+  - Payments: still closed (no webhook secret, no price links). Not activated.
+  - Owner sign-in with two-step and a released report's results: to be confirmed by the owner.
+- Staging on the release candidate: journey 29/0; demo seed run 53227128774 33/0 (S0–S12).
