@@ -43,6 +43,15 @@ const mfg = { id: 'mfg', lead: LEAD, dur: dur('mfg', .4), chapter: 'For manufact
   { type: 'screen', shot: 'v3m-make-1', url: '/dashboard#/results', t0: 6.6, t1: 99, from: { cx: 960, cy: 520, z: 1.4 }, to: { cx: 960, cy: 540, z: 1.55 }, hl: [{ r: 'card', t0: 7.2, pad: 6 }] },
 ] };
 
+// 4b. the customer portal and results (2 Jan 2027, owner brief: the homepage film shows the portal)
+const pq = i => S('portal', i);
+const portal = { id: 'portal', lead: LEAD, dur: dur('portal', .4), chapter: 'Your portal', name: 'Your results, item by item', tag: true, beats: [
+  { type: 'screen', shot: 'v3s-overview', url: '/dashboard#/results', t0: 0, t1: 2.8, from: { cx: 960, cy: 560, z: 1.25 }, to: { cx: 960, cy: 600, z: 1.4 }, hl: [{ r: 'tabs', t0: .4, t1: 2.6, pad: 4 }] },
+  { type: 'screen', shot: 'v3s-why', url: '/dashboard#/results', t0: 2.8, t1: 5.4, from: { cx: 960, cy: 560, z: 1.5 }, to: { cx: 880, cy: 600, z: 1.65 }, hl: [{ r: 'card1', t0: 3.1, pad: 6 }] },
+  { type: 'screen', shot: 'v3s-stock-search', url: '/dashboard#/results', t0: 5.4, t1: 7.8, from: { cx: 860, cy: 330, z: 1.65 }, to: { cx: 860, cy: 330, z: 1.75 }, hl: [{ r: 'ftrow', t0: 5.8, pad: 4 }] },
+  { type: 'screen', shot: 'v3s-xl-top', url: '/dashboard#/results', t0: 7.8, t1: 99, from: { cx: 960, cy: 300, z: 1.5 }, to: { cx: 960, cy: 300, z: 1.6 }, hl: [{ r: 'xl', t0: 8.2, pad: 8 }] },
+] };
+
 // 5. the value, and the safeguards
 const value = { id: 'value', lead: LEAD, dur: dur('value', .5), beats: [
   { type: 'docs', t0: 0, t1: 99, pages: [{ img: 'dg-02.jpg', x: 1060, y: 170, w: 520, rot: 4, in: .2 }, { img: 'dg-06.jpg', x: 360, y: 170, w: 520, rot: -4, in: .4 }, { img: 'dg-01.jpg', x: 720, y: 130, w: 560, in: 0 }], keys: [[0, 960, 600, .9], [99, 960, 560, 1.0]] },
@@ -60,5 +69,5 @@ const outro = { id: 'outro', lead: LEAD, dur: dur('outro', 1.8), fadeOut: 1.2, b
     b.n = el('div', 'note', 'Demonstrations shown with fictional businesses.'); b.n.style.cssText += 'left:262px;top:830px'; L.append(b.cta, b.l1, b.l2, b.n); },
   draw(L, t, b) { fadeUp(b.logo, t, .05); b.logo.style.transform = 'scale(.8) ' + b.logo.style.transform; fadeUp(b.cta, t, .4); fadeUp(b.l1, t, S('outro', 1) - .1); fadeUp(b.l2, t, S('outro', 2) - .1); fadeUp(b.n, t, S('outro', 2) + .8); } }] };
 
-window.TIMELINE = { scenes: [problem, solution, stock, mfg, value, outro] };
+window.TIMELINE = { scenes: [problem, solution, stock, mfg, portal, value, outro] };
 })();

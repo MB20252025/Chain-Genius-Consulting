@@ -20,6 +20,11 @@
   "caption": "For a manufacturer, the Manufacturing Diagnostic goes further. It follows demand through each bill of materials to the materials you need, when to order them, and which suppliers put production at risk."
  },
  {
+  "id": "portal",
+  "text": "Every result is also in your customer portal: the overview first, then why each urgent problem is happening, every item with search and filters, and a full Excel download.",
+  "caption": "Every result is also in your customer portal: the overview first, then why each urgent problem is happening, every item with search and filters, and a full Excel download."
+ },
+ {
   "id": "value",
   "text": "Seeing these issues earlier gives you time to act: to order before a shortage, to hold back on slow stock, or to talk to a supplier. S C I E suggests, and you decide. Every report says how far the data can be relied on, your first report is checked by a consultant, and your data is never used to train artificial intelligence.",
   "caption": "Seeing these issues earlier gives you time to act: to order before a shortage, to hold back on slow stock, or to talk to a supplier. SCIE suggests, and you decide. Every report says how far the data can be relied on, your first report is checked by a consultant, and your data is never used to train artificial intelligence."

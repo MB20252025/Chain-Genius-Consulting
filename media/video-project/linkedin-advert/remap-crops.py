@@ -1,6 +1,6 @@
 # after a new capture: point each advert crop at the newly numbered file of the same shot, and add the Investigations crop
 import json, sys, re, shutil, os
-man = json.load(open(sys.argv[1])); src = os.path.dirname(sys.argv[1]) + '/shots'
+man = json.load(open(sys.argv[1])); src = os.path.dirname(sys.argv[1]) + ('/shots' if os.path.isdir(os.path.dirname(sys.argv[1]) + '/shots') else '')
 byname = {s['name']: s for s in man['shots']}
 c = json.load(open('crops.json'))
 for k, v in c.items():
