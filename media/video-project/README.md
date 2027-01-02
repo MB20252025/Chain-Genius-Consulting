@@ -1,14 +1,25 @@
 # Chain Genius videos: editable source
 
-Four films, each 1080p, 30 fps, narration (Kokoro, open model, Apache-2.0, offline), captions burnt in, original music composed in code
-(`music.py`). Web versions (under 25 MB) are in `resources/video/` and play on the homepage and the two demonstration pages.
+Six website films, each 1080p, 30 fps, narration (Kokoro, open model, Apache-2.0, offline), captions burnt in, original music composed
+in code (`music.py`). Web versions (under 25 MB) are in `resources/video/`. The LinkedIn advert (`linkedin-advert/`) is separate and
+not on the website.
 
 | Film | Folder | Length | Web file |
 |---|---|---|---|
-| Chain Genius introduction | `films/intro` | 1:42.0 | `resources/video/chain-genius-introduction.mp4` (8.3 MB) |
-| Free Health Check journey | `films/hc` | 1:59.9 | `resources/video/free-health-check-journey.mp4` (13.7 MB) |
-| SCIE Diagnostic: Stock journey | `films/stock` | 1:59.4 | `resources/video/stock-diagnostic.mp4` (12.0 MB) |
-| SCIE Diagnostic: Manufacturing journey | `films/mfg` | 2:02.6 | `resources/video/manufacturing-diagnostic.mp4` (12.8 MB) |
+| Chain Genius introduction (includes the customer portal and results) | `films/intro` | 1:53.2 | `resources/video/chain-genius-introduction.mp4` (10.4 MB) |
+| Free Health Check journey | `films/hc` | 2:18.9 | `resources/video/free-health-check-journey.mp4` (16.4 MB) |
+| SCIE Diagnostic: Stock journey | `films/stock` | 2:58.3 | `resources/video/stock-diagnostic.mp4` (17.3 MB) |
+| SCIE Diagnostic: Manufacturing journey | `films/mfg` | 2:46.9 | `resources/video/manufacturing-diagnostic.mp4` (16.6 MB) |
+| SCIE Monitor | `films/monitor` | 1:30.3 | `resources/video/scie-monitor.mp4` (7.2 MB) |
+| Consultancy and Quarterly Stock Review | `films/consult` | 1:01.9 | `resources/video/consultancy.mp4` (2.7 MB) |
+| LinkedIn advert (separate) | `linkedin-advert` | 1:02.7 | not on the website |
+
+## Update, 2 Jan 2027
+Stock, Manufacturing, Free Health Check, Monitor and the introduction were re-filmed from the release candidate running locally with
+fictional data: the Investigations section (why each urgent problem is happening), the ordering-decision checks, the Monitor's
+"why it changed" and the fixed results bar charts. The Manufacturing film now uses the Northstar dataset from sign-up to report,
+which resolves the mixed-dataset point below. The introduction gained a customer-portal scene, so it is the portal film (no seventh
+film). The advert gained the Investigations scene and ends on the production address. Consultancy is unchanged.
 
 The high-quality originals (CRF 17) and the full project with screenshots and audio were handed to the owner on 29 Dec 2026; they are
 not kept in this repository (large binaries would slow every CI checkout).
@@ -21,7 +32,7 @@ footage was filmed from the portal running the staging commit locally, with the 
 allowance was used up until 00:00 UTC). The consultancy film was reviewed and is unchanged. The LinkedIn advert is separate and is
 not part of the website.
 
-**Outstanding improvement:** the Manufacturing film mixes two fictional datasets. Its sign-up, upload and matching screens
+**Resolved 2 Jan 2027:** the Manufacturing film mixes two fictional datasets. Its sign-up, upload and matching screens
 show the small Northstar workbook (50 products, 100 materials); its results screens show the larger demonstration manufacturer
 (2,500 items). The narration states no counts, so nothing said is wrong, but the journey should be re-filmed with one dataset.
 
