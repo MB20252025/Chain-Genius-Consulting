@@ -108,6 +108,16 @@ update, because the owner area has no "mark as test" button. After it:
 
 Closing a business does not remove it from the counts, and deleting one would be irreversible, so neither is recommended.
 
+**Done, with the owner's approval of 1 Jan 2027 22:16 (run 53208301104, 2 Jan 00:06): all 12 checks passed.**
+- Exactly two rows were changed: both businesses are now test, with their status unchanged.
+- Each business's cases, reports, files, orders, entitlements, members and earlier audit entries are unchanged.
+- Genuine customers went from 2 to 0, and report-ready cases counted as real from 2 to 0.
+- Revenue totals are unchanged.
+- Every other business is exactly as before (flags fingerprint), and no case, file or order was added or removed anywhere.
+- One audit entry per business records the approval.
+- The Test Centre opens only its own named business, a fix in this release, so neither becomes the business the £1 live test
+  runs in.
+
 ## Release steps (production deploy approved by the owner, 1 Jan 2027 22:07)
 
 1. **Staging evidence on the candidate:** the journey passes whole, including I6 (Investigations) and I7 (TrueType fonts), and the
